@@ -37,6 +37,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .paper .num{display:flex}
 .paper .d{position:relative;display:inline-block;line-height:1;transition:opacity .35s,color .35s,transform .35s}
 .paper .d.hid{opacity:0}
+.paper .d.focus{color:#1f8fd6;transform:scale(1.12)}
 .paper .d.lit{color:#b77a00;transform:scale(1.18);text-shadow:0 0 14px rgba(255,214,90,.9)}
 .paper .s{padding:0 .16em}
 .paper .slot{min-width:1.3em;text-align:center;display:inline-flex;justify-content:center;border-radius:8px;padding:0 .08em;transition:color .3s}
@@ -431,6 +432,7 @@ function App(){
   const [opts,setOpts]=useState([]), [fallen,setFallen]=useState([]), [falling,setFalling]=useState(null), [pressed,setPressed]=useState(null), [good,setGood]=useState(null);
   const [cards,setCards]=useState({a:'',b:'',one:null}), [small,setSmall]=useState(false), [hop,setHop]=useState(false), [expr,setExpr]=useState('happy'), [mood,setMood]=useState('calm');
   const [pulse,setPulse]=useState(0);
+  const [focus,setFocus]=useState(null);           // 'a' | 'b': the number the elevator help is on now (colored on the paper)
   const [tower,setTower]=useState(false), [ride,setRide]=useState(null), [plates,setPlates]=useState(null);   // the help: ride = {lv, ms}; plates = {f, plus}
   const [steps,setSteps]=useState(0), [stamp,setStamp]=useState(false);
   const [sound,setSound]=useState(true), [mus,setMus]=useState(true);
@@ -479,7 +481,8 @@ function App(){
     // the digits next to each other in one number get one spot
     const groups={};target.keys.forEach(k=>{(groups[k[0]]=groups[k[0]]||[]).push(k)});
     Object.values(groups).forEach(g=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;g.forEach(k=>{const el=digRefs.current[k];if(!el)return;const r=el.getBoundingClientRect();x0=Math.min(x0,r.left);x1=Math.max(x1,r.right);y0=Math.min(y0,r.top);y1=Math.max(y1,r.bottom)});
-      if(x0<1e9)spots.push({x:(x0+x1)/2-s.left-ef*.07,y:(y0+y1)/2-s.top,rx:Math.max(ef*.3,(x1-x0)/2+ef*.03),ry:Math.max(ef*.5,(y1-y0)/2+ef*.04)})});
+      const w=g[0][0], idx=g.map(k=>+k.slice(1)), len=(w==='a'?E.A:E.B).length, away=idx[0]===0&&Math.max(...idx)<len-1?-1:Math.min(...idx)>0?1:0;
+      if(x0<1e9)spots.push({x:(x0+x1)/2-s.left+away*ef*.06,y:(y0+y1)/2-s.top,rx:Math.max(ef*.26,(x1-x0)/2),ry:Math.max(ef*.48,(y1-y0)/2+ef*.02)})});
     if(!spots.length){setBeam(null);return}
     const cx=spots.reduce((a,p)=>a+p.x,0)/spots.length, cy=spots.reduce((a,p)=>a+p.y,0)/spots.length;
     const aim=Math.max(.05,Math.min(2.3,Math.atan2(detY+SHOULDER[1]*dh-cy,cx-(detX+SHOULDER[0]*dh))));
@@ -547,7 +550,7 @@ function App(){
 
   function resetEx(e){
     setHid(false);setLit(false);setSlot({v:'?',c:''});setOpts([]);setFallen([]);setFalling(null);setPressed(null);setGood(null);fallenRef.current=new Set();
-    setStamp(false);setHop(false);setExpr('happy');setMood('calm');setTarget(null);setSmall(false);setTower(false);setRide(null);setPlates(null);
+    setStamp(false);setHop(false);setExpr('happy');setMood('calm');setTarget(null);setSmall(false);setTower(false);setRide(null);setPlates(null);setFocus(null);
     setCards({a:e.A,b:e.B,one:null});stats.current.exWrong=0;
   }
   /* one step: options to press, what she says meanwhile (a press stops it), the answer; wrong answers fall */
@@ -601,14 +604,15 @@ function App(){
         const talkH=say(`לא בדיוק. בואו נעלה במעלית ל־${hi}.`);
         setTower(true);setSlot({v:'?',c:'ask'});await nap(700);
         setRide({lv:1,ms:900});sfx.tap();await nap(1000);
+        const hiKey=e.sx>=e.sy?'a':'b';setFocus(hiKey);
         const ms=600+hi*260;setRide({lv:hi,ms});sfx.motor(ms/1000);await nap(ms+100);sfx.ding();
-        setPlates({f:hi,plus:lo});
+        setPlates({f:hi,plus:lo});setFocus(hiKey==='a'?'b':'a');
         await talkH;ck();
       },tries=>tries===0?[demo?'כמה יוצא חיבור המספרים הקטנים?':'כמה יוצא בקטן?']:stats.current.exWrong>=CFG.SUPPORT_AFTER?[`הגענו לקומה ${hi}, ועולים עוד ${lo}. לאיזו קומה נגיע?`]:['כמה יוצא חיבור המספרים הקטנים?'],hl);
       // small answer: the slot shows it, the hero holds it (two cards become one)
       setSlot({v:e.s,c:'half'});setCards({a:'',b:'',one:{v:String(e.s),mid:true}});setExpr('joy');setMood('happy');sfx.ding();
       if(stats.current.exWrong>=CFG.SUPPORT_AFTER){      // back down and out of the tower
-        setPlates(null);const up=500+lo*300;setRide({lv:e.s,ms:up});sfx.motor(up/1000);await nap(up+100);sfx.ding();setPlates({f:e.s,plus:null});await nap(900);   // up to the answer, to see it
+        setFocus(null);setPlates(null);const up=500+lo*300;setRide({lv:e.s,ms:up});sfx.motor(up/1000);await nap(up+100);sfx.ding();setPlates({f:e.s,plus:null});await nap(900);   // up to the answer, to see it
         const ms=600+e.s*200;setPlates(null);setRide({lv:1,ms});sfx.motor(ms/1000);await nap(ms+100);setRide(null);await nap(900);setTower(false)}
       await say(demo?`מעולה. אז הקטנים יצאו ${e.s}. נעשה הגדלה חזרה.`:pick(['נכון!','יפה!','מעולה!'])+' ועכשיו הגדלה.');ck();
       // the enlargement: a second for the word; then the same flashlight lights what was hidden, and the hero grows back (slowly)
@@ -684,7 +688,7 @@ function App(){
   /* ---------- render ---------- */
   const hidden=(w,i)=>(w==='a'?E.hideA:E.hideB).includes(i);
   const num=(w,str)=><span className="num">{str.split('').map((ch,i)=>{const h=hidden(w,i);
-    return <span key={i} ref={el=>{digRefs.current[w+i]=el}} className={'d'+(h&&hid?' hid':'')+(h&&lit?' lit':'')}>{ch}</span>})}</span>;
+    return <span key={i} ref={el=>{digRefs.current[w+i]=el}} className={'d'+(h&&hid?' hid':'')+(h&&lit?' lit':'')+(!h&&focus===w?' focus':'')}>{ch}</span>})}</span>;
   const bgS=Math.max(W/1200,H/800), bgX=(W-1200*bgS)/2;
   const decor=useMemo(()=>[{mk:'rock',seed:3,x:detX+dw*.98,y:yb+stH*.62,h:Math.max(14,hs*.2),z:7},{mk:'cactus',seed:5,x:W-Math.max(20,W*.035),y:yb+stH*.4,h:hs*.8,z:2},
     {mk:'rock',seed:8,x:W*.9,y:yb+stH*.7,h:Math.max(12,hs*.15),z:7}],[detX,dw,yb,stH,hs,W]);
