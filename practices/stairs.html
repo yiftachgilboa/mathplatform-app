@@ -370,7 +370,7 @@ function App(){
   const [lidOpen,setLidOpen]=useState(false), [leaving,setLeaving]=useState(false);
   const [size,setSize]=useState({w:360,h:440});
   const sceneRef=useRef(null), worldRef=useRef(null), heroRef=useRef(null), waterRef=useRef(null), gemRef=useRef(null), exRef=useRef(null), tileRefs=useRef([]), flyRef=useRef(null), alienRef=useRef(null), actsRef=useRef(null), chestRef=useRef(null), gemsRef=useRef(null), platesRef=useRef(null), kRef=useRef(null);
-  const fast=useRef(false), firstGame=useRef(true), run=useRef(0), stats=useRef(null), wait=useRef(null), taps=useRef(0);
+  const early=useRef(null), fast=useRef(false), firstGame=useRef(true), run=useRef(0), stats=useRef(null), wait=useRef(null), taps=useRef(0);
   const tw=game[ti], mode=demo?'feet':tw.mode;
 
   useLayoutEffect(()=>{const el=sceneRef.current;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});m();
@@ -433,6 +433,7 @@ function App(){
   /* ---------- talk ---------- */
   const fin=useRef(null);
   function say(text){
+    if(early.current!=null)return Promise.resolve();      // fast-forwarding after a press
     if(fin.current)fin.current();
     setBub(b=>({text,n:b.n+1}));sfx.pop();
     return new Promise(res=>{
@@ -448,7 +449,10 @@ function App(){
   const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){};if(fin.current)fin.current()};
 
   /* ---------- movement ---------- */
-  const ask=st=>{setStage(st);return new Promise(res=>{wait.current=res})};
+  // a press during what comes after a mistake (stage 'recover') is kept in `early`; the rest of that part runs at once (fast) and the
+  // next ask takes the press — the child never waits for the talk or the walk back
+  const ask=st=>{setStage(st);if(early.current!=null){const v=early.current;early.current=null;fast.current=false;return Promise.resolve(v)}return new Promise(res=>{wait.current=res})};
+  const rush=v=>{if(early.current!=null)return;early.current=v;fast.current=true;hush()};
   const answered=v=>{const r=wait.current;wait.current=null;if(r)r(v)};
   // a small step flies from its place to the tower
   async function flyTile(i,f,ck){
@@ -513,7 +517,7 @@ function App(){
   /* ---------- one exercise ---------- */
   const narr=useRef(null);
   async function exercise(t,j,ck){
-    const {N,k,ans,opts}=t.ex[j],nap=async ms=>{await sleep(ms);ck()};
+    const {N,k,ans,opts}=t.ex[j],nap=async ms=>{await sleep(fast.current?0:ms);ck()};
     const fresh=t.mode==='feet'?(j===0?`אנחנו במדרגה ${N}, ויש לנו ${andSteps(k)}. לחצו ונבנה אותן.`:`עכשיו ${andSteps(k)}. לחצו ובונים!`)
       :t.mode==='think'?(j===0?`הפעם קודם חושבים. אנחנו במדרגה ${N}, ויש ${andSteps(k)}. לאיזו מדרגה נגיע?`:`${andSteps(k)}. לאיזו מדרגה נגיע?`)
       :(j===0?`ועכשיו בלי לראות. אנחנו במדרגה ${N}, ו${andSteps(k)}. לאיזו מדרגה נגיע?`:`אנחנו במדרגה ${N}, ו${andSteps(k)}. לאיזו מדרגה נגיע?`);
@@ -523,6 +527,7 @@ function App(){
     const ok=v=>{const r=v===ans;stats.current.answers++;KP.answer(r);log('ANSWER',{q:N+'+'+k,chosen:v,off:v-ans,correct:r,mode:support?'feet':t.mode});if(r)stats.current.correct++;else{stats.current.wrong++;wrongs++}setChosen(v);return r};
     for(;;){
       if(support){
+        if(early.current!=null){early.current=null;fast.current=false}   // help comes now: the press made meanwhile is dropped
         /* the feet count: every press is one step */
         setCover(c=>c?'away':c);
         say(first?fresh:'בואו נבנה אותן ביחד. לחצו, ונעלה מדרגה ועוד מדרגה.');
@@ -539,7 +544,7 @@ function App(){
           const v=await ask('answer');ck();hush();
           if(ok(v))break;
           // look again: from where we started, the steps that were built light up one by one, without numbers
-          setStage('climb');setBad(true);setMood('unhappy');setExpr('sad');sfx.buzz();
+          setStage('recover');setBad(true);setMood('unhappy');setExpr('sad');sfx.buzz();
           const line=say(`בואו נסתכל שוב: התחלנו במדרגה ${N}, ועלינו ${stepsWord(k)}.`);
           setLitP(N);await nap(1500);setLitP(null);
           for(let i=1;i<=k;i++){setFlash(N+i);sfx.hop(N+i);await nap(800)}
@@ -557,7 +562,7 @@ function App(){
       say(v===N?`נשארים במדרגה ${N}!`:`מטפסים למדרגה ${v}!`);await nap(650);
       if(n)await climbSteps(N,n,ck);else await hopTo(N,N,500,ck);
       if(right)break;
-      setMood('unhappy');setExpr('sad');setBad(true);sfx.buzz();
+      setMood('unhappy');setExpr('sad');setBad(true);sfx.buzz();setStage('recover');
       const rest=k-n;
       if(rest>0){                                    // a step is left in the air
         if(n)setPlates([{f:N},{f:N+n,c:'bad'}]);
@@ -646,7 +651,7 @@ function App(){
 
   /* ---------- what the child presses ---------- */
   function build(){if(stageRef.current!=='build'||!ex)return;audio();if(taps.current>=ex.k)return;sfx.tap();taps.current++;hush();setHand(null);const r=wait.current;wait.current=null;if(r)r()}
-  function choose(v){if(stageRef.current!=='answer'||!wait.current)return;audio();sfx.tap();answered(v)}
+  function choose(v){const st=stageRef.current;if(st==='answer'&&wait.current){audio();sfx.tap();answered(v)}else if(st==='recover'&&early.current==null){audio();sfx.tap();setChosen(v);rush(v)}}
   function skipIntro(){fast.current=true;hush()}
   // 3 seconds without a press → a hand
   const handT=useRef(0);
@@ -654,7 +659,7 @@ function App(){
 
   const keyBuf=useRef({s:'',t:0});
   useEffect(()=>{const onKey=e=>{
-      if(stageRef.current!=='answer'||!/^[0-9]$/.test(e.key)||!ex)return;
+      if(stageRef.current!=='answer'&&stageRef.current!=='recover'||!/^[0-9]$/.test(e.key)||!ex)return;
       const b=keyBuf.current;b.s=(performance.now()-b.t<1200?b.s:'')+e.key;b.t=performance.now();const s=b.s;
       const hit=ex.opts.find(o=>String(o)===s),longer=ex.opts.some(o=>String(o).length>s.length&&String(o).startsWith(s));
       if(hit!=null&&!longer){b.s='';choose(hit)}else if(!longer&&hit==null)b.s=''};
@@ -737,7 +742,7 @@ function App(){
         <div className="acts" ref={actsRef} role="group" aria-label="מה עושים עכשיו">
           {demo&&<button data-hop="self" className="skipb" onClick={skipIntro}>דילוג על ההסבר</button>}
           {stage==='build'&&used<K&&<button data-hop="self" className="big stepb" aria-label="להוסיף מדרגה" onClick={build}><span>מדרגה</span><TileArt w={54} seed={3} b={ti}/></button>}
-          {stage==='answer'&&ex.opts.map(v=><button data-hop="self" key={v} className="big" onClick={()=>choose(v)}>{v}</button>)}
+          {(stage==='answer'||stage==='recover')&&ex.opts.map(v=><button data-hop="self" key={v} className="big" onClick={()=>choose(v)}>{v}</button>)}
         </div>
       </div>
       {endStage==='done'&&(()=>{const n=starCount(mistakes());return(

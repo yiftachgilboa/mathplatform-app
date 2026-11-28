@@ -460,7 +460,7 @@ function App(){
   const [size,setSize]=useState({w:360,h:440});
   const sceneRef=useRef(null), heroRef=useRef(null), heroIn=useRef(null), liftB=useRef(null), liftF=useRef(null), chestRef=useRef(null), friendRef=useRef(null);
   const numRefs={sum:useRef(null),L:useRef(null),R:useRef(null)};
-  const fast=useRef(false), firstGame=useRef(true), run=useRef(0), stats=useRef(null), wait=useRef(null), toldGuess=useRef(false), fallenRef=useRef(new Set());
+  const early=useRef(null), fast=useRef(false), firstGame=useRef(true), run=useRef(0), stats=useRef(null), wait=useRef(null), toldGuess=useRef(false), fallenRef=useRef(new Set());
   const C=cases[ci];
 
   useLayoutEffect(()=>{const el=sceneRef.current;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});m();
@@ -546,6 +546,7 @@ function App(){
   /* ---------- talk ---------- */
   const fin=useRef(null);
   function say(who,text,{show=true,voice=true}={}){
+    if(early.current!=null)return Promise.resolve();      // fast-forwarding after a press
     if(fin.current)fin.current();
     if(show){setBub(b=>({who,text,n:b.n+1}));sfx.pop()}
     return new Promise(res=>{
@@ -581,7 +582,10 @@ function App(){
   }
 
   /* ---------- the flow ---------- */
-  const ask=st=>{setStage(st);return new Promise(res=>{wait.current=res})};
+  // a press during what comes after a mistake (stage 'recover') is kept in `early`; the rest of that part runs at once (fast) and the
+  // next ask takes the press — the child never waits for the talk or the walk back
+  const ask=st=>{setStage(st);if(early.current!=null){const v=early.current;early.current=null;fast.current=false;return Promise.resolve(v)}return new Promise(res=>{wait.current=res})};
+  const rush=v=>{if(early.current!=null)return;early.current=v;fast.current=true;hush()};
   const answered=v=>{const r=wait.current;wait.current=null;if(r)r(v)};
   const narr=useRef(null);      // the running explanation of a riddle; a press stops it
 
@@ -612,7 +616,7 @@ function App(){
   }
   async function play(list,tk,withIntro){
     const ck=()=>{if(tk!==run.current)throw 'stop'};
-    const nap=async ms=>{await sleep(ms);ck()};
+    const nap=async ms=>{await sleep(fast.current?0:ms);ck()};
     fast.current=false;resetCase();
     if(withIntro){
       setBub({who:'det',text:'',n:0});await nap(350);
@@ -658,7 +662,7 @@ function App(){
         else{await flyAway(c.a,ck)}
         if(to===10)break;
         // not the twin: the floor shows where we got to; the number falls and cannot be pressed again
-        stats.current.wrong++;stats.current.caseWrong++;
+        stats.current.wrong++;stats.current.caseWrong++;setStage('recover');
         setBad(true);setPose('stand');setExpr('sad');setMood('unhappy');sfx.buzz();
         if(to<10){setShown([10,c.a,to]);setTarget({k:'floor',f:to})}
         fallenRef.current.add(v);setFalling(v);sfx.fall();setTimeout(()=>{setFallen([...fallenRef.current]);setFalling(f=>f===v?null:f)},900);
@@ -719,10 +723,10 @@ function App(){
   }
 
   /* ---------- what the child presses ---------- */
-  function choose(v){if(stageRef.current!=='guess'||!wait.current||fallenRef.current.has(v))return;audio();sfx.tap();
+  function choose(v){const st=stageRef.current;if(!(st==='guess'&&wait.current||st==='recover'&&early.current==null)||fallenRef.current.has(v))return;audio();sfx.tap();
     const ok=C.a+v===CFG.TOP;stats.current.answers++;KP.answer(ok);log('ANSWER',{known:C.a,chosen:v,correct:ok});
     if(ok)stats.current.correct++;
-    setGuess(v);answered(v)}      // the pressed button lights green at once
+    setGuess(v);if(st==='recover')rush(v);else answered(v)}      // the pressed button lights green at once
   function timeUp(){
     if(stageRef.current!=='guess'||!wait.current)return;
     const first=!toldGuess.current;toldGuess.current=true;
@@ -831,11 +835,11 @@ function App(){
           <span className="txt" key={bub.n} aria-live="polite">{bub.text||'…'}</span></div>
         <div className="acts" ref={actsRef} role="group" aria-label="מה עושים עכשיו">
           {stage==='explain'&&<button data-hop="self" className="skipb" onClick={skipIntro}>דילוג על ההסבר</button>}
-          {(stage==='guess'&&keysOn||stage==='ride')&&<>
+          {(stage==='guess'&&keysOn||stage==='ride'||stage==='recover')&&<>
             <Stopwatch key={'w'+ci} run={stage==='guess'&&timer>0?timer:0} onEnd={timeUp}/>
             <div className="keys" aria-label={`מי התאום של ${C.a}?`}>
               {[1,2,3,4,5,6,7,8,9].map(v=><button data-hop="self" key={v} className={'key'+(fallen.includes(v)?' gone':falling===v?' fall':'')+(good&&v===C.b?' good':guess===v&&!falling?' pressed':'')}
-                disabled={stage!=='guess'||fallen.includes(v)} aria-label={String(v)} onClick={()=>choose(v)}>{v}</button>)}</div></>}
+                disabled={stage!=='guess'&&stage!=='recover'||fallen.includes(v)} aria-label={String(v)} onClick={()=>choose(v)}>{v}</button>)}</div></>}
         </div>
       </div>
       {!ready&&<div className="center" style={{background:'rgba(16,40,56,.35)'}}><button data-hop="self" className="playb" aria-label="להתחיל" onClick={()=>{audio();setReady(true)}}>

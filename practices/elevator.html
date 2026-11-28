@@ -403,7 +403,7 @@ function App(){
   const [size,setSize]=useState({w:360,h:440});
   const sceneRef=useRef(null), heroRef=useRef(null), liftB=useRef(null), liftF=useRef(null), chestRef=useRef(null), appRef=useRef(null);
   const numRefs={big:useRef(null),small:useRef(null)};
-  const fast=useRef(false), firstGame=useRef(true), run=useRef(0), stats=useRef(null), wait=useRef(null);
+  const early=useRef(null), fast=useRef(false), firstGame=useRef(true), run=useRef(0), stats=useRef(null), wait=useRef(null);
   const C=demo||cases[ci];
 
   useLayoutEffect(()=>{const el=sceneRef.current;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});m();
@@ -481,6 +481,7 @@ function App(){
   /* ---------- talk ---------- */
   const fin=useRef(null);
   function say(who,text,{show=true,voice=true}={}){
+    if(early.current!=null)return Promise.resolve();      // fast-forwarding after a press
     if(fin.current)fin.current();
     if(show){setBub(b=>({who,text,n:b.n+1}));sfx.pop()}
     return new Promise(res=>{
@@ -497,7 +498,10 @@ function App(){
   const skip=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){};if(fin.current)fin.current()};
 
   /* ---------- the flow of one case ---------- */
-  const ask=st=>{setStage(st);return new Promise(res=>{wait.current=res})};
+  // a press during what comes after a mistake (stage 'recover') is kept in `early`; the rest of that part runs at once (fast) and the
+  // next ask takes the press — the child never waits for the talk or the walk back
+  const ask=st=>{setStage(st);if(early.current!=null){const v=early.current;early.current=null;fast.current=false;return Promise.resolve(v)}return new Promise(res=>{wait.current=res})};
+  const rush=v=>{if(early.current!=null)return;early.current=v;fast.current=true;hush()};
   const answered=v=>{const r=wait.current;wait.current=null;if(r)r(v)};
   const narr=useRef(null);      // the running explanation of a riddle; a press stops it
   function wrong(key,hint){narr.current=null;setPose('stand');setExpr('sad');setMood('unhappy');setTimeout(()=>setExpr(e=>e==='sad'?'happy':e),1800);stats.current.wrong++;stats.current.caseWrong++;sfx.buzz();setShake(s=>({k:key,n:s.n+1}));say('det',hint)}
@@ -564,7 +568,7 @@ function App(){
   }
   async function play(list,tk,withIntro){
     const ck=()=>{if(tk!==run.current)throw 'stop'};
-    const nap=async ms=>{await sleep(ms);ck()};
+    const nap=async ms=>{await sleep(fast.current?0:ms);ck()};
     fast.current=false;setDemo(null);resetCase();
     if(withIntro){
       setBub({who:'det',text:'',n:0});await nap(350);
@@ -612,7 +616,7 @@ function App(){
         else await climb(c.big,v,ck);
         if(v===c.ans)break;
         // the wrong floor: nobody is here. Back down the stairs, and think again
-        const up=v-c.big;
+        const up=v-c.big;setStage('recover');
         setPose('stand');setExpr('sad');setMood('unhappy');sfx.buzz();setShake(s=>({k:'res',n:s.n+1}));setReveal(true);setTarget({k:'floor',f:v});
         await say('det',up===0?`${c.friend===TREASURE?'התיבה לא פה':'אין פה אף אחד'}. נשארנו בקומה ${c.big}, וצריך לטפס עוד ${floorsWord(c.small)}.`
           :`${c.friend===TREASURE?'התיבה לא פה':'אין פה אף אחד'}. טיפסנו ${up<c.small?'רק ':''}${floorsWord(up)}, וצריך לטפס ${up>c.small?'רק ':''}${c.small===1?'אחת':c.small}.`);ck();
@@ -657,10 +661,10 @@ function App(){
   /* ---------- what the child presses ---------- */
   function pick(v){if(stageRef.current!=='pick'||!wait.current)return;audio();sfx.tap();
     if(v===C.big)answered(v);else wrong('small','הממ... זה המספר הקטן. נסו את השני!')}
-  function choose(v){if(stageRef.current!=='answer'||!wait.current)return;audio();sfx.tap();
+  function choose(v){const st=stageRef.current;if(!(st==='answer'&&wait.current||st==='recover'&&early.current==null))return;audio();sfx.tap();
     const ok=v===C.ans;stats.current.answers++;KP.answer(ok);log('ANSWER',{q:C.a+'+'+C.b,chosen:v,correct:ok});
     if(ok)stats.current.correct++;else{stats.current.wrong++;stats.current.caseWrong++}
-    answered(v)}
+    if(st==='recover')rush(v);else answered(v)}
   function skipIntro(){fast.current=true;hush()}
 
   // keyboard: type the number; Enter / Space presses the focused button as usual
@@ -668,7 +672,7 @@ function App(){
   useEffect(()=>{const onKey=e=>{
       const st=stageRef.current;
       if(!/^[0-9]$/.test(e.key))return;
-      const list=st==='pick'?[C.big,C.small]:st==='answer'?C.opts:null;if(!list)return;
+      const list=st==='pick'?[C.big,C.small]:st==='answer'||st==='recover'?C.opts:null;if(!list)return;
       const b=keyBuf.current;b.s=(performance.now()-b.t<1200?b.s:'')+e.key;b.t=performance.now();const s=b.s;
       const hit=list.find(o=>String(o)===s), longer=list.some(o=>String(o).length>s.length&&String(o).startsWith(s));
       const act=v=>{b.s='';st==='pick'?pick(v):choose(v)};
@@ -772,7 +776,7 @@ function App(){
           {stage==='pick'&&[C.a,C.b].map((v,i)=><button data-hop="self" key={i} className={'big'+(shake.k==='small'&&v===C.small?' shake':'')} onClick={()=>pick(v)}>{v}</button>)}
           {demo&&stage!=='intro'&&<button data-hop="self" className="skipb" style={stage==='climb'?{order:2}:null} onClick={skipIntro}>דילוג על ההסבר</button>}
           {stage==='climb'&&<div className="pips" role="img" aria-label={`${steps} מתוך ${C.small}`}>{mk(Math.max(C.small,steps)).map((_,i)=><i key={i} className={'pip'+(i<steps?' f':'')+(i>=C.small?' over':'')}/>)}</div>}
-          {stage==='answer'&&C.opts.map(v=><button data-hop="self" key={v+(shake.k==='a'+v?'-'+shake.n:'')} className={'big'+(good===v?' good':'')+(shake.k==='a'+v?' shake':'')} disabled={stage!=='answer'} onClick={()=>choose(v)}>{v}</button>)}
+          {(stage==='answer'||stage==='recover')&&C.opts.map(v=><button data-hop="self" key={v+(shake.k==='a'+v?'-'+shake.n:'')} className={'big'+(good===v?' good':'')+(shake.k==='a'+v?' shake':'')} disabled={stage!=='answer'&&stage!=='recover'} onClick={()=>choose(v)}>{v}</button>)}
         </div>
       </div>
       {endStage==='done'&&(()=>{const n=starCount(mistakes());return(
