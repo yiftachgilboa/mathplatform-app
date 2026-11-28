@@ -74,6 +74,16 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .card.mid{color:#2a6fb8}
 .card.off{opacity:0;transition:opacity .2s}
 @keyframes cardV{from{transform:scale(.3);opacity:0}}
+.fp{flex:none;display:flex;align-items:center;justify-content:center;margin-right:.35em;border-radius:10px;background:#efe2c2;box-shadow:inset 0 0 0 2px #d9c193;transition:transform .3s}
+.fp.now{animation:fpCall 1.6s ease-in-out infinite}
+.fp.open{background:#fff4d2;box-shadow:inset 0 0 0 2px var(--gold),0 0 14px rgba(255,214,90,.7);animation:mpop .5s}
+@keyframes fpCall{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) scale(1.06)}}
+.pols{position:absolute;display:flex;justify-content:center;gap:6px;direction:ltr}
+.pol{background:#fbf6e6;border-radius:4px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.3);overflow:hidden;opacity:.55}
+.pol.now{opacity:1;outline:2px solid var(--gold)}
+.pol.in{opacity:1}
+.pol.in svg{animation:mpop .5s}
+.walker{left:0;top:0;will-change:transform;pointer-events:none;z-index:1}
 .print{width:18px;height:28px;pointer-events:none;z-index:2;animation:printIn .5s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes printIn{from{transform:scale(0);opacity:0}}
 .stamp{z-index:30;pointer-events:none;border:5px double currentColor;color:#1f8a5c;background:rgba(255,255,255,.85);border-radius:10px;padding:8px 18px;font-weight:700;white-space:nowrap;transform:translate(-50%,-50%) rotate(-12deg);animation:stamp .5s cubic-bezier(.3,1.5,.5,1) both}
@@ -138,7 +148,7 @@ const {useState,useEffect,useLayoutEffect,useRef,useMemo} = React;
 /* ---------- the game's numbers — change them here, not in the logic ---------- */
 const CFG={
   DEMO:[12,2],                    // the first exercise of the first game: the detective shows it
-  KINDS:['teen','teen','twenty','tens','hundred'],   // after the demo; the order is mixed a little (the hundred always last)
+  KINDS:['teen','twenty','tens','hundred'],   // after the first exercise (the demo), in this order: 5 exercises = 5 footprints
   SUPPORT_AFTER:1,                // mistakes in the small step → our tower: the elevator takes the hero to the bigger small number
   WAIT_WORD:1000,                 // after ״הקטנה״ / ״הגדלה״ is said: a second for the word to sink in, then the animation
   MORPH_S:1.2,                    // the hero gets small / big again (slow: fun to watch)
@@ -172,6 +182,7 @@ function makeEx(kind,fixed,used){
     x=rand(1,kind==='tens'?7:8);y=rand(1,9-x);
     if(kind==='tens'&&x===y)continue;
     if(x+y<3)continue;
+    if(kind==='teen'&&used.has('teen-a'+x))continue;      // the second teen exercise starts from another number
     if(!used.has(kind+x+'+'+y))break;
   }
   if(fixed){a=fixed[0];b=fixed[1];x=a%10;y=b}
@@ -179,7 +190,7 @@ function makeEx(kind,fixed,used){
   else if(kind==='twenty'){a=20+x;b=y}
   else if(kind==='tens'){a=10*x;b=10*y}
   else{a=100+x;b=y}
-  used.add(kind+x+'+'+y);
+  used.add(kind+x+'+'+y);if(kind==='teen')used.add('teen-a'+x);
   const A=String(a),B=String(b);
   const hideA=kind==='tens'?[1]:kind==='hundred'?[0,1]:[0], hideB=kind==='tens'?[1]:[];
   const s=kind==='tens'?a/10+b/10:x+y, big=a+b, step=kind==='tens'?10:1;
@@ -189,9 +200,11 @@ function makeEx(kind,fixed,used){
   return {kind,a,b,A,B,hideA,hideB,s,sx,sy,big,optS:shuffle(optS),optB:shuffle(optB)};
 }
 function makeList(first){
-  const used=new Set(), kinds=shuffle(CFG.KINDS.filter(k=>k!=='hundred')).concat(['hundred']);
+  const used=new Set(), kinds=CFG.KINDS;
   const list=[first?makeEx('teen',CFG.DEMO,used):makeEx('teen',null,used)];
   kinds.forEach(k=>list.push(makeEx(k,null,used)));
+  const who=shuffle(FRIENDS).slice(0,list.length-1).concat([TREASURE]);
+  list.forEach((e,i)=>{e.friend=who[i]});
   return list;
 }
 
@@ -390,6 +403,55 @@ const Decor=React.memo(function Decor({items}){
       <svg viewBox={vb.join(' ')} width={w} height={d.h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:lpMarkup(o,A_OBJ)}}/></div>})}</>;
 });
 
+/* whose footprint is it? The library's animals (approved), a monster, and the treasure chest last */
+const FR=(id,name,mk)=>{const o=mk(), vb=lpBox([o],A_OBJ,.03,0);return {id,name,vb,ar:vb[2]/vb[3],html:lpMarkup(o,A_OBJ)}};
+const FRIENDS=[
+  FR('fox','השועל',()=>LP.make.critter({kind:'fox',size:100,rot:.25})), FR('rabbit','הארנב',()=>LP.make.critter({kind:'rabbit',size:100,rot:.25})),
+  FR('bear','הדוב',()=>LP.make.critter({kind:'bear',size:100,rot:.25})), FR('bird','הציפור',()=>LP.make.bird({size:100,rot:.3})),
+  FR('monster','המפלצת',()=>LP.make.critter({kind:'monster',size:100,rot:.25})),
+];
+const TREASURE=FR('chest','תיבת האוצר',()=>LP.make.chest({size:100,rot:0}));
+const Friend=({f,h,w})=>{if(w&&h*f.ar>w)h=w/f.ar;return <svg viewBox={f.vb.join(' ')} width={h*f.ar} height={h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:f.html}}/>};
+/* each one leaves its own track in the sand (flat, sand-dark): paws, a bird's three toes, a monster's claws, the chest's box with an X */
+const TRACK='#8a4f26';
+const TrackIcon=({id,s})=>{const P=(d,k)=><path key={k} d={d} fill={TRACK} opacity=".75"/>, E=(cx,cy,rx,ry,k,r=0)=><ellipse key={k} cx={cx} cy={cy} rx={rx} ry={ry} fill={TRACK} opacity=".75" transform={r?`rotate(${r} ${cx} ${cy})`:undefined}/>;
+  let el;
+  if(id==='bird')el=[P('M20 34 L20 20 L10 8 L12 7 L20 17 L20 5 L22 5 L22 17 L30 7 L32 8 L22 20 L22 34 Z','b')];
+  else if(id==='monster')el=[E(21,26,10,9,'p'),P('M8 18 L4 4 L12 15 Z','c1'),P('M18 14 L21 0 L24 14 Z','c2'),P('M30 15 L38 4 L34 18 Z','c3')];
+  else if(id==='chest')el=[<rect key="r" x="5" y="9" width="32" height="24" rx="4" fill="none" stroke={TRACK} strokeWidth="3.5" opacity=".75"/>,P('M12 15 L30 27 M30 15 L12 27','x')].map((x,i)=>i===1?<path key="x" d="M12 15 L30 27 M30 15 L12 27" stroke={TRACK} strokeWidth="4" strokeLinecap="round" opacity=".75"/>:x);
+  else{const k=id==='bear'?1.15:id==='rabbit'?.85:1, ry=id==='rabbit'?11:8;el=[E(21,27,9*k,ry,'p'),E(9,15,3.2*k,4.4*k,'t1',-20),E(16,9,3.2*k,4.4*k,'t2',-6),E(26,9,3.2*k,4.4*k,'t3',6),E(33,15,3.2*k,4.4*k,'t4',20)]}
+  return <svg viewBox="0 0 42 38" width={s} height={s*38/42} style={{display:'block'}} aria-hidden="true">{el}</svg>};
+const WALK_ROT=1.35;
+const walkObj=(id,t,walking,dir)=>id==='bird'?LP.make.bird({size:100,t:walking?t:t*.25,rot:dir*WALK_ROT}):LP.make.critter({kind:id,size:100,pose:walking?'walk':'stand',t,rot:dir*WALK_ROT});
+const WALK_VB={};
+const walkVB=id=>WALK_VB[id]||(WALK_VB[id]=lpBox([-1,1].flatMap(d=>[0,.2,.4,.6].flatMap(t=>[walkObj(id,t,true,d),walkObj(id,t,false,d)])),A_OBJ,.03,0));
+function Walker({w,h}){
+  const vb=walkVB(w.id), ref=useRef(null); w.el=ref;
+  return <div ref={ref} className="walker" style={{position:'absolute'}}>
+    <LPLive vb={vb} width={h*vb[2]/vb[3]} height={h} fps={10} build={t=>walkObj(w.id,t,!(w.rest>0),w.dir)}/></div>;
+}
+/* the friends we found stroll slowly behind the detective and the hero, and now and then stop behind a rock */
+function Walkers({list,x0,x1,y,h,rocks}){
+  const st=useRef({}), geo=useRef({}); geo.current={x0,x1,y,h,rocks};
+  list.forEach(({id,from})=>{if(!st.current[id])st.current[id]={id,x:from,dir:Math.random()<.5?-1:1,v:.55+Math.random()*.3,rest:0,rock:-1}});
+  useEffect(()=>{let raf,last=performance.now();
+    const step=now=>{const dt=Math.min(.5,(now-last)/1000);last=now;const g=geo.current, sp=g.h*.6;
+      Object.values(st.current).forEach(w=>{
+        const ww=g.h*1.1;
+        if(w.rest>0){w.rest-=dt;if(w.rest<=0&&Math.random()<.35)w.dir*=-1}
+        else{w.x+=w.dir*w.v*sp*dt;
+          if(w.x<g.x0+ww/2){w.x=g.x0+ww/2;w.dir=1;w.rest=1+Math.random()}
+          if(w.x>g.x1-ww/2){w.x=g.x1-ww/2;w.dir=-1;w.rest=1+Math.random()}
+          const ri=g.rocks.findIndex(b=>Math.abs(b-w.x)<3);
+          if(ri>=0&&ri!==w.rock){w.rock=ri;if(Math.random()<.6)w.rest=2.5+Math.random()*3.5}      // a rock: often stop behind it for a while
+          if(ri<0&&w.rock>=0&&Math.abs(g.rocks[w.rock]-w.x)>20)w.rock=-1;
+          if(Math.random()<dt*.04)w.rest=1+Math.random()*1.5}
+        const el=w.el&&w.el.current;if(el){const s=el.firstChild,bw=s?s.getAttribute('width'):ww;el.style.transform=`translate(${(w.x-bw/2).toFixed(1)}px,${(g.y-g.h).toFixed(1)}px)`}
+      });raf=requestAnimationFrame(step)};
+    raf=requestAnimationFrame(step);return()=>cancelAnimationFrame(raf)},[]);
+  return <>{list.map(({id})=><Walker key={id} w={st.current[id]} h={id==='bird'?h*.7:id==='bear'||id==='monster'?h*1.1:h}/>)}</>;
+}
+
 /* a footprint in the sand (a pair: left and right) */
 const Print=({x,y,k})=>(<svg className="print" style={{left:x,top:y,animationDelay:k*.12+'s'}} viewBox="0 0 18 28" aria-hidden="true">
   <ellipse cx="5" cy="17" rx="3.4" ry="5.5" fill="#9a5a2c" opacity=".55"/><ellipse cx="5" cy="9.5" rx="2.6" ry="2.2" fill="#9a5a2c" opacity=".55"/>
@@ -434,12 +496,12 @@ function App(){
   const [pulse,setPulse]=useState(0);
   const [focus,setFocus]=useState(null);           // 'a' | 'b': the number the elevator help is on now (colored on the paper)
   const [tower,setTower]=useState(false), [ride,setRide]=useState(null), [plates,setPlates]=useState(null);   // the help: ride = {lv, ms}; plates = {f, plus}
-  const [steps,setSteps]=useState(0), [stamp,setStamp]=useState(false);
+  const [found,setFound]=useState(0), [home,setHome]=useState([]), [stamp,setStamp]=useState(false);   // found: footprints solved; home: friends strolling
   const [sound,setSound]=useState(true), [mus,setMus]=useState(true);
   const [endStage,setEndStageS]=useState(null), endRef=useRef(null), setEndStage=v=>{endRef.current=v;setEndStageS(v)};
   const [lidOpen,setLidOpen]=useState(false), [hand,setHand]=useState(null), [leaving,setLeaving]=useState(false);
   const [size,setSize]=useState({w:360,h:440});
-  const sceneRef=useRef(null), heroRef=useRef(null), chestRef=useRef(null), actsRef=useRef(null), detRef=useRef(null), paperRef=useRef(null);
+  const fpRef=useRef(null), sceneRef=useRef(null), heroRef=useRef(null), chestRef=useRef(null), actsRef=useRef(null), detRef=useRef(null), paperRef=useRef(null);
   const cardEls={a:useRef(null),b:useRef(null),one:useRef(null)}, hands=useRef({L:[.2,.5],R:[.8,.3]});
   const digRefs=useRef({});
   const fast=useRef(false), firstGame=useRef(true), run=useRef(0), stats=useRef(null), wait=useRef(null), fallenRef=useRef(new Set());
@@ -451,19 +513,19 @@ function App(){
 
   /* ---------- geometry ---------- */
   const W=size.w, H=size.h, land=W>H*1.25, stH=Math.max(24,Math.round(H*.085)), yb=H-stH;
-  const bw=Math.round(Math.min(W-24,620,land?W*.56:W-24)), ef=Math.round(Math.min(68,bw/7.4,H*.11)), paperH=Math.round(ef*1.55);
-  const bh=11+paperH+16;
+  const bw=Math.round(Math.min(W-24,620,land?W*.56:W-24)), ef=Math.round(Math.min(64,bw/8.8,H*.105)), paperH=Math.round(ef*1.55);
+  const polS=Math.round(Math.max(18,Math.min(40,(bw-40)/6,ef*.75))), bh=11+paperH+10+polS+12;
   const bx=Math.round(land?Math.max(160,W*.5-bw/2+W*.06):(W-bw)/2), by=land?14:62;
   const top=by+bh+8, bottom=yb+stH*.35;
   const dh=Math.round(Math.max(90,Math.min(bottom-top,H*.62,340))), dw=dh*DET_AR, detX=Math.round(Math.max(4,W*(land?.06:.015))), detY=bottom-dh;
-  const hs=Math.round(dh*.62), hw=hs*HERO_AR, heroCX=Math.round(land?Math.max(detX+dw+hw*.7,W*.5):Math.max(detX+dw+hw*.42,W*.64)), heroX=heroCX-hw/2, heroY=bottom-hs;
+  const hs=Math.round(dh*.62), hw=hs*HERO_AR, heroCX=Math.round(Math.min(land?Math.max(detX+dw+hw*.7,W*.5):Math.max(detX+dw*.8+hw*.42,W*.6),W-hw*.5-hs*.2*1.9))   /* the cards in her hands stay on the screen */, heroX=heroCX-hw/2, heroY=bottom-hs;
   const chW=Math.round(Math.max(48,Math.min(170,dh*.62,W-heroCX-hw*.5-8))), chH=chW*CHEST_VB[3]/CHEST_VB[2], chX=Math.round(Math.min(W-chW-6,Math.max(heroCX+hw*.55,W*.82-chW/2)));
-  const N=list.length, px0=detX+dw*.82, px1=chX+chW*.2;
+  const heroCXRef=useRef(0);heroCXRef.current=heroCX;
   // the help tower (floors 1–9) at the right, under the board
   const TF=9, sink=Math.round(stH*.3), tTop=by+bh+12, fh=Math.max(14,(yb+sink-tTop)/(TF+1.1)), TW=Math.round(Math.min(fh*4.4,W*.32)), tx=Math.round(W-TW-Math.max(8,W*.02));
   const sw=Math.round(Math.min(TW*.3,fh*1.25)), winX=sw+(TW*.61-sw)*.5, TY=f=>yb+sink-f*fh, LY=f=>TY(f-1);
   const liftX=tx+sw/2;
-  const printAt=i=>({x:px0+(px1-px0)*(i+.5)/N-9,y:yb+stH*.3+(i%2?4:-2)});
+
 
   /* the cards in the hero's hands */
   // two cards: the first number of the exercise in the hand on the left of the screen (the exercise reads left to right); one card: the right hand
@@ -588,7 +650,7 @@ function App(){
           const chk=()=>{ck();if(fast.current)throw 'skip'};
           await say('בואו נתנסה במה שלמדנו.');chk();
           await say('במקום לחשב מספרים גדולים, נעשה הקטנה, נחשב את המספרים הקטנים בלבד, וניתן למוח להחזיר אותנו לתשובה הגדולה בלי לחשב אותה.');chk();
-          await say('ובדרך, נגלה לאן מובילים העקבות בחול.');chk();
+          await say('ליד כל תרגיל יש עקבה בחול. כשנפתור אותו, נגלה של מי היא.');chk();
         }catch(err){if(err!=='skip')throw err}
         hush();fast.current=false;setStage('show');await nap(200);
       }else{
@@ -635,10 +697,15 @@ function App(){
       setStage('solved');setTarget(null);setLit(false);setSlot({v:e.big,c:'done'});setCards({a:'',b:'',one:{v:String(e.big),mid:false}});
       setExpr('joy');setMood('happy');setHop(true);sfx.tada();setStamp(true);sfx.stamp();
       log('EX',{n:i+1,ex:`${e.a}+${e.b}`,small:e.s,big:e.big,wrong:stats.current.exWrong});
-      await nap(300);setSteps(i+1);sfx.step();
       if(demo)await say(`בדיוק! ההקטנה נתנה ${e.s}, ההגדלה נתנה ${e.big}. ולא היינו צריכים לחשוב על מספרים גדולים.`);
       else await say(pick(['בדיוק!','נכון מאוד!','מעולה!','יפה מאוד!']));
-      ck();await nap(500);setStamp(false);setHop(false);setShown(false);await nap(250);
+      ck();
+      // the footprint next to the exercise: now we know whose it is
+      setFound(i+1);sfx.ding();
+      {const r=fpRef.current&&fpRef.current.getBoundingClientRect();if(r)burst(r.left+r.width/2,r.top+r.height/2,['#FFD65A','#fff','#2EB6EA','#58C9AD'],18)}
+      await say(e.friend===TREASURE?'והעקבה האחרונה... של תיבת האוצר!':`זאת הייתה העקבה של ${e.friend.name}!`);ck();
+      if(e.friend!==TREASURE){setHome(h=>h.concat([{id:e.friend.id,from:heroCXRef.current}]));sfx.pop()}
+      await nap(400);setStamp(false);setHop(false);setShown(false);await nap(250);
     }
     // the footprints lead to the treasure: it comes out of the sand
     setStage('end');setTarget(null);hush();setCards({a:'',b:'',one:null});setEndStage('chest');sfx.stamp();
@@ -652,7 +719,7 @@ function App(){
   function start(){
     audio();narr.current=null;hush();const tk=++run.current,first=firstGame.current,lst=makeList(first);firstGame.current=false;
     stats.current={wrong:0,exWrong:0,answers:0,correct:0};doneReq.current=null;wait.current=null;
-    setList(lst);setCi(0);setSteps(0);setEndStage(null);setLidOpen(false);setHand(null);setLeaving(false);setShown(false);
+    setList(lst);setCi(0);setFound(0);setHome([]);setEndStage(null);setLidOpen(false);setHand(null);setLeaving(false);setShown(false);
     log('game_start',{list:lst.map(e=>e.a+'+'+e.b)});
     play(lst,tk,first).catch(err=>{if(err!=='stop')console.error(err)});
   }
@@ -697,8 +764,9 @@ function App(){
   const num=(w,str)=><span className="num">{str.split('').map((ch,i)=>{const h=hidden(w,i);
     return <span key={i} ref={el=>{digRefs.current[w+i]=el}} className={'d'+(h&&hid?' hid':'')+(h&&lit?' lit':'')+(!h&&focus===w?' focus':'')}>{ch}</span>})}</span>;
   const bgS=Math.max(W/1200,H/800), bgX=(W-1200*bgS)/2;
-  const decor=useMemo(()=>[{mk:'rock',seed:3,x:detX+dw*.98,y:yb+stH*.62,h:Math.max(14,hs*.2),z:7},{mk:'cactus',seed:5,x:W-Math.max(20,W*.035),y:yb+stH*.4,h:hs*.8,z:2},
-    {mk:'rock',seed:8,x:W*.9,y:yb+stH*.7,h:Math.max(12,hs*.15),z:7}],[detX,dw,yb,stH,hs,W]);
+  const wh=Math.max(20,hs*.42), rockXs=useMemo(()=>[.3,.56,.86].map(k=>Math.round(W*k)),[W]);
+  const decor=useMemo(()=>[{mk:'cactus',seed:5,x:W-Math.max(20,W*.035),y:yb+stH*.4,h:hs*.8,z:2},
+    ...rockXs.map((x,i)=>({mk:'rock',seed:3+i*5,x,y:yb+6,h:wh*(i%2?.7:.8),z:3})),{mk:'rock',seed:21,x:detX+dw*.98,y:yb+stH*.62,h:Math.max(14,hs*.18),z:7}],[detX,dw,yb,stH,hs,W,wh,rockXs]);
   const lv=ride?ride.lv:1, rideMs=(ride?ride.ms:900)+'ms';
   const heroT=ride?`translate(${(liftX-heroCX).toFixed(1)}px,${(LY(lv)-bottom).toFixed(1)}px) scale(${(fh*.9/(hs*CFG.SMALL)).toFixed(3)})`:'none';
   const plateW=Math.max(26,fh*1.3);
@@ -709,15 +777,21 @@ function App(){
       <div className="scene" ref={sceneRef}>
         <DesertBG x0={Math.floor((bx-bgX)/bgS/10)*10} x1={Math.ceil((bx+bw-bgX)/bgS/10)*10}/>
         <Ground w={W} h={stH}/>
-        {mk(steps).map((_,i)=>{const p=printAt(i);return <Print key={i} x={p.x} y={p.y} k={0}/>})}
+        <Walkers list={home} x0={6} x1={W-6} y={yb+6} h={wh} rocks={rockXs}/>
         {/* the clue board with the exercise */}
         <div className="boardx" style={{left:bx,top:by,width:bw,height:bh}}>
           <BoardArt w={bw} h={bh}/>
           <div ref={paperRef} className={'paper'+(shown?'':' blank')} style={{left:9,top:11,width:bw-18,height:paperH,fontSize:ef}} role="img"
             aria-label={shown?`${E.a} ועוד ${E.b} שווה ${slot.v==='?'?'?':slot.v}`:''}>
+            <span ref={fpRef} key={'fp'+ci+(found>ci?'o':'')} className={'fp'+(found>ci?' open':stage==='solved'||stage==='end'?'':' now')} style={{width:ef*1.05,height:ef*1.05}}
+              title={found>ci?E.friend.name:'עקבה'}>{found>ci?<Friend f={E.friend} h={ef*.9} w={ef*.9}/>:<TrackIcon id={E.friend.id} s={ef*.82}/>}</span>
             {num('a',E.A)}<span className="s">+</span>{num('b',E.B)}<span className="s">=</span>
             <span key={slot.c+slot.v} className={'slot '+slot.c}>{slot.v}</span></div>
           <div className="pin" style={{left:bw/2-6,top:5}}/>
+          {/* five footprints, one for each exercise: whose they were, once solved */}
+          <div className="pols" style={{left:12,right:12,top:11+paperH+10}}>
+            {list.map((e,i)=><div key={i} className={'pol'+(i<found?' in':i===ci&&shown?' now':'')} style={{width:polS,height:polS}}>
+              {i<found?<Friend f={e.friend} h={polS*.84} w={polS*.84}/>:<TrackIcon id={e.friend.id} s={polS*.7}/>}</div>)}</div>
         </div>
         {/* the detective and the child's hero */}
         <Decor items={decor}/>
