@@ -41,12 +41,23 @@ const f=(n,d)=>'<span class="f"><b>'+n+'</b><b>'+d+'</b></span>';
 const m=s=>'<span class="math">'+s+'</span>';
 const q=(n,d)=>m(f(n,d));
 const mix=(w,n,d)=>w+' '+f(n,d);
+// [מקום, נושא, סיפור, תשובות, אינדקס נכונה, רמז, הסבר, נוף (0 פנס, 1 טחנות, 2 מעיין, 3 סירה), ציור בנוף]
+// בכל משחק: שאלה אחת אקראית מכל נוף, בסדר אקראי. ציור בנוף: בבקבוקים — [מונה, מכנה] לכל בקבוק; בכוסות — כמה מלאה כל כוס.
 const questions=[
- ['גשר הפנס','חיבור שברים','כדי להדליק את הפנס שבקצה הגשר, אורין מוזגת לתוכו '+q(1,2)+' כוס שמן מהבקבוק הוורוד ועוד '+q(1,4)+' כוס מהבקבוק הזהוב. כמה כוסות שמן יהיו בפנס?',[f(2,6),f(3,4),f(1,4)],1,'כמה רבעים יש בחצי כוס?','חצי כוס היא שני רבעים. עם עוד רבע מקבלים שלושת רבעי כוס.'],
- ['טחנות הרוח','כפל שבר במספר שלם','לכל אחת משלוש טחנות הרוח דרושים '+q(2,5)+' מטרים של סרט כחול. כמה מטרים של סרט צריכה אורין כדי להפעיל את שלוש הטחנות?',[mix(1,1,5),f(3,5),f(6,8)],0,'חברי שלוש פעמים שתי חמישיות.','שלוש פעמים שתי חמישיות הן שש חמישיות. חמש מהן הן מטר שלם, ונשארת חמישית מטר.'],
- ['מעיין הזכוכית','הוצאת שלמים','אורין אספה '+q(7,3)+' כוסות מים מהמעיין. כמה כוסות שלמות אפשר למלא וכמה יישאר? בחרי את המספר המעורב המתאים.',[mix(2,2,3),mix(1,2,3),mix(2,1,3)],2,'כל שלושה שלישים ממלאים כוס אחת.','שישה שלישים ממלאים שתי כוסות. נשאר שליש כוס.'],
- ['סירת הירח','חיבור שברים','הסירה של אורין שטה '+q(2,3)+' מטר עד האבן הסגולה, ואז עוד '+q(1,6)+' מטר עד דלת הגן. כמה מטרים שטה הסירה בסך הכול?',[f(3,9),f(5,6),f(3,6)],1,'כמה שישיות הן שני שלישים?','שני שלישים הם ארבע שישיות. עם עוד שישית מקבלים חמש שישיות.']
+ ['גשר הפנס','חיבור שברים','כדי להדליק את הפנס שבקצה הגשר, אורין מוזגת לתוכו '+q(1,2)+' כוס שמן מהבקבוק הוורוד ועוד '+q(1,4)+' כוס מהבקבוק הזהוב. כמה כוסות שמן יהיו בפנס?',[f(2,6),f(3,4),f(1,4)],1,'כמה רבעים יש בחצי כוס?','חצי כוס היא שני רבעים. עם עוד רבע מקבלים שלושת רבעי כוס.',0,[[1,2],[1,4]]],
+ ['טחנות הרוח','כפל שבר במספר שלם','לכל אחת משלוש טחנות הרוח דרושים '+q(2,5)+' מטרים של סרט כחול. כמה מטרים של סרט צריכה אורין כדי להפעיל את שלוש הטחנות?',[mix(1,1,5),f(3,5),f(6,8)],0,'חברי שלוש פעמים שתי חמישיות.','שלוש פעמים שתי חמישיות הן שש חמישיות. חמש מהן הן מטר שלם, ונשארת חמישית מטר.',1],
+ ['מעיין הזכוכית','הוצאת שלמים','אורין אספה '+q(7,3)+' כוסות מים מהמעיין. כמה כוסות שלמות אפשר למלא וכמה יישאר? בחרי את המספר המעורב המתאים.',[mix(2,2,3),mix(1,2,3),mix(2,1,3)],2,'כל שלושה שלישים ממלאים כוס אחת.','שישה שלישים ממלאים שתי כוסות. נשאר שליש כוס.',2,[1,1,1/3]],
+ ['סירת הירח','חיבור שברים','הסירה של אורין שטה '+q(2,3)+' מטר עד האבן הסגולה, ואז עוד '+q(1,6)+' מטר עד דלת הגן. כמה מטרים שטה הסירה בסך הכול?',[f(3,9),f(5,6),f(3,6)],1,'כמה שישיות הן שני שלישים?','שני שלישים הם ארבע שישיות. עם עוד שישית מקבלים חמש שישיות.',3],
+ ['גשר הפנס','חיבור שברים','הפנס שבקצה הגשר כמעט כבה. אורין מוזגת לתוכו '+q(1,3)+' כוס שמן מהבקבוק הוורוד ועוד '+q(1,2)+' כוס מהבקבוק הזהוב. כמה כוסות שמן יש עכשיו בפנס?',[f(2,5),f(5,6),f(2,6)],1,'כמה שישיות יש בשליש? וכמה בחצי?','שליש הוא שתי שישיות וחצי הוא שלוש שישיות. ביחד חמש שישיות כוס.',0,[[1,3],[1,2]]],
+ ['גשר הפנס','חיבור שברים','בבקבוק הוורוד נשארו '+q(3,8)+' כוס שמן, ובבקבוק הזהוב '+q(1,4)+' כוס. אורין מוזגת את שניהם לפנס. כמה כוסות שמן יהיו בפנס?',[f(4,12),f(5,8),f(4,8)],1,'כמה שמיניות יש ברבע כוס?','רבע הוא שתי שמיניות. שלוש שמיניות ועוד שתיים הן חמש שמיניות כוס.',0,[[3,8],[1,4]]],
+ ['טחנות הרוח','כפל שבר במספר שלם','כדי לתקן את הכנפיים, כל טחנה צריכה '+q(3,4)+' מטר של חבל. כמה מטרים של חבל צריכה אורין לשלוש הטחנות?',[mix(1,3,4),f(9,12),mix(2,1,4)],2,'שלוש פעמים שלושה רבעים — כמה רבעים זה?','שלוש פעמים שלושה רבעים הם תשעה רבעים. שמונה רבעים הם שני מטרים, ונשאר רבע מטר.',1],
+ ['טחנות הרוח','כפל שבר במספר שלם','אורין צובעת את שלוש הטחנות. לכל טחנה היא צריכה '+q(3,5)+' ליטר צבע לבן. כמה ליטרים של צבע היא צריכה בסך הכול?',[f(9,15),mix(1,4,5),mix(1,3,5)],1,'שלוש פעמים שלוש חמישיות — כמה חמישיות זה?','שלוש פעמים שלוש חמישיות הן תשע חמישיות. חמש מהן הן ליטר שלם, ונשארות ארבע חמישיות ליטר.',1],
+ ['מעיין הזכוכית','הוצאת שלמים','מהמעיין זורמים '+q(5,2)+' כוסות של מים מנצנצים. כמה כוסות מלאות יהיו לאורין, וכמה יישאר? בחרי את המספר המעורב המתאים.',[mix(1,1,2),mix(3,1,2),mix(2,1,2)],2,'כל שני חצאים ממלאים כוס אחת.','ארבעה חצאים ממלאים שתי כוסות, ונשאר חצי כוס.',2,[1,1,1/2]],
+ ['מעיין הזכוכית','הוצאת שלמים','אורין מילאה '+q(11,4)+' כוסות מהמעיין. איזה מספר מעורב מראה כמה כוסות מלאות יש לה וכמה נשאר?',[mix(2,3,4),mix(3,1,4),mix(2,1,4)],0,'כל ארבעה רבעים ממלאים כוס אחת.','שמונה רבעים ממלאים שתי כוסות, ונשארים שלושה רבעי כוס.',2,[1,1,3/4]],
+ ['סירת הירח','חיבור שברים','הסירה של אורין שטה '+q(1,2)+' קילומטר עד האי הקטן, ואז עוד '+q(2,5)+' קילומטר עד דלת הגן. כמה קילומטרים שטה הסירה בסך הכול?',[f(3,7),f(9,10),f(3,10)],1,'כמה עשיריות הן חצי? וכמה הן שתי חמישיות?','חצי הוא חמש עשיריות, ושתי חמישיות הן ארבע עשיריות. ביחד תשע עשיריות קילומטר.',3],
+ ['סירת הירח','חיבור שברים','בלילה הסירה שטה '+q(3,4)+' מטר לאור הירח, ואחר כך עוד '+q(1,8)+' מטר עד המזח. כמה מטרים שטה הסירה בסך הכול?',[f(4,12),f(7,8),f(4,8)],1,'כמה שמיניות יש בשלושה רבעים?','שלושה רבעים הם שש שמיניות. עם עוד שמינית מקבלים שבע שמיניות.',3]
 ];
+const ROUND=4;  // דלתות במשחק — נוף אחד לכל דלת
 const el=id=>document.getElementById(id);
 /* ---------- סאונד: הצלילים הרגילים שלנו (כמו במשחקי הקורס), הכול בקוד (Web Audio), בלי קבצים ---------- */
 let actx=null,noiseBuf=null,soundOn=true;
@@ -100,23 +111,24 @@ sdkScript.src='/sdk/mathplatform-sdk-v1.js';
 sdkScript.onload=()=>sdk()?.emit('GAME_STARTED',{gameId:GAME_ID});
 document.head.append(sdkScript);
 // כוכבים לפי תשובות נכונות בניסיון הראשון (כמו בשאר המשחקים: 3⭐=+10, 2⭐=+7, 1⭐=+3)
-const calcStars=n=>n/questions.length>=.9?3:n/questions.length>=.6?2:1;
+const calcStars=n=>n/ROUND>=.9?3:n/ROUND>=.6?2:1;
 // סדר השאלות אקראי בכל משחק (מתוך כל השאלות), וגם מקום התשובות. הנוף שייך לשאלה, לא למקום שלה בסדר.
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const allIdx=()=>questions.map((_,i)=>i);
-let stage=0,opened=false,walkStarted=0,sceneStarted=performance.now(),firstTry=0,attempt=1,stars=0,order=shuffle(allIdx());
-try{const saved=JSON.parse(localStorage.getItem(storeKey)||'null');const okOrder=Array.isArray(saved?.order)&&saved.order.length===questions.length&&allIdx().every(i=>saved.order.includes(i));if(saved&&okOrder&&Number.isInteger(saved.stage)&&saved.stage>=0&&saved.stage<questions.length){stage=saved.stage;order=saved.order;firstTry=Math.min(Number(saved.firstTry)||0,stage)}}catch{}
-function save(){try{if(stage<questions.length)localStorage.setItem(storeKey,JSON.stringify({stage,firstTry,order}));else localStorage.removeItem(storeKey)}catch{}}
-const scene=()=>stage<questions.length?order[stage]:questions.length;
+const pickRound=()=>shuffle([0,1,2,3].map(sc=>shuffle(questions.map((_,i)=>i).filter(i=>questions[i][7]===sc))[0]));
+let stage=0,opened=false,walkStarted=0,sceneStarted=performance.now(),firstTry=0,attempt=1,stars=0,order=pickRound();
+try{const saved=JSON.parse(localStorage.getItem(storeKey)||'null');const o=saved?.order;const okOrder=Array.isArray(o)&&o.length===ROUND&&o.every(i=>Number.isInteger(i)&&questions[i])&&new Set(o.map(i=>questions[i][7])).size===ROUND;if(okOrder&&Number.isInteger(saved.stage)&&saved.stage>=0&&saved.stage<ROUND){stage=saved.stage;order=o;firstTry=Math.min(Number(saved.firstTry)||0,stage)}}catch{}
+function save(){try{if(stage<ROUND)localStorage.setItem(storeKey,JSON.stringify({stage,firstTry,order}));else localStorage.removeItem(storeKey)}catch{}}
+const scene=()=>stage<ROUND?questions[order[stage]][7]:ROUND;
+const sceneArt=()=>stage<ROUND?questions[order[stage]][8]:null;
 function leave(){if(history.length>1)history.back();else location.href='/'}
 el('exit').onclick=()=>{sfx.tap();leave()};
-el('again').onclick=()=>{sfx.pop();order=shuffle(allIdx());stage=0;firstTry=0;attempt=1;stars=0;opened=false;sceneStarted=performance.now();save();sdk()?.emit('GAME_STARTED',{gameId:GAME_ID});render();el('title').focus()};
+el('again').onclick=()=>{sfx.pop();order=pickRound();stage=0;firstTry=0;attempt=1;stars=0;opened=false;sceneStarted=performance.now();save();sdk()?.emit('GAME_STARTED',{gameId:GAME_ID});render();el('title').focus()};
 function render(){
- const done=stage===questions.length;
- const qi=order[Math.min(stage,questions.length-1)];
+ const done=stage===ROUND;
+ const qi=order[Math.min(stage,ROUND-1)];
  const [place,topic,story,answers,correct,hint,explanation]=questions[qi];
- el('count').textContent=(stage+Number(opened))+' / '+questions.length+' ✦';
- el('progress').innerHTML=questions.map((_,i)=>'<i class="'+(i<stage||i===stage&&opened?'done':i===stage?'current':'')+'"></i>').join('');
+ el('count').textContent=(stage+Number(opened))+' / '+ROUND+' ✦';
+ el('progress').innerHTML=order.map((_,i)=>'<i class="'+(i<stage||i===stage&&opened?'done':i===stage?'current':'')+'"></i>').join('');
  el('topic').textContent=done?'גן השחר':topic;
  el('title').textContent=done?'האור חזר לגן!':place;
  el('story').innerHTML=done?'ארבעת האורות שאורין הביאה העירו את הגן. בין הפרחים נפתח שביל, וגוזל הדודו מצא את הדרך הביתה.':story;
@@ -127,7 +139,7 @@ function render(){
  el('hint').hidden=done;
  el('again').hidden=!done;
  el('next').hidden=!done;
- el('next').textContent=done?'המשך ▶':stage===questions.length-1?'לגן השחר ←':'לדלת הבאה ←';
+ el('next').textContent=done?'המשך ▶':stage===ROUND-1?'לגן השחר ←':'לדלת הבאה ←';
  el('hint').onclick=()=>{if(!opened){sfx.tap();el('feedback').textContent=hint}};
  if(done)return;
  shuffle(answers.map((_,i)=>i)).forEach(i=>{
@@ -146,7 +158,7 @@ function render(){
    // הדלת נדלקת, ואורין הולכת אליה (צעדים לאורך ההליכה)
    sfx.tada();sfx.lamp(.45);sfx.coin(.5);
    if(!reduceMotion.matches)for(let k=0;k<7;k++)sfx.foot(.25+k*walkDuration/1000/8);
-   el('count').textContent=(stage+1)+' / '+questions.length+' ✦';
+   el('count').textContent=(stage+1)+' / '+ROUND+' ✦';
    el('progress').children[stage].className='done';
    el('feedback').textContent='הדלת נפתחה! '+explanation;
    for(const choice of el('choices').children)choice.disabled=true;
@@ -159,15 +171,15 @@ function render(){
  });
 }
 el('next').onclick=()=>{
- if(stage===questions.length){sfx.tap();return leave()}
+ if(stage===ROUND){sfx.tap();return leave()}
  if(!opened)return;
  stage++;attempt=1;sfx.pop();
- if(stage===questions.length){
+ if(stage===ROUND){
   stars=calcStars(firstTry);
   // גן השחר: ארבעת הפנסים נדלקים אחד אחרי השני (כמו באנימציה), ואז הגוזל חוזר הביתה
   for(let k=0;k<4;k++)sfx.lamp(.6+k*.28);
   sfx.ding();sfx.jackpot(1.9);sfx.tada();
-  sdk()?.emit('GAME_OVER',{score:Math.round(firstTry/questions.length*100),maxScore:100,stars,correctAnswers:firstTry,totalQuestions:questions.length});
+  sdk()?.emit('GAME_OVER',{score:Math.round(firstTry/ROUND*100),maxScore:100,stars,correctAnswers:firstTry,totalQuestions:ROUND});
  }
  opened=false;sceneStarted=performance.now();save();render();el('title').focus();
 };
@@ -227,11 +239,12 @@ function lantern(x,y,on,time){
  if(on)star(x,y-15,5,'#fff8d5');
  poly('#65446c',[x,y-36],[x+14,y-25],[x-14,y-25]);
 }
-function bottle(x,y,color,quarters){
+function bottle(x,y,color,[n,d]){
+ // n/d כוס: הבקבוק מחולק ל-d חלקים, ממולאים n
  oval('#352a522b',x,y,15,4);
  poly('#ffe9df',[x-12,y],[x-12,y-25],[x-5,y-34],[x-5,y-42],[x+5,y-42],[x+5,y-34],[x+12,y-25],[x+12,y]);
- poly(color,[x-10,y-2],[x-10,y-2-quarters*6],[x+10,y-2-quarters*6],[x+10,y-2]);
- for(let i=1;i<=3;i++)poly('#62517888',[x-9,y-i*6-2],[x+9,y-i*6-2],[x+9,y-i*6-1],[x-9,y-i*6-1]);
+ const h=24*n/d;poly(color,[x-10,y-2],[x-10,y-2-h],[x+10,y-2-h],[x+10,y-2]);
+ for(let i=1;i<d;i++){const ly=y-2-24*i/d;poly('#62517888',[x-9,ly],[x+9,ly],[x+9,ly+1],[x-9,ly+1])}
 }
 function windmill(x,y,size,phase){
  ctx.save();ctx.translate(x,y);ctx.scale(size,size);
@@ -261,7 +274,7 @@ function bird(x,y,size,color,wing){
 }
 function puzzleScenery(time,light){
  if(scene()===0){
-  bottle(78,268,'#cf618c',2);bottle(104,274,'#d59634',1);
+  const [pink,gold]=sceneArt();bottle(78,268,'#cf618c',pink);bottle(104,274,'#d59634',gold);
   lantern(367,186,light,time);
   for(let i=0;i<5;i++){
    const x=369+Math.sin(time/700+i*2)*22,y=116+Math.cos(time/600+i*2)*17;
@@ -285,7 +298,7 @@ function puzzleScenery(time,light){
    poly('#4e9aba',[x,y-8],[x-5,y],[x,y+5],[x+5,y]);
    poly('#c3f6fd',[x,y-8],[x-5,y],[x,y+2]);
   }
-  for(let i=0;i<3;i++)cup(64+i*27,271,light?[1,1,1/3][i]:0);
+  const fills=sceneArt();for(let i=0;i<3;i++)cup(64+i*27,271,light?fills[i]:0);
  }else{
   oval('#70639e',396,252,74,23);oval('#a496d1',396,247,66,19);
   const drift=Math.sin(time/600)*7;
@@ -298,7 +311,7 @@ function puzzleScenery(time,light){
  }
 }
 function garden(time,elapsed){
- const colors=worlds[questions.length].stone;
+ const colors=worlds[ROUND].stone;
  block(256,243,217,65,59,colors);
  block(260,201,142,44,28,['#a2c3a0','#76a799','#73919f']);
  block(255,161,79,29,22,['#d2d8a7','#9eaf98','#86959d']);
@@ -367,7 +380,7 @@ function draw(time){
  const motion=reduceMotion.matches?0:time;
  const elapsed=reduceMotion.matches?4000:Math.max(0,time-sceneStarted);
  const {stone:colors,sky}=worlds[scene()];
- const done=stage===questions.length,light=opened;
+ const done=stage===ROUND,light=opened;
  const visibleLeft=258-artWidth/2/scale, visibleRight=visibleLeft+width/scale;
  const visibleTop=(compact?173:185)-(compact?54+skyHeight/2:height*.53)/scale;
  const visibleBottom=visibleTop+height/scale;
