@@ -57,11 +57,21 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 .beam{inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
 .herox{left:0;top:0;pointer-events:none}
-.shrink{transform-origin:50% 100%;transition:transform .6s cubic-bezier(.3,1.5,.5,1)}
+.shrink{transform-origin:50% 100%;transition:transform 1.2s cubic-bezier(.3,1.35,.5,1)}
+.herox{transform-origin:50% 100%;transition-property:transform;transition-timing-function:ease-in-out}
+.liftx{left:0;top:0;pointer-events:none;transition-property:transform;transition-timing-function:ease-in-out}
+.towerx{inset:0;pointer-events:none;transition:opacity .4s}
+.slab.pop{animation:slabIn .3s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes slabIn{from{transform:translateY(-30px) scale(.7,1.2);opacity:0}}
+.plate{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:700;color:#3a2b00;background:var(--gold);border-radius:8px;z-index:9;box-shadow:0 0 14px rgba(255,214,90,.7);animation:cardV .45s cubic-bezier(.3,1.6,.5,1) both;direction:ltr}
+.plate.plus{background:#2EB6EA;color:#fff;box-shadow:none}
+.hov{pointer-events:auto}
 .herox .hop{animation:winHop .45s cubic-bezier(.3,0,.5,1) 4 alternate}
 @keyframes winHop{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-14%)}}
 .card{position:absolute;left:0;top:0;background:#fffaf0;border-radius:7px;box-shadow:0 0 0 3px #d9ac3c,0 4px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-weight:700;color:#33373b;direction:ltr;white-space:nowrap;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
 .card .v{display:inline-block;animation:cardV .45s cubic-bezier(.3,1.6,.5,1)}
+.card.mid{color:#2a6fb8}
+.card.off{opacity:0;transition:opacity .2s}
 @keyframes cardV{from{transform:scale(.3);opacity:0}}
 .print{width:18px;height:28px;pointer-events:none;z-index:2;animation:printIn .5s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes printIn{from{transform:scale(0);opacity:0}}
@@ -128,7 +138,9 @@ const {useState,useEffect,useLayoutEffect,useRef,useMemo} = React;
 const CFG={
   DEMO:[12,2],                    // the first exercise of the first game: the detective shows it
   KINDS:['teen','teen','twenty','tens','hundred'],   // after the demo; the order is mixed a little (the hundred always last)
-  SUPPORT_AFTER:2,                // mistakes in the small step → the small exercise as cubes
+  SUPPORT_AFTER:1,                // mistakes in the small step → our tower: the elevator takes the hero to the bigger small number
+  WAIT_WORD:1000,                 // after ״הקטנה״ / ״הגדלה״ is said: a second for the word to sink in, then the animation
+  MORPH_S:1.2,                    // the hero gets small / big again (slow: fun to watch)
   SMALL:.55,                      // how small the hero gets
   BPM:96, MUSIC_VOL:.4,
 };
@@ -209,8 +221,9 @@ const sfx={
   tap(){tone(520,.06,'sine',.08)},
   lamp(){noise(.03,{f:3000,q:2,vol:.3});tone(2500,.05,'square',.035)},
   uv(){noise(.5,{type:'lowpass',f:500,f2:180,vol:.22});tone(140,.5,'sawtooth',.04,90);tone(70,.6,'sine',.12,55)},
-  shrink(){tone(880,.45,'square',.035,220);tone(1320,.35,'sine',.05,330,.05)},
-  grow(){tone(220,.5,'square',.035,880);tone(330,.45,'sine',.05,1320,.05);setTimeout(()=>sfx.lamp(),380)},
+  shrink(){tone(880,1.1,'square',.03,220);tone(1320,.9,'sine',.045,330,.1)},
+  grow(){tone(220,1.1,'square',.03,880);tone(330,.9,'sine',.045,1320,.1)},
+  motor(s){tone(90,s,'sawtooth',.045,130);tone(45,s,'triangle',.1,65)},
   cube(k){tone([262,294,330,349,392,440,494,523,587,659][Math.min(9,k)]*1.5,.12,'triangle',.1)},
   ding(){tone(659,1.1,'sine',.16);tone(523,1.6,'sine',.16,undefined,.32);tone(1318,.8,'sine',.04);tone(1046,1,'sine',.04,undefined,.32)},
   buzz(){tone(110,.16,'sawtooth',.09);tone(116,.16,'square',.05);tone(92,.22,'sawtooth',.09,undefined,.2);tone(98,.22,'square',.05,undefined,.2)},
@@ -355,6 +368,34 @@ const BoardArt=React.memo(function BoardArt({w,h}){
   const html=useMemo(()=>LP.draw(LP.make.board({w,h:h/CA,frame:6}),LP.camera({a:A_W,ox:w/2,oy:h})),[w,h]);
   return <svg width={w} height={h} style={{overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
 });
+/* our tower and elevator (the elevator practice): the help in the small step */
+const PAD=30;
+const FloorArt=React.memo(function FloorArt({w,fh,sw,winX,seed,lit}){
+  const html=useMemo(()=>LP.draw(LP.make.towerFloor({w,h:fh/CA,shaft:sw,winX,sx0:null,sx1:null,seed,lit}),LP.camera({a:A_W,ox:PAD,oy:fh+PAD})),[w,fh,sw,winX,seed,lit]);
+  return <svg width={w+2*PAD} height={fh+2*PAD} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+const RoofArt=React.memo(function RoofArt({w,h}){
+  const html=useMemo(()=>LP.draw(LP.make.towerRoof({w,h,seed:3}),LP.camera({a:A_W,ox:PAD,oy:h*1.8})),[w,h]);
+  return <svg width={w+2*PAD} height={h*1.8+6} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+const LiftArt=React.memo(function LiftArt({w,h,part}){
+  const html=useMemo(()=>LP.draw(LP.make.lift({w,h,part}),LP.camera({a:A_W,ox:w,oy:h})),[w,h,part]);
+  return <svg width={2*w} height={h+8} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+/* things on the ground in front (not the far landscape): a cactus and rocks from the desert biome; they hop under the mouse */
+const Decor=React.memo(function Decor({items}){
+  return <>{items.map((d,i)=>{const o=d.mk==='cactus'?LP.make.cactus({size:100,seed:d.seed,arms:2}):LP.make.rock({size:100,seed:d.seed,mat:LP.mat.sandstone,h:.75}),vb=lpBox([o],A_OBJ,.03,0),w=d.h*vb[2]/vb[3];
+    return <div key={i} className="hov" onPointerEnter={hopIn} style={{position:'absolute',left:d.x-w/2,top:d.y-d.h,width:w,height:d.h,zIndex:d.z||3}}>
+      <svg viewBox={vb.join(' ')} width={w} height={d.h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:lpMarkup(o,A_OBJ)}}/></div>})}</>;
+});
+/* a small soft hop when the mouse (or a finger) comes onto something: answers, buttons, characters, things on the ground */
+function hopIn(e){
+  const host=e.currentTarget, el=host.dataset.hop==='self'?host:(host.firstElementChild||host);
+  if(el._hop&&el._hop.playState==='running')return;
+  const h=el.getBoundingClientRect().height||40, up=Math.max(3,Math.min(10,h*.07));
+  el._hop=el.animate([{transform:'translateY(0)'},{transform:`translateY(${-up}px) scale(1.02,.985)`,offset:.38},{transform:'translateY(1px) scale(1.01,.99)',offset:.75},{transform:'translateY(0)'}],{duration:560,easing:'cubic-bezier(.3,.6,.4,1)'});
+}
+
 /* a footprint in the sand (a pair: left and right) */
 const Print=({x,y,k})=>(<svg className="print" style={{left:x,top:y,animationDelay:k*.12+'s'}} viewBox="0 0 18 28" aria-hidden="true">
   <ellipse cx="5" cy="17" rx="3.4" ry="5.5" fill="#9a5a2c" opacity=".55"/><ellipse cx="5" cy="9.5" rx="2.6" ry="2.2" fill="#9a5a2c" opacity=".55"/>
@@ -395,15 +436,16 @@ function App(){
   const [hid,setHid]=useState(false), [lit,setLit]=useState(false);
   const [slot,setSlot]=useState({v:'?',c:''});
   const [opts,setOpts]=useState([]), [fallen,setFallen]=useState([]), [falling,setFalling]=useState(null), [pressed,setPressed]=useState(null), [good,setGood]=useState(null);
-  const [cards,setCards]=useState({R:''}), [small,setSmall]=useState(false), [hop,setHop]=useState(false), [expr,setExpr]=useState('happy'), [mood,setMood]=useState('calm');
-  const [support,setSupport]=useState(false), [pulse,setPulse]=useState(0);
+  const [cards,setCards]=useState({a:'',b:'',one:null}), [small,setSmall]=useState(false), [hop,setHop]=useState(false), [expr,setExpr]=useState('happy'), [mood,setMood]=useState('calm');
+  const [pulse,setPulse]=useState(0);
+  const [tower,setTower]=useState(false), [ride,setRide]=useState(null), [plates,setPlates]=useState(null);   // the help: ride = {lv, ms}; plates = {f, plus}
   const [steps,setSteps]=useState(0), [stamp,setStamp]=useState(false);
   const [sound,setSound]=useState(true), [mus,setMus]=useState(true);
   const [endStage,setEndStageS]=useState(null), endRef=useRef(null), setEndStage=v=>{endRef.current=v;setEndStageS(v)};
   const [lidOpen,setLidOpen]=useState(false), [hand,setHand]=useState(null), [leaving,setLeaving]=useState(false);
   const [size,setSize]=useState({w:360,h:440});
   const sceneRef=useRef(null), heroRef=useRef(null), chestRef=useRef(null), actsRef=useRef(null), detRef=useRef(null), paperRef=useRef(null);
-  const cardEls={L:useRef(null),R:useRef(null)}, hands=useRef({L:[.2,.5],R:[.8,.3]});
+  const cardEls={a:useRef(null),b:useRef(null),one:useRef(null)}, hands=useRef({L:[.2,.5],R:[.8,.3]});
   const digRefs=useRef({});
   const fast=useRef(false), firstGame=useRef(true), run=useRef(0), stats=useRef(null), wait=useRef(null), fallenRef=useRef(new Set());
   const E=list[ci];
@@ -415,17 +457,23 @@ function App(){
   /* ---------- geometry ---------- */
   const W=size.w, H=size.h, land=W>H*1.25, stH=Math.max(24,Math.round(H*.085)), yb=H-stH;
   const bw=Math.round(Math.min(W-24,620,land?W*.56:W-24)), ef=Math.round(Math.min(68,bw/7.4,H*.11)), paperH=Math.round(ef*1.55);
-  const cs=Math.round(Math.max(14,Math.min(ef*.62,(bw-50)/9.6))), bh=11+paperH+12+cs+12;
+  const bh=11+paperH+16;
   const bx=Math.round(land?Math.max(160,W*.5-bw/2+W*.06):(W-bw)/2), by=land?14:62;
   const top=by+bh+8, bottom=yb+stH*.35;
   const dh=Math.round(Math.max(90,Math.min(bottom-top,H*.62,340))), dw=dh*DET_AR, detX=Math.round(Math.max(4,W*(land?.06:.015))), detY=bottom-dh;
   const hs=Math.round(dh*.62), hw=hs*HERO_AR, heroCX=Math.round(land?Math.max(detX+dw+hw*.7,W*.5):Math.max(detX+dw+hw*.42,W*.64)), heroX=heroCX-hw/2, heroY=bottom-hs;
   const chW=Math.round(Math.max(48,Math.min(170,dh*.62,W-heroCX-hw*.5-8))), chH=chW*CHEST_VB[3]/CHEST_VB[2], chX=Math.round(Math.min(W-chW-6,Math.max(heroCX+hw*.55,W*.82-chW/2)));
   const N=list.length, px0=detX+dw*.82, px1=chX+chW*.2;
+  // the help tower (floors 1–9) at the right, under the board
+  const TF=9, sink=Math.round(stH*.3), tTop=by+bh+12, fh=Math.max(14,(yb+sink-tTop)/(TF+1.1)), TW=Math.round(Math.min(fh*4.4,W*.32)), tx=Math.round(W-TW-Math.max(8,W*.02));
+  const sw=Math.round(Math.min(TW*.3,fh*1.25)), winX=sw+(TW*.61-sw)*.5, TY=f=>yb+sink-f*fh, LY=f=>TY(f-1);
+  const liftX=tx+sw/2;
   const printAt=i=>({x:px0+(px1-px0)*(i+.5)/N-9,y:yb+stH*.3+(i%2?4:-2)});
 
   /* the cards in the hero's hands */
-  const placeCards=()=>{['L','R'].forEach(k=>{const el=cardEls[k].current;if(!el)return;const h=hands.current[k];el.style.left=(h[0]*hs).toFixed(1)+'px';el.style.top=(h[1]*hs).toFixed(1)+'px'})};
+  // two cards: the first number of the exercise in the hand on the left of the screen (the exercise reads left to right); one card: the right hand
+  const placeCards=()=>{const H=hands.current, left=H.L[0]<H.R[0]?'L':'R', right=left==='L'?'R':'L';
+    [['a',left],['b',right],['one','R']].forEach(([k,hk])=>{const el=cardEls[k].current;if(!el)return;const h=H[hk];el.style.left=(h[0]*hs).toFixed(1)+'px';el.style.top=(h[1]*hs).toFixed(1)+'px'})};
   useLayoutEffect(placeCards);
   const onHands=h=>{hands.current=h;placeCards()};
 
@@ -438,7 +486,7 @@ function App(){
     // the digits next to each other in one number get one spot
     const groups={};target.keys.forEach(k=>{(groups[k[0]]=groups[k[0]]||[]).push(k)});
     Object.values(groups).forEach(g=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;g.forEach(k=>{const el=digRefs.current[k];if(!el)return;const r=el.getBoundingClientRect();x0=Math.min(x0,r.left);x1=Math.max(x1,r.right);y0=Math.min(y0,r.top);y1=Math.max(y1,r.bottom)});
-      if(x0<1e9)spots.push({x:(x0+x1)/2-s.left,y:(y0+y1)/2-s.top,rx:Math.max(ef*.42,(x1-x0)/2+ef*.16),ry:Math.max(ef*.55,(y1-y0)/2+ef*.08)})});
+      if(x0<1e9)spots.push({x:(x0+x1)/2-s.left-ef*.07,y:(y0+y1)/2-s.top,rx:Math.max(ef*.3,(x1-x0)/2+ef*.03),ry:Math.max(ef*.5,(y1-y0)/2+ef*.04)})});
     if(!spots.length){setBeam(null);return}
     const cx=spots.reduce((a,p)=>a+p.x,0)/spots.length, cy=spots.reduce((a,p)=>a+p.y,0)/spots.length;
     const aim=Math.max(.05,Math.min(2.3,Math.atan2(detY+SHOULDER[1]*dh-cy,cx-(detX+SHOULDER[0]*dh))));
@@ -457,7 +505,7 @@ function App(){
   const mouse=useRef({x:0,y:0,t:-1e9});
   useEffect(()=>{const m=e=>{if(e.pointerType==='mouse')mouse.current={x:e.clientX,y:e.clientY,t:performance.now()}};window.addEventListener('pointermove',m);return()=>window.removeEventListener('pointermove',m)},[]);
   const mouseNow=()=>performance.now()-mouse.current.t<1300?[mouse.current.x,mouse.current.y]:null;
-  const twoCards=!!cards.L;
+  const twoCards=!cards.one;
   function heroInput(el){
     const now=performance.now(), c=now%4600, lit=now-beamT.current<1700, mo=mouseNow();
     let l;
@@ -490,7 +538,7 @@ function App(){
       setTalk(true);duck(true);
       const est=900+text.length*52;
       if(voice&&soundOn&&hasTTS&&(heVoice||window.KidodoVoice)){
-        try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(toSpeech(text));u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;u.pitch=1.1;u.onend=end;u.onerror=end;speechSynthesis.speak(u);tm=setTimeout(end,est*2.2+2500)}
+        try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(toSpeech(text));u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;u.pitch=window.KidodoVoice?1.05:1.45;u.onend=end;u.onerror=end;speechSynthesis.speak(u);tm=setTimeout(end,est*2.2+2500)}
         catch(e){tm=setTimeout(end,est)}
       }else tm=setTimeout(end,est);
     });
@@ -502,12 +550,12 @@ function App(){
   const answered=v=>{const r=wait.current;wait.current=null;if(r)r(v)};
   const narr=useRef(null);
   const keysOf=e=>e.hideA.map(i=>'a'+i).concat(e.hideB.map(i=>'b'+i));
-  const smallCards=e=>e.kind==='tens'?{L:String(e.sx),R:String(e.sy)}:{R:String(e.sx)};
+  const smallCards=e=>({a:String(e.sx),b:String(e.sy),one:null});     // only the reduced number changes
 
   function resetEx(e){
     setHid(false);setLit(false);setSlot({v:'?',c:''});setOpts([]);setFallen([]);setFalling(null);setPressed(null);setGood(null);fallenRef.current=new Set();
-    setSupport(false);setStamp(false);setHop(false);setExpr('happy');setMood('calm');setTarget(null);setSmall(false);
-    setCards(e.kind==='tens'?{L:e.A,R:e.B}:{R:e.A});stats.current.exWrong=0;
+    setStamp(false);setHop(false);setExpr('happy');setMood('calm');setTarget(null);setSmall(false);setTower(false);setRide(null);setPlates(null);
+    setCards({a:e.A,b:e.B,one:null});stats.current.exWrong=0;
   }
   /* one step: options to press, what she says meanwhile (a press stops it), the answer; wrong answers fall */
   async function step(st,options,right,ck,onWrong,lines,pre){
@@ -545,33 +593,42 @@ function App(){
         await say(last?'תרגיל אחרון.':i===1&&withIntro?'עכשיו תורכם. תרגיל הבא.':'תרגיל הבא.');ck();
         setShown(true);sfx.tap();await nap(350);
       }
-      // the reduction: black light on what we hide; the hero gets small and holds the small numbers
-      const hideLine=demo?'בואו נעשה הקטנה.':e.kind==='tens'?'הקטנה! הפעם מסתירים את האפסים.':e.kind==='hundred'?'הקטנה! הפעם מסתירים את ה־10.':'הקטנה!';
-      const hl=say(hideLine);
-      await nap(demo?900:300);
-      sfx.uv();setTarget({uv:true,keys});await nap(250);setHid(true);
-      await nap(250);setSmall(true);sfx.shrink();setExpr('surprised');setCards(smallCards(e));setSlot({v:'?',c:'ask'});
-      await nap(400);setExpr('happy');
+      // the reduction: the word first, a second for it to sink in; then black light on what we hide, and the hero gets small (slowly)
+      await say(demo?'בואו נעשה הקטנה.':'הקטנה!');ck();
+      await nap(CFG.WAIT_WORD);
+      sfx.uv();setTarget({uv:true,keys});await nap(500);setHid(true);
+      await nap(450);setSmall(true);sfx.shrink();setExpr('surprised');await nap(500);setCards(smallCards(e));setSlot({v:'?',c:'ask'});
+      await nap(CFG.MORPH_S*1000-300);setExpr('happy');
+      const hl=e.kind==='tens'?say('הפעם הסתרנו את האפסים.'):e.kind==='hundred'?say('הפעם הסתרנו שתי ספרות.'):null;
       // what she says goes on while the answers can already be pressed
+      const hi=Math.max(e.sx,e.sy), lo=Math.min(e.sx,e.sy);
       await step('small',e.optS,e.s,ck,async tries=>{
-        await say('לא בדיוק. ננסה שוב.');
-        if(stats.current.exWrong===CFG.SUPPORT_AFTER){setSupport(true);for(let k=0;k<e.sx+e.sy;k++){sfx.cube(k);await nap(70)}}
-        setSlot({v:'?',c:'ask'});
-      },tries=>tries===0?[demo?'כמה יוצא חיבור המספרים הקטנים?':'כמה יוצא בקטן?']:stats.current.exWrong>=CFG.SUPPORT_AFTER?['הקוביות יעזרו לנו. כמה יוצא בקטן?']:['כמה יוצא חיבור המספרים הקטנים?'],hl);
+        if(stats.current.exWrong!==CFG.SUPPORT_AFTER){await say('לא בדיוק. ננסה שוב.');setSlot({v:'?',c:'ask'});return}
+        // the help: our tower. The hero walks into the elevator, it takes her to the bigger small number; the smaller one is left to climb
+        const talkH=say(`לא בדיוק. בואו נעלה במעלית ל־${hi}.`);
+        setTower(true);setSlot({v:'?',c:'ask'});await nap(700);
+        setRide({lv:1,ms:900});sfx.tap();await nap(1000);
+        const ms=600+hi*260;setRide({lv:hi,ms});sfx.motor(ms/1000);await nap(ms+100);sfx.ding();
+        setPlates({f:hi,plus:lo});
+        await talkH;ck();
+      },tries=>tries===0?[demo?'כמה יוצא חיבור המספרים הקטנים?':'כמה יוצא בקטן?']:stats.current.exWrong>=CFG.SUPPORT_AFTER?[`הגענו לקומה ${hi}, ועולים עוד ${lo}. לאיזו קומה נגיע?`]:['כמה יוצא חיבור המספרים הקטנים?'],hl);
       // small answer: the slot shows it, the hero holds it (two cards become one)
-      setSlot({v:e.s,c:'half'});setCards({R:String(e.s)});setExpr('joy');setMood('happy');sfx.ding();
-      if(demo){await say(`מעולה. אז הקטנים יצאו ${e.s}.`);ck()}
-      else{await say(pick(['נכון!','יפה!','מעולה!'])+' ועכשיו הגדלה.');ck()}
-      // the enlargement: the same flashlight now lights what was hidden; the hero grows back
-      setOpts([]);setTarget({uv:false,keys});setHid(false);setLit(true);setSmall(false);sfx.grow();setSlot({v:'?',c:'ask'});setSupport(false);
-      await nap(300);setExpr('happy');setMood('calm');
+      setSlot({v:e.s,c:'half'});setCards({a:'',b:'',one:{v:String(e.s),mid:true}});setExpr('joy');setMood('happy');sfx.ding();
+      if(stats.current.exWrong>=CFG.SUPPORT_AFTER){      // back down and out of the tower
+        setPlates(null);const up=500+lo*300;setRide({lv:e.s,ms:up});sfx.motor(up/1000);await nap(up+100);sfx.ding();setPlates({f:e.s,plus:null});await nap(900);   // up to the answer, to see it
+        const ms=600+e.s*200;setPlates(null);setRide({lv:1,ms});sfx.motor(ms/1000);await nap(ms+100);setRide(null);await nap(900);setTower(false)}
+      await say(demo?`מעולה. אז הקטנים יצאו ${e.s}. נעשה הגדלה חזרה.`:pick(['נכון!','יפה!','מעולה!'])+' ועכשיו הגדלה.');ck();
+      // the enlargement: a second for the word; then the same flashlight lights what was hidden, and the hero grows back (slowly)
+      setOpts([]);await nap(CFG.WAIT_WORD);
+      setTarget({uv:false,keys});sfx.lamp();await nap(350);setHid(false);setLit(true);setSmall(false);sfx.grow();setSlot({v:'?',c:'ask'});
+      await nap(CFG.MORPH_S*1000);setExpr('happy');setMood('calm');
       await step('big',e.optB,e.big,ck,async()=>{
         setTarget(null);await nap(150);setTarget({uv:false,keys});setPulse(p=>p+1);sfx.lamp();
         await say(`הקטנים יצאו ${e.s}. עכשיו מחזירים את מה שהסתרנו.`);
         setSlot({v:'?',c:'ask'});
-      },tries=>tries===0?[demo?'נעשה הגדלה חזרה, והתשובה היא?':'והתשובה הגדולה?']:['מה התשובה הגדולה?']);
+      },tries=>tries===0?[demo?'והתשובה היא?':'והתשובה הגדולה?']:['מה התשובה הגדולה?']);
       // solved
-      setStage('solved');setTarget(null);setLit(false);setSlot({v:e.big,c:'done'});setCards({R:String(e.big)});
+      setStage('solved');setTarget(null);setLit(false);setSlot({v:e.big,c:'done'});setCards({a:'',b:'',one:{v:String(e.big),mid:false}});
       setExpr('joy');setMood('happy');setHop(true);sfx.tada();setStamp(true);sfx.stamp();
       log('EX',{n:i+1,ex:`${e.a}+${e.b}`,small:e.s,big:e.big,wrong:stats.current.exWrong});
       await nap(300);setSteps(i+1);sfx.step();
@@ -580,7 +637,7 @@ function App(){
       ck();await nap(500);setStamp(false);setHop(false);setShown(false);await nap(250);
     }
     // the footprints lead to the treasure: it comes out of the sand
-    setStage('end');setTarget(null);hush();setCards({R:''});setEndStage('chest');sfx.stamp();
+    setStage('end');setTarget(null);hush();setCards({a:'',b:'',one:null});setEndStage('chest');sfx.stamp();
     [523,659,784,1047,1319].forEach((f,j)=>tone(f,.25,'triangle',.12,undefined,j*.12));
     log('GAME_OVER',{won:true,wrong:stats.current.wrong,answers:stats.current.answers});
     say('העקבות הובילו אותנו לתיבת אוצר!');setHop(true);setExpr('joy');
@@ -636,7 +693,11 @@ function App(){
   const num=(w,str)=><span className="num">{str.split('').map((ch,i)=>{const h=hidden(w,i);
     return <span key={i} ref={el=>{digRefs.current[w+i]=el}} className={'d'+(h&&hid?' hid':'')+(h&&lit?' lit':'')}>{ch}</span>})}</span>;
   const bgS=Math.max(W/1200,H/800), bgX=(W-1200*bgS)/2;
-  const cubes=support?[...mk(E.sx).map((_,k)=>({k:'a'+k,c:'a'})),{k:'g',c:'gap'},...mk(E.sy).map((_,k)=>({k:'b'+k,c:'b'}))]:[];
+  const decor=useMemo(()=>[{mk:'rock',seed:3,x:detX+dw*.98,y:yb+stH*.62,h:Math.max(14,hs*.2),z:7},{mk:'cactus',seed:5,x:W-Math.max(20,W*.035),y:yb+stH*.4,h:hs*.8,z:2},
+    {mk:'rock',seed:8,x:W*.9,y:yb+stH*.7,h:Math.max(12,hs*.15),z:7}],[detX,dw,yb,stH,hs,W]);
+  const lv=ride?ride.lv:1, rideMs=(ride?ride.ms:900)+'ms';
+  const heroT=ride?`translate(${(liftX-heroCX).toFixed(1)}px,${(LY(lv)-bottom).toFixed(1)}px) scale(${(fh*.9/(hs*CFG.SMALL)).toFixed(3)})`:'none';
+  const plateW=Math.max(26,fh*1.3);
   const cardFs=Math.max(15,hs*.2), cardK=small?1.6:1;
   const speakerX=detX+dw*.42;
   return(
@@ -653,18 +714,29 @@ function App(){
             {num('a',E.A)}<span className="s">+</span>{num('b',E.B)}<span className="s">=</span>
             <span key={slot.c+slot.v} className={'slot '+slot.c}>{slot.v}</span></div>
           <div className="pin" style={{left:bw/2-6,top:5}}/>
-          {cubes.length>0&&<div className="cubes" style={{left:10,right:10,top:11+paperH+12}}>
-            {cubes.map((q,j)=><div key={q.k} className={'cube '+q.c} style={{width:cs,height:cs,animationDelay:j*.06+'s'}}/>)}</div>}
         </div>
         {/* the detective and the child's hero */}
-        <div ref={detRef} style={{left:detX,top:detY,zIndex:5,pointerEvents:'none'}}><Detective s={dh} aim={aim} resting={!beam} input={detInput}/></div>
-        <div ref={heroRef} className="herox" style={{left:heroX,top:heroY,width:hw,height:hs,zIndex:6}}>
+        <Decor items={decor}/>
+        {/* the help tower and its elevator */}
+        {tower&&<div className="towerx" style={{zIndex:3}}>
+          {mk(TF).map((_,i)=>{const F=i+1;return <div key={F} className="slab pop" style={{position:'absolute',left:tx-PAD,top:TY(F)-PAD,zIndex:i,animationDelay:i*.04+'s'}}>
+            <FloorArt w={TW} fh={fh} sw={sw} winX={winX} seed={F+1} lit={plates&&plates.f===F}/></div>})}
+          <div className="slab pop" style={{position:'absolute',left:tx-PAD,top:TY(TF)-fh*1.05*1.8,zIndex:20,animationDelay:'.36s'}}><RoofArt w={TW} h={fh*1.05}/></div>
+        </div>}
+        {tower&&<div className="liftx" style={{zIndex:5,transform:`translate(${(liftX-sw*.92).toFixed(1)}px,${(LY(lv)-fh*.95).toFixed(1)}px)`,transitionDuration:rideMs}}><LiftArt w={sw*.92} h={fh*.95} part="back"/></div>}
+        {tower&&<div className="liftx" style={{zIndex:7,transform:`translate(${(liftX-sw*.92).toFixed(1)}px,${(LY(lv)-fh*.95).toFixed(1)}px)`,transitionDuration:rideMs}}><LiftArt w={sw*.92} h={fh*.95} part="front"/></div>}
+        {plates&&<div className="plate" key={'f'+plates.f} style={{left:tx-plateW-4,top:LY(plates.f)-fh*.86,width:plateW,height:fh*.72,fontSize:Math.max(14,fh*.5)}}>{plates.f}</div>}
+        {plates&&plates.plus&&<div className="plate plus" key={'p'+plates.plus} style={{left:tx-2*plateW-10,top:LY(plates.f)-fh*.86,width:plateW,height:fh*.72,fontSize:Math.max(14,fh*.5)}}>+{plates.plus}</div>}
+        <div ref={detRef} className="hov" onPointerEnter={hopIn} style={{left:detX,top:detY,zIndex:5}}><Detective s={dh} aim={aim} resting={!beam} input={detInput}/></div>
+        <div ref={heroRef} className="herox hov" onPointerEnter={hopIn} style={{left:heroX,top:heroY,width:hw,height:hs,zIndex:6,transform:heroT,transitionDuration:rideMs}}>
+          <div style={{transformOrigin:'50% 100%'}}>
           <div className="shrink" style={{transform:`scale(${small?CFG.SMALL:1})`}}>
             <div className={hop?'hop':''} style={{transformOrigin:'50% 100%',position:'relative'}}>
               <Hero s={hs} input={heroInput} onHands={onHands}/>
-              {['L','R'].map(k=>cards[k]?<div key={k} ref={cardEls[k]} className="card" style={{fontSize:cardFs,height:cardFs*1.45,minWidth:cardFs*1.35,padding:`0 ${cardFs*.25}px`,
-                transform:`translate(-50%,-88%) scale(${cardK})`}}><span className="v" key={cards[k]}>{cards[k]}</span></div>:null)}
+              {(cards.one?[['one',cards.one.v,cards.one.mid]]:[['a',cards.a],['b',cards.b]]).map(([k,v,midC])=>v?<div key={k} ref={cardEls[k]} className={'card'+(midC?' mid':'')+(ride?' off':'')} style={{fontSize:cardFs,height:cardFs*1.45,minWidth:cardFs*1.35,padding:`0 ${cardFs*.25}px`,
+                transform:`translate(-50%,-88%) scale(${cardK})`}}><span className="v" key={v}>{v}</span></div>:null)}
             </div>
+          </div>
           </div>
         </div>
         {beam&&<svg className="beam" key={'p'+pulse}>
@@ -677,14 +749,14 @@ function App(){
         <div className="vig"/>
         {endStage&&<div className="dig" style={{left:chX,top:yb+stH*.55-chH,width:chW,zIndex:20}}>
           <div className="glow" style={{position:'absolute',left:-chW*.3,top:-chW*.35,width:chW*1.6,height:chW*1.6,opacity:.6,zIndex:0}}/>
-          <div style={{position:'relative',zIndex:1,transformOrigin:'50% 100%'}}><button ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
+          <div style={{position:'relative',zIndex:1,transformOrigin:'50% 100%'}} onPointerEnter={hopIn}><button ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
           {hand&&<TapHand x={chW/2} y={chH*.5}/>}
         </div>}
         <div className="side">
-          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
+          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button className="iconbtn" data-hop="self" onPointerEnter={hopIn} title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
-          <button className={'iconbtn'+(sound?'':' off')} title="אפקטים" aria-label="אפקטים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
-          <button className={'iconbtn'+(mus?'':' off')} title="מוזיקה" aria-label="מוזיקה" aria-pressed={mus} onClick={toggleMusic}><MusicIcon on={mus}/></button>
+          <button data-hop="self" onPointerEnter={hopIn} className={'iconbtn'+(sound?'':' off')} title="אפקטים" aria-label="אפקטים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
+          <button data-hop="self" onPointerEnter={hopIn} className={'iconbtn'+(mus?'':' off')} title="מוזיקה" aria-label="מוזיקה" aria-pressed={mus} onClick={toggleMusic}><MusicIcon on={mus}/></button>
         </div>
       </div>
       <div className="panel">
@@ -693,8 +765,8 @@ function App(){
           <span className="who">הבלשית</span>
           <span className="txt" key={bub.n} aria-live="polite">{bub.text||'…'}</span></div>
         <div className="acts" ref={actsRef} role="group" aria-label="מה עושים עכשיו">
-          {stage==='explain'&&<button className="skipb" onClick={skipIntro}>דילוג על ההסבר</button>}
-          {(stage==='small'||stage==='big'||stage==='solved')&&opts.map(v=><button key={stage+v} className={'opt'+(fallen.includes(v)?' gone':falling===v?' fall':'')+(good===v?' good':pressed===v&&!falling?' pressed':'')}
+          {stage==='explain'&&<button className="skipb" data-hop="self" onPointerEnter={hopIn} onClick={skipIntro}>דילוג על ההסבר</button>}
+          {(stage==='small'||stage==='big'||stage==='solved')&&opts.map(v=><button key={stage+v} data-hop="self" onPointerEnter={hopIn} className={'opt'+(fallen.includes(v)?' gone':falling===v?' fall':'')+(good===v?' good':pressed===v&&!falling?' pressed':'')}
             disabled={stage==='solved'||good!=null||fallen.includes(v)} aria-label={String(v)} onClick={()=>choose(v)}>{v}</button>)}
         </div>
       </div>
@@ -705,9 +777,9 @@ function App(){
           <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
           <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div ref={KP.coinBadge}/></div>
           <div className="endbtns rise" style={{animationDelay:'1.2s'}}>
-            <button className="endbtn again" onClick={start} aria-label="שוב" title="שוב">
+            <button className="endbtn again" data-hop="self" onPointerEnter={hopIn} onClick={start} aria-label="שוב" title="שוב">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
-            <button className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
+            <button className="endbtn next" data-hop="self" onPointerEnter={hopIn} onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
           </div>
         </div>)})()}

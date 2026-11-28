@@ -1373,7 +1373,7 @@
           if (F.blink) return dotEye(e, 1);
           const w = s * .15, x = e[0], y = e[1] + s * .02;
           return `<path d="M${f1(x - w)},${f1(y - s * .02)} Q${f1(x)},${f1(y - s * .06)} ${f1(x + w)},${f1(y - s * .02)} Q${f1(x)},${f1(y + s * .19)} ${f1(x - w)},${f1(y - s * .02)} Z" fill="#fff"/>`
-            + `<circle cx="${f1(x + gz[0])}" cy="${f1(y + s * .03)}" r="${f1(s * .065)}" fill="${E}"/>` + P(`M${f1(x - w)},${f1(y - s * .02)} Q${f1(x)},${f1(y - s * .07)} ${f1(x + w)},${f1(y - s * .02)}`, .06);
+            + `<circle cx="${f1(x + gz[0])}" cy="${f1(y + s * .03 + Math.max(-s * .045, Math.min(s * .05, gz[1] * .8)))}" r="${f1(s * .065)}" fill="${E}"/>` + P(`M${f1(x - w)},${f1(y - s * .02)} Q${f1(x)},${f1(y - s * .07)} ${f1(x + w)},${f1(y - s * .02)}`, .06);
         }).join('') + eyes.map(e => (e.inner < 0 ? bigBrow(e, .02, .3, .08, .95) : bigBrow(e, -.05, .2, .02, .95))).join('');
         break;
       case 'puzzled': // confused: one brow up, one down, a small crooked mouth
