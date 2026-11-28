@@ -159,7 +159,9 @@
     monster: M(['#2f1846', '#52287a', '#7a42a8', '#a874d1'], .07), monsterBelly: M(['#5b7a12', '#86a822', '#b2cf3a', '#dcef7a'], .05),
     horn: M(['#8a7a5c', '#bfae88', '#e6d9b8', '#fbf3dc'], .04),
     // detective and his tower
-    trench: M(['#5f4a33', '#937452', '#bf9d72', '#e6cb9e'], .04), felt: M(['#1b1d26', '#31343f', '#4c505e', '#727786'], .04),
+    trench: M(['#5f4a33', '#937452', '#bf9d72', '#e6cb9e'], .04),
+    // the lady detective (test, 28.11.2026): a teal coat that stands out on sand, copper hair
+    trenchLady: M(['#0f4a52', '#17707a', '#2a9aa2', '#7fd0cc'], .04), ladyHair: M(['#4a1a0e', '#7a2e16', '#ad4a24', '#d9753e'], .05), felt: M(['#1b1d26', '#31343f', '#4c505e', '#727786'], .04),
     brick: M(['#5a2a3a', '#8c4450', '#b86a66', '#dd9a88'], .03), iron: M(['#1d2230', '#333b4c', '#525d72', '#8490a6'], .03),
     cork: M(['#26231f', '#3a342e', '#50483f', '#6b6156'], .03), lampLight: M(['#b8923a', '#eac55a', '#fbe391', '#fff6cf'], .02),
     robe: M(['#2c1a52', '#46297e', '#6a44b0', '#9a78dc'], .05),
@@ -963,6 +965,9 @@
     think: t => ({ sideR: 2.0, armR: .35, elbowR: .25, elbowSideR: 1.15 + .16 * Math.sin(t * 11), armL: .05, sideL: .25, elbowL: .25, bob: .004 * Math.sin(t * 2.2) }),
     // the right arm points a flashlight: o.aim = the angle on the screen (0 → right, π/2 → up)
     aim: (t, o) => ({ sideR: (o && o.aim != null ? o.aim : .6) + Math.PI / 2 - .35, armR: .12, elbowR: .12, armL: .3, sideL: .45, elbowL: 1.25, bob: .004 * Math.sin(t * 2.2) }),
+    // the right hand holds something up beside the head (a number card); the elbow bends toward the head
+    hold: t => ({ sideR: 2.2, armR: .15, elbowR: .2, elbowSideR: .55, armL: .05, sideL: .3, elbowL: .25, bob: .006 * Math.sin(t * 2.2) }),
+    holdBoth: t => ({ sideR: 2.2, armR: .15, elbowR: .2, elbowSideR: .55, sideL: 2.2, armL: .15, elbowL: .2, elbowSideL: .55, bob: .006 * Math.sin(t * 2.2) }),
     wave: t => ({ sideR: 2.1, armR: .2, elbowR: .1, elbowSideR: .75 + .4 * Math.sin(t * 8), armL: .05, elbowL: .25, bob: .004 * Math.sin(t * 2.2) }),
   };
   const poseExpression = { stand: 'happy', walk: 'happy', jump: 'joy', cheer: 'joy', scared: 'scared', wave: 'happy', think: 'puzzled' };
@@ -1090,12 +1095,12 @@
     const H = o.size || 160, seed = o.seed || 1, d = clampD(o.detail == null ? 1 : o.detail), outfit = o.outfit;
     const P = Object.assign({ legL: 0, legR: 0, kneeL: 0, kneeR: 0, armL: 0, armR: 0, elbowL: .2, elbowR: .2, sideL: .25, sideR: .25, bob: 0 },
       (poses[o.pose || 'stand'] || poses.stand)(o.t || 0, o));
-    const det = outfit === 'detective', coat = o.coat || mat.trench, felt = o.felt || mat.felt;
+    const det = outfit === 'detective', lady = det && !!o.lady, coat = o.coat || (lady ? mat.trenchLady : mat.trench), felt = o.felt || mat.felt;
     const shoeM = o.shoe || mat.shoe, hat = o.hat && o.hat.kind ? o.hat : null;
     const skin = o.skin || mat.skin, shirt = o.shirt || mat.shirt, pants = o.pants || mat.pants, robe = o.robe || mat.robe;
     const base = outfit === 'kid' ? skin : outfit === 'wizard' ? robe : det ? skin : (o.mat || mat.buddy);
     const legM = outfit === 'kid' ? pants : det ? felt : base, sleeveM = outfit === 'kid' ? shirt : det ? coat : base, handM = outfit ? skin : base;
-    const meshes = [];
+    const meshes = [], handAt = {};
     const chain = (g, parts) => parts.forEach((m, i) => { m.group = g; m.order = i; meshes.push(m); });
     const ball = (p, r, m, sd) => icosphere(0, m, sd).scale(r).move(p[0], p[1], p[2]);
     const rx = (det ? .335 : .37) * H, ry = rx * .9, rz = (det ? .5 : .42) * H, legL = .1 * H, zc = .16 * H + rz + P.bob * H;
@@ -1123,7 +1128,7 @@
       put(noCaps(drum(9, [[rb * 1.04, zb - .04 * H], [rb * 1.02, zb + .04 * H]], felt, sd + 1, rng(sd), null, null, { ry: .9, clean: true, offAll: .25 })), 1);
       put(box(.1 * H, .03 * H, .1 * H, mat.gold, sd + 2, .1).move(0, -rb * .95, zb - .05 * H), 2);
       [-1, 1].forEach((sx, i) => put(icosphere(0, felt, sd + 4 + i).scale(.024 * H).move(sx * .1 * H, -rx * 1.02, zb - .12 * H), 3));
-      put(limb([0, -ry * .97, zc - rz * .18], [0, -rb * .95, zb + .05 * H], .05 * H, .035 * H, mat.flag, sd + 8, 5), 3); // tie
+      if (!lady) put(limb([0, -ry * .97, zc - rz * .18], [0, -rb * .95, zb + .05 * H], .05 * H, .035 * H, mat.flag, sd + 8, 5), 3); // tie
       // lapels: two wings from the chin outward, standing up at the cheeks
       [-1, 1].forEach((sx, i) => {
         const L = new Mesh(coat, sd + 10 + i), v = [[.06, -1.04, -.5], [.46, -.93, -.06], [1.0, -.5, .1], [1.0, -.62, -.3], [.2, -1.02, -.16]].map(q => L.add([sx * q[0] * rx, q[1] * ry * 1.02, zc + q[2] * rz]));
@@ -1136,6 +1141,7 @@
       const el = limbEnd(sh, P['arm' + k], P['side' + k] + .35, s, .1 * H);
       const wr = limbEnd(el, P['arm' + k] + P['elbow' + k], P['side' + k] + .35 + (P['elbowSide' + k] || 0), s, .09 * H);
       const hd = norm(sub(wr, el)), hand = icosphere(0, handM, seed * 37 + 14 + s).scale(.055 * H).move(wr[0] + hd[0] * .02 * H, wr[1] + hd[1] * .02 * H, wr[2] + hd[2] * .02 * H);
+      handAt[k] = [wr[0] + hd[0] * .02 * H, wr[1] + hd[1] * .02 * H, wr[2] + hd[2] * .02 * H];
       // sleeve, forearm, covers; then a held object over the elbow (it folds forward); the hand last, gripping it
       const parts = [limb(sh, el, .05 * H, .045 * H, sleeveM, seed * 37 + 20 + s), limb(el, wr, .04 * H, .036 * H, outfit === 'kid' ? skin : sleeveM, seed * 37 + 22 + s),
         ball(el, .047 * H, sleeveM, seed * 37 + 94 + s), ball(sh, .065 * H, sleeveM, seed * 37 + 96 + s)];
@@ -1183,7 +1189,14 @@
     if (det) {
       // moustache: two thick tapered wings (wiggles while he talks)
       const tk = o.talk || 0, mz = zc + (.025 + tk * .015) * H, sd = seed * 37 + 230;
-      [-1, 1].forEach((sx, i) => {
+      if (lady) { // long copper hair under the fedora: high over the face, down to the shoulders at the sides and the back; two locks frame the face
+        const hm = o.hair || mat.ladyHair, hairM = icosphere(Math.max(d, 1), hm, sd + 40).jitter(.05, rng(sd + 41)), cut = new Set();
+        hairM.v = hairM.v.map((p, i) => { const z0 = p[1] < 0 ? -.55 - 1.2 * p[1] : -.55 - .35 * p[1]; if (p[2] < z0) { cut.add(i); return [p[0], p[1], z0]; } return p; });
+        hairM.f = hairM.f.filter(f => !(cut.has(f[0]) && cut.has(f[1]) && cut.has(f[2])));
+        hairM.center = [0, 0, 0]; hairM.scale(rx * 1.08, ry * 1.08, rz * 1.03).move(0, ry * .04, zc); hairM.bias = rz * .6; meshes.push(hairM);
+        [-1, 1].forEach((sx, i) => { const lk = limb([sx * rx * .78, -ry * .6, zc + rz * .5], [sx * rx * 1.0, -ry * .48, zc - rz * .42], .085 * H, .04 * H, hm, sd + 42 + i, 5); lk.bias = rz * .8; meshes.push(lk); });
+      }
+      if (!lady) [-1, 1].forEach((sx, i) => {
         const w = limb([sx * .012 * H, -ry * 1.02, mz], [sx * .2 * H, -ry * .9, mz - (.055 - .02 * tk) * H], .062 * H, .014 * H, o.hair || mat.hair, sd + i, 5);
         w.group = 'stache'; w.order = (sx > 0) === ((o.rot || 0) >= 0) ? 0 : 1; w.bias = rz * .9; meshes.push(w);   // the far wing under the near one
       });
@@ -1198,6 +1211,8 @@
       hatPart(crown.move(0, ry * .08, hb + .1 * H), 2);
     }
     const obj = place(meshes, Object.assign({ rot: 0 }, o), .3 * H, { ordered: 'depth' });
+    { const r = o.rot || 0, c = Math.cos(r), sn = Math.sin(r); obj.hands = {}; // obj.hands.L / .R: each hand in the world (something held is drawn there)
+      Object.keys(handAt).forEach(k => { const q = handAt[k]; obj.hands[k] = [q[0] * c - q[1] * sn + obj.x, q[0] * sn + q[1] * c + obj.y, q[2] + obj.z]; }); }
     if (det) {
       obj.front = { group: 'armR', ref: egg, margin: rx * 2 };
       const r = o.rot || 0, c = Math.cos(r), sn = Math.sin(r);
@@ -1205,8 +1220,8 @@
     }
     if (outfit === 'wizard') obj.front = { group: 'armR', ref: egg, margin: rx * .3 };
     const r = o.rot || 0;
-    obj.face = { c: [obj.x, obj.y, obj.z + zc], r: rx, browColor: det ? '#241a14' : outfit === 'wizard' ? '#f4f5f6' : outfit === 'kid' ? (o.browColor || '#3a271b') : '#4a1216', glasses: o.glasses, k: [.9, 1, rz / rx], f: [Math.sin(r), -Math.cos(r), 0], u: [Math.cos(r), Math.sin(r), 0],
-      style: 'buddy', eyeK: 1.4, noMouth: outfit === 'wizard', mouthUp: det ? -.12 : undefined, brows: o.brows, gaze: o.gaze, blink: o.blink, talk: o.talk,
+    obj.face = { c: [obj.x, obj.y, obj.z + zc], r: rx, browColor: lady ? '#5a2010' : det ? '#241a14' : outfit === 'wizard' ? '#f4f5f6' : outfit === 'kid' ? (o.browColor || '#3a271b') : '#4a1216', glasses: o.glasses, k: [.9, 1, rz / rx], f: [Math.sin(r), -Math.cos(r), 0], u: [Math.cos(r), Math.sin(r), 0],
+      style: 'buddy', eyeK: 1.4, lashes: lady, noMouth: outfit === 'wizard', mouthUp: det ? -.12 : undefined, brows: o.brows, gaze: o.gaze, blink: o.blink, talk: o.talk,
       expr: o.expression || (det ? 'squint' : null) || poseExpression[o.pose || 'stand'] || 'happy' };
     return obj;
   };
@@ -1353,6 +1368,7 @@
         break;
       case 'squint': // a detective: lids half down, one brow raised; the mouth shows only while he talks (under the moustache)
         if (!F.noMouth && F.talk) out += `<ellipse cx="${f1(m[0])}" cy="${f1(m[1] + s * .05)}" rx="${f1(s * .1)}" ry="${f1(s * (.02 + .07 * F.talk))}" fill="${R}"/>`;
+        else if (F.lashes) out += P(`M${f1(m[0] - s * .13)},${f1(m[1] + s * .02)} Q${f1(m[0] + s * .02)},${f1(m[1] + s * .1)} ${f1(m[0] + s * .14)},${f1(m[1] - s * .02)}`, .05); // a sly smile (no moustache)
         out += eyes.map(e => {
           if (F.blink) return dotEye(e, 1);
           const w = s * .15, x = e[0], y = e[1] + s * .02;
@@ -1375,6 +1391,9 @@
           : P(`M${f1(m[0] - s * .18)},${f1(m[1] - s * .03)} Q${f1(m[0])},${f1(m[1] + s * .15)} ${f1(m[0] + s * .18)},${f1(m[1] - s * .03)}`);
         out += cheeks;
     }
+    // F.lashes: two small strokes at the outer corner of each open eye (the lady detective)
+    if (F.lashes && !F.blink) out += eyes.map(e => { const x = e[0] - e.inner * s * .13 * kE, y = e[1] - s * .04 * kE, dx = -e.inner * s * .07;
+      return P(`M${f1(x)},${f1(y)} l${f1(dx)},${f1(-s * .05)} M${f1(x - e.inner * s * .02)},${f1(y + s * .04)} l${f1(dx)},${f1(-s * .01)}`, .04); }).join('');
     return `<g class="face">${out}${glasses()}</g>`;
   }
 
@@ -2058,6 +2077,36 @@
       });
       return svg;
     },
+  };
+
+  // desert day backdrop (test for the reduction practice, 28.11.2026): LP.useTheme('desert') first. A high faceted sun, thin
+  // long clouds, far flat-topped mesas in a warm haze, a red rock ridge, then sand dunes that run to the bottom; a few cacti and
+  // rocks at the sides. o.clear = [x0, x1]: nothing tall stands there. Markup for viewBox 0 0 1200 800 (slice).
+  scenes.desert = function (o) {
+    o = o || {}; const T = theme, W = 1200, id = o.id || 'dsr', sx = 930, sy = 140;
+    let svg = `<defs><linearGradient id="${id}sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.sky[0]}"/><stop offset=".55" stop-color="${T.sky[1]}"/><stop offset="1" stop-color="${T.sky[2]}"/></linearGradient>
+      <radialGradient id="${id}glow"><stop offset="0" stop-color="${T.glow}" stop-opacity=".95"/><stop offset=".4" stop-color="${T.glow}" stop-opacity=".4"/><stop offset="1" stop-color="${T.glow}" stop-opacity="0"/></radialGradient></defs>
+      <rect width="${W}" height="800" fill="url(#${id}sky)"/><circle cx="${sx}" cy="${sy}" r="230" fill="url(#${id}glow)"/><polygon points="${Array.from({ length: 10 }, (_, i) => { const t = i / 10 * 6.283 + .2; return (sx + Math.cos(t) * 50).toFixed(1) + ',' + (sy + Math.sin(t) * 50).toFixed(1); }).join(' ')}" fill="${T.sun}"/>`;
+    [[160, 110, 150, 170, 'long'], [640, 70, 120, 200, 'long']].forEach(([x, y, sz, dur, kind], i) => {
+      svg += `<g class="cloud" style="animation-duration:${dur}s;animation-delay:${-(x / 1400 * dur).toFixed(1)}s" opacity=".75">${draw(make.cloud({ size: sz, seed: i + 7, detail: 1, kind }), camera({ a: .16, ox: 0, oy: y }))}</g>`;
+    });
+    // mesas: wide drums with a flat top, few sides — big clean planes
+    const rand = rng(o.seed || 9), mesas = [];
+    [[-430, 170, 130, 1], [-120, 110, 90, 2], [250, 200, 150, 3], [520, 120, 80, 4]].forEach(([x, r, h, k]) => {
+      const m = drum(6, [[r, -60], [r * .93, h * .82], [r * .8, h]], mat.mountain, 300 + k, rand, null, null, { ry: .45, jr: .05 });
+      m.v = m.v.map(p => (p[2] > h * .99 ? [p[0], p[1], h] : p)); mesas.push(m.move(x, (k % 2) * 20, 0));
+    });
+    svg += draw(place(mesas, { fog: .45 }, 0, { ordered: true }), camera({ a: .16, ox: W / 2, oy: 520 }));
+    const BASE = 860, ca = Math.cos(.16);
+    [{ oy: 585, width: 1800, h: 120, count: 7, seed: 31, fog: .25, snow: false, mat: mat.earth }, { oy: 640, width: 1900, h: 80, count: 8, seed: 37, fog: .08, snow: false, mat: mat.grass },
+     { oy: 680, width: 2000, h: 55, count: 9, seed: 43, fog: 0, snow: false, mat: mat.grassSide }].forEach(r => {
+      svg += draw(make.ridge(Object.assign({ skirt: (BASE - r.oy) / ca }, r)), camera({ a: .16, ox: W / 2, oy: r.oy }));
+    });
+    [[80, 660, 120, 'cactus', 1], [250, 650, 80, 'cactus', 2], [1110, 662, 130, 'cactus', 3], [980, 650, 70, 'cactus', 4], [360, 668, 40, 'rock', 5], [860, 670, 46, 'rock', 6]].forEach(([x, y, sz, mk, k]) => {
+      const l = facets(make[mk]({ size: sz, seed: k * 5, fog: .12, mat: mk === 'rock' ? mat.sandstone : undefined }), camera({ a: .3, ox: x, oy: y })), b = bounds(l);
+      if (!o.clear || b.x + b.w < o.clear[0] || b.x > o.clear[1]) svg += polys(l);
+    });
+    return svg;
   };
 
   // ---------- biomes: a ground and the things that belong on it, kept together (ice things on ice, a forest on grass…) ----------
