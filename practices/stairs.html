@@ -129,6 +129,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .endbtn.again{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%237b9dea%22 stroke=%22%237b9dea%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%23688fe7%22 stroke=%22%23688fe7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23345fc1%22 stroke=%22%23345fc1%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%233057af%22 stroke=%22%233057af%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%232d51a4%22 stroke=%22%232d51a4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%233968d3%22 stroke=%22%233968d3%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%235883e4%22 stroke=%22%235883e4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%236c92e7%22 stroke=%22%236c92e7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%233D6FE0%22/%3E%3C/svg%3E")}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+.hov{pointer-events:auto!important}
 </style>
 </head>
 <body>
@@ -697,7 +698,7 @@ function App(){
           <div className="fade" style={{opacity:worldOn?1:0,position:'absolute',left:0,top:0}}>
             {slabs.slice().sort((a,b)=>b-a).map(f=><div key={f} className={'slab'+(f===popF?' pop':'')+(f===flash?' flash':'')} style={{position:'absolute',left:colX(f)-sw/2-12,top:-f*fh-gt*.5-6}}><Slab w={sw} h={sh} gt={gt} seed={f*13+5} b={ti}/></div>)}
             {plates.map(p=><div key={p.f} ref={litP===p.f||plates.length===1?platesRef:null} className={'plate'+(litP===p.f?' lit':'')+(p.c?' '+p.c:'')} style={{position:'absolute',left:colX(p.f)-pw/2,top:-p.f*fh+gt*.62,width:pw,height:pw*.78,fontSize:pw*.58}}>{p.f}</div>)}
-            <div ref={heroRef} className="hero" style={{position:'absolute',left:0,top:0,width:hs*HERO_AR,height:hs,zIndex:6}}>
+            <div ref={heroRef} className="hero hov" data-hop="" style={{position:'absolute',left:0,top:0,width:hs*HERO_AR,height:hs,zIndex:6}}>
               <div className={hop?'hop':''}><Hero s={hs} input={heroInput}/></div>
               {oh&&[[-4,-16,0],[42,-30,.3],[84,-14,.6]].map(([l,t,d],i)=><span key={i} className="oh" style={{position:'absolute',left:l+'%',top:t+'%',fontSize:hs*.28,animationDelay:d+'s'}}>?</span>)}
             </div>
@@ -714,19 +715,19 @@ function App(){
           {mk(K).map((_,i)=><div key={i} ref={el=>{tileRefs.current[i]=el}} className={'tile'+(i<used?' gone':'')+(stage==='build'&&i===used?' next':'')+(left&&i>=used?' left':'')} style={{animationDelay:stage==='build'||left?'0s':i*.12+'s'}}><TileArt w={tW} seed={i*7+3} b={ti}/></div>)}</div>}
         {cover&&tilesOn&&<div className={'hide'+(cover==='away'?' away':'')} style={{left:cxx+cw/2-hideW/2,top:tileY+tileH/2,marginTop:-hideW*.29}}><CloudArt w={hideW} seed={6} kind="round"/><b style={{fontSize:tW*.5,paddingTop:hideW*.08}}>+{K}</b></div>}
         <div ref={flyRef} className="fly" style={{opacity:0}}><TileArt w={tW} seed={3} b={ti}/></div>
-        <div ref={alienRef} className="alien" style={{left:ax,top:endStage?alTop-tileH-eh*.6:ay,opacity:1,transition:'top .8s'}}><Alien h={endStage?Math.min(ah,baseY-chH-(alTop-tileH-eh*.6)-18>70?Math.min(ah,baseY-chH-(alTop-tileH-eh*.6)-18):70):ah} input={alienInput}/></div>
+        <div ref={alienRef} className="alien hov" data-hop="" style={{left:ax,top:endStage?alTop-tileH-eh*.6:ay,opacity:1,transition:'top .8s'}}><Alien h={endStage?Math.min(ah,baseY-chH-(alTop-tileH-eh*.6)-18>70?Math.min(ah,baseY-chH-(alTop-tileH-eh*.6)-18):70):ah} input={alienInput}/></div>
         <div className="gems" ref={gemsRef} role="img" aria-label={`${gems} יהלומים`}>{GEM_COL.map((c,i)=><span key={i} className={'sl'+((endStage?i>=3-gems:i<gems)?' in':' off')}><Gem i={i} h={24}/></span>)}</div>
         {gemShow!=null&&<div ref={gemRef} className="gemx"><Gem i={gemShow} h={fh*.8}/></div>}
         {endStage&&<div className="isle" style={{left:chX-isW/2,top:chY-chH,width:isW,height:chH}}>
           <div style={{position:'absolute',left:-12,top:chH-isW*.1-4}}><Slab w={isW} h={isW*.26} gt={isW*.14} seed={9} b={ti}/></div>
-          <div style={{position:'absolute',left:(isW-chW)/2,bottom:0}}><button ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
+          <div style={{position:'absolute',left:(isW-chW)/2,bottom:0}}><button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
           {hand==='chest'&&<TapHand x={isW/2} y={chH*.5}/>}
         </div>}
         {hand==='tile'&&stage==='build'&&<TapHand x={cxx+cw/2-(K-1)*(tW+tileRow.gap)/2+used*(tW+tileRow.gap)} y={tileY+tileH*.6}/>}
         <div className="side" onClick={e=>e.stopPropagation()}>
-          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
+          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button data-hop="self" className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
-          <button className={'iconbtn'+(sound?'':' off')} title="קול" aria-label="צלילים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
+          <button data-hop="self" className={'iconbtn'+(sound?'':' off')} title="קול" aria-label="צלילים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
         </div>
       </div>
       <div className="panel">
@@ -734,9 +735,9 @@ function App(){
           <span className="tail" style={{left:`clamp(24px,${(ax+aw/2-(W-Math.min(W-24,820))/2).toFixed(0)}px,calc(100% - 24px))`}}/>
           <span className="txt" key={bub.n} aria-live="polite">{bub.text||'…'}</span></div>
         <div className="acts" ref={actsRef} role="group" aria-label="מה עושים עכשיו">
-          {demo&&<button className="skipb" onClick={skipIntro}>דילוג על ההסבר</button>}
-          {stage==='build'&&used<K&&<button className="big stepb" aria-label="להוסיף מדרגה" onClick={build}><span>מדרגה</span><TileArt w={54} seed={3} b={ti}/></button>}
-          {stage==='answer'&&ex.opts.map(v=><button key={v} className="big" onClick={()=>choose(v)}>{v}</button>)}
+          {demo&&<button data-hop="self" className="skipb" onClick={skipIntro}>דילוג על ההסבר</button>}
+          {stage==='build'&&used<K&&<button data-hop="self" className="big stepb" aria-label="להוסיף מדרגה" onClick={build}><span>מדרגה</span><TileArt w={54} seed={3} b={ti}/></button>}
+          {stage==='answer'&&ex.opts.map(v=><button data-hop="self" key={v} className="big" onClick={()=>choose(v)}>{v}</button>)}
         </div>
       </div>
       {endStage==='done'&&(()=>{const n=starCount(mistakes());return(
@@ -744,9 +745,9 @@ function App(){
           <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
           <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div ref={KP.coinBadge}/></div>
           <div className="endbtns rise" style={{animationDelay:'1.2s'}}>
-            <button className="endbtn again" onClick={start} aria-label="שוב" title="שוב">
+            <button data-hop="self" className="endbtn again" onClick={start} aria-label="שוב" title="שוב">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
-            <button className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
+            <button data-hop="self" className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
           </div>
         </div>)})()}

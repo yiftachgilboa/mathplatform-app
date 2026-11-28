@@ -70,6 +70,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 .beam{inset:0;width:100%;height:100%;pointer-events:none;z-index:7;transition:opacity .3s}
 .lift,.herox{left:0;top:0;will-change:transform;pointer-events:none}
+.hov{pointer-events:auto}
 .herox .hop{animation:winHop .5s cubic-bezier(.3,0,.5,1) infinite alternate}
 @keyframes winHop{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-14%)}}
 .qm{position:absolute;font-weight:700;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.45);animation:qm 1.6s ease-in-out infinite;pointer-events:none;z-index:6}
@@ -801,8 +802,8 @@ function App(){
             {cases.map((c,i)=><div key={i} className={'pol'+(i<found?' in':i===ci&&who?' now sil':'')} style={{width:polS,height:polS*1.08,fontSize:polS*.5}}>{i<found||i===ci&&who?<Friend f={c.friend} h={polS*.86} w={polS*.86}/>:'?'}</div>)}</div>
         </div>
         {/* the detective and the child's hero */}
-        <div ref={detRef} style={{left:detX,top:detY,zIndex:5,pointerEvents:'none',transition:'left .6s ease-in-out'}}><Detective s={dh} aim={aim} resting={!beam} input={detInput}/></div>
-        <div ref={heroRef} className="herox" style={{width:hs*HERO_AR,height:hs,zIndex:onStreet?6:4,transformOrigin:'50% 100%',opacity:heroOn&&built>=10&&!boom?1:0,transition:boom?'none':'opacity .25s'}}>
+        <div ref={detRef} className="hov" data-hop="" style={{left:detX,top:detY,zIndex:5,transition:'left .6s ease-in-out'}}><Detective s={dh} aim={aim} resting={!beam} input={detInput}/></div>
+        <div ref={heroRef} className="herox hov" data-hop="" style={{width:hs*HERO_AR,height:hs,zIndex:onStreet?6:4,transformOrigin:'50% 100%',opacity:heroOn&&built>=10&&!boom?1:0,transition:boom?'none':'opacity .25s'}}>
           <div ref={heroIn} style={{transformOrigin:'50% 100%'}}><div className={hop?'hop':''} style={{transformOrigin:'50% 100%'}}><Hero s={hs} input={heroInput}/></div></div>
         </div>
         {beam&&<svg className="beam"><defs><linearGradient id="bm" gradientUnits="userSpaceOnUse" x1={beam.tx} y1={beam.ty} x2={beam.x} y2={beam.y}><stop offset="0" stopColor="#FFF3C4" stopOpacity=".85"/><stop offset="1" stopColor="#FFE08A" stopOpacity=".35"/></linearGradient></defs>
@@ -813,14 +814,14 @@ function App(){
         <div className="vig"/>
         {endStage&&<div style={{left:chX,top:H-stH*.2-chH,width:chW,zIndex:20}}>
           <div className="glow" style={{position:'absolute',left:-chW*.3,top:-chW*.35,width:chW*1.6,height:chW*1.6,opacity:.6,zIndex:0}}/>
-          <div ref={chestFly} style={{position:'relative',zIndex:1,transformOrigin:'50% 100%'}}><button ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
+          <div ref={chestFly} style={{position:'relative',zIndex:1,transformOrigin:'50% 100%'}}><button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
           {hand&&<TapHand x={chW/2} y={chH*.5}/>}
         </div>}
         <div className="side">
-          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
+          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button data-hop="self" className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
-          <button className={'iconbtn'+(sound?'':' off')} title="אפקטים" aria-label="אפקטים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
-          <button className={'iconbtn'+(mus?'':' off')} title="מוזיקה" aria-label="מוזיקה" aria-pressed={mus} onClick={toggleMusic}><MusicIcon on={mus}/></button>
+          <button data-hop="self" className={'iconbtn'+(sound?'':' off')} title="אפקטים" aria-label="אפקטים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
+          <button data-hop="self" className={'iconbtn'+(mus?'':' off')} title="מוזיקה" aria-label="מוזיקה" aria-pressed={mus} onClick={toggleMusic}><MusicIcon on={mus}/></button>
         </div>
       </div>
       <div className="panel">
@@ -829,24 +830,24 @@ function App(){
           <span className={'who'+(bub.who==='kid'?' kid':'')}>{bub.who==='kid'?'העוזר':'הבלש'}</span>
           <span className="txt" key={bub.n} aria-live="polite">{bub.text||'…'}</span></div>
         <div className="acts" ref={actsRef} role="group" aria-label="מה עושים עכשיו">
-          {stage==='explain'&&<button className="skipb" onClick={skipIntro}>דילוג על ההסבר</button>}
+          {stage==='explain'&&<button data-hop="self" className="skipb" onClick={skipIntro}>דילוג על ההסבר</button>}
           {(stage==='guess'&&keysOn||stage==='ride')&&<>
             <Stopwatch key={'w'+ci} run={stage==='guess'&&timer>0?timer:0} onEnd={timeUp}/>
             <div className="keys" aria-label={`מי התאום של ${C.a}?`}>
-              {[1,2,3,4,5,6,7,8,9].map(v=><button key={v} className={'key'+(fallen.includes(v)?' gone':falling===v?' fall':'')+(good&&v===C.b?' good':guess===v&&!falling?' pressed':'')}
+              {[1,2,3,4,5,6,7,8,9].map(v=><button data-hop="self" key={v} className={'key'+(fallen.includes(v)?' gone':falling===v?' fall':'')+(good&&v===C.b?' good':guess===v&&!falling?' pressed':'')}
                 disabled={stage!=='guess'||fallen.includes(v)} aria-label={String(v)} onClick={()=>choose(v)}>{v}</button>)}</div></>}
         </div>
       </div>
-      {!ready&&<div className="center" style={{background:'rgba(16,40,56,.35)'}}><button className="playb" aria-label="להתחיל" onClick={()=>{audio();setReady(true)}}>
+      {!ready&&<div className="center" style={{background:'rgba(16,40,56,.35)'}}><button data-hop="self" className="playb" aria-label="להתחיל" onClick={()=>{audio();setReady(true)}}>
         <svg width="54" height="54" viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="#fff"/></svg></button></div>}
       {endStage==='done'&&(()=>{const n=starCount(mistakes());return(
         <div className="center endscreen" style={{justifyContent:'flex-start',paddingTop:'max(70px,13dvh)'}}>
           <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
           <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div ref={KP.coinBadge}/></div>
           <div className="endbtns rise" style={{animationDelay:'1.2s'}}>
-            <button className="endbtn again" onClick={start} aria-label="שוב" title="שוב">
+            <button data-hop="self" className="endbtn again" onClick={start} aria-label="שוב" title="שוב">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
-            <button className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
+            <button data-hop="self" className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
           </div>
         </div>)})()}

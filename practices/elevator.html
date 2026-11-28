@@ -63,6 +63,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 .beam{inset:0;width:100%;height:100%;pointer-events:none;z-index:7;transition:opacity .3s}
 .lift,.herox{left:0;top:0;will-change:transform;pointer-events:none}
+.hov{pointer-events:auto}
 .herox .hop{animation:winHop .5s cubic-bezier(.3,0,.5,1) infinite alternate}
 @keyframes winHop{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-14%)}}
 .qm{position:absolute;font-weight:700;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.5);animation:qm 1.6s ease-in-out infinite;pointer-events:none}
@@ -699,7 +700,7 @@ function App(){
   const color=found/CFG.CASES, grayFilter=`grayscale(${(1-color).toFixed(2)}) brightness(${(1.12-.1*color).toFixed(2)})`;
   const litFloor=cur!=null&&cur>0&&stage!=='ride'||stage==='ride'&&cur===C.big?cur:null;
   const num=which=>{const v=C[which];return(
-    <button ref={numRefs[which]} key={which} className={'n'+(stage==='pick'?' ask':'')+(lit===which?' lit':lit?' dim':'')+(shake.k===which?' shake':'')} style={{width:Math.max(38,ef*1.1),height:paperH-6}}
+    <button data-hop="self" ref={numRefs[which]} key={which} className={'n'+(stage==='pick'?' ask':'')+(lit===which?' lit':lit?' dim':'')+(shake.k===which?' shake':'')} style={{width:Math.max(38,ef*1.1),height:paperH-6}}
       tabIndex={-1} aria-hidden="true" onClick={()=>pick(v)}><span key={shake.k===which?shake.n:0} className={shake.k===which?'shake':''}>{v}</span></button>)};
   const speakerX=bub.who==='det'?detX+dw*.42:at.current.b.k==='street'?heroStreetX:tx+TW*.5;
   const bgS=Math.max(W/1200,H/800), bgX=(W-1200*bgS)/2;
@@ -739,8 +740,8 @@ function App(){
             {cases.map((c,i)=><div key={i} className={'pol'+(i<found?' in':i===ci&&!demo&&who?' now sil':'')+(polShow?' show':'')} style={{width:polS,height:polS*1.08,fontSize:polS*.5}}>{i<found||i===ci&&!demo&&who?<Friend f={c.friend} h={polS*.86} w={polS*.86}/>:'?'}</div>)}</div>
         </div>
         {/* the detective and the child's hero */}
-        <div ref={detRef} style={{left:detX,top:detY,zIndex:5,pointerEvents:'none'}}><Detective s={dh} aim={aim} resting={!beam} input={detInput}/></div>
-        <div ref={heroRef} className="herox" style={{width:hs*HERO_AR,height:hs,zIndex:inLift?4:6,transformOrigin:'50% 100%',opacity:heroOn&&built>=1?1:0,transition:'opacity .25s'}}>
+        <div ref={detRef} className="hov" data-hop="" style={{left:detX,top:detY,zIndex:5}}><Detective s={dh} aim={aim} resting={!beam} input={detInput}/></div>
+        <div ref={heroRef} className="herox hov" data-hop="" style={{width:hs*HERO_AR,height:hs,zIndex:inLift?4:6,transformOrigin:'50% 100%',opacity:heroOn&&built>=1?1:0,transition:'opacity .25s'}}>
           <div className={hop?'hop':''} style={{transformOrigin:'50% 100%'}}><Hero s={hs} input={heroInput}/></div>
           {pose==='think'&&[[-6,-12,0],[38,-26,.4],[78,-10,.8]].map(([l,t,d],i)=><span key={i} className="qm" style={{left:l+'%',top:t+'%',fontSize:hs*(i===1?.34:.24),animationDelay:d+'s'}}>?</span>)}
         </div>
@@ -752,14 +753,14 @@ function App(){
         <div className="vig"/>
         {endStage&&<div style={{left:chX,top:H-stH*.2-chH,width:chW,zIndex:20}}>
           <div className="glow" style={{position:'absolute',left:-chW*.3,top:-chW*.35,width:chW*1.6,height:chW*1.6,opacity:.6,zIndex:0}}/>
-          <div ref={chestFly} style={{position:'relative',zIndex:1,transformOrigin:'50% 100%'}}><button ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
+          <div ref={chestFly} style={{position:'relative',zIndex:1,transformOrigin:'50% 100%'}}><button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
           {hand&&<TapHand x={chW/2} y={chH*.5}/>}
         </div>}
         <div className="side">
-          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
+          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button data-hop="self" className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
-          <button className={'iconbtn'+(sound?'':' off')} title="אפקטים" aria-label="אפקטים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
-          <button className={'iconbtn'+(mus?'':' off')} title="מוזיקה" aria-label="מוזיקה" aria-pressed={mus} onClick={toggleMusic}><MusicIcon on={mus}/></button>
+          <button data-hop="self" className={'iconbtn'+(sound?'':' off')} title="אפקטים" aria-label="אפקטים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
+          <button data-hop="self" className={'iconbtn'+(mus?'':' off')} title="מוזיקה" aria-label="מוזיקה" aria-pressed={mus} onClick={toggleMusic}><MusicIcon on={mus}/></button>
         </div>
       </div>
       <div className="panel">
@@ -768,10 +769,10 @@ function App(){
           <span className={'who'+(bub.who==='kid'?' kid':'')}>{bub.who==='kid'?'העוזר':'הבלש'}</span>
           <span className="txt" key={bub.n} aria-live="polite">{bub.text||'…'}</span></div>
         <div className="acts" ref={actsRef} role="group" aria-label="מה עושים עכשיו">
-          {stage==='pick'&&[C.a,C.b].map((v,i)=><button key={i} className={'big'+(shake.k==='small'&&v===C.small?' shake':'')} onClick={()=>pick(v)}>{v}</button>)}
-          {demo&&stage!=='intro'&&<button className="skipb" style={stage==='climb'?{order:2}:null} onClick={skipIntro}>דילוג על ההסבר</button>}
+          {stage==='pick'&&[C.a,C.b].map((v,i)=><button data-hop="self" key={i} className={'big'+(shake.k==='small'&&v===C.small?' shake':'')} onClick={()=>pick(v)}>{v}</button>)}
+          {demo&&stage!=='intro'&&<button data-hop="self" className="skipb" style={stage==='climb'?{order:2}:null} onClick={skipIntro}>דילוג על ההסבר</button>}
           {stage==='climb'&&<div className="pips" role="img" aria-label={`${steps} מתוך ${C.small}`}>{mk(Math.max(C.small,steps)).map((_,i)=><i key={i} className={'pip'+(i<steps?' f':'')+(i>=C.small?' over':'')}/>)}</div>}
-          {stage==='answer'&&C.opts.map(v=><button key={v+(shake.k==='a'+v?'-'+shake.n:'')} className={'big'+(good===v?' good':'')+(shake.k==='a'+v?' shake':'')} disabled={stage!=='answer'} onClick={()=>choose(v)}>{v}</button>)}
+          {stage==='answer'&&C.opts.map(v=><button data-hop="self" key={v+(shake.k==='a'+v?'-'+shake.n:'')} className={'big'+(good===v?' good':'')+(shake.k==='a'+v?' shake':'')} disabled={stage!=='answer'} onClick={()=>choose(v)}>{v}</button>)}
         </div>
       </div>
       {endStage==='done'&&(()=>{const n=starCount(mistakes());return(
@@ -779,9 +780,9 @@ function App(){
           <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
           <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div ref={KP.coinBadge}/></div>
           <div className="endbtns rise" style={{animationDelay:'1.2s'}}>
-            <button className="endbtn again" onClick={start} aria-label="שוב" title="שוב">
+            <button data-hop="self" className="endbtn again" onClick={start} aria-label="שוב" title="שוב">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
-            <button className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
+            <button data-hop="self" className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
           </div>
         </div>)})()}

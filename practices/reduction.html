@@ -385,16 +385,9 @@ const LiftArt=React.memo(function LiftArt({w,h,part}){
 /* things on the ground in front (not the far landscape): a cactus and rocks from the desert biome; they hop under the mouse */
 const Decor=React.memo(function Decor({items}){
   return <>{items.map((d,i)=>{const o=d.mk==='cactus'?LP.make.cactus({size:100,seed:d.seed,arms:2}):LP.make.rock({size:100,seed:d.seed,mat:LP.mat.sandstone,h:.75}),vb=lpBox([o],A_OBJ,.03,0),w=d.h*vb[2]/vb[3];
-    return <div key={i} className="hov" onPointerEnter={hopIn} style={{position:'absolute',left:d.x-w/2,top:d.y-d.h,width:w,height:d.h,zIndex:d.z||3}}>
+    return <div key={i} className="hov" data-hop="" style={{position:'absolute',left:d.x-w/2,top:d.y-d.h,width:w,height:d.h,zIndex:d.z||3}}>
       <svg viewBox={vb.join(' ')} width={w} height={d.h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:lpMarkup(o,A_OBJ)}}/></div>})}</>;
 });
-/* a small soft hop when the mouse (or a finger) comes onto something: answers, buttons, characters, things on the ground */
-function hopIn(e){
-  const host=e.currentTarget, el=host.dataset.hop==='self'?host:(host.firstElementChild||host);
-  if(el._hop&&el._hop.playState==='running')return;
-  const h=el.getBoundingClientRect().height||40, up=Math.max(3,Math.min(10,h*.07));
-  el._hop=el.animate([{transform:'translateY(0)'},{transform:`translateY(${-up}px) scale(1.02,.985)`,offset:.38},{transform:'translateY(1px) scale(1.01,.99)',offset:.75},{transform:'translateY(0)'}],{duration:560,easing:'cubic-bezier(.3,.6,.4,1)'});
-}
 
 /* a footprint in the sand (a pair: left and right) */
 const Print=({x,y,k})=>(<svg className="print" style={{left:x,top:y,animationDelay:k*.12+'s'}} viewBox="0 0 18 28" aria-hidden="true">
@@ -727,8 +720,8 @@ function App(){
         {tower&&<div className="liftx" style={{zIndex:7,transform:`translate(${(liftX-sw*.92).toFixed(1)}px,${(LY(lv)-fh*.95).toFixed(1)}px)`,transitionDuration:rideMs}}><LiftArt w={sw*.92} h={fh*.95} part="front"/></div>}
         {plates&&<div className="plate" key={'f'+plates.f} style={{left:tx-plateW-4,top:LY(plates.f)-fh*.86,width:plateW,height:fh*.72,fontSize:Math.max(14,fh*.5)}}>{plates.f}</div>}
         {plates&&plates.plus&&<div className="plate plus" key={'p'+plates.plus} style={{left:tx-2*plateW-10,top:LY(plates.f)-fh*.86,width:plateW,height:fh*.72,fontSize:Math.max(14,fh*.5)}}>+{plates.plus}</div>}
-        <div ref={detRef} className="hov" onPointerEnter={hopIn} style={{left:detX,top:detY,zIndex:5}}><Detective s={dh} aim={aim} resting={!beam} input={detInput}/></div>
-        <div ref={heroRef} className="herox hov" onPointerEnter={hopIn} style={{left:heroX,top:heroY,width:hw,height:hs,zIndex:6,transform:heroT,transitionDuration:rideMs}}>
+        <div ref={detRef} className="hov" data-hop="" style={{left:detX,top:detY,zIndex:5}}><Detective s={dh} aim={aim} resting={!beam} input={detInput}/></div>
+        <div ref={heroRef} className="herox hov" data-hop="" style={{left:heroX,top:heroY,width:hw,height:hs,zIndex:6,transform:heroT,transitionDuration:rideMs}}>
           <div style={{transformOrigin:'50% 100%'}}>
           <div className="shrink" style={{transform:`scale(${small?CFG.SMALL:1})`}}>
             <div className={hop?'hop':''} style={{transformOrigin:'50% 100%',position:'relative'}}>
@@ -749,14 +742,14 @@ function App(){
         <div className="vig"/>
         {endStage&&<div className="dig" style={{left:chX,top:yb+stH*.55-chH,width:chW,zIndex:20}}>
           <div className="glow" style={{position:'absolute',left:-chW*.3,top:-chW*.35,width:chW*1.6,height:chW*1.6,opacity:.6,zIndex:0}}/>
-          <div style={{position:'relative',zIndex:1,transformOrigin:'50% 100%'}} onPointerEnter={hopIn}><button ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
+          <div style={{position:'relative',zIndex:1,transformOrigin:'50% 100%'}} data-hop=""><button ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
           {hand&&<TapHand x={chW/2} y={chH*.5}/>}
         </div>}
         <div className="side">
-          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button className="iconbtn" data-hop="self" onPointerEnter={hopIn} title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
+          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button className="iconbtn" data-hop="self" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
-          <button data-hop="self" onPointerEnter={hopIn} className={'iconbtn'+(sound?'':' off')} title="אפקטים" aria-label="אפקטים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
-          <button data-hop="self" onPointerEnter={hopIn} className={'iconbtn'+(mus?'':' off')} title="מוזיקה" aria-label="מוזיקה" aria-pressed={mus} onClick={toggleMusic}><MusicIcon on={mus}/></button>
+          <button data-hop="self" className={'iconbtn'+(sound?'':' off')} title="אפקטים" aria-label="אפקטים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
+          <button data-hop="self" className={'iconbtn'+(mus?'':' off')} title="מוזיקה" aria-label="מוזיקה" aria-pressed={mus} onClick={toggleMusic}><MusicIcon on={mus}/></button>
         </div>
       </div>
       <div className="panel">
@@ -765,8 +758,8 @@ function App(){
           <span className="who">הבלשית</span>
           <span className="txt" key={bub.n} aria-live="polite">{bub.text||'…'}</span></div>
         <div className="acts" ref={actsRef} role="group" aria-label="מה עושים עכשיו">
-          {stage==='explain'&&<button className="skipb" data-hop="self" onPointerEnter={hopIn} onClick={skipIntro}>דילוג על ההסבר</button>}
-          {(stage==='small'||stage==='big'||stage==='solved')&&opts.map(v=><button key={stage+v} data-hop="self" onPointerEnter={hopIn} className={'opt'+(fallen.includes(v)?' gone':falling===v?' fall':'')+(good===v?' good':pressed===v&&!falling?' pressed':'')}
+          {stage==='explain'&&<button className="skipb" data-hop="self" onClick={skipIntro}>דילוג על ההסבר</button>}
+          {(stage==='small'||stage==='big'||stage==='solved')&&opts.map(v=><button key={stage+v} data-hop="self" className={'opt'+(fallen.includes(v)?' gone':falling===v?' fall':'')+(good===v?' good':pressed===v&&!falling?' pressed':'')}
             disabled={stage==='solved'||good!=null||fallen.includes(v)} aria-label={String(v)} onClick={()=>choose(v)}>{v}</button>)}
         </div>
       </div>
@@ -777,9 +770,9 @@ function App(){
           <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
           <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div ref={KP.coinBadge}/></div>
           <div className="endbtns rise" style={{animationDelay:'1.2s'}}>
-            <button className="endbtn again" data-hop="self" onPointerEnter={hopIn} onClick={start} aria-label="שוב" title="שוב">
+            <button className="endbtn again" data-hop="self" onClick={start} aria-label="שוב" title="שוב">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
-            <button className="endbtn next" data-hop="self" onPointerEnter={hopIn} onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
+            <button className="endbtn next" data-hop="self" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
           </div>
         </div>)})()}

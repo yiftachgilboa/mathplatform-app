@@ -99,6 +99,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .endbtn.again{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%237b9dea%22 stroke=%22%237b9dea%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%23688fe7%22 stroke=%22%23688fe7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23345fc1%22 stroke=%22%23345fc1%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%233057af%22 stroke=%22%233057af%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%232d51a4%22 stroke=%22%232d51a4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%233968d3%22 stroke=%22%233968d3%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%235883e4%22 stroke=%22%235883e4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%236c92e7%22 stroke=%22%236c92e7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%233D6FE0%22/%3E%3C/svg%3E")}
 .endmsg{font-size:30px;font-weight:700;background:rgba(255,255,255,.88);padding:6px 22px;border-radius:20px}
 @media(prefers-reduced-motion:reduce){.cloud,.wtop,.wchest.idle .chest,.idle{animation:none}}
+.hov{pointer-events:auto!important}
 </style>
 </head>
 <body>
@@ -486,14 +487,14 @@ function App(){
     <div className="dim"/>
     <div className={'app'+(quake?' quake':'')} onPointerDownCapture={()=>audio()}>
       <div className="side">
-        {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
+        {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button data-hop="self" className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
-        <button className="iconbtn" title="צלילים" aria-label="צלילים" onClick={toggleSound}><SpeakerIcon on={sound}/></button>
-        <button className="iconbtn" title="הקראה" aria-label="הקראה" aria-pressed={voice} onClick={toggleVoice}><VoiceIcon on={voice}/></button>
+        <button data-hop="self" className="iconbtn" title="צלילים" aria-label="צלילים" onClick={toggleSound}><SpeakerIcon on={sound}/></button>
+        <button data-hop="self" className="iconbtn" title="הקראה" aria-label="הקראה" aria-pressed={voice} onClick={toggleVoice}><VoiceIcon on={voice}/></button>
       </div>
       <div className="top">
         <div className={'talk'+(caption?'':' hide')}>
-          <div style={{flex:'none'}}><Alien s={64} talking={talking}/></div>
+          <div className="hov" data-hop="" style={{flex:'none'}}><Alien s={64} talking={talking}/></div>
           <div className="bubble" aria-live="polite"><div className="txt" key={capN}>{caption||'…'}</div></div>
         </div>
       </div>
@@ -505,20 +506,20 @@ function App(){
           {/* the number of the current floor only (counting in the head), and +k right beside it */}
           {(phase==='ask'||phase==='climb')&&<div className="fnum" style={{left:sx,top:Y(cur)+gt*.5,width:fw,height:fh*.55,fontSize:Math.max(15,fh*.62)}}>{cur}</div>}
           {showPlus&&<div className="plusk" key={q.id} style={{left:sx+fw+1,top:Y(cur)-fh*.42,fontSize:Math.max(18,fh*.85)}}>+{q.k}</div>}
-          <button ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
+          <button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
             style={{left:sx+fw*.68-cs/2,top:Y(TOP)+gt*.2-cs*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={cs}/></button>
           <div ref={exerRef} className="exer" style={{left:sx,top:0,width:fw,height:exH,fontSize:exFont,opacity:exerShow?1:0,transition:'opacity .25s'}}>
             {q&&<><span>{q.N}</span><span className="k">+</span><span className="k">{q.k}</span><span>=</span>
               {phase==='climb'?<span className="a" key="a">{q.ans}</span>:<span className="q">?</span>}</>}
           </div>
-          <div ref={heroRef} className="hero" style={{left:heroX,top:0,width:hw,height:hs}}>
+          <div ref={heroRef} className="hero hov" data-hop="" style={{left:heroX,top:0,width:hw,height:hs}}>
             <div className={'in'+(heroVis?' show':'')} style={{opacity:heroVis?1:0}} key={heroVis?'v':'h'}>
               <div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} pose={heroPose}/></div></div></div>
           <div ref={waterRef} className="water" style={{top:H,height:H+20}}><WaterTop W={W}/><div className="wbody"/></div>
           {hand&&<TapHand x={sx+fw*.68} y={Y(TOP)-cs*.35}/>}
         </div>
         <div className="answers" role="group" aria-label="תשובות" style={phase==='win'?{visibility:'hidden'}:null}>
-          {(q?q.opts:[1,2,3]).map(v=><button key={(q&&q.id)+'-'+v} className={'ans'+(chosen&&chosen.v===v?(chosen.ok?' good':' bad'):'')}
+          {(q?q.opts:[1,2,3]).map(v=><button data-hop="self" key={(q&&q.id)+'-'+v} className={'ans'+(chosen&&chosen.v===v?(chosen.ok?' good':' bad'):'')}
             disabled={phase!=='ask'} onClick={()=>choose(v)}>{v}</button>)}
         </div>
       </div>
@@ -527,9 +528,9 @@ function App(){
           <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
           <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div ref={KP.coinBadge}/></div>
           <div className="endbtns rise" style={{animationDelay:'1.2s'}}>
-            <button className="endbtn again" onClick={start} aria-label="שוב" title="שוב">
+            <button data-hop="self" className="endbtn again" onClick={start} aria-label="שוב" title="שוב">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
-            <button className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
+            <button data-hop="self" className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
           </div>
         </div>)})()}

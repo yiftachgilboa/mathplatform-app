@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Rubik } from 'next/font/google'
 import './course.css'
+import HoverHop from '@/components/course/HoverHop'
 
 // Rubik: עברי מודרני, פינות מעט מעוגלות, דק וקריא גם בקטן. שני משקלים בלבד:
 // 400 לטקסט, 500 לכותרות ולכפתורים (בלי משקלים כבדים יותר).
@@ -12,5 +13,5 @@ const rubik = Rubik({
 export const metadata: Metadata = { title: 'kidodo' }
 
 export default function CourseLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`course ${rubik.variable}`}>{children}</div>
+  return <div className={`course ${rubik.variable}`}><HoverHop />{children}</div>
 }

@@ -106,6 +106,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto}
 .flycoin{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;z-index:1000;pointer-events:none}
 .pt{position:fixed;pointer-events:none;z-index:999;will-change:transform,opacity}
 @media(prefers-reduced-motion:reduce){.cloud,.coin2 span,.wchest.idle .chest,.winhop{animation:none}}
+.hov{pointer-events:auto!important}
 </style>
 </head>
 <body>
@@ -788,15 +789,15 @@ function App(){
   /* ---------- render ---------- */
   const n=rounds.length;
   const Side=(<div className="side">
-    {KP.embedded?<span style={{width:44,height:44,flex:'none'}} aria-hidden="true"/>:<button className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
+    {KP.embedded?<span style={{width:44,height:44,flex:'none'}} aria-hidden="true"/>:<button data-hop="self" className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
-    <button className="iconbtn" title="קול" aria-label="קול" onClick={toggleSound}><SpeakerIcon on={sound}/></button></div>);
+    <button data-hop="self" className="iconbtn" title="קול" aria-label="קול" onClick={toggleSound}><SpeakerIcon on={sound}/></button></div>);
   const Header=(<header><div className="treasure" style={screen==='end'?{visibility:'hidden'}:null}>
     <div className="pwrap"><div className="pbar"><div className="pfill" style={{width:(n?progress/n*100:0)+'%'}}/></div>
       <span className={'pcount'+(bumpN?' bump':'')} key={'k'+bumpN} dir="ltr">{coins}</span></div>
-    <Chest key={'c'+bumpN} innerRef={chestRef} bump={bumpN>0} s={W<560?42:56}/></div></header>);
+    <span className="hov" data-hop="" style={{display:'inline-flex',flex:'none'}}><Chest key={'c'+bumpN} innerRef={chestRef} bump={bumpN>0} s={W<560?42:56}/></span></div></header>);
   const ah=W<560?54:66;
-  const Talk=(<div className="talk"><div className="spawn" ref={alienRef}><Alien h={ah} input={alienInput}/></div>
+  const Talk=(<div className="talk"><div className="spawn hov" data-hop="" ref={alienRef}><Alien h={ah} input={alienInput}/></div>
     <div className="bubble" aria-live="polite"><div className="txt" key={capN}>{caption||'…'}</div></div></div>);
 
   // the land: one island per stretch (each its biome), joined edge to edge; the chest waits on the last (ice)
@@ -812,19 +813,19 @@ function App(){
   const Board=(<div className="board" ref={boardRef} onScroll={e=>{e.currentTarget.scrollLeft=0;e.currentTarget.scrollTop=0}}>
     <div className="world" style={wstyle}>
       {strips.map(s=><div key={'g'+s.k} style={{left:s.x0,top:groundY,width:s.x1-s.x0,height:groundH}}><Cliff w={Math.round(s.x1-s.x0)} h={groundH} seed={world.seed+s.k+1} edgeL={s.k===0} edgeR={s.k===n} pal={pal(s.k)}/></div>)}
-      {decor.filter(d=>d.tall).map(d=><div key={d.key} style={{left:d.x,top:groundY+2-d.h}}><Decor spec={d.spec} h={d.h} seed={Math.abs(d.x>>3)}/>
+      {decor.filter(d=>d.tall).map(d=><div key={d.key} className="hov" data-hop="" style={{left:d.x,top:groundY+2-d.h}}><Decor spec={d.spec} h={d.h} seed={Math.abs(d.x>>3)}/>
         {d.spec.web&&<div style={{position:'absolute',left:Math.round(d.h*.42),top:Math.round(d.h*.34)}}><TreeWeb r={Math.round(d.h*.2)} seed={Math.abs(d.x>>4)%9+1}/></div>}</div>)}
-      {n>0&&<button ref={bigChestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" tabIndex={-1}
+      {n>0&&<button data-hop="self" ref={bigChestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" tabIndex={-1}
         style={{left:P[n],top:groundY-Math.round(cs*CHEST_VB[3]/CHEST_VB[2])+8,width:cs}} onClick={()=>{if(screen==='end')tapChest()}}>
         <Chest open={lidOpen} s={cs}/></button>}
     </div>
-    <div className="hero" ref={heroRef} style={{left:heroX,top:baseY-hs,width:hw,height:hs,opacity:hero.vis?1:0}}>
+    <div className="hero hov" data-hop="" ref={heroRef} style={{left:heroX,top:baseY-hs,width:hw,height:hs,opacity:hero.vis?1:0}}>
       <div className={'in'+(hero.vis?' show':'')} key={hero.vis?'v':'h'}><div className={hero.win?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div>
-    {screen==='play'&&!SPIDER&&<div ref={monRef} className="monster" style={{left:0,top:baseY-mh,width:mw,height:mh}}><Monster w={mw} h={mh} st={monArt}/></div>}
-    {screen==='play'&&SPIDER&&<div ref={monRef} className="monster spider" style={{left:Math.max(-mw*.15,Math.round(heroX+hw/2-mw/2)),top:0,width:mw,height:mh}}>
+    {screen==='play'&&!SPIDER&&<div ref={monRef} className="monster hov" data-hop="" style={{left:0,top:baseY-mh,width:mw,height:mh}}><Monster w={mw} h={mh} st={monArt}/></div>}
+    {screen==='play'&&SPIDER&&<div ref={monRef} className="monster spider hov" data-hop="self" style={{left:Math.max(-mw*.15,Math.round(heroX+hw/2-mw/2)),top:0,width:mw,height:mh}}>
       <i className="thread" style={{left:SP_TOP[0]*mw,bottom:(1-SP_TOP[1])*mh}}/><Spider w={mw} h={mh} st={monArt}/></div>}
     <div className="world front" style={wstyle}>
-      {decor.filter(d=>!d.tall).map(d=><div key={d.key} style={{left:d.x,top:baseY+4-d.h}}><Decor spec={d.spec} h={d.h} seed={Math.abs(d.x>>3)}/></div>)}
+      {decor.filter(d=>!d.tall).map(d=><div key={d.key} className="hov" data-hop="" style={{left:d.x,top:baseY+4-d.h}}><Decor spec={d.spec} h={d.h} seed={Math.abs(d.x>>3)}/></div>)}
     </div>
     <div className={'pile'+(jolt?' shake':'')} style={{width:W,height:H}}>
       {blocks.map(b=><Block key={b.id} b={b} cell={cell} x={cx(b.c)} y={cy(b.r)} dragging={drag===b.id} refFn={el=>{if(el)blkEls.current[b.id]=el;else delete blkEls.current[b.id]}}
@@ -859,7 +860,7 @@ function App(){
 }
 /* an end button: a bevelled tile like the rocks, the icon on its face */
 function TileBtn({color,label,onClick,disabled,children}){const svg=useMemo(()=>tileSvg(color,'t'),[color]);
-  return <button className="tilebtn" onClick={onClick} disabled={disabled} aria-label={label} title={label}><span dangerouslySetInnerHTML={{__html:svg}}/><i>{children}</i></button>}
+  return <button data-hop="self" className="tilebtn" onClick={onClick} disabled={disabled} aria-label={label} title={label}><span dangerouslySetInnerHTML={{__html:svg}}/><i>{children}</i></button>}
 function TapHand({x,y}){
   const ref=useRef(null);
   useEffect(()=>{const a=ref.current.animate([{transform:`translate(${x-14}px,${y+18}px)`,opacity:1},{transform:`translate(${x-14}px,${y}px) scale(.92)`,opacity:1,offset:.45},

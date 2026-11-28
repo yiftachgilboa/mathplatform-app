@@ -204,6 +204,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align
 /* particles */
 .pt{position:fixed;pointer-events:none;z-index:999;will-change:transform,opacity}
 .flygem{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;transform:rotate(45deg);z-index:1000;pointer-events:none;background-image:linear-gradient(135deg,rgba(255,255,255,.5) 0 50%,transparent 50%)!important}
+.hov{pointer-events:auto!important}
 </style>
 </head>
 <body>
@@ -659,12 +660,12 @@ function App(){
       <div className="title"><Bolt s={26}/><span>פירוק מספרים</span></div>
       <div className="treasure" style={screen==='end'?{visibility:'hidden'}:null}>
         <div className="pbar"><div className="pfill" style={{width:(progress/4*100)+'%'}}/></div>
-        <Chest key={'c'+bumpN} innerRef={chestRef} count={progress} open={chestOpen} bump={bumpN>0}/>
+        <span className="hov" data-hop="" style={{display:'inline-flex',flex:'none'}}><Chest key={'c'+bumpN} innerRef={chestRef} count={progress} open={chestOpen} bump={bumpN>0}/></span>
       </div>
       <div className="tools">
-        {screen!=='end'&&<button className="iconbtn" title="חזרה על ההוראה" aria-label="חזרה על ההוראה" onClick={()=>say(lastSay.current)} disabled={screen!=='play'||!lastSay.current}>↻</button>}
-        <button className="iconbtn" title="קול" aria-label="קול" onClick={toggleSound}>{sound?'🔊':'🔇'}</button>
-        {KP.inCourse&&<button className="iconbtn" title="חזרה לקורס" aria-label="חזרה לקורס" onClick={()=>{hush();KP.exit()}}>✕</button>}
+        {screen!=='end'&&<button data-hop="self" className="iconbtn" title="חזרה על ההוראה" aria-label="חזרה על ההוראה" onClick={()=>say(lastSay.current)} disabled={screen!=='play'||!lastSay.current}>↻</button>}
+        <button data-hop="self" className="iconbtn" title="קול" aria-label="קול" onClick={toggleSound}>{sound?'🔊':'🔇'}</button>
+        {KP.inCourse&&<button data-hop="self" className="iconbtn" title="חזרה לקורס" aria-label="חזרה לקורס" onClick={()=>{hush();KP.exit()}}>✕</button>}
       </div>
     </header>);
 
@@ -680,21 +681,21 @@ function App(){
       <div className="fall"><Mascot s={140}/></div>
       <div className="h1 fall" style={{animationDelay:'.2s'}}>בואו נתאמן בפירוק מספרים</div>
       <div className="note fall" style={{animationDelay:'.35s'}}>ננחש עם המוח המהיר, נבדוק במדרגות עם המוח החושב, ונמלא את תיבת האוצר.</div>
-      <div className="fall" style={{animationDelay:'.5s'}}><button className="cta" onClick={start}>מתחילים</button></div>
+      <div className="fall" style={{animationDelay:'.5s'}}><button data-hop="self" className="cta" onClick={start}>מתחילים</button></div>
       {hasTTS&&!heVoice&&!window.KidodoVoice&&<div className="note">לא נמצא קול בעברית בדפדפן הזה, אז הקריינות תופיע ככתוביות.</div>}
     </div>);
   }else if(screen==='end'){
     stageContent=(<div className="center endscreen" key="end">
       <div className="h1 fall">כל הכבוד!</div>
       <div className="fall" style={{animationDelay:'.15s'}}>
-        <button ref={bigChestRef} className={'bigchest'+(taps===0?' idle':'')} onClick={tapChest} aria-label="לפתוח את תיבת האוצר">
+        <button data-hop="self" ref={bigChestRef} className={'bigchest'+(taps===0?' idle':'')} onClick={tapChest} aria-label="לפתוח את תיבת האוצר">
           <Chest key={'big'+taps} count={4} open={lidOpen} bump={taps>0} s={300}/>
         </button>
       </div>
       {taps>0&&<div ref={KP.coinBadge}/>}
       <div className="note fall" style={{animationDelay:'.3s'}}>{taps===0?'לחצו על התיבה':'אפשר ללחוץ שוב!'}</div>
       <div className="fall" style={{animationDelay:'.6s'}}>
-        <button className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
+        <button data-hop="self" className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
           <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
       </div>
     </div>);
@@ -721,7 +722,7 @@ function App(){
         <div className="shaft" style={{bottom:0,height:r.part*fh}}/>
         <div className={'cabin'+(hl==='part'?' hl':'')} style={{bottom:y(cabinF)+1,height:ch,transition:`bottom ${cabinDur}s linear`}}/>
         <div className="roof" style={{bottom:TH}}/>
-        <div className={'hero'+(shake?' shake':'')} style={{bottom:y(hero)+1,left:X,width:hw,height:hs,opacity:heroVis?1:0,transition:`bottom ${heroDur}s ${ease}, left ${heroDur}s linear`}}>
+        <div className={'hero hov'+(shake?' shake':'')} data-hop="" style={{bottom:y(hero)+1,left:X,width:hw,height:hs,opacity:heroVis?1:0,transition:`bottom ${heroDur}s ${ease}, left ${heroDur}s linear`}}>
           <div className={'in'+(heroVis?' show':'')} key={heroVis?'v':'h'}><Hero happy={happy} s={hs} facing={facing} walking={walking}/></div></div>
         <div className={'doors'+(doors?' open':'')} style={{bottom:y(cabinF)+1,height:ch,transition:`bottom ${cabinDur}s linear`}}><i/><i/></div>
         {stepPop&&<span key={stepPop.f+'-'+stepPop.k+'-'+litTo} className="stepnum" style={{bottom:y(stepPop.f)+hs*.6,left:X+(heroPos==='b'?-30:hw+2)}}>+{stepPop.k}</span>}
@@ -763,7 +764,7 @@ function App(){
         {showKeys&&Array.from({length:r.total-1},(_,k)=>{const n=k+1;
           if(phase==='climb'&&removed.includes(n))return null;
           return <div key={n} className="fall" style={{animationDelay:(phase==='guess'?1.9:1.0)+k*.07+'s'}}>
-            <button className="key" data-boom="k" data-key={n} disabled={!padOn||busy} onClick={()=>pick(n)}>{n}</button></div>})}
+            <button data-hop="self" className="key" data-boom="k" data-key={n} disabled={!padOn||busy} onClick={()=>pick(n)}>{n}</button></div>})}
       </div>}
     </div></>);
 }

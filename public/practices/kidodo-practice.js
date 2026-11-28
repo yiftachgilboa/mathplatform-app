@@ -355,6 +355,34 @@
   window.KidodoPause = { pause: pause, play: play, silence: silence, isPaused: function () { return paused }, onResume: function (fn) { hooks.push(fn) } }
 })();
 
+/*
+ * Hover hop — a rule for the whole app: what is near the viewer (answers, buttons, characters, chests,
+ * things on the ground — not the far landscape) hops a little, softly, when the mouse (or a finger) comes onto it.
+ * A game only marks the element:  data-hop="self" → the element itself hops (buttons);
+ *                                 (the hop is added on top of its own transform / CSS animation)
+ *                                 data-hop        → its first child hops (so the hop does not fight a transform
+ *                                                   or a CSS animation the element already has — characters, chests).
+ * Not on things being dragged (planks, rocks): data-hop is left off them, or KidodoHop.off = true while dragging.
+ * KidodoHop(el) makes any element hop by code.
+ */
+(function () {
+  function hop(el) {
+    if (!el || !el.animate || (el._hop && el._hop.playState === 'running')) return
+    var h = el.getBoundingClientRect().height || 40, up = Math.max(3, Math.min(10, h * 0.07))
+    el._hop = el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + -up + 'px) scale(1.02,.985)', offset: 0.38 },
+      { transform: 'translateY(1px) scale(1.01,.99)', offset: 0.75 }, { transform: 'translateY(0)' }], { duration: 560, easing: 'cubic-bezier(.3,.6,.4,1)', composite: 'add' })  // add: on top of the element's own transform / animation
+  }
+  var still = matchMedia('(prefers-reduced-motion: reduce)')
+  window.KidodoHop = hop
+  document.addEventListener('pointerover', function (e) {
+    if (hop.off || still.matches || (window.KidodoPause && window.KidodoPause.isPaused())) return
+    var host = e.target && e.target.closest && e.target.closest('[data-hop]')
+    if (!host || (e.relatedTarget && host.contains(e.relatedTarget)) || host.disabled) return  // only when coming onto it
+    if (e.buttons && e.pointerType === 'mouse') return  // not while dragging something over it
+    hop(host.dataset.hop === 'self' ? host : (host.firstElementChild || host))
+  }, true)
+})();
+
 (function () {
   var p = new URLSearchParams(location.search)
   var STAGE = Number(p.get('courseStage')) || 2
