@@ -12,17 +12,18 @@ canvas{width:100%;height:100%;position:absolute;inset:0}
 .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#1e183f55,transparent 25%)}
 .card{width:min(37vw,470px);background:#27233f;border-radius:26px;padding:clamp(20px,3vw,36px);box-shadow:0 12px 44px #30204461;display:flex;flex-direction:column;gap:15px}
 h2{font-size:clamp(23px,3vw,30px);line-height:1.16}#story{line-height:1.55;font-size:clamp(17px,2vw,20px)}#topic{color:#f4c990;font-size:14px;font-weight:750}.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;direction:ltr}button{font:inherit;cursor:pointer;border:0;border-radius:13px;padding:10px;color:inherit;background:#4b456e;min-height:44px;font-weight:740}button:hover{filter:brightness(1.15)}button:focus-visible{outline:3px solid #ffd194;outline-offset:3px}.choice{font-size:22px;display:flex;align-items:center;justify-content:center;gap:6px;min-height:66px}.choice.wrong{opacity:.42}.choice.right{background:#367766}button:disabled{cursor:default}.f{display:inline-grid;vertical-align:middle;text-align:center;line-height:1.05;direction:ltr;min-width:1.05em;padding:0 .08em}.f b:first-child{border-bottom:1.5px solid;padding-bottom:.12em}.f b:last-child{padding-top:.12em}.math{direction:ltr;unicode-bidi:isolate;white-space:nowrap}.actions{display:flex;gap:8px;justify-content:space-between;align-items:center}.next{background:#ffd18d;color:#302644;padding-inline:18px}#feedback{line-height:1.55;color:#f8d6a7;font-size:15px}#feedback:empty{display:none}[hidden]{display:none!important}
-.top{display:flex;align-items:center;gap:10px}#exit{width:44px;height:44px;padding:0;border-radius:50%;background:#3b3660;font-size:18px}#stars{font-size:34px;letter-spacing:4px;direction:ltr;text-align:center;color:#ffd18d}#stars:empty{display:none}.actions .back{background:#4b456e}
+.top{display:flex;align-items:center;gap:10px;flex-shrink:0}#count{white-space:nowrap}#exit,#sound{width:44px;height:44px;padding:0;border-radius:50%;background:#3b3660;font-size:18px;display:flex;align-items:center;justify-content:center}#sound svg{width:22px;height:22px}#stars{font-size:34px;letter-spacing:4px;direction:ltr;text-align:center;color:#ffd18d}#stars:empty{display:none}.actions .back{background:#4b456e}
 @media(max-width:740px){
  main{padding-top:max(12px,env(safe-area-inset-top))}
  .layout{display:block;padding-top:clamp(200px,39svh,445px)}
  .card{width:min(100%,510px);margin-inline:auto;gap:12px}
  .choice{min-height:55px}
  #progress{margin-bottom:10px}
+ .top{gap:6px}header{gap:8px}
 }
 </style>
 <main>
-<header><h1>אורין ודלתות האור</h1><span class="top"><span id="count" dir="ltr"></span><button id="exit" type="button" aria-label="יציאה">✕</button></span></header>
+<header><h1>אורין ודלתות האור</h1><span class="top"><span id="count" dir="ltr"></span><button id="sound" type="button" aria-label="השתקה" aria-pressed="false"></button><button id="exit" type="button" aria-label="יציאה">✕</button></span></header>
 <div id="progress" aria-hidden="true"></div>
 <div class="scene"><canvas id="world" aria-hidden="true"></canvas></div>
 <div class="layout">
@@ -47,6 +48,46 @@ const questions=[
  ['סירת הירח','חיבור שברים','הסירה של אורין שטה '+q(2,3)+' מטר עד האבן הסגולה, ואז עוד '+q(1,6)+' מטר עד דלת הגן. כמה מטרים שטה הסירה בסך הכול?',[f(3,9),f(5,6),f(3,6)],1,'כמה שישיות הן שני שלישים?','שני שלישים הם ארבע שישיות. עם עוד שישית מקבלים חמש שישיות.']
 ];
 const el=id=>document.getElementById(id);
+/* ---------- סאונד: הצלילים הרגילים שלנו (כמו במשחקי הקורס), הכול בקוד (Web Audio), בלי קבצים ---------- */
+let actx=null,noiseBuf=null,soundOn=true;
+try{soundOn=localStorage.getItem('orin-sound')!=='off'}catch{}
+function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+addEventListener('pointerdown',audio,{capture:true});addEventListener('keydown',audio,{capture:true});
+function tone(f,d=.15,type='triangle',vol=.12,slideTo,at=0){
+ if(!actx||!soundOn)return;
+ try{const t=actx.currentTime+at,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+function noise(d,{type='bandpass',f=800,f2,q=1,vol=.25,at=0}={}){
+ if(!actx||!soundOn)return;
+ try{
+  if(!noiseBuf){noiseBuf=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);const c=noiseBuf.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}
+  const t=actx.currentTime+at,s=actx.createBufferSource(),fl=actx.createBiquadFilter(),g=actx.createGain();
+  s.buffer=noiseBuf;fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  s.connect(fl).connect(g).connect(actx.destination);s.start(t);s.stop(t+d)}catch(e){}
+}
+const sfx={
+ tap(){tone(520,.06,'sine',.08)},
+ pop(){tone(500,.09,'sine',.1,1400)},
+ buzz(){tone(110,.16,'sawtooth',.09);tone(116,.16,'square',.05);tone(92,.22,'sawtooth',.09,undefined,.2);tone(98,.22,'square',.05,undefined,.2)},
+ tada(){[523,659,784,1047].forEach((f,i)=>tone(f,i===3?.6:.2,'triangle',.14,undefined,i*.11))},
+ ding(){tone(659,1.1,'sine',.16);tone(523,1.6,'sine',.16,undefined,.32);tone(1318,.8,'sine',.04);tone(1046,1,'sine',.04,undefined,.32)},
+ lamp(at=0){noise(.03,{f:3000,q:2,vol:.3,at});tone(2500,.05,'square',.035,undefined,at)},
+ foot(at=0){noise(.07,{type:'lowpass',f:380,vol:.4,at})},
+ coin(at=0){tone(988,.08,'square',.05,undefined,at);tone(1319,.25,'square',.05,undefined,at+.08)},
+ jackpot(at=0){tone(330,.12,'square',.05,undefined,at);tone(660,.1,'square',.05,undefined,at+.07);
+  for(let i=0;i<7;i++){const t=at+.14+i*.07+Math.random()*.05,f=1600+Math.random()*900;tone(f,.09,'triangle',.08,undefined,t);tone(f*1.5,.12,'sine',.06,undefined,t+.045)}},
+};
+const SPEAKER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
+function soundIcon(){
+ el('sound').innerHTML=SPEAKER+(soundOn?'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>':'<path d="M3 3l18 18"/>')+'</svg>';
+ el('sound').setAttribute('aria-pressed',String(!soundOn));
+}
+el('sound').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('orin-sound',soundOn?'on':'off')}catch{};soundIcon();sfx.tap()};
+soundIcon();
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const walkDuration=1700;
 // מתיקה: SDK (תשובות, כוכבים ומטבעות לפי השרת), התקדמות נשמרת לכל ילד, ״המשך״ חוזר ללוח הילד
@@ -64,8 +105,8 @@ let stage=0,opened=false,walkStarted=0,sceneStarted=performance.now(),firstTry=0
 try{const saved=JSON.parse(localStorage.getItem(storeKey)||'null');if(saved&&Number.isInteger(saved.stage)&&saved.stage>=0&&saved.stage<questions.length){stage=saved.stage;firstTry=Math.min(Number(saved.firstTry)||0,stage)}}catch{}
 function save(){try{if(stage<questions.length)localStorage.setItem(storeKey,JSON.stringify({stage,firstTry}));else localStorage.removeItem(storeKey)}catch{}}
 function leave(){if(history.length>1)history.back();else location.href='/'}
-el('exit').onclick=leave;
-el('again').onclick=()=>{stage=0;firstTry=0;attempt=1;stars=0;opened=false;sceneStarted=performance.now();save();sdk()?.emit('GAME_STARTED',{gameId:GAME_ID});render();el('title').focus()};
+el('exit').onclick=()=>{sfx.tap();leave()};
+el('again').onclick=()=>{sfx.pop();stage=0;firstTry=0;attempt=1;stars=0;opened=false;sceneStarted=performance.now();save();sdk()?.emit('GAME_STARTED',{gameId:GAME_ID});render();el('title').focus()};
 function render(){
  const done=stage===questions.length;
  const [place,topic,story,answers,correct,hint,explanation]=questions[Math.min(stage,questions.length-1)];
@@ -82,7 +123,7 @@ function render(){
  el('again').hidden=!done;
  el('next').hidden=!done;
  el('next').textContent=done?'המשך ▶':stage===questions.length-1?'לגן השחר ←':'לדלת הבאה ←';
- el('hint').onclick=()=>{if(!opened)el('feedback').textContent=hint};
+ el('hint').onclick=()=>{if(!opened){sfx.tap();el('feedback').textContent=hint}};
  if(done)return;
  answers.forEach((answer,i)=>{
   const button=document.createElement('button');
@@ -93,9 +134,12 @@ function render(){
   button.onclick=()=>{
    if(opened)return;
    sdk()?.emit('ANSWER',{correct:i===correct,questionId:'q-'+(stage+1),questionType:topic,correctAnswer:asText(answers[correct]),childAnswer:asText(answer),attemptNumber:attempt});
-   if(i!==correct){attempt++;button.classList.add('wrong');button.disabled=true;el('feedback').textContent='נסי שוב. '+hint;return}
+   if(i!==correct){attempt++;sfx.buzz();button.classList.add('wrong');button.disabled=true;el('feedback').textContent='נסי שוב. '+hint;return}
    if(attempt===1)firstTry++;
    opened=true;walkStarted=performance.now();button.classList.add('right');
+   // הדלת נדלקת, ואורין הולכת אליה (צעדים לאורך ההליכה)
+   sfx.tada();sfx.lamp(.45);sfx.coin(.5);
+   if(!reduceMotion.matches)for(let k=0;k<7;k++)sfx.foot(.25+k*walkDuration/1000/8);
    el('count').textContent=(stage+1)+' / '+questions.length+' ✦';
    el('progress').children[stage].className='done';
    el('feedback').textContent='הדלת נפתחה! '+explanation;
@@ -109,11 +153,14 @@ function render(){
  });
 }
 el('next').onclick=()=>{
- if(stage===questions.length)return leave();
+ if(stage===questions.length){sfx.tap();return leave()}
  if(!opened)return;
- stage++;attempt=1;
+ stage++;attempt=1;sfx.pop();
  if(stage===questions.length){
   stars=calcStars(firstTry);
+  // גן השחר: ארבעת הפנסים נדלקים אחד אחרי השני (כמו באנימציה), ואז הגוזל חוזר הביתה
+  for(let k=0;k<4;k++)sfx.lamp(.6+k*.28);
+  sfx.ding();sfx.jackpot(1.9);sfx.tada();
   sdk()?.emit('GAME_OVER',{score:Math.round(firstTry/questions.length*100),maxScore:100,stars,correctAnswers:firstTry,totalQuestions:questions.length});
  }
  opened=false;sceneStarted=performance.now();save();render();el('title').focus();
