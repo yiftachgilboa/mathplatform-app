@@ -101,15 +101,20 @@ sdkScript.onload=()=>sdk()?.emit('GAME_STARTED',{gameId:GAME_ID});
 document.head.append(sdkScript);
 // כוכבים לפי תשובות נכונות בניסיון הראשון (כמו בשאר המשחקים: 3⭐=+10, 2⭐=+7, 1⭐=+3)
 const calcStars=n=>n/questions.length>=.9?3:n/questions.length>=.6?2:1;
-let stage=0,opened=false,walkStarted=0,sceneStarted=performance.now(),firstTry=0,attempt=1,stars=0;
-try{const saved=JSON.parse(localStorage.getItem(storeKey)||'null');if(saved&&Number.isInteger(saved.stage)&&saved.stage>=0&&saved.stage<questions.length){stage=saved.stage;firstTry=Math.min(Number(saved.firstTry)||0,stage)}}catch{}
-function save(){try{if(stage<questions.length)localStorage.setItem(storeKey,JSON.stringify({stage,firstTry}));else localStorage.removeItem(storeKey)}catch{}}
+// סדר השאלות אקראי בכל משחק (מתוך כל השאלות), וגם מקום התשובות. הנוף שייך לשאלה, לא למקום שלה בסדר.
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const allIdx=()=>questions.map((_,i)=>i);
+let stage=0,opened=false,walkStarted=0,sceneStarted=performance.now(),firstTry=0,attempt=1,stars=0,order=shuffle(allIdx());
+try{const saved=JSON.parse(localStorage.getItem(storeKey)||'null');const okOrder=Array.isArray(saved?.order)&&saved.order.length===questions.length&&allIdx().every(i=>saved.order.includes(i));if(saved&&okOrder&&Number.isInteger(saved.stage)&&saved.stage>=0&&saved.stage<questions.length){stage=saved.stage;order=saved.order;firstTry=Math.min(Number(saved.firstTry)||0,stage)}}catch{}
+function save(){try{if(stage<questions.length)localStorage.setItem(storeKey,JSON.stringify({stage,firstTry,order}));else localStorage.removeItem(storeKey)}catch{}}
+const scene=()=>stage<questions.length?order[stage]:questions.length;
 function leave(){if(history.length>1)history.back();else location.href='/'}
 el('exit').onclick=()=>{sfx.tap();leave()};
-el('again').onclick=()=>{sfx.pop();stage=0;firstTry=0;attempt=1;stars=0;opened=false;sceneStarted=performance.now();save();sdk()?.emit('GAME_STARTED',{gameId:GAME_ID});render();el('title').focus()};
+el('again').onclick=()=>{sfx.pop();order=shuffle(allIdx());stage=0;firstTry=0;attempt=1;stars=0;opened=false;sceneStarted=performance.now();save();sdk()?.emit('GAME_STARTED',{gameId:GAME_ID});render();el('title').focus()};
 function render(){
  const done=stage===questions.length;
- const [place,topic,story,answers,correct,hint,explanation]=questions[Math.min(stage,questions.length-1)];
+ const qi=order[Math.min(stage,questions.length-1)];
+ const [place,topic,story,answers,correct,hint,explanation]=questions[qi];
  el('count').textContent=(stage+Number(opened))+' / '+questions.length+' ✦';
  el('progress').innerHTML=questions.map((_,i)=>'<i class="'+(i<stage||i===stage&&opened?'done':i===stage?'current':'')+'"></i>').join('');
  el('topic').textContent=done?'גן השחר':topic;
@@ -125,7 +130,8 @@ function render(){
  el('next').textContent=done?'המשך ▶':stage===questions.length-1?'לגן השחר ←':'לדלת הבאה ←';
  el('hint').onclick=()=>{if(!opened){sfx.tap();el('feedback').textContent=hint}};
  if(done)return;
- answers.forEach((answer,i)=>{
+ shuffle(answers.map((_,i)=>i)).forEach(i=>{
+  const answer=answers[i];
   const button=document.createElement('button');
   button.className='choice';button.innerHTML=answer;
   const fraction=button.querySelector('.f');const whole=button.firstChild;
@@ -133,7 +139,7 @@ function render(){
   const asText=html=>{const d=document.createElement('div');d.innerHTML=html;const fr=d.querySelector('.f');const w=d.firstChild.nodeType===3?d.firstChild.textContent.trim()+' ':'';return w+fr.children[0].textContent+'/'+fr.children[1].textContent};
   button.onclick=()=>{
    if(opened)return;
-   sdk()?.emit('ANSWER',{correct:i===correct,questionId:'q-'+(stage+1),questionType:topic,correctAnswer:asText(answers[correct]),childAnswer:asText(answer),attemptNumber:attempt});
+   sdk()?.emit('ANSWER',{correct:i===correct,questionId:'q-'+(qi+1),questionType:topic,correctAnswer:asText(answers[correct]),childAnswer:asText(answer),attemptNumber:attempt});
    if(i!==correct){attempt++;sfx.buzz();button.classList.add('wrong');button.disabled=true;el('feedback').textContent='נסי שוב. '+hint;return}
    if(attempt===1)firstTry++;
    opened=true;walkStarted=performance.now();button.classList.add('right');
@@ -254,14 +260,14 @@ function bird(x,y,size,color,wing){
  ctx.restore();
 }
 function puzzleScenery(time,light){
- if(stage===0){
+ if(scene()===0){
   bottle(78,268,'#cf618c',2);bottle(104,274,'#d59634',1);
   lantern(367,186,light,time);
   for(let i=0;i<5;i++){
    const x=369+Math.sin(time/700+i*2)*22,y=116+Math.cos(time/600+i*2)*17;
    star(x,y,2.5,'#ffedab');
   }
- }else if(stage===1){
+ }else if(scene()===1){
   windmill(68,265,.92,time/(light?300:1200));
   windmill(230,189,.82,time/(light?320:1260)+1);
   windmill(406,218,1.17,time/(light?330:1380)+2);
@@ -269,7 +275,7 @@ function puzzleScenery(time,light){
    const x=32+(time/24+i*106)%448,y=100+i*14+Math.sin(time/950+i)*9;
    poly('#dbf4dd88',[x-16,y],[x+10,y-2],[x+19,y],[x+4,y+2]);
   }
- }else if(stage===2){
+ }else if(scene()===2){
   oval('#65b2cc',412,247,63,21);oval('#9fe4ec',412,243,57,17);
   for(let i=0;i<3;i++){
    const spread=7+(time/43+i*16)%46;oval('#e8fdff80',413,242,spread,spread*.26);
@@ -360,7 +366,7 @@ function draw(time){
  ctx.scale(scale,scale);ctx.translate(-258,compact?-173:-185);
  const motion=reduceMotion.matches?0:time;
  const elapsed=reduceMotion.matches?4000:Math.max(0,time-sceneStarted);
- const {stone:colors,sky}=worlds[stage];
+ const {stone:colors,sky}=worlds[scene()];
  const done=stage===questions.length,light=opened;
  const visibleLeft=258-artWidth/2/scale, visibleRight=visibleLeft+width/scale;
  const visibleTop=(compact?173:185)-(compact?54+skyHeight/2:height*.53)/scale;
@@ -385,7 +391,7 @@ function draw(time){
   oval(i%2?'#fff7eb24':'#fff7eb44',x+Math.sin(motion/3000+i)*9,y,20+i%5*9,3+i%4);
  }
  if(done){garden(motion,elapsed);requestAnimationFrame(draw);return}
- oval(stage===3?'#ebe2ff':'#ffe0ae',366,83,stage===3?36:43,stage===3?36:43);
+ oval(scene()===3?'#ebe2ff':'#ffe0ae',366,83,scene()===3?36:43,scene()===3?36:43);
  for(let i=0;i<8;i++){const x=(i*93+Math.sin(motion/4000+i)*12)%565-20,y=57+i*34;oval('#fff4e52c',x,y,58,5)}
  for(let i=0;i<43;i++){const x=(i*73)%560-15,y=(i*41)%375;oval(i%3?'#fff7db78':'#fff6cb',x+Math.sin(motion/1700+i)*5,y,1.4,1.4)}
  block(100,269,67,25,46,colors);tree(61,270,43);
@@ -393,7 +399,7 @@ function draw(time){
  for(let i=0;i<6;i++)block(126+i*23,267-i*13,31,12,17,colors);
  block(322,188,106,43,52,colors);
  block(321,170,66,27,18,colors);
- if(stage!==1){tree(250,180,45);tree(389,178,54)}
+ if(scene()!==1){tree(250,180,45);tree(389,178,54)}
  puzzleScenery(motion,light);
  const x=321,y=171;
  poly(colors[2],[x+36,y],[x+57,y-11],[x+57,y-108],[x+36,y-122]);
