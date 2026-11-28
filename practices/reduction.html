@@ -556,17 +556,23 @@ function App(){
   /* one step: options to press, what she says meanwhile (a press stops it), the answer; wrong answers fall */
   async function step(st,options,right,ck,onWrong,lines,pre){
     setOpts(options);setPressed(null);setGood(null);setFallen([]);fallenRef.current=new Set();
-    for(let tries=0;;tries++){
+    // the answers stay pressable all the time: after a mistake the next press is open at once, and what she says / shows about
+    // the mistake runs meanwhile (a press cuts it)
+    for(let tries=0,wrongAt=-1;;tries++){
       const id=narr.current={}, on=()=>narr.current===id;
       const picked=ask(st);
-      (async()=>{if(tries===0&&pre){await pre;if(!on())return}for(const l of lines(tries)){await say(l);if(!on())return}})();
-      const v=await picked;ck();narr.current=null;hush();
-      if(v===right){setGood(v);return tries}
-      stats.current.wrong++;stats.current.exWrong++;
+      (async()=>{
+        try{
+          if(wrongAt>=0){await onWrong(wrongAt,on);if(!on())return;setExpr('happy');setMood('calm')}
+          if(tries===0&&pre){await pre;if(!on())return}
+          for(const l of lines(tries)){await say(l);if(!on())return}
+        }catch(err){if(err!=='cut'&&err!=='stop')console.error(err)}
+      })();
+      const v=await picked;ck();narr.current=null;hush();setPressed(v);
+      if(v===right){setGood(v);setExpr('joy');return tries}
+      stats.current.wrong++;stats.current.exWrong++;wrongAt=tries;
       setExpr('sad');setMood('unhappy');sfx.buzz();setSlot({v,c:'bad'});
-      fallenRef.current.add(v);setFalling(v);sfx.fall();setTimeout(()=>{setFallen([...fallenRef.current]);setFalling(f=>f===v?null:f)},900);
-      await onWrong(tries);ck();
-      setExpr('happy');setMood('calm');setPressed(null);
+      fallenRef.current.add(v);setFalling(v);sfx.fall();setTimeout(()=>{setFallen([...fallenRef.current]);setFalling(f=>f===v?null:f);setPressed(p=>p===v?null:p)},900);
     }
   }
   async function play(lst,tk,withIntro){
@@ -594,20 +600,21 @@ function App(){
       await nap(CFG.WAIT_WORD);
       sfx.uv();setTarget({uv:true,keys});await nap(500);setHid(true);
       await nap(450);setSmall(true);sfx.shrink();setExpr('surprised');await nap(500);setCards(smallCards(e));setSlot({v:'?',c:'ask'});
-      await nap(CFG.MORPH_S*1000-300);setExpr('happy');
+      await nap(300);setTimeout(()=>setExpr(x=>x==='surprised'?'happy':x),CFG.MORPH_S*1000-600);   // the answers come while she is still getting small
       const hl=e.kind==='tens'?say('הפעם הסתרנו את האפסים.'):e.kind==='hundred'?say('הפעם הסתרנו שתי ספרות.'):null;
       // what she says goes on while the answers can already be pressed
       const hi=Math.max(e.sx,e.sy), lo=Math.min(e.sx,e.sy);
-      await step('small',e.optS,e.s,ck,async tries=>{
-        if(stats.current.exWrong!==CFG.SUPPORT_AFTER){await say('לא בדיוק. ננסה שוב.');setSlot({v:'?',c:'ask'});return}
+      await step('small',e.optS,e.s,ck,async (tries,on)=>{
+        const wt=async ms=>{await sleep(fast.current?0:ms);ck();if(!on())throw 'cut'};
+        if(stats.current.exWrong!==CFG.SUPPORT_AFTER){await say('לא בדיוק. ננסה שוב.');if(!on())return;setSlot({v:'?',c:'ask'});return}
         // the help: our tower. The hero walks into the elevator, it takes her to the bigger small number; the smaller one is left to climb
         const talkH=say(`לא בדיוק. בואו נעלה במעלית ל־${hi}.`);
-        setTower(true);setSlot({v:'?',c:'ask'});await nap(700);
-        setRide({lv:1,ms:900});sfx.tap();await nap(1000);
+        setTower(true);await wt(700);setSlot({v:'?',c:'ask'});
+        setRide({lv:1,ms:900});sfx.tap();await wt(1000);
         const hiKey=e.sx>=e.sy?'a':'b';setFocus(hiKey);
-        const ms=600+hi*260;setRide({lv:hi,ms});sfx.motor(ms/1000);await nap(ms+100);sfx.ding();
+        const ms=600+hi*260;setRide({lv:hi,ms});sfx.motor(ms/1000);await wt(ms+100);sfx.ding();
         setPlates({f:hi,plus:lo});setFocus(hiKey==='a'?'b':'a');
-        await talkH;ck();
+        await talkH;
       },tries=>tries===0?[demo?'כמה יוצא חיבור המספרים הקטנים?':'כמה יוצא בקטן?']:stats.current.exWrong>=CFG.SUPPORT_AFTER?[`הגענו לקומה ${hi}, ועולים עוד ${lo}. לאיזו קומה נגיע?`]:['כמה יוצא חיבור המספרים הקטנים?'],hl);
       // small answer: the slot shows it, the hero holds it (two cards become one)
       setSlot({v:e.s,c:'half'});setCards({a:'',b:'',one:{v:String(e.s),mid:true}});setExpr('joy');setMood('happy');sfx.ding();
@@ -618,10 +625,10 @@ function App(){
       // the enlargement: a second for the word; then the same flashlight lights what was hidden, and the hero grows back (slowly)
       setOpts([]);await nap(CFG.WAIT_WORD);
       setTarget({uv:false,keys});sfx.lamp();await nap(350);setHid(false);setLit(true);setSmall(false);sfx.grow();setSlot({v:'?',c:'ask'});
-      await nap(CFG.MORPH_S*1000);setExpr('happy');setMood('calm');
-      await step('big',e.optB,e.big,ck,async()=>{
-        setTarget(null);await nap(150);setTarget({uv:false,keys});setPulse(p=>p+1);sfx.lamp();
-        await say(`הקטנים יצאו ${e.s}. עכשיו מחזירים את מה שהסתרנו.`);
+      await nap(300);setMood('calm');
+      await step('big',e.optB,e.big,ck,async (tries,on)=>{
+        setTarget(null);await sleep(150);if(!on())return;setTarget({uv:false,keys});setPulse(p=>p+1);sfx.lamp();
+        await say(`הקטנים יצאו ${e.s}. עכשיו מחזירים את מה שהסתרנו.`);if(!on())return;
         setSlot({v:'?',c:'ask'});
       },tries=>tries===0?[demo?'והתשובה היא?':'והתשובה הגדולה?']:['מה התשובה הגדולה?']);
       // solved
