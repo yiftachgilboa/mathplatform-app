@@ -52,6 +52,7 @@ export default function LoginPage() {
   async function handleGoogle() {
     setLoading(true)
     const supabase = createClient()
+    document.cookie = 'kidodo_child=; path=/; max-age=0' // כניסת הורה — לא ילד
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: callbackUrl() },
@@ -64,6 +65,7 @@ export default function LoginPage() {
     if (!email) return
     setLoading(true)
     const supabase = createClient()
+    document.cookie = 'kidodo_child=; path=/; max-age=0' // כניסת הורה — לא ילד
     await supabase.auth.signInWithOtp({
       email,
       options: { emailRedirectTo: callbackUrl() },
@@ -77,6 +79,7 @@ export default function LoginPage() {
     setPwError('')
     setLoading(true)
     const supabase = createClient()
+    document.cookie = 'kidodo_child=; path=/; max-age=0' // כניסת הורה — לא ילד
     const { error } = await supabase.auth.signInWithPassword({ email: pwEmail, password: pwPassword })
     setLoading(false)
     if (error) {

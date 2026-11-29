@@ -1,3 +1,4 @@
+import { CHILD_COOKIE } from '@/lib/course/admin'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 
@@ -44,8 +45,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'שגיאה ביצירת session' }, { status: 500 })
   }
 
-  return NextResponse.json({
+  const res = NextResponse.json({
     child,
     hashed_token: linkData.properties.hashed_token,
   })
+  // הקורס יודע איזה ילד נכנס (במקום הילד הראשון שרשום אצל ההורה)
+  res.cookies.set(CHILD_COOKIE, child.id, { sameSite: 'lax', secure: true, path: '/', maxAge: 60 * 60 * 24 * 365 })
+  return res
 }

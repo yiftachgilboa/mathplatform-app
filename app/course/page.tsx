@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { getCourse, avatarImg } from '@/lib/course/content'
-import { currentUser, purchasedCourses, enrollments, loadCourseState } from '@/lib/course/admin'
+import { currentUser, purchasedCourses, enrollments, loadCourseState, ensureEnrollment, CHILD_COOKIE } from '@/lib/course/admin'
 import { currentLessonIndex } from '@/lib/course/progress'
 import MyCoursesClient, { type CourseCard } from './MyCoursesClient'
 
@@ -12,12 +13,21 @@ async function lessonHref(courseId: string, childId: string) {
   return `/course/${courseId}/${lesson.id}?child=${childId}`
 }
 
-export default async function CoursePage() {
+export default async function CoursePage({ searchParams }: { searchParams: Promise<{ child?: string }> }) {
   const user = await currentUser()
   if (!user) redirect('/login?next=/course')
 
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   if (purchased.length === 0) redirect('/course/no-access')
+
+  // ילד מסוים (מלוח הילד ?child=, או מכניסת ילד) → הקורס שלו, ונרשם אם עוד לא
+  const wanted = (await searchParams).child ?? (await cookies()).get(CHILD_COOKIE)?.value
+  if (wanted) {
+    const courseId = enrolled.find(e => e.child_id === wanted && purchased.includes(e.course_id))?.course_id
+      ?? purchased.find(id => getCourse(id))
+    const enr = courseId ? await ensureEnrollment(user.id, wanted, courseId) : null
+    if (enr) redirect(await lessonHref(enr.course_id, enr.child_id))
+  }
 
   // קורס שנקנה ועוד לא שויך לילד (רכישה = ילד אחד) → כניסה ראשונה
   const pending = purchased.find(id =>

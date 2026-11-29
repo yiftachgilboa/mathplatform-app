@@ -105,3 +105,32 @@ export async function loadCourseState(childId: string, courseId: string, course:
   for (const [id, list] of Object.entries(byLesson)) state.accuracy[id] = windowAccuracy(list, win)
   return state
 }
+
+/** עוגייה עם הילד שנכנס בכניסת ילד (שם + קוד משפחה) */
+export const CHILD_COOKIE = 'kidodo_child'
+
+/**
+ * ילד של ההורה הזה בקורס שנקנה: מחזיר את הרישום שלו, ואם עוד לא רשום — רושם אותו.
+ * רכישה אחת פותחת את הקורס לכל ילדי ההורה, וכל ילד עם התקדמות ומטבעות משלו.
+ * null אם הילד לא של ההורה או שהקורס לא נקנה.
+ */
+export async function ensureEnrollment(parentId: string, childId: string, courseId: string): Promise<Enrollment | null> {
+  const course = getCourse(courseId)
+  if (!course || !childId) return null
+  const db = adminClient()
+  const [purchased, { data: child }] = await Promise.all([
+    purchasedCourses(parentId),
+    db.from('children').select('id, name').eq('id', childId).eq('parent_id', parentId).maybeSingle(),
+  ])
+  if (!child || !purchased.includes(courseId)) return null
+
+  const sel = 'child_id, course_id, avatar, children(name)'
+  const { data: found } = await db.from('course_enrollments').select(sel)
+    .eq('child_id', childId).eq('course_id', courseId).maybeSingle()
+  if (found) return found as unknown as Enrollment
+
+  const { error } = await db.from('course_enrollments')
+    .insert({ parent_id: parentId, child_id: childId, course_id: courseId, avatar: course.avatars[0].id })
+  if (error && error.code !== '23505') return null
+  return { child_id: childId, course_id: courseId, avatar: course.avatars[0].id, children: { name: child.name } }
+}

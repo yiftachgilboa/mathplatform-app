@@ -1,6 +1,6 @@
 import { redirect, notFound } from 'next/navigation'
 import { getCourse, avatarImg } from '@/lib/course/content'
-import { currentUser, enrollments, purchasedCourses, loadCourseState } from '@/lib/course/admin'
+import { currentUser, enrollments, purchasedCourses, loadCourseState, ensureEnrollment } from '@/lib/course/admin'
 import { loadShop } from '@/lib/shop/wallet'
 import CourseClient from './CourseClient'
 
@@ -22,7 +22,10 @@ export default async function LessonPage({ params, searchParams }: {
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   if (!purchased.includes(courseId)) redirect('/course/no-access')
   const mine = enrolled.filter(e => e.course_id === courseId)
-  const enr = mine.find(e => e.child_id === child) ?? mine[0]
+  // הילד שביקשו (רושמים אותו אם צריך) — לא עוברים בשקט לילד אחר
+  const enr = child
+    ? mine.find(e => e.child_id === child) ?? await ensureEnrollment(user.id, child, courseId)
+    : mine[0]
   if (!enr) redirect('/course')
 
   const [state, shop] = await Promise.all([loadCourseState(enr.child_id, courseId, course), loadShop(enr.child_id)])

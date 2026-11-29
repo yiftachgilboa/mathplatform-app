@@ -112,7 +112,7 @@ export default async function ChildDashboardPage({
   }
   // תמיד יש מעבר לקורס — גם לילד שעוד לא רשום (שם הוא מגיע לכניסה / ״אין גישה״)
   const enrolled = !!courseHref
-  courseHref ??= '/course'
+  courseHref ??= `/course?child=${id}`
 
   return <ChildDashboardClient child={child} games={games} progress={progressData ?? []} courseHref={courseHref} enrolled={enrolled} />
 }
