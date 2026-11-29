@@ -314,6 +314,7 @@
       "id": "lesson-02", "key": "השלמה", "tagline": "כמה חסר כדי להגיע ל־10", "range": "לעשר",
       "tint": "#DFF6EE", "deep": "#23866E", "icon": "M3 7h18v10H3z M9 7v10 M15 7v10 M17 12h1",
       "stages": {
+        "video": { "src": "lessons/02/explain.mp4", "poster": "lessons/02/explain.webp" },
         "interactive": { "page": "/practices/complement.html" },
         "practice": { "gameId": "twins10", "href": "/practices/twins10.html" }
       }
