@@ -290,7 +290,7 @@
       "deep": "#176FBE",
       "icon": "M3 8h6v8H3z M15 8h6v8h-6z M12 4v16",
       "stages": {
-        "video": { "src": "lessons/01/explain.mp4", "poster": "lessons/01/explain.webp" },
+        "video": { "src": "lessons/01/explain-v2.mp4", "poster": "lessons/01/explain-v2.webp" },
         "interactive": { "page": "/practices/decomposition.html" },
         "practice": { "gameId": "math-drill-001", "href": "/games/math-drill?gameId=math-drill-001" },
         "enrichment": { "gameId": "math-addition-subtraction-001" },
