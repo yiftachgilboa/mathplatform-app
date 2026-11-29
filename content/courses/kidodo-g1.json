@@ -267,7 +267,7 @@
       "id": "lesson-03", "key": "מדרגות", "tagline": "עולים צעד אחר צעד עד 10", "range": "עד 10",
       "tint": "#FFF0B8", "deep": "#9B6A00", "icon": "M3 20h5v-5h5v-5h5V5h3",
       "stages": {
-        "video": { "src": "lessons/03/explain.mp4", "poster": "lessons/03/explain.webp" },
+        "video": { "src": "lessons/03/explain-v2.mp4", "poster": "lessons/03/explain.webp" },
         "interactive": { "page": "/practices/stairs.html" },
         "practice": { "gameId": "climb", "href": "/practices/climb.html" }
       }
@@ -276,6 +276,7 @@
       "id": "lesson-04", "key": "מעלית", "tagline": "קופצים למספר הגדול וממשיכים לספור", "range": "עד 10 ועד 20",
       "tint": "#E9DFFF", "deep": "#7656B4", "icon": "M6 3h12v18H6z M9.5 9l2.5-2.5L14.5 9 M9.5 15l2.5 2.5 2.5-2.5",
       "stages": {
+        "video": { "src": "lessons/04/explain.mp4", "poster": "lessons/04/explain.webp" },
         "interactive": { "page": "/practices/elevator.html" },
         "practice": { "gameId": "bridge10", "href": "/practices/bridge10.html" }
       }
