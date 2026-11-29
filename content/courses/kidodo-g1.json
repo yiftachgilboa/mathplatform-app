@@ -322,6 +322,7 @@
       "id": "lesson-05", "key": "הקטנה", "tagline": "מחשבים בקטן ומגדילים", "range": "עשרת שנייה, עשרות",
       "tint": "#DFF3FF", "deep": "#176FBE", "icon": "M10.5 4.5a6 6 0 1 0 0 12a6 6 0 1 0 0-12z M15 15l5.5 5.5 M7.5 10.5h6",
       "stages": {
+        "video": { "src": "lessons/05/explain.mp4", "poster": "lessons/05/explain.webp" },
         "interactive": { "page": "/practices/reduction.html" }
       }
     },
