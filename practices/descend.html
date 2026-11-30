@@ -74,9 +74,9 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .slab.pop{animation:slabIn .3s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes slabIn{from{transform:translateY(26px) scale(.6,1.2);opacity:0}}
 /* the floor's number: on a flag planted on the right of its island (the current floor, and floors a wrong answer reached) */
-.flag{position:absolute;pointer-events:none;z-index:3;transform-origin:100% 100%;animation:flagUp .45s cubic-bezier(.3,1.5,.5,1) both}
+.flag{position:absolute;pointer-events:none;z-index:3;transform-origin:0 100%;animation:flagUp .45s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes flagUp{from{transform:scaleY(0)}}
-.flag .cloth{transform-box:fill-box;transform-origin:100% 50%;animation:wave 1.8s ease-in-out infinite alternate}
+.flag .cloth{transform-box:fill-box;transform-origin:0 50%;animation:wave 1.8s ease-in-out infinite alternate}
 @keyframes wave{from{transform:skewY(-3deg)}to{transform:skewY(3deg) scaleX(.95)}}
 /* the floor a wrong answer reached: its number stays on it until the right answer */
 @keyframes popIn{from{transform:scale(0)}}
@@ -90,7 +90,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .winhop{animation:winHop .55s cubic-bezier(.3,0,.5,1) infinite alternate}
 @keyframes winHop{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-18px)}}
 .spider{left:0;z-index:6;pointer-events:none;will-change:transform}
-.thread{left:0;top:0;width:2px;margin-left:-1px;background:rgba(255,236,250,.7);pointer-events:none;transform-origin:50% 0;z-index:2;will-change:transform}
+.thread{left:0;top:0;width:2px;margin-left:-1px;background:rgba(255,236,250,.7);pointer-events:none;transform-origin:50% 100%;z-index:2;will-change:transform}
 .gemf{z-index:4;pointer-events:none;line-height:0;filter:drop-shadow(0 0 10px rgba(255,255,255,.85));animation:gemBob 2s ease-in-out infinite}
 @keyframes gemBob{50%{transform:translateY(-6px)}}
 .gemx{position:fixed;left:0;top:0;z-index:300;pointer-events:none;line-height:0;filter:drop-shadow(0 0 10px rgba(255,255,255,.9))}
@@ -134,18 +134,17 @@ const CFG={
   ROUNDS:[10,14,19],              // the start floor of each round; every round ends at floor 1 (a diamond)
   STEP_WEIGHTS:{1:.15,2:.4,3:.45},// how many floors to go down (only 1–3: the descent key)
   CATCH_UP:3,                     // the spider catches → the hero comes back this many floors higher
-  START_T:45,                     // seconds the spider takes to reach the hero, at the start
-  SPIDER_FACTOR:2,                // first right answer: T = answer time × this (once)
-  MIN_T:10,                       // never less than this many seconds per question
-  SLOWDOWN:.7,                    // every catch: T = T / this (+43%)
+  START_T:45,                     // seconds the spider takes to reach the hero, before the child has solved anything
+  PACE_FACTOR:1.2,                // then: T = the average time of the last two solved questions × this (+20%), no minimum
+  MISTAKE_SLOW:.5,                // a mistake (wrong answer or a catch) halves the spider's speed for that question
   START_GAP:1.1,                  // floors between the spider and the hero's head at a round start / after a catch
-  MIN_SPEED:.03,                  // floors per second, always some pressure
   LEARN:2,                        // the instruction is read aloud (and shown) until this many right answers at the first try: then the child knows the game
   BUBBLE_HOLD_MS:2000,            // the bubble closes this long after the reading ends (every game and practice)
-  STEP_SPEED:2.2, BACK_SPEED:4, FLY_SPEED:7,   // floors per second: a descent, back up after a mistake, back up after a catch
+  STEP_SPEED:2.2, FLY_SPEED:7,     // floors per second: a descent (and back up after a mistake, at the same pace), back up after a catch
   HAND_FIRST_MS:900, HAND_IDLE_S:12,           // the hand over the answers: on the first question, and after a long wait
   GEM_COL:['blue','red','green'],
   SHOW_EXERCISE:false,            // the exercise card under the tower (off: the flag and −k read as the exercise)
+  SPIDER_TILT:.16,                // the thread leans at most this much (radians) while the spider moves sideways; the body stays upright
   SHIFT_MIN:.3,                   // floors are built shifted left / right at random: at least this much (0..1 of the free width) from the floor above
 };
 
@@ -341,18 +340,20 @@ const Slab=React.memo(function Slab({w,fh,gt,seed,b}){
 /* the pole is half a floor high (a full one reached the floor above and was confusing) */
 /* the cloth and its number at the size Yiftach approved; the pole only a bit taller than the cloth (a full floor reached the floor above).
    The pole stands near the right edge of the island, the cloth hangs to its left (toward the hero), so −k fits right of it on a phone */
+/* the cloth and its number at the size Yiftach approved; the pole a bit taller than the cloth (a full floor reached the floor above).
+   The pole stands near the right edge of the island, the cloth flies to the right, −k right of it */
 const flagDims=s=>({ph:s*.64, cw:s*.66, ch:s*.46, pw:Math.max(3,s*.05), top:2});
 const Flag=React.memo(function Flag({n,x,y,s,bad}){
   const {ph,cw,ch,pw,top}=flagDims(s);
   const [c1,c2,c3]=bad?['#F06B62','#D8483F','#B9372F']:['#FFC94D','#F2A93B','#D98A22'];
-  const P=cw+2, W=P+pw+2, H=ph+4, t=top+3, nx=2+cw*.58, ny=t+ch*.5;
-  return <svg className="flag" width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{left:x-P-pw/2,top:y-ph,overflow:'visible'}}>
-    <polygon points={`${P},${top+2} ${P+pw},${top+2} ${P+pw},${H} ${P},${H}`} fill="#6B4A3A"/><polygon points={`${P+pw*.5},${top+2} ${P+pw},${top+2} ${P+pw},${H} ${P+pw*.5},${H}`} fill="#4E3328"/>
-    <circle cx={P+pw/2} cy={top+1} r={pw*.9} fill="#FFD65A"/>
+  const W=pw+cw+4, H=ph+4, t=top+3, nx=pw+cw*.42, ny=t+ch*.5;
+  return <svg className="flag" width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{left:x-pw/2,top:y-ph,overflow:'visible'}}>
+    <polygon points={`0,${top+2} ${pw},${top+2} ${pw},${H} 0,${H}`} fill="#6B4A3A"/><polygon points={`${pw*.5},${top+2} ${pw},${top+2} ${pw},${H} ${pw*.5},${H}`} fill="#4E3328"/>
+    <circle cx={pw/2} cy={top+1} r={pw*.9} fill="#FFD65A"/>
     <g className="cloth">
-      <polygon points={`2,${t} ${P},${t} ${P},${t+ch/2} ${2+cw*.2},${t+ch/2}`} fill={c1}/>
-      <polygon points={`${2+cw*.2},${t+ch/2} ${P},${t+ch/2} ${P},${t+ch} 2,${t+ch}`} fill={c2}/>
-      <polygon points={`2,${t} ${2+cw*.38},${t} ${2+cw*.2},${t+ch/2}`} fill={c3} opacity=".55"/>
+      <polygon points={`${pw},${t} ${pw+cw},${t} ${pw+cw*.8},${t+ch/2} ${pw},${t+ch/2}`} fill={c1}/>
+      <polygon points={`${pw},${t+ch/2} ${pw+cw*.8},${t+ch/2} ${pw+cw},${t+ch} ${pw},${t+ch}`} fill={c2}/>
+      <polygon points={`${pw+cw*.62},${t} ${pw+cw},${t} ${pw+cw*.8},${t+ch/2}`} fill={c3} opacity=".55"/>
       <text x={nx} y={ny} textAnchor="middle" dominantBaseline="central" fontSize={ch*.72} fontWeight="700" fill="#fff" stroke="rgba(80,30,0,.35)" strokeWidth={ch*.08} style={{paintOrder:'stroke'}} fontFamily="Rubik,system-ui,sans-serif">{n}</text>
     </g></svg>;
 });
@@ -418,7 +419,7 @@ function App(){
   const boardRef=useRef(null), worldRef=useRef(null), heroRef=useRef(null), spRef=useRef(null), chestRef=useRef(null), ansRef=useRef(null), gemRef=useRef(null), gemsRef=useRef(null);
   const spArt=useRef({visible:false,roar:0}), shiftRef=useRef(makeShifts()), threadRef=useRef(null);
   // the live state the animation loop reads (no React render per frame)
-  const G=useRef({phase:'ask',lv:10,hop:0,sp:20,speed:.03,T:CFG.START_T,calibrated:false,askT0:0,asks:0,anim:null,top:10,round:0,spHidden:false,nextGrowl:0,stats:null,first:true});
+  const G=useRef({phase:'ask',lv:10,hop:0,hx:0,hxOff:0,spx:0,tilt:0,cam:null,lowMark:null,solved:[],sp:20,speed:.03,T:CFG.START_T,askT0:0,asks:0,anim:null,top:10,round:0,spHidden:false,nextGrowl:0,stats:null,first:true});
   const setPhase=p=>{G.current.phase=p;setPhaseS(p)};
 
   useEffect(()=>{const el=boardRef.current;if(!el)return;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});m();
@@ -430,9 +431,9 @@ function App(){
   const W=size.w, H=size.h;
   const fh=Math.round(Math.max(56,Math.min(130,H/5.2)));            // one floor
   const gt=Math.max(6,Math.round(fh*.24));
-  const fw=Math.round(Math.max(150,Math.min(300,fh*2.8,(W-16)*.68)));
+  const fw=Math.round(Math.max(110,Math.min(200,fh*1.87,(W-16)*.45)));   // a third narrower than before: more air, and room on a phone
   const FD=flagDims(fh), minkW=(typeof window!=='undefined'&&window.innerWidth>=700?46:40)*1.5;   // "− 3" with its gap
-  const rightX=Math.max(0,FD.pw/2+fh*.05+minkW-fw*.05);            // how far the flag's −k reaches past the island
+  const rightX=Math.max(0,FD.pw/2+FD.cw+fh*.05+minkW-fw*.05);            // how far the flag's −k reaches past the island
   const band=Math.max(0,W-16-fw-rightX), free=Math.min(band,fh*3.5), left0=8+(band-free)/2;
   const L=f=>Math.round(left0+((shiftRef.current[f]??.5))*free);  // a floor's left edge: shifted sideways at random
   const CX=f=>L(f)+fw/2;                                            // the middle of a floor (the hero stands there)
@@ -441,8 +442,8 @@ function App(){
   const hs=Math.round(fh*1.3), hw=hs*HERO_AR, heroX0=0;
   const headF=hs*.86/fh;                                            // the hero's head, in floors above its feet
   const mh=Math.round(hs*1.15), mw=Math.round(mh*SP_VB[2]/SP_VB[3]);
-  const cs=Math.round(Math.min(fw*.42,fh*1.2)), gemH=Math.round(fh*.75), FX=f=>Math.round(L(f)+fw*.95), flagUp=0;   // the pole: near the right edge, in the middle of the island's top
-  const geo=useRef({});geo.current={feetY,fh,hs,hw,mh,mw,headF,H,CX};
+  const cs=Math.round(Math.min(fw*.42,fh*1.2)), gemH=Math.round(fh*.75), FX=f=>Math.round(L(f)+fw*.95), flagUp=0, bandC=left0+free/2+fw/2;   // the pole: near the right edge, in the middle of the island's top
+  const geo=useRef({});geo.current={feetY,fh,hs,hw,mh,mw,headF,H,CX,fw};
 
   /* ---------- the loop: the camera, the hero's hops, the spider ---------- */
   useEffect(()=>{let raf,last=performance.now();
@@ -458,16 +459,22 @@ function App(){
         else{const f=el-i,fa=a.from+dir*i,fb=fa+dir;g.lv=fa+dir*f;g.hop=a.silent?0:Math.sin(f*Math.PI)*.45;
           g.hx=gm.CX(fa)+(gm.CX(fb)-gm.CX(fa))*(f*f*(3-2*f))}}   // the hop also goes left / right, to the next floor
       else g.hx=gm.CX(Math.round(g.lv));
-      // the spider follows the hero sideways (a bit late); the top of its thread follows later still, so the thread tilts
-      g.spx+=(g.hx-g.spx)*Math.min(1,dt*1.6); g.ax+=(g.spx-g.ax)*Math.min(1,dt*.55);
+      g.hxOff+=((g.phase==='win'?gm.fw*.28:0)-g.hxOff)*Math.min(1,dt*6);   // at the end the hero steps right, next to the chest
+      // the spider follows the hero sideways at a steady pace (only its direction changes); the thread leans with the speed,
+      // and comes back upright at the same rate
+      {const v=gm.fh*2.4, d=g.hx-g.spx, st=Math.max(-v*dt,Math.min(v*dt,d*Math.min(1,dt*3)));g.spx+=st;
+        const want=-Math.max(-1,Math.min(1,(dt?st/dt:0)/v))*CFG.SPIDER_TILT;g.tilt+=(want-g.tilt)*Math.min(1,dt*3)}
+      // the camera: on the hero; while a floor a wrong answer reached is marked, low enough that it stays in view (the hero stays in view first)
+      {let tgt=g.lv;if(g.lowMark!=null){const need=g.lowMark+(gm.H-gm.fh*.95-gm.feetY)/gm.fh, heroMin=g.lv-(gm.feetY-gm.hs-70)/gm.fh;tgt=Math.max(heroMin,Math.min(tgt,need))}
+        g.cam=g.cam==null?tgt:g.cam+(tgt-g.cam)*Math.min(1,dt*8)}
       // the spider reaches the hero's head
       if(live&&!g.spHidden&&g.sp<=g.lv+gm.headF&&g.onCatch)g.onCatch();
-      const camY=gm.feetY+g.lv*gm.fh;
+      const camY=gm.feetY+g.cam*gm.fh;
       if(worldRef.current)worldRef.current.style.transform=`translateY(${camY.toFixed(1)}px)`;
-      if(heroRef.current)heroRef.current.style.transform=`translate(${(g.hx-gm.hw/2).toFixed(1)}px,${(gm.feetY-gm.hs-g.hop*gm.fh).toFixed(1)}px)`;
-      if(spRef.current){const y=-g.sp*gm.fh-gm.mh, tx=g.spx-gm.mw/2+SP_TOP[0]*gm.mw, ty=camY+y+SP_TOP[1]*gm.mh, ay=Math.min(-40,ty-120), dx=tx-g.ax, dy=ty-ay, th=-Math.atan2(dx,dy);
-        spRef.current.style.transform=`translate(${(g.spx-gm.mw/2).toFixed(1)}px,${y.toFixed(1)}px) rotate(${th.toFixed(3)}rad)`;   // hangs along its thread
-        if(threadRef.current){const t=threadRef.current.style;t.height=Math.max(0,Math.hypot(dx,dy)).toFixed(1)+'px';t.transform=`translate(${g.ax.toFixed(1)}px,${ay}px) rotate(${th.toFixed(3)}rad)`;t.visibility=g.spHidden?'hidden':'visible'}
+      if(heroRef.current)heroRef.current.style.transform=`translate(${(g.hx+g.hxOff-gm.hw/2).toFixed(1)}px,${(gm.feetY+(g.cam-g.lv)*gm.fh-gm.hs-g.hop*gm.fh).toFixed(1)}px)`;
+      if(spRef.current){const y=-g.sp*gm.fh-gm.mh, tx=g.spx-gm.mw/2+SP_TOP[0]*gm.mw, ty=camY+y+SP_TOP[1]*gm.mh, len=Math.max(0,(ty+40)/Math.cos(g.tilt));
+        spRef.current.style.transform=`translate(${(g.spx-gm.mw/2).toFixed(1)}px,${y.toFixed(1)}px)`;   // the body stays upright
+        if(threadRef.current){const t=threadRef.current.style;t.height=len.toFixed(1)+'px';t.transform=`translate(${tx.toFixed(1)}px,${(ty-len).toFixed(1)}px) rotate(${g.tilt.toFixed(3)}rad)`;t.visibility=g.spHidden?'hidden':'visible'}
         const onScreen=camY+y+gm.mh>-10&&!g.spHidden;spArt.current.visible=onScreen;spRef.current.style.visibility=g.spHidden?'hidden':'visible';
         const gap=g.sp-(g.lv+gm.headF);spArt.current.roar=now<(g.roarUntil||0)?1:live&&gap<.8?.35+.45*Math.abs(Math.sin(now/260)):0}
       const near=g.phase==='ask'&&!g.spHidden&&g.sp-(g.lv+gm.headF)<.9; if(near!==g.near){g.near=near;setHeroNear(near)}
@@ -500,8 +507,9 @@ function App(){
     const g=G.current;
     setQ(question);setChosen(null);setPhase('ask');g.askT0=performance.now();
     if(!again)setTried([]);
-    // the spider closes the new distance in T seconds
-    g.speed=Math.max(CFG.MIN_SPEED,(g.sp-(g.lv+geo.current.headF))/g.T);
+    // the spider closes the new distance in T seconds: the average of the last two solved questions + 20% (no minimum)
+    if(!again){const l=g.solved.slice(-2);g.T=l.length?l.reduce((a,b)=>a+b,0)/l.length*CFG.PACE_FACTOR:CFG.START_T;g.qT0=performance.now();
+      g.speed=Math.max(0,g.sp-(g.lv+geo.current.headF))/g.T;if(g.slowNext){g.speed*=CFG.MISTAKE_SLOW;g.slowNext=false}}
     armHand();
     if(again)return;
     g.asks++;
@@ -512,7 +520,7 @@ function App(){
     const g=G.current, N=CFG.ROUNDS[r], gm=geo.current;
     shiftRef.current=makeShifts();const x0=gm.CX(N);
     Object.assign(g,{hx:x0,spx:x0,ax:x0,round:r,top:N,lv:N,hop:0,anim:null,sp:N+gm.headF+CFG.START_GAP+.6,spHidden:false,nextGrowl:performance.now()+6000});
-    setRound(r);setCur(N);setLow(N);setPopF(0);setMarks([]);setGemTaken(false);
+    setRound(r);setCur(N);setLow(N);setPopF(0);setMarks([]);g.lowMark=null;g.cam=N;g.hxOff=0;g.tilt=0;setGemTaken(false);
     setHeroVis(false);setTimeout(()=>{setHeroVis(true);sfx.thud()},350);
     log('round_start',{round:r,floor:N});
     ask(makeQ(N));
@@ -520,7 +528,7 @@ function App(){
   function start(){
     audio();hush();
     const g=G.current;
-    Object.assign(g,{T:CFG.START_T,calibrated:false,asks:0,learned:0,first:true,stats:{answers:0,correct:0,wrong:0,catches:0,t0:Date.now()}});
+    Object.assign(g,{T:CFG.START_T,solved:[],slowNext:false,asks:0,learned:0,first:true,stats:{answers:0,correct:0,wrong:0,catches:0,t0:Date.now()}});
     setGems(0);setEndStage(null);setLidOpen(false);setChestHand(false);setLeaving(false);setWorldFade('');
     log('game_start');
     startRound(0);
@@ -543,33 +551,33 @@ function App(){
     KP.answer(ok);log('ANSWER',{floor:q.N,step:q.k,chosen:v,correct:ok,off:v-q.ans,ms});
     if(ok){
       g.stats.correct++;if(!tried.length)g.learned=(g.learned||0)+1;
-      if(!g.calibrated){g.calibrated=true;g.T=Math.max(CFG.MIN_T,ms/1000*CFG.SPIDER_FACTOR);log('spider_T',{T:+g.T.toFixed(1)})}
+      g.solved.push((performance.now()-g.qT0)/1000);   // the time this question took, mistakes included
       setPhase('move');hush();setCaption('');
-      setMarks([]);
+      setMarks([]);g.lowMark=null;
       move(q.N,q.ans,CFG.STEP_SPEED,{done:()=>{setCur(q.ans);
         if(q.ans===1){roundDone();return}
         setTimeout(()=>{if(G.current.phase==='move')ask(makeQ(q.ans))},250)}});
     }else{
       // a mistake is shown in the world: the hero goes down to the floor the child said, its number appears and stays there,
       // then back up, and the same question again (an answer can be pressed all along)
-      g.stats.wrong++;setPhase('wrong');setTried(t=>[...t,v]);sfx.wrong();
+      g.stats.wrong++;g.speed*=CFG.MISTAKE_SLOW;setPhase('wrong');setTried(t=>[...t,v]);sfx.wrong();
       say(wrongTxt(q,v),{voice:false});   // only the instruction is read aloud
       const qq=q, id=g.seq=(g.seq||0)+1, still=()=>G.current.phase==='wrong'&&G.current.seq===id;
-      move(qq.N,v,CFG.STEP_SPEED,{done:()=>{setMarks(m=>m.includes(v)?m:[...m,v]);
+      move(qq.N,v,CFG.STEP_SPEED,{done:()=>{setMarks(m=>m.includes(v)?m:[...m,v]);g.lowMark=Math.min(g.lowMark??99,v);
         setTimeout(()=>{if(!still())return;
-          move(v,qq.N,CFG.BACK_SPEED,{silent:true,done:()=>{if(still()){setCur(qq.N);ask(qq,true)}}})},900)}});
+          move(v,qq.N,CFG.STEP_SPEED,{done:()=>{if(still()){setCur(qq.N);ask(qq,true)}}})},900)}});
     }
   }
   /* the spider reaches the hero: both burst into particles, each in its own colours; the hero comes back a few floors higher */
   function caught(){
     const g=G.current;g.anim=null;g.hop=0;setPhase('caught');hush();clearTimeout(handT.current);setHand(false);
-    g.stats.catches++;g.T=g.T/CFG.SLOWDOWN;log('SPIDER_CATCH',{floor:Math.round(g.lv),T:+g.T.toFixed(1)});
+    g.stats.catches++;g.slowNext=true;log('SPIDER_CATCH',{floor:Math.round(g.lv),T:+g.T.toFixed(1)});
     setQuake(true);setTimeout(()=>setQuake(false),650);sfx.roar();g.roarUntil=performance.now()+900;
     setTimeout(()=>{
       const hr=heroRef.current&&heroRef.current.getBoundingClientRect(), sr=spRef.current&&spRef.current.getBoundingClientRect();
       if(hr)burst(hr.left+hr.width/2,hr.top+hr.height*.55,LP.heroColors(LOOK),24);
       if(sr){burst(sr.left+sr.width/2,sr.top+sr.height*.55,SP_COLS,24);const tx=sr.left+SP_TOP[0]*sr.width,ty=sr.top+SP_TOP[1]*sr.height;for(let k=0;k<6;k++)burst(tx,ty-k*40,['#fff','#ffe6f6'],3)}
-      sfx.boom();setHeroVis(false);g.spHidden=true;setMarks([]);setChosen(null);
+      sfx.boom();setHeroVis(false);g.spHidden=true;setMarks([]);g.lowMark=null;setChosen(null);
     },380);
     setTimeout(()=>{
       const from=Math.round(g.lv), to=Math.min(g.top,from+CFG.CATCH_UP);
@@ -667,6 +675,10 @@ function App(){
 
   /* ---------- render ---------- */
   const floors=[];for(let f=low;f<=CFG.ROUNDS[round];f++)floors.push(f);if(low>1)floors.push(1);
+  // the middle answer under the middle of the floors' band (as far as the screen allows)
+  const ansShift=(()=>{if(typeof window==='undefined'||window.matchMedia('(min-aspect-ratio:5/4) and (max-height:500px)').matches)return 0;
+    const n=q?q.opts.length:3, bw=window.innerWidth>=700?110:84, aw=n*bw+(n-1)*12, room=Math.max(0,(W-aw)/2-6);
+    return Math.round(Math.max(-room,Math.min(room,bandC-W/2)))})();
   const showMinus=(phase==='ask'||phase==='wrong')&&q;
   const exerShow=q&&(phase==='ask'||phase==='move'||phase==='wrong');
   return(<>
@@ -700,13 +712,13 @@ function App(){
             {/* floors a wrong answer reached: their red flags stay until the right answer */}
             {marks.filter(f=>f!==cur).map(f=><Flag key={'w'+f} n={f} bad x={FX(f)} y={WY(f)+flagUp} s={fh}/>)}
             {/* −k right of the flag's number, at the middle of the cloth: it reads as the exercise */}
-            {showMinus&&<div className="mink" key={q.id} style={{left:FX(cur)+FD.pw/2+fh*.05,top:WY(cur)+flagUp-FD.ph+FD.top+3+FD.ch/2}}>−<i>{q.k}</i></div>}
+            {showMinus&&<div className="mink" key={q.id} style={{left:FX(cur)+FD.pw/2+FD.cw+fh*.05,top:WY(cur)+flagUp-FD.ph+FD.top+3+FD.ch/2}}>−<i>{q.k}</i></div>}
             {/* the diamond of this tower, on floor 1 */}
-            {!gemTaken&&<div ref={gemRef} className="gemf" style={{left:L(1)+fw*.17-gemH*GEMS[round].ar/2,top:WY(1)-gemH-4}}><Gem i={round} h={gemH}/></div>}
+            {!gemTaken&&<div ref={gemRef} className="gemf" style={{left:L(1)+fw*.5-gemH*GEMS[round].ar/2,top:WY(1)-gemH-4}}><Gem i={round} h={gemH}/></div>}
             {endStage&&<button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
               style={{left:L(1)+fw*.2-cs/2,top:WY(1)+gt*.2-cs*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={cs}/></button>}
             {/* the spider on its thread, above the hero */}
-            <div ref={spRef} className="spider hov" data-hop="" style={{top:0,width:mw,height:mh,transformOrigin:`${SP_TOP[0]*100}% ${SP_TOP[1]*100}%`}}>
+            <div ref={spRef} className="spider hov" data-hop="" style={{top:0,width:mw,height:mh}}>
               <Spider w={mw} h={mh} st={spArt}/></div>
           </div>
           <i ref={threadRef} className="thread"/>
@@ -720,7 +732,7 @@ function App(){
             {q&&<><span>{q.N}</span><span className="k">−</span><span className="k">{q.k}</span><span>=</span>
               {phase==='move'?<span className="a" key="a">{q.ans}</span>:<span className="q">?</span>}</>}
           </div>}
-          <div className="answers" ref={ansRef} role="group" aria-label="תשובות">
+          <div className="answers" ref={ansRef} role="group" aria-label="תשובות" style={{transform:`translateX(${ansShift}px)`}}>
             {(q?q.opts:[1,2,3]).map(v=><button data-hop="self" key={(q&&q.id)+'-'+v} className={'ans'+(chosen&&chosen.v===v?(chosen.ok?' good':' bad'):'')}
               disabled={!(phase==='ask'||phase==='wrong')||tried.includes(v)} onClick={()=>choose(v)}>{v}</button>)}
           </div>
