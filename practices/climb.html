@@ -137,7 +137,7 @@ function makeQ(N){
 const instruction=q=>`אתה בקומה ⁦${q.N}⁩. טפס ${q.k===1?'קומה אחת':'⁦'+q.k+'⁩ קומות'}. לאן תגיע?`;   // LTR isolates keep the numbers in place
 
 /* ---------- sound: everything made in code (Web Audio), no files ---------- */
-let heVoice=null, actx=null, soundOn=true, voiceOn=false, noiseBuf=null;
+let heVoice=null, actx=null, soundOn=true, voiceOn=true, noiseBuf=null;
 const hasTTS=typeof window!=='undefined'&&'speechSynthesis' in window;
 function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/hila|carmit|female|woman/i.test(v.name))||hv.find(v=>!/avri|asaf|male/i.test(v.name))||hv[0]||null}catch(e){}}
 if(hasTTS){loadVoice();try{speechSynthesis.onvoiceschanged=loadVoice}catch(e){}}
@@ -364,12 +364,18 @@ function App(){
 
   /* ---------- talk ---------- */
   const finRef=useRef(null);
-  function say(text,{show=true}={}){
+  /* only the instruction at the start is read aloud; the bubble closes 2000 ms after the reading ends (every game and practice) */
+  const sayId=useRef(0), closeT=useRef(null);
+  function say(text,{voice=true}={}){
     if(finRef.current)finRef.current();
-    if(show){setCaption(text);setCapN(n=>n+1)}
-    if(!(soundOn&&voiceOn&&hasTTS&&(heVoice||window.KidodoVoice))){setTalking(false);return}
-    let done=false;const fin=()=>{if(done)return;done=true;if(finRef.current===fin){finRef.current=null;setTalking(false)}};finRef.current=fin;setTalking(true);
-    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(toSpeech(text));u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,8000)}catch(e){fin()}
+    const id=++sayId.current;clearTimeout(closeT.current);
+    setCaption(text);setCapN(n=>n+1);
+    let done=false,tm;const fin=()=>{if(done)return;done=true;clearTimeout(tm);if(finRef.current===fin){finRef.current=null;setTalking(false)}
+      closeT.current=setTimeout(()=>{if(sayId.current===id)setCaption('')},2000)};
+    finRef.current=fin;
+    if(!(voice&&soundOn&&voiceOn&&hasTTS&&(heVoice||window.KidodoVoice))){setTalking(false);tm=setTimeout(fin,900+text.length*55);return}   // not read aloud: the time to read it
+    setTalking(true);
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(toSpeech(text));u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);tm=setTimeout(fin,9000)}catch(e){fin()}
   }
   const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){};if(finRef.current)finRef.current()};
 
@@ -380,7 +386,7 @@ function App(){
     // the water closes the new distance in T seconds
     g.speed=Math.max(CFG.MIN_WATER_SPEED,(g.lv-g.water)/g.T);
     const verbal=g.climbs<CFG.VERBAL_CLIMBS;
-    if(verbal)say(instruction(question));else{setCaption('');if(voiceOn)say(instruction(question),{show:false})}
+    if(verbal)say(instruction(question));else{hush();setCaption('')}   // after that the child knows the game: nothing is read
   }
   function start(){
     audio();hush();
@@ -435,7 +441,7 @@ function App(){
 
   function win(){
     const g=G.current;setPhase('win');hush();g.water=Math.min(g.water,CFG.TOP-4);
-    setCaption('הגעת לאוצר!');setCapN(n=>n+1);if(voiceOn)say('הגעת לאוצר!',{show:false});
+    say('הגעת לאוצר!',{voice:false});
     [523,659,784,1047,1319].forEach((f,j)=>setTimeout(()=>tone(f,.25),j*120));
     setEndStage('chest');
     const learnedChest=(()=>{try{return localStorage.getItem('kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon'))}catch(e){return null}})();
@@ -461,7 +467,7 @@ function App(){
     KP.next();
   }
   function toggleSound(){const v=!sound;setSound(v);soundOn=v;if(!v)hush()}
-  function toggleVoice(){const v=!voice;setVoice(v);voiceOn=v;audio();if(!v)hush();else if(G.current.phase==='ask'&&qRef.current)say(instruction(qRef.current),{show:G.current.climbs<CFG.VERBAL_CLIMBS})}
+  function toggleVoice(){const v=!voice;setVoice(v);voiceOn=v;audio();if(!v)hush();else if(G.current.phase==='ask'&&qRef.current&&G.current.climbs<CFG.VERBAL_CLIMBS)say(instruction(qRef.current))}
 
   // keyboard: type the number (one or two digits)
   const keyBuf=useRef({s:'',t:0});
@@ -473,7 +479,7 @@ function App(){
 
   useEffect(()=>{if(KP.claimCorner)KP.claimCorner()},[]);
   // back after a pause: the instruction is said again (when the voice is on)
-  useEffect(()=>{if(KP.onResume)KP.onResume(()=>{const g=G.current;if(g.phase==='ask'&&qRef.current&&voiceOn)say(instruction(qRef.current),{show:g.climbs<CFG.VERBAL_CLIMBS})})},[]);
+  useEffect(()=>{if(KP.onResume)KP.onResume(()=>{const g=G.current;if(g.phase==='ask'&&qRef.current&&g.climbs<CFG.VERBAL_CLIMBS)say(instruction(qRef.current))})},[]);
   useEffect(()=>{start();return hush},[]);
   useEffect(()=>{if(phase!=='win')doneReq.current=null},[phase]);
 

@@ -499,11 +499,15 @@ function App(){
   /* ---------- talk ---------- */
   const tts=()=>soundOn&&hasTTS&&(heVoice||window.KidodoVoice);
   const newFlow=()=>{const f=++flow.current;return()=>f===flow.current};
+  /* the bubble closes 2000 ms after the reading ends (every game and practice) */
+  const sayId=useRef(0), closeT=useRef(null);
+  const closeLater=id=>{clearTimeout(closeT.current);closeT.current=setTimeout(()=>{if(sayId.current===id)setCaption('')},2000)};
   function say(text,{voice=true}={}){
     return new Promise(res=>{if(finRef.current)finRef.current();
+      const id=++sayId.current;clearTimeout(closeT.current);
       setCaption(text);setCapN(n=>n+1);lastSay.current=text;setTalking(true);
-      let done=false,timer;const fin=()=>{if(done)return;done=true;clearTimeout(timer);if(finRef.current===fin){finRef.current=null;setTalking(false)}res()};
-      finRef.current=fin;const sp=toSpeech(text);
+      let done=false,timer;const fin=()=>{if(done)return;done=true;clearTimeout(timer);if(finRef.current===fin){finRef.current=null;setTalking(false)}closeLater(id);res()};
+      finRef.current=fin;const sp=toSpeech(text);if(R.current.ri>0)voice=false;   // only the instruction at the start is read aloud
       if(voice&&tts()){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(sp);u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;
         u.onend=fin;u.onerror=fin;timer=setTimeout(fin,sp.length*130+3000);speechSynthesis.speak(u)}catch(e){timer=setTimeout(fin,1500)}}
       else timer=setTimeout(fin,voice?Math.max(1300,sp.length*62):900)});
@@ -798,7 +802,7 @@ function App(){
     <span className="hov" data-hop="" style={{display:'inline-flex',flex:'none'}}><Chest key={'c'+bumpN} innerRef={chestRef} bump={bumpN>0} s={W<560?42:56}/></span></div></header>);
   const ah=W<560?54:66;
   const Talk=(<div className="talk"><div className="spawn hov" data-hop="" ref={alienRef}><Alien h={ah} input={alienInput}/></div>
-    <div className="bubble" aria-live="polite"><div className="txt" key={capN}>{caption||'…'}</div></div></div>);
+    <div className="bubble" aria-live="polite" style={{visibility:caption?'visible':'hidden'}}><div className="txt" key={capN}>{caption||'…'}</div></div></div>);
 
   // the land: one island per stretch (each its biome), joined edge to edge; the chest waits on the last (ice)
   const strips=[];if(n){let x0=-W*2;for(let k=0;k<=n;k++){const x1=k<n?P[k+1]-D/2:P[n]+W*3;strips.push({k,x0,x1});x0=x1}}

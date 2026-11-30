@@ -545,12 +545,16 @@ function App(){
 
   /* ---------- talk ---------- */
   const fin=useRef(null);
+  /* the bubble closes 2000 ms after the reading ends (every game and practice) */
+  const sayId=useRef(0), closeT=useRef(null);
+  const closeLater=id=>{clearTimeout(closeT.current);closeT.current=setTimeout(()=>{if(sayId.current===id)setBub(b=>b.text?{...b,text:''}:b)},2000)};
   function say(who,text,{show=true,voice=true}={}){
     if(early.current!=null)return Promise.resolve();      // fast-forwarding after a press
     if(fin.current)fin.current();
+    const id=++sayId.current;clearTimeout(closeT.current);
     if(show){setBub(b=>({who,text,n:b.n+1}));sfx.pop()}
     return new Promise(res=>{
-      let done=false,tm;const end=()=>{if(done)return;done=true;clearTimeout(tm);if(fin.current===end){fin.current=null;setTalk(null);duck(false)}res()};fin.current=end;
+      let done=false,tm;const end=()=>{if(done)return;done=true;clearTimeout(tm);closeLater(id);if(fin.current===end){fin.current=null;setTalk(null);duck(false)}res()};fin.current=end;
       setTalk(who);duck(true);
       const est=900+text.length*52;
       if(voice&&soundOn&&hasTTS&&(heVoice||window.KidodoVoice)){

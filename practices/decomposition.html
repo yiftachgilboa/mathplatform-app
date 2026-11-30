@@ -459,12 +459,16 @@ function App(){
   const newFlow=()=>{const f=++flow.current;return()=>f===flow.current};
   const later=(alive,ms,fn)=>setTimeout(()=>{if(alive())fn()},ms);
 
+  /* the bubble closes 2000 ms after the reading ends (every game and practice) */
+  const sayId=useRef(0), closeT=useRef(null);
+  const closeLater=id=>{clearTimeout(closeT.current);closeT.current=setTimeout(()=>{if(sayId.current===id)setCaption('')},2000)};
   function say(text){
     return new Promise(res=>{
       if(finRef.current)finRef.current();
+      const id=++sayId.current;clearTimeout(closeT.current);
       setCaption(text);setCapN(n=>n+1);lastSay.current=text;setTalking(true);
       let done=false,timer;
-      const fin=()=>{if(done)return;done=true;clearTimeout(timer);if(finRef.current===fin){finRef.current=null;setTalking(false)}res()};
+      const fin=()=>{if(done)return;done=true;clearTimeout(timer);if(finRef.current===fin){finRef.current=null;setTalking(false)}closeLater(id);res()};
       finRef.current=fin;
       const sp=toSpeech(text);
       if(tts()){
@@ -672,7 +676,7 @@ function App(){
   const Talk=(
     <div className="talk">
       <div className="spawn"><Mascot talking={talking} s={96}/></div>
-      <div className="bubble" aria-live="polite"><div className="txt" key={capN}>{caption||'…'}</div></div>
+      <div className="bubble" aria-live="polite" style={{visibility:caption?'visible':'hidden'}}><div className="txt" key={capN}>{caption||'…'}</div></div>
     </div>);
 
   let stageContent=null;
