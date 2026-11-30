@@ -68,7 +68,7 @@ const LESSON_ART: Record<string, React.ReactNode[]> = {
     <g key="d">{[[520, 520], [560, 450], [600, 380]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="8" fill={O} opacity={0.8} />)}</g>,
     <circle key="e" cx="130" cy="120" r="32" fill={W} opacity={0.5} />,
   ],
-  // גלישה — גולשים למטה עד 10
+  // ירידה — יורדים קומה קומה
   'lesson-07': [
     <path key="a" d="M780 150 C 650 160 570 470 270 535 L 270 575 L 780 575 Z" fill={W} />,
     <path key="b" d="M780 120 C 660 130 600 300 520 380" {...dash} opacity={0.7} />,
