@@ -80,7 +80,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 @keyframes wave{from{transform:skewY(-3deg)}to{transform:skewY(3deg) scaleX(.95)}}
 /* the floor a wrong answer reached: its number stays on it until the right answer */
 @keyframes popIn{from{transform:scale(0)}}
-.mink{font-weight:700;color:#8A5BD6;text-shadow:0 3px 0 #fff,0 -2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff,0 5px 0 rgba(40,10,70,.35);direction:ltr;pointer-events:none;z-index:3;animation:txtIn .3s both}
+.mink{line-height:1;transform:translateY(-50%);white-space:nowrap;font-weight:700;color:#8A5BD6;text-shadow:0 3px 0 #fff,0 -2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff,0 5px 0 rgba(40,10,70,.35);direction:ltr;pointer-events:none;z-index:3;animation:txtIn .3s both}
 .hero{z-index:5;pointer-events:none;will-change:transform}
 .hero .in.show{animation:heroIn .6s both}
 @keyframes heroIn{from{transform:translateY(-120px)}60%{transform:translateY(0) scale(1.06,.92)}to{transform:none}}
@@ -331,8 +331,10 @@ const Slab=React.memo(function Slab({w,fh,gt,seed,b}){
 
 /* the floor's flag (new art, waiting for approval): a pole planted on the island and a swallow-tail cloth with the number.
    Flat facets in the low-poly way; warm gold for the floor we stand on, red for a floor a wrong answer reached */
+/* the pole is half a floor high (a full one reached the floor above and was confusing) */
+const flagDims=s=>({ph:s*.5, cw:s*.56, ch:s*.36, pw:Math.max(3,s*.05), top:2});
 const Flag=React.memo(function Flag({n,x,y,s,bad}){
-  const ph=s*.98, cw=s*.66, ch=s*.46, pw=Math.max(3,s*.05);
+  const {ph,cw,ch,pw}=flagDims(s);
   const [c1,c2,c3]=bad?['#F06B62','#D8483F','#B9372F']:['#FFC94D','#F2A93B','#D98A22'];
   const W=pw+cw+4, H=ph+4, top=2, nx=pw+cw*.42, ny=top+3+ch*.5;
   return <svg className="flag" width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{left:x-pw/2,top:y-ph,overflow:'visible'}}>
@@ -426,7 +428,7 @@ function App(){
   const hs=Math.round(fh*1.3), hw=hs*HERO_AR, heroX=Math.round(sx+fw*.5-hw/2);
   const headF=hs*.86/fh;                                            // the hero's head, in floors above its feet
   const mh=Math.round(hs*1.15), mw=Math.round(mh*SP_VB[2]/SP_VB[3]);
-  const cs=Math.round(Math.min(fw*.42,fh*1.2)), gemH=Math.round(fh*.75), flagX=Math.round(sx+fw*.84);
+  const cs=Math.round(Math.min(fw*.42,fh*1.2)), gemH=Math.round(fh*.75), flagX=Math.round(sx+fw*.72), FD=flagDims(fh), flagUp=gt*.2;   // the pole comes out of the island's top
   const geo=useRef({});geo.current={feetY,fh,hs,mh,headF,H};
 
   /* ---------- the loop: the camera, the hero's hops, the spider ---------- */
@@ -674,10 +676,11 @@ function App(){
             {floors.map(f=><div key={round+'-'+f} className={'slab'+(f===popF?' pop':'')} style={{left:sx-12,top:WY(f)-gt/2-6,zIndex:1}}>
               <Slab w={fw} fh={fh} gt={gt} seed={f*13+5+round*101} b={round}/></div>)}
             {/* the number of the current floor only (counting in the head), and −k beside it */}
-            {(phase==='ask'||phase==='move'||phase==='wrong')&&<Flag key={'f'+cur} n={cur} x={flagX} y={WY(cur)+gt*.45} s={fh}/>}
+            {(phase==='ask'||phase==='move'||phase==='wrong')&&<Flag key={'f'+cur} n={cur} x={flagX} y={WY(cur)+flagUp} s={fh}/>}
             {/* floors a wrong answer reached: their red flags stay until the right answer */}
-            {marks.filter(f=>f!==cur).map(f=><Flag key={'w'+f} n={f} bad x={flagX} y={WY(f)+gt*.45} s={fh}/>)}
-            {showMinus&&<div className="mink" key={q.id} style={{left:sx+fw*.06,top:WY(cur)-fh*.95,fontSize:Math.max(26,fh*.5)}}>−{q.k}</div>}
+            {marks.filter(f=>f!==cur).map(f=><Flag key={'w'+f} n={f} bad x={flagX} y={WY(f)+flagUp} s={fh}/>)}
+            {/* −k right of the flag's number, at the middle of the cloth: it reads as the exercise */}
+            {showMinus&&<div className="mink" key={q.id} style={{left:flagX+FD.pw/2+FD.cw+fh*.015,top:WY(cur)+flagUp-FD.ph+FD.top+3+FD.ch/2,fontSize:Math.max(20,FD.ch*.8)}}>−{q.k}</div>}
             {/* the diamond of this tower, on floor 1 */}
             {!gemTaken&&<div ref={gemRef} className="gemf" style={{left:sx+fw*.17-gemH*GEMS[round].ar/2,top:WY(1)-gemH-4}}><Gem i={round} h={gemH}/></div>}
             {endStage&&<button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
