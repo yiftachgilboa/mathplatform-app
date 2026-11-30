@@ -335,7 +335,10 @@
     {
       "id": "lesson-07", "key": "ירידה", "tagline": "בחיסור, יורדים קומה קומה", "range": "עד 20",
       "tint": "#FFF0B8", "deep": "#9B6A00", "icon": "M5 4v16 M5 4h3c0 9 4 14 12 14",
-      "stages": { "interactive": { "page": "/practices/descent.html" } }
+      "stages": {
+        "interactive": { "page": "/practices/descent.html" },
+        "practice": { "gameId": "descend", "href": "/practices/descend.html" }
+      }
     },
     {
       "id": "lesson-08", "key": "הדבקה", "tagline": "10 ו־4 זה 14", "range": "10 + מספר בודד",
