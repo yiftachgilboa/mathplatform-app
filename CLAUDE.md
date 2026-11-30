@@ -2,6 +2,8 @@
 
 מסמך עבודה לקלוד קוד. מתעדכן בסוף כל סשן.
 
+**עבודה מהענן (claude.ai/code, גם מהטלפון):** בהתחלה `git pull`; בסוף commit + push ישר ל-`master` (לא branch ו-PR), כדי ש-Vercel יפרוס. לא מכניסים שינוי ב-`package-lock.json` שנוצר רק מ-`npm install`. המצב והמשימות הפתוחות של הקורס: `CLAUDE.md` בריפו `kidodo`.
+
 ---
 
 ## הפרויקטים
