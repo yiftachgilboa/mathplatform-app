@@ -27,14 +27,16 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 /* the top bar, as in the other games: the diamonds of the game on a bar, on the way to the treasure chest */
 header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin-top:8px;pointer-events:auto}
 .treasure{display:flex;align-items:center;gap:6px;padding:4px 0}
-.gbar{display:flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.9);box-shadow:0 3px 0 rgba(40,10,70,.3)}
-.gbar .sl{width:28px;height:28px;display:flex;align-items:center;justify-content:center}
-.gbar .sl.off svg{filter:grayscale(1) brightness(1.1);opacity:.3}
-.gbar .sl.in svg{animation:mpop .5s}
+.pbar{--g:26px;position:relative;width:118px;height:16px;border-radius:8px;background:rgba(23,111,190,.16)}
+.pfill{position:absolute;inset-inline-start:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(180deg,#FFD95A 0 50%,#FFC531 50%);transition:width .8s cubic-bezier(.3,1.4,.5,1)}
+.pgems{position:absolute;inset:0}
+.pgem{position:absolute;top:50%;width:var(--g);height:var(--g);margin-top:calc(var(--g) / -2);display:flex;align-items:center;justify-content:center}
+.pgem.off svg{filter:grayscale(1) brightness(1.2) contrast(.8)}
+.pgem.in svg{animation:mpop .5s}
 .chest.bump{animation:bump .5s}
 @keyframes bump{30%{transform:scale(1.25,.85)}60%{transform:scale(.9,1.15)}}
-@media(max-width:559px){.gbar{padding:2px 6px;gap:1px}.gbar .sl{width:23px;height:23px}.treasure{gap:4px}}
-@media(min-width:700px){.treasure{padding:4px 14px}.gbar{gap:8px;padding:4px 14px}}
+@media(max-width:559px){.pbar{--g:22px;width:90px;height:12px}.treasure{gap:4px}}
+@media(min-width:700px){.treasure{gap:10px;padding:4px 14px}.pbar{--g:30px;width:160px;height:18px;border-radius:9px}}
 .top{position:absolute;left:0;right:0;top:0;max-width:960px;margin:0 auto;padding:10px 14px 0 66px;display:flex;align-items:flex-start;gap:10px;min-height:66px;z-index:8;pointer-events:none}   /* over the tower: the board gets the whole height */
 .talk{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;transition:opacity .3s}
 .talk.hide{opacity:0}
@@ -136,7 +138,8 @@ const CFG={
   CATCH_UP:3,                     // the spider catches → the hero comes back this many floors higher
   START_T:45,                     // seconds the spider takes to reach the hero, before the child has solved anything
   PACE_FACTOR:1.2,                // then: T = the average time of the last two solved questions × this (+20%), no minimum
-  MISTAKE_SLOW:.5,                // a mistake (wrong answer or a catch) halves the spider's speed for that question
+  MISTAKE_SLOW:.5,
+  HOP_SLOW:.25,                   // while the hero hops down, the spider goes at this part of its speed                // a mistake (wrong answer or a catch) halves the spider's speed for that question
   START_GAP:1.1,                  // floors between the spider and the hero's head at a round start / after a catch
   LEARN:2,                        // the instruction is read aloud (and shown) until this many right answers at the first try: then the child knows the game
   BUBBLE_HOLD_MS:2000,            // the bubble closes this long after the reading ends (every game and practice)
@@ -329,9 +332,20 @@ const LowPolyBG=React.memo(function LowPolyBG(){
 
 /* a floor: a floating island from the library; every round (tower) has its own biome of the spider world */
 const BIOMES=['webwood','crystal','ember'].map(n=>LP.biome(n));
-const Slab=React.memo(function Slab({w,fh,gt,seed,b}){
-  const pal=BIOMES[b], faceH=fh*.62;
-  const html=useMemo(()=>LP.draw(LP.make.ground({w,h:faceH/CA,depth:gt/SA,seed,edgeL:true,edgeR:true,float:true,top:pal.top,lip:pal.lip,side:pal.side}),LP.camera({a:A_W,ox:12,oy:6+gt})),[w,fh,gt,seed,b]);
+/* how each floor of a tower looks: its tone (a biome of the spider world) stays for 2–4 floors, then changes; a thickness of its own;
+   a small thing (toadstool, stone, stump…) on some of them */
+function makeLook(top,r){const t=[],th=[],dc=[];let f=top,b=r%BIOMES.length;
+  while(f>=1){const len=2+Math.floor(Math.random()*3);for(let k=0;k<len&&f>=1;k++,f--){t[f]=b;th[f]=.5+Math.random()*.26;dc[f]=f>1&&Math.random()<.45?Math.random():null}
+    let nb;do{nb=Math.floor(Math.random()*BIOMES.length)}while(nb===b);b=nb}
+  return {t,th,dc}}
+const decorCache={};
+function decorArt(spec,seed){const k=spec.id+'-'+seed;if(!decorCache[k]){const o=spec.make({size:100,seed}),cam=LP.camera({a:A_OBJ}),l=LP.facets(o,cam),b=LP.bounds(l);
+  decorCache[k]={svg:LP.polys(l),vb:[b.x,b.y,b.w,b.h].map(v=>+v.toFixed(1)),ar:b.w/b.h}}return decorCache[k]}
+const Decor=React.memo(function Decor({spec,h,seed=1}){const d=decorArt(spec,seed%7+1);
+  return <svg width={h*d.ar} height={h} viewBox={d.vb.join(' ')} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:d.svg}}/>});
+const Slab=React.memo(function Slab({w,fh,gt,seed,b,th=.62}){
+  const pal=BIOMES[b], faceH=fh*th;
+  const html=useMemo(()=>LP.draw(LP.make.ground({w,h:faceH/CA,depth:gt/SA,seed,edgeL:true,edgeR:true,float:true,top:pal.top,lip:pal.lip,side:pal.side}),LP.camera({a:A_W,ox:12,oy:6+gt})),[w,fh,gt,seed,b,th]);
   return <svg width={w+24} height={faceH+gt+24} viewBox={`0 0 ${w+24} ${faceH+gt+24}`} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
 });
 
@@ -417,7 +431,7 @@ function App(){
   const [lidOpen,setLidOpen]=useState(false),[leaving,setLeaving]=useState(false),[chestHand,setChestHand]=useState(false);
   const [size,setSize]=useState({w:360,h:480});
   const boardRef=useRef(null), worldRef=useRef(null), heroRef=useRef(null), spRef=useRef(null), chestRef=useRef(null), ansRef=useRef(null), gemRef=useRef(null), gemsRef=useRef(null);
-  const spArt=useRef({visible:false,roar:0}), shiftRef=useRef(makeShifts()), threadRef=useRef(null);
+  const spArt=useRef({visible:false,roar:0}), lookRef=useRef(makeLook(CFG.ROUNDS[0],0)), shiftRef=useRef(makeShifts()), threadRef=useRef(null);
   // the live state the animation loop reads (no React render per frame)
   const G=useRef({phase:'ask',lv:10,hop:0,hx:0,hxOff:0,spx:0,tilt:0,cam:null,lowMark:null,solved:[],sp:20,speed:.03,T:CFG.START_T,askT0:0,asks:0,anim:null,top:10,round:0,spHidden:false,nextGrowl:0,stats:null,first:true});
   const setPhase=p=>{G.current.phase=p;setPhaseS(p)};
@@ -449,7 +463,7 @@ function App(){
   useEffect(()=>{let raf,last=performance.now();
     const loop=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;const g=G.current,gm=geo.current;
       const live=g.phase==='ask'||g.phase==='move';
-      if(live&&!g.spHidden){g.sp-=g.speed*dt;
+      if(live&&!g.spHidden){g.sp-=g.speed*(g.phase==='move'?CFG.HOP_SLOW:1)*dt;
         if(now>g.nextGrowl){const gap=g.sp-(g.lv+gm.headF);if(gap<1.6){sfx.growl(.5+.4*(1.6-gap));g.nextGrowl=now+4500+Math.random()*3500}}}
       const a=g.anim;
       if(a){const n=Math.abs(a.to-a.from), dir=a.to<a.from?-1:1, el=(now-a.t0)/1000*a.speed, i=Math.floor(el);
@@ -520,6 +534,7 @@ function App(){
     const g=G.current, N=CFG.ROUNDS[r], gm=geo.current;
     shiftRef.current=makeShifts();const x0=gm.CX(N);
     Object.assign(g,{hx:x0,spx:x0,ax:x0,round:r,top:N,lv:N,hop:0,anim:null,sp:N+gm.headF+CFG.START_GAP+.6,spHidden:false,nextGrowl:performance.now()+6000});
+    g.solved=[];g.slowNext=false;lookRef.current=makeLook(N,r);
     setRound(r);setCur(N);setLow(N);setPopF(0);setMarks([]);g.lowMark=null;g.cam=N;g.hxOff=0;g.tilt=0;setGemTaken(false);
     setHeroVis(false);setTimeout(()=>{setHeroVis(true);sfx.thud()},350);
     log('round_start',{round:r,floor:N});
@@ -679,6 +694,7 @@ function App(){
   const ansShift=(()=>{if(typeof window==='undefined'||window.matchMedia('(min-aspect-ratio:5/4) and (max-height:500px)').matches)return 0;
     const n=q?q.opts.length:3, bw=window.innerWidth>=700?110:84, aw=n*bw+(n-1)*12, room=Math.max(0,(W-aw)/2-6);
     return Math.round(Math.max(-room,Math.min(room,bandC-W/2)))})();
+  const LK=lookRef.current;
   const showMinus=(phase==='ask'||phase==='wrong')&&q;
   const exerShow=q&&(phase==='ask'||phase==='move'||phase==='wrong');
   return(<>
@@ -697,8 +713,10 @@ function App(){
           <div className="bubble" aria-live="polite"><div className="txt" key={capN}>{caption||'…'}</div></div>
         </div>
         <header><div className="treasure" style={endStage==='done'?{visibility:'hidden'}:null}>
-          <div className="gbar" ref={gemsRef} aria-label={`יהלומים: ${gems} מתוך 3`}>
-            {[0,1,2].map(i=><div key={i} className={'sl'+(i<gems?' in':' off')}><Gem i={i} h={W<560?19:24}/></div>)}</div>
+          <div className="pbar" aria-label={`יהלומים: ${gems} מתוך 3`}>
+            <div className="pfill" style={{width:gems?`calc((100% - var(--g)) * ${gems/3} + var(--g) / 2)`:0}}/>
+            <div className="pgems" ref={gemsRef}>{[0,1,2].map(i=><div key={i} className={'pgem'+(i<gems?' in':' off')} style={{insetInlineStart:`calc((100% - var(--g)) * ${(i+1)/3})`}}>
+              <Gem i={i} h={W<560?18:W<700?22:26}/></div>)}</div></div>
           <span className="hov" data-hop="" style={{display:'inline-flex',flex:'none'}}><Chest key={'c'+gems} bump={gems>0} s={W<560?42:54}/></span></div></header>
       </div>
       <div className="main">
@@ -706,7 +724,9 @@ function App(){
           <div ref={worldRef} className={'world'+(worldFade?' '+worldFade:'')}>
             {/* the tower: the floors from the top down to the lowest reached; floor 1 (the diamond) waits at the bottom */}
             {floors.map(f=><div key={round+'-'+f} className={'slab'+(f===popF?' pop':'')} style={{left:L(f)-12,top:WY(f)-gt/2-6,zIndex:1}}>
-              <Slab w={fw} fh={fh} gt={gt} seed={f*13+5+round*101} b={round}/></div>)}
+              <Slab w={fw} fh={fh} gt={gt} seed={f*13+5+round*101} b={LK.t[f]??round} th={LK.th[f]??.62}/></div>)}
+            {floors.filter(f=>LK.dc[f]!=null).map(f=>{const sm=BIOMES[LK.t[f]??round].decor.filter(d=>!d.tall);if(!sm.length)return null;const spec=sm[Math.floor(LK.dc[f]*sm.length)],h=Math.round(hs*spec.size*(.8+LK.dc[f]*.4));
+              return <div key={'d'+round+'-'+f} className="hov" data-hop="" style={{left:L(f)+fw*.04,top:WY(f)+gt*.25-h,zIndex:2}}><Decor spec={spec} h={h} seed={f}/></div>})}
             {/* the number of the current floor only (counting in the head), and −k beside it */}
             {(phase==='ask'||phase==='move'||phase==='wrong')&&<Flag key={'f'+cur} n={cur} x={FX(cur)} y={WY(cur)+flagUp} s={fh}/>}
             {/* floors a wrong answer reached: their red flags stay until the right answer */}
