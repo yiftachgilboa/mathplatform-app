@@ -139,7 +139,9 @@ const CFG={
   START_T:45,                     // seconds the spider takes to reach the hero, before the child has solved anything
   PACE_FACTOR:1.2,                // then: T = the average time of the last two solved questions × this (+20%), no minimum
   MISTAKE_SLOW:.5,
-  HOP_SLOW:.25,                   // while the hero hops down, the spider goes at this part of its speed                // a mistake (wrong answer or a catch) halves the spider's speed for that question
+  HOP_SLOW:.25,
+  K3_BONUS:1.2,                   // going down 3 floors: 20% more time than for 1 or 2
+  RETREAT_SPEED:8,                // floors per second: after a catch the spider goes back up, off the screen                   // while the hero hops down, the spider goes at this part of its speed                // a mistake (wrong answer or a catch) halves the spider's speed for that question
   START_GAP:1.1,                  // floors between the spider and the hero's head at a round start / after a catch
   LEARN:2,                        // the instruction is read aloud (and shown) until this many right answers at the first try: then the child knows the game
   BUBBLE_HOLD_MS:2000,            // the bubble closes this long after the reading ends (every game and practice)
@@ -433,7 +435,7 @@ function App(){
   const boardRef=useRef(null), worldRef=useRef(null), heroRef=useRef(null), spRef=useRef(null), chestRef=useRef(null), ansRef=useRef(null), gemRef=useRef(null), gemsRef=useRef(null);
   const spArt=useRef({visible:false,roar:0}), lookRef=useRef(makeLook(CFG.ROUNDS[0],0)), shiftRef=useRef(makeShifts()), threadRef=useRef(null);
   // the live state the animation loop reads (no React render per frame)
-  const G=useRef({phase:'ask',lv:10,hop:0,hx:0,hxOff:0,spx:0,tilt:0,cam:null,lowMark:null,solved:[],sp:20,speed:.03,T:CFG.START_T,askT0:0,asks:0,anim:null,top:10,round:0,spHidden:false,nextGrowl:0,stats:null,first:true});
+  const G=useRef({phase:'ask',lv:10,hop:0,hx:0,hxOff:0,spx:0,tilt:0,cam:null,lowMark:null,solved:[],gentle:0,retreat:false,sp:20,speed:.03,T:CFG.START_T,askT0:0,asks:0,anim:null,top:10,round:0,spHidden:false,nextGrowl:0,stats:null,first:true});
   const setPhase=p=>{G.current.phase=p;setPhaseS(p)};
 
   useEffect(()=>{const el=boardRef.current;if(!el)return;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});m();
@@ -463,7 +465,8 @@ function App(){
   useEffect(()=>{let raf,last=performance.now();
     const loop=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;const g=G.current,gm=geo.current;
       const live=g.phase==='ask'||g.phase==='move';
-      if(live&&!g.spHidden){g.sp-=g.speed*(g.phase==='move'?CFG.HOP_SLOW:1)*dt;
+      if(live&&!g.spHidden){const gentle=g.gentle?Math.max(0,g.sp-(g.lv+gm.headF)-1)/Math.max(.01,g.gentle-1):1;   // after a catch: slower and slower as it gets close, it stops about a floor above the head (no second catch, no fright)
+        g.sp-=g.speed*(g.phase==='move'?CFG.HOP_SLOW:1)*Math.min(1,gentle)*dt;
         if(now>g.nextGrowl){const gap=g.sp-(g.lv+gm.headF);if(gap<1.6){sfx.growl(.5+.4*(1.6-gap));g.nextGrowl=now+4500+Math.random()*3500}}}
       const a=g.anim;
       if(a){const n=Math.abs(a.to-a.from), dir=a.to<a.from?-1:1, el=(now-a.t0)/1000*a.speed, i=Math.floor(el);
@@ -482,7 +485,8 @@ function App(){
       {let tgt=g.lv;if(g.lowMark!=null){const need=g.lowMark+(gm.H-gm.fh*.95-gm.feetY)/gm.fh, heroMin=g.lv-(gm.feetY-gm.hs-70)/gm.fh;tgt=Math.max(heroMin,Math.min(tgt,need))}
         g.cam=g.cam==null?tgt:g.cam+(tgt-g.cam)*Math.min(1,dt*8)}
       // the spider reaches the hero's head
-      if(live&&!g.spHidden&&g.sp<=g.lv+gm.headF&&g.onCatch)g.onCatch();
+      if(live&&!g.spHidden&&!g.gentle&&g.sp<=g.lv+gm.headF&&g.onCatch)g.onCatch();
+      if(g.retreat){g.sp+=CFG.RETREAT_SPEED*dt;if(gm.feetY+(g.cam-g.sp)*gm.fh-gm.mh<-40)g.retreat=false}   // back up, off the screen
       const camY=gm.feetY+g.cam*gm.fh;
       if(worldRef.current)worldRef.current.style.transform=`translateY(${camY.toFixed(1)}px)`;
       if(heroRef.current)heroRef.current.style.transform=`translate(${(g.hx+g.hxOff-gm.hw/2).toFixed(1)}px,${(gm.feetY+(g.cam-g.lv)*gm.fh-gm.hs-g.hop*gm.fh).toFixed(1)}px)`;
@@ -522,8 +526,9 @@ function App(){
     setQ(question);setChosen(null);setPhase('ask');g.askT0=performance.now();
     if(!again)setTried([]);
     // the spider closes the new distance in T seconds: the average of the last two solved questions + 20% (no minimum)
-    if(!again){const l=g.solved.slice(-2);g.T=l.length?l.reduce((a,b)=>a+b,0)/l.length*CFG.PACE_FACTOR:CFG.START_T;g.qT0=performance.now();
-      g.speed=Math.max(0,g.sp-(g.lv+geo.current.headF))/g.T;if(g.slowNext){g.speed*=CFG.MISTAKE_SLOW;g.slowNext=false}}
+    if(!again){const l=g.solved.slice(-2);g.T=(l.length?l.reduce((a,b)=>a+b,0)/l.length*CFG.PACE_FACTOR:CFG.START_T)*(question.k===3?CFG.K3_BONUS:1);g.qT0=performance.now();
+      const gap=Math.max(0,g.sp-(g.lv+geo.current.headF));g.speed=gap/g.T;
+      if(g.slowNext){g.speed*=CFG.MISTAKE_SLOW;g.slowNext=false;g.gentle=gap}}   // after a catch: gentle (see the loop)
     armHand();
     if(again)return;
     g.asks++;
@@ -535,6 +540,7 @@ function App(){
     shiftRef.current=makeShifts();const x0=gm.CX(N);
     Object.assign(g,{hx:x0,spx:x0,ax:x0,round:r,top:N,lv:N,hop:0,anim:null,sp:N+gm.headF+CFG.START_GAP+.6,spHidden:false,nextGrowl:performance.now()+6000});
     g.solved=[];g.slowNext=false;lookRef.current=makeLook(N,r);
+    g.gentle=0;g.retreat=false;
     setRound(r);setCur(N);setLow(N);setPopF(0);setMarks([]);g.lowMark=null;g.cam=N;g.hxOff=0;g.tilt=0;setGemTaken(false);
     setHeroVis(false);setTimeout(()=>{setHeroVis(true);sfx.thud()},350);
     log('round_start',{round:r,floor:N});
@@ -566,7 +572,7 @@ function App(){
     KP.answer(ok);log('ANSWER',{floor:q.N,step:q.k,chosen:v,correct:ok,off:v-q.ans,ms});
     if(ok){
       g.stats.correct++;if(!tried.length)g.learned=(g.learned||0)+1;
-      g.solved.push((performance.now()-g.qT0)/1000);   // the time this question took, mistakes included
+      g.solved.push((performance.now()-g.qT0)/1000);g.gentle=0;   // the time this question took, mistakes included
       setPhase('move');hush();setCaption('');
       setMarks([]);g.lowMark=null;
       move(q.N,q.ans,CFG.STEP_SPEED,{done:()=>{setCur(q.ans);
@@ -575,7 +581,8 @@ function App(){
     }else{
       // a mistake is shown in the world: the hero goes down to the floor the child said, its number appears and stays there,
       // then back up, and the same question again (an answer can be pressed all along)
-      g.stats.wrong++;g.speed*=CFG.MISTAKE_SLOW;setPhase('wrong');setTried(t=>[...t,v]);sfx.wrong();
+      {const gap=Math.max(0,g.sp-(g.lv+geo.current.headF));g.speed=gap/g.T*CFG.MISTAKE_SLOW;if(g.gentle)g.gentle=gap}   // its time starts again from here
+      g.stats.wrong++;setPhase('wrong');setTried(t=>[...t,v]);sfx.wrong();
       say(wrongTxt(q,v),{voice:false});   // only the instruction is read aloud
       const qq=q, id=g.seq=(g.seq||0)+1, still=()=>G.current.phase==='wrong'&&G.current.seq===id;
       move(qq.N,v,CFG.STEP_SPEED,{done:()=>{setMarks(m=>m.includes(v)?m:[...m,v]);g.lowMark=Math.min(g.lowMark??99,v);
@@ -587,17 +594,14 @@ function App(){
   function caught(){
     const g=G.current;g.anim=null;g.hop=0;setPhase('caught');hush();clearTimeout(handT.current);setHand(false);
     g.stats.catches++;g.slowNext=true;log('SPIDER_CATCH',{floor:Math.round(g.lv),T:+g.T.toFixed(1)});
-    setQuake(true);setTimeout(()=>setQuake(false),650);sfx.roar();g.roarUntil=performance.now()+900;
-    setTimeout(()=>{
-      const hr=heroRef.current&&heroRef.current.getBoundingClientRect(), sr=spRef.current&&spRef.current.getBoundingClientRect();
-      if(hr)burst(hr.left+hr.width/2,hr.top+hr.height*.55,LP.heroColors(LOOK),24);
-      if(sr){burst(sr.left+sr.width/2,sr.top+sr.height*.55,SP_COLS,24);const tx=sr.left+SP_TOP[0]*sr.width,ty=sr.top+SP_TOP[1]*sr.height;for(let k=0;k<6;k++)burst(tx,ty-k*40,['#fff','#ffe6f6'],3)}
-      sfx.boom();setHeroVis(false);g.spHidden=true;setMarks([]);g.lowMark=null;setChosen(null);
-    },380);
+    // at the touch: the hero bursts at once (in its own clothes); the spider goes back up, off the screen
+    {const hr=heroRef.current&&heroRef.current.getBoundingClientRect();if(hr)burst(hr.left+hr.width/2,hr.top+hr.height*.55,LP.heroColors(LOOK),24)}
+    sfx.boom();setHeroVis(false);setQuake(true);setTimeout(()=>setQuake(false),650);sfx.roar();g.roarUntil=performance.now()+700;
+    g.retreat=true;setMarks([]);g.lowMark=null;setChosen(null);
     setTimeout(()=>{
       const from=Math.round(g.lv), to=Math.min(g.top,from+CFG.CATCH_UP);
       move(from,to,CFG.FLY_SPEED,{silent:true,done:()=>{setCur(to);setHeroVis(true);sfx.thud();
-        g.sp=to+geo.current.headF+CFG.START_GAP+.8;g.spx=g.ax=geo.current.CX(to);g.spHidden=false;g.nextGrowl=performance.now()+5000;
+        g.retreat=false;g.sp=Math.max(g.sp,to+geo.current.headF+CFG.START_GAP+1.5);g.spx=geo.current.CX(to);g.spHidden=false;g.nextGrowl=performance.now()+5000;
         setTimeout(()=>{if(G.current.phase==='caught')ask(makeQ(to))},550)}});
     },1200);
   }
