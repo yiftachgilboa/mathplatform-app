@@ -142,9 +142,11 @@ const {useState,useEffect,useLayoutEffect,useRef,useMemo} = React;
 const CFG={
   DEMO:[7,2],                              // the exercise of the opening explanation
   // the first game: [start, [how many floors down, ...]] for each tower. Only 1, 2, 3 down, and never across a ten
-  FIRST:[[9,[3,2]],[18,[3,1,2]],[17,[2,3]]],
-  // the games after it: the same amounts, shuffled; tower 1 in the ones, the others in the ones or the teens (at least one teens)
-  RIGHT_AT:[0,0,1,1,1,2,2],                // how many of the three answers are above the right one (1, 2 = ״one floor less״ is there too)
+  // five exercises: three in the first ten (towers 1–2), two in the second ten (tower 3)
+  FIRST:[[8,[2]],[9,[3,1]],[17,[2,3]]],
+  TEEN:[false,false,true],
+  // the games after it: the same amounts, shuffled, other starts
+  RIGHT_AT:[0,1,1,2,2],                // how many of the three answers are above the right one (1, 2 = ״one floor less״ is there too)
   SUPPORT_AFTER:2,                         // this many mistakes in one exercise → the child walks the floors down again, tap by tap
   WALK:620, FLY:340,                       // ms
 };
@@ -162,13 +164,13 @@ const MODES=['feet','think','blind'];
 function makeGame(first){
   let plan=CFG.FIRST;
   if(!first){
-    const teen=[false,...shuffle([true,Math.random()<.5])];
+    const teen=CFG.TEEN;
     do{plan=CFG.FIRST.map(([,ks],i)=>{const sum=ks.reduce((x,y)=>x+y,0);
         // ones: the last floor is 3 or more (no 0 among the answers); teens: never below 10
         return [teen[i]?rand(10+sum,19):rand(sum+3,9),shuffle(ks)]})}
-    while(plan[0][1][plan[0][1].length-1]===plan[1][1][0]||plan[1][1][2]===plan[2][1][0]);   // never the same amount twice in a row
+    while(plan.some((t,i)=>i>0&&plan[i-1][1][plan[i-1][1].length-1]===t[1][0]));   // never the same amount twice in a row
   }
-  let at;do at=shuffle(CFG.RIGHT_AT);while(at[2]===0);let n=0;   // the first ״think first״ exercise always offers ״one floor less״
+  let at;do at=shuffle(CFG.RIGHT_AT);while(at[CFG.FIRST[0][1].length]===0);let n=0;   // the first ״think first״ exercise always offers ״one floor less״
   return plan.map(([start,ks],i)=>{let N=start;
     return {i,mode:MODES[i],start,ex:ks.map(k=>{const ans=N-k,q=Math.min(at[n++],k),e={N,k,ans,opts:[ans+q-2,ans+q-1,ans+q]};N=ans;return e})}});
 }
@@ -479,8 +481,10 @@ function App(){
   async function walk(from,to,ms,ck){
     const g=geo.current;setPose('walk');setRot(g.landX(to)>g.landX(from)?1.1:-1.1);[0,.25,.5,.75].forEach(t=>sfx.foot(t*ms/1000));
     hp.current={a:from,b:to,p:0,dy:0};
-    await tween(ms,q=>{hp.current.p=q;hp.current.dy=Math.abs(Math.sin(q*Math.PI*4))*g.fh*.07});ck();
-    hp.current={a:to,b:to,p:1,dy:0};place();setPose('stand');setRot(0);
+    // the camera follows him when he walks further down than the screen shows, and comes back with him
+    const follow=()=>{const y=hp.current.a+(hp.current.b-hp.current.a)*hp.current.p;cam.current=Math.min(Math.max(cam.current,y),y+3.1)};
+    await tween(ms,q=>{hp.current.p=q;hp.current.dy=Math.abs(Math.sin(q*Math.PI*4))*g.fh*.07;follow()});ck();
+    hp.current={a:to,b:to,p:1,dy:0};follow();place();setPose('stand');setRot(0);
   }
   // one floor down: the token flies to the stairs, and he walks down them. Nothing is counted aloud
   async function downOne(N,i,ck){
@@ -488,10 +492,11 @@ function App(){
     await flyTok(i,f,ck);await walk(f,f-1,CFG.WALK,ck);sfx.step(f-1);
     await sleep(fast.current?0:130);ck();
   }
-  async function goDown(N,n,ck){for(let i=0;i<n;i++)await downOne(N,i,ck)}
+  // n floors down: one token for each of the first k; a wrong answer can take him further, without tokens
+  async function goDown(N,n,k,ck){for(let i=0;i<n;i++){if(i<k)await downOne(N,i,ck);else{await walk(N-i,N-i-1,CFG.WALK,ck);sfx.step(N-i-1);await sleep(fast.current?0:130);ck()}}}
   // back up: the tokens return to the alien
-  async function backUp(N,f,ck){
-    for(let x=f;x<N;x++){await walk(x,x+1,340,ck);sfx.step(x+1);setUsed(N-x-1);await sleep(60);ck()}
+  async function backUp(N,f,k,ck){
+    for(let x=f;x<N;x++){await walk(x,x+1,340,ck);sfx.step(x+1);setUsed(Math.min(k,N-x-1));await sleep(60);ck()}
   }
   // the camera follows him down to the new floor
   async function pan(to,ck){
@@ -509,7 +514,7 @@ function App(){
   async function explain(ck){
     const [N,k]=CFG.DEMO,nap=async ms=>{await sleep(fast.current?0:ms);ck()};
     setDemo(true);setTower(N,0);setEx({N,k,ans:N-k,opts:[]});setStage('explain');setWorldOn(true);sfx.thud();
-    await say('עכשיו בואו נתנסה במפתח הירידה.');ck();
+    await say('עכשיו בואו נתנסה במפתח הירידה. משתמשים בו כשרוצים לחסר מספר קטן: לרוב 1, 2 או 3.');ck();
     await say('בכל מגדל, באחת הקומות למטה, מסתתר יהלום. יורדים אליו קומה קומה.');ck();
     setLitP(N);sfx.lit();
     await say(`אנחנו בקומה ${N}.`);ck();
@@ -523,7 +528,6 @@ function App(){
     setGood(N-k);setPose('cheer');setMood('happy');sfx.tada();
     await say(`הגענו לקומה ${N-k}. ${N} פחות ${k} הם ${N-k}.`);ck();
     setPose('stand');
-    await say('יורדים קומה קומה כשמורידים מעט: אחת, שתיים או שלוש.');ck();
     await nap(400);
   }
 
@@ -538,6 +542,7 @@ function App(){
     let wrongs=0,support=t.mode==='feet',first=true;
     const ok=v=>{const r=v===ans;stats.current.answers++;KP.answer(r);log('ANSWER',{q:N+'-'+k,chosen:v,off:v-ans,correct:r,mode:support?'feet':t.mode});if(r)stats.current.correct++;else{stats.current.wrong++;wrongs++}setChosen(v);return r};
     for(;;){
+      let v;
       if(support){
         if(early.current!=null){early.current=null;fast.current=false}   // help comes now: the press made meanwhile is dropped
         /* the feet count: every press is one floor down */
@@ -550,42 +555,36 @@ function App(){
           setHand(null);
           await downOne(N,i,ck);
         }
-        for(let n=0;;n++){
-          say(n?'לאיזו קומה הגענו?':j===0||!first?`ירדנו ${k===1?'קומה אחת':'את כל הקומות'}. לאיזו קומה הגענו?`:'לאיזו קומה הגענו?');
-          const v=await ask('answer');ck();hush();
-          if(ok(v))break;
-          // look again: from where we started, the floors we walked down light up one by one, without numbers
-          setStage('recover');setBad(true);setMood('unhappy');setExpr('sad');sfx.buzz();
-          const line=say(`בואו נסתכל שוב: התחלנו בקומה ${N}, וירדנו ${floorsWord(k)}.`);
-          setLitP(N);await nap(1500);setLitP(null);
-          for(let i=1;i<=k;i++){setFlash(N-i);sfx.step(N-i);await nap(800)}
-          setFlash(null);await line;ck();setChosen(null);setBad(false);setMood('calm');setExpr('happy');
-        }
-        break;
+        say(j===0||!first?`ירדנו ${k===1?'קומה אחת':'את כל הקומות'}. לאיזו קומה הגענו?`:'לאיזו קומה הגענו?');first=false;
+        v=await ask('answer');ck();hush();
+        if(ok(v))break;
+        // the mistake is shown from where we started: back up, then down to the floor he said
+        setStage('recover');setBad(true);sfx.buzz();
+        await backUp(N,ans,k,ck);
+      }else{
+        /* think first, then walk down and see */
+        say(first?fresh:`ננסה שוב: אנחנו בקומה ${N}, ויורדים ${floorsWord(k)}. לאיזו קומה נגיע?`);first=false;
+        v=await ask('answer');ck();hush();
+        const right=ok(v);
+        setStage('climb');setLit(null);
+        if(t.mode==='blind'){setCover('away');await nap(600)}
+        say(v===N?`נשארים בקומה ${N}!`:`יורדים לקומה ${v}!`);await nap(650);
+        if(right){await goDown(N,k,k,ck);break}
       }
-      /* think first, then walk down and see */
-      say(first?fresh:`ננסה שוב: אנחנו בקומה ${N}, ויורדים ${floorsWord(k)}. לאיזו קומה נגיע?`);first=false;
-      const v=await ask('answer');ck();hush();
-      const right=ok(v);
-      setStage('climb');setLit(null);
-      if(t.mode==='blind'){setCover('away');await nap(600)}
-      const n=Math.max(0,Math.min(k,N-v));
-      say(v===N?`נשארים בקומה ${N}!`:`יורדים לקומה ${v}!`);await nap(650);
-      if(n)await goDown(N,n,ck);else{setHop(true);await nap(500);setHop(false)}
-      if(right)break;
-      setMood('unhappy');setExpr('sad');setBad(true);sfx.buzz();setStage('recover');
-      const rest=k-n;
-      if(rest>0){                                    // floors are left to go down
-        if(n)setPlates([{f:N},{f:N-n,c:'bad'}]);
-        setLeft(true);
-        await say(n===0?`נשארנו במקום, וצריך לרדת ${floorsWord(k)}.`:rest===1?'נשארה לנו עוד קומה לרדת! את הקומה שעמדנו בה לא סופרים.':`נשארו לנו עוד ${floorsWord(rest)} לרדת!`);ck();
-      }else{                                         // no more floors to go down, and he is not there
-        setOh(true);
-        await say(`נגמרו הקומות לרדת, ועוד לא הגענו לקומה ${v}.`);ck();
-      }
-      setOh(false);setLeft(false);setPlates([{f:N}]);setBad(false);setChosen(null);
-      if(n){say('חוזרים ומנסים שוב.');await backUp(N,N-n,ck)}
-      setMood('calm');setExpr('happy');
+      /* wrong: he walks down to the floor that was said — another number of floors — and its number is shown */
+      setStage('recover');setBad(true);
+      const n=N-v;
+      if(n>0)await goDown(N,n,k,ck);else{setHop(true);await nap(500);setHop(false)}
+      setMood('unhappy');setExpr('sad');sfx.buzz();
+      if(n>0)setPlates([{f:N},{f:v,c:'bad'}]);
+      if(n<k)setLeft(true);
+      await say(n===0?`נשארנו בקומה ${N}. צריך לרדת ${floorsWord(k)}.`
+        :n<k?`ירדנו רק ${floorsWord(n)}, והגענו לקומה ${v}.${n===k-1?' את הקומה שעמדנו בה לא סופרים.':''} צריך לרדת ${floorsWord(k)}.`
+        :`ירדנו ${floorsWord(n)}, והגענו לקומה ${v}. זה יותר מדי: צריך לרדת ${floorsWord(k)}.`);ck();
+      setLeft(false);
+      say('חוזרים ומנסים שוב.');
+      if(n>0)await backUp(N,v,k,ck);
+      setPlates([{f:N}]);setBad(false);setChosen(null);setMood('calm');setExpr('happy');setUsed(0);
       if(wrongs>=CFG.SUPPORT_AFTER)support=true;
       await nap(300);
     }
