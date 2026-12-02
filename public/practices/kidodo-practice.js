@@ -500,5 +500,8 @@
     coinBadge: coinBadge,
     onResume: function (fn) { window.KidodoPause.onResume(fn) },
     claimCorner: function () { this.corner = true; if (embedded) tell('corner') },
+    // the tutorial is taught once per child, in every game: learned('pop') → the child already went through it (no reading, no hands)
+    learned: function (game) { try { return localStorage.getItem('kidodo-learned-' + game + '-' + ((ctx && ctx.childId) || 'anon')) === '1' } catch (e) { return false } },
+    learn: function (game) { try { localStorage.setItem('kidodo-learned-' + game + '-' + ((ctx && ctx.childId) || 'anon'), '1') } catch (e) {} },
   }
 })()
