@@ -84,6 +84,21 @@ function templateSentences() {
   return out
 }
 
+/* ---------- 1c. the numbers alone: a sentence with numbers is put together in the game from pieces (kidodo-practice.js,
+ * withNumbers) — the text between the numbers is noted when it is said, the numbers are known ahead (each game's SPOKEN) */
+function numberWords() {
+  const out = []
+  for (const f of readdirSync(path.join(ROOT, 'practices')).filter(f => f.endsWith('.html') && !/-v\d/.test(f))) {
+    const src = readFileSync(path.join(ROOT, 'practices', f), 'utf8')
+    const line = src.match(/^const SPOKEN=.*$/m)?.[0]
+    if (!line) continue
+    const words = [...vm.runInNewContext(line.replace(/^const /, '') + ';SPOKEN'), 'שְׁתֵּי']
+    const voices = /say\(\s*'det'|who:\s*'det'/.test(src) ? ['jessica', 'george'] : ['jessica']
+    for (const v of voices) for (const w of words) out.push({ v, text: cleanText(w), from: `${f} (number)` })
+  }
+  return out
+}
+
 /* ---------- storage ---------- */
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } })
 async function list(folder) {
@@ -115,7 +130,7 @@ async function record(id, text) {
 
 /* ---------- run ---------- */
 const want = new Map()   // key v/hash → { v, text, from, missing? }
-for (const s of [...gameSentences(), ...templateSentences()]) want.set(`${s.v}/${sha1(s.text)}`, s)
+for (const s of [...gameSentences(), ...templateSentences(), ...numberWords()]) want.set(`${s.v}/${sha1(s.text)}`, s)
 const notes = {}
 for (const v of Object.keys(VOICE_NAMES)) {
   notes[v] = (await list(`tts/missing/${v}`)).filter(n => n.endsWith('.txt'))

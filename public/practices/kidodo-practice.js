@@ -159,7 +159,8 @@
    * recorded voice (/api/tts → ElevenLabs recordings made ahead with `npm run voice`): a Hebrew utterance the game
    * speaks is played as a saved recording instead of the device's voice — the same voice on every device.
    * pitch < .95 = the man's voice (George, the detective), otherwise Jessica. A sentence not recorded yet (404)
-   * is said by the device's voice, and the server notes it for the next recording run. The game gets the same 'start' /
+   * is said by the device's voice, and the server notes it for the next recording run. A sentence with numbers is
+   * put together from recorded pieces (withNumbers below) and only the pieces are noted. The game gets the same 'start' /
    * 'end' / 'error' events as from speechSynthesis. Without the server (or when it fails) the device's
    * voice speaks, as before; with no Hebrew voice either, 'end' comes after the time it takes to read.
    * window.KidodoVoice exists while the cloud voice may be on: games speak even without a Hebrew voice.
@@ -206,6 +207,116 @@
       cur = me
       setTimeout(function () { finish(me) }, 900 + u.text.length * 60)
     }
+    function playSrc(u, src) {
+      if (cur !== u) return
+      var a = player()
+      a.onended = function () { finish(u) }
+      a.onerror = function () { fallback(u) }
+      if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null }
+      if (/^blob:/.test(src)) blobUrl = src
+      a.src = src
+      var go = a.play()
+      fire(u, 'start')
+      if (go && go.catch) go.catch(function () { fallback(u) })
+    }
+    var blobUrl = null
+
+    /*
+     * sentences with numbers (the numbers change from game to game, so they are not recorded whole):
+     * first ask for the whole sentence without noting it (&probe=1 — a fixed sentence may be recorded),
+     * and if it is not there, put it together from recorded pieces: the text between the numbers + each number
+     * (״הגענו לקומה״ + ״שֶׁבַע״). The silence at the edges of every piece is cut, and a short pause is put between them
+     * (longer after a comma or a full stop). The pieces are a short, fixed list, so they are noted and recorded once.
+     * One piece missing = the device's voice for the whole sentence (and the missing pieces are noted).
+     * window.KidodoVoice.forceParts = true skips the whole sentence (for listening tests).
+     * Until the pieces are approved by ear, putting together is on only with ?parts=1 in the address (or localStorage
+     * kidodoParts = '1'); without it a sentence with numbers that is not recorded whole is said by the device's voice
+     * and is not noted (the numbers change every game — recording one game's sentences is a waste).
+     */
+    var PARTS = /[?&]parts=1/.test(location.search)
+    try { PARTS = PARTS || localStorage.getItem('kidodoParts') === '1' } catch (e) {}
+    var NIK = /[֑-ׇ]/g
+    var NUMW = {}
+    ;('אפס אחת אחד שתיים שתים שתי שניים שנים שלוש שלושה ארבע ארבעה חמש חמישה שש שישה שבע שבעה שמונה תשע תשעה ' +
+      'עשר עשרה עשרים שלושים ארבעים חמישים שישים שבעים שמונים תשעים מאה מאתיים מאות').split(' ').forEach(function (w) { NUMW[w] = 1 })
+    function isNum(word) {
+      var w = word.replace(NIK, '').replace(/[^א-ת]/g, '')
+      return !!(NUMW[w] || (w.length > 2 && w.charAt(0) === 'ו' && NUMW[w.slice(1)]))
+    }
+    function hasNum(text) { return text.split(/\s+/).some(isNum) }
+    function parts(text) {
+      var words = text.replace(/[‎‏⁦-⁩]/g, '').split(/\s+/).filter(Boolean), out = [], group = [], num = false
+      function push() {
+        if (!group.length) return
+        var last = group[group.length - 1], t = group.join(' ')
+        t = num ? t.replace(/^[^א-ת֑-ׇ]+|[^א-ת֑-ׇ]+$/g, '') : t.replace(/^[\s,.:;!?\-–]+/, '')
+        var end = /[.!?:]$/.test(last) ? 'stop' : /[,;]$/.test(last) ? 'comma' : ''
+        if (/[א-ת]/.test(t)) out.push({ t: t, end: end })
+        else if (out.length && end) out[out.length - 1].end = end
+        group = []
+      }
+      words.forEach(function (w) {
+        var n = isNum(w), cut = num && n && group.length && /[.,!?:;]$/.test(group[group.length - 1])
+        if (n !== num || cut) { push(); num = n }
+        group.push(w)
+      })
+      push()
+      return out
+    }
+    var GAP = { stop: .32, comma: .16, '': .05 }
+    var decoder = null
+    function decode(buf) {
+      if (!decoder) { var O = window.OfflineAudioContext || window.webkitOfflineAudioContext; decoder = new O(1, 44100, 44100) }
+      return new Promise(function (ok, bad) { decoder.decodeAudioData(buf, ok, bad) })
+    }
+    // the samples of a piece without the silence at its edges (a little air left on each side)
+    function trimmed(ab) {
+      var d = ab.getChannelData(0), n = d.length, th = .012, a = 0, b = n - 1
+      while (a < n && Math.abs(d[a]) < th) a++
+      while (b > a && Math.abs(d[b]) < th) b--
+      var pad = Math.round(ab.sampleRate * .03)
+      return d.subarray(Math.max(0, a - pad), Math.min(n, b + pad))
+    }
+    function wav(chunks, rate) {
+      var len = chunks.reduce(function (s, c) { return s + c.length }, 0), b = new ArrayBuffer(44 + len * 2), v = new DataView(b), o = 44
+      function s(p, t) { for (var i = 0; i < t.length; i++) v.setUint8(p + i, t.charCodeAt(i)) }
+      s(0, 'RIFF'); v.setUint32(4, 36 + len * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true)
+      v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true)
+      v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, len * 2, true)
+      chunks.forEach(function (c) { for (var i = 0; i < c.length; i++, o += 2) v.setInt16(o, Math.max(-1, Math.min(1, c[i])) * 32767, true) })
+      return new Blob([b], { type: 'audio/wav' })
+    }
+    function base(u) { return '/api/tts?v=' + ((u.pitch == null ? 1 : u.pitch) < .95 ? 'george' : 'jessica') + '&t=' }
+    function stitch(u) {
+      var ps = parts(u.text.trim())
+      if (!ps.length) return fallback(u)
+      Promise.all(ps.map(function (p) {
+        return fetch(base(u) + encodeURIComponent(p.t)).then(function (r) {
+          if (!r.ok) throw new Error('missing')
+          return r.arrayBuffer()
+        })
+      })).then(function (bufs) {
+        if (cur !== u) return
+        return Promise.all(bufs.map(decode)).then(function (abs) {
+          if (cur !== u) return
+          var rate = abs[0].sampleRate, chunks = []
+          abs.forEach(function (ab, i) {
+            chunks.push(trimmed(ab))
+            if (i < abs.length - 1) chunks.push(new Float32Array(Math.round(rate * GAP[ps[i].end])))
+          })
+          playSrc(u, URL.createObjectURL(wav(chunks, rate)))
+        })
+      }).catch(function () { fallback(u) })
+    }
+    function withNumbers(u) {
+      if (window.KidodoVoice && window.KidodoVoice.forceParts) return stitch(u)
+      fetch(url(u) + '&probe=1').then(function (r) {
+        if (cur !== u) return
+        if (!r.ok) return PARTS ? stitch(u) : fallback(u)
+        return r.blob().then(function (b) { playSrc(u, URL.createObjectURL(b)) })
+      }).catch(function () { fallback(u) })
+    }
+
     function next() {
       if (cur || !queue.length) return
       var u = queue.shift()
@@ -213,13 +324,8 @@
       ready.then(function () {
         if (cur !== u) return
         if (!on) return fallback(u)
-        var a = player()
-        a.onended = function () { finish(u) }
-        a.onerror = function () { fallback(u) }
-        a.src = url(u)
-        var go = a.play()
-        fire(u, 'start')
-        if (go && go.catch) go.catch(function () { fallback(u) })
+        if (hasNum(u.text)) return withNumbers(u)
+        playSrc(u, url(u))
       })
     }
     return {

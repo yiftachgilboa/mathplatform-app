@@ -10,6 +10,8 @@ import { adminClient } from '@/lib/course/admin'
  *
  *   GET /api/tts                         → { on }
  *   GET /api/tts?v=jessica|george&t=…    → הפניה להקלטה, או 404
+ *   …&probe=1                            → כמו למעלה, אבל משפט חסר לא נרשם. כך המשחק שואל על משפט שלם עם מספרים:
+ *                                          אם אין, הוא מרכיב אותו מחלקים מוקלטים (משפט + מספר), ורק החלקים נרשמים כחסרים.
  */
 
 const VOICES = ['jessica', 'george']
@@ -46,7 +48,7 @@ export async function GET(req: Request) {
   const saved = await fetch(url, { method: 'HEAD' }).then(x => x.ok, () => false)
   if (saved) return new Response(null, { status: 302, headers: { Location: url, 'Cache-Control': KEEP } })
 
-  if (allowNote()) {
+  if (q.get('probe') !== '1' && allowNote()) {
     after(async () => {
       const { error } = await adminClient().storage.from(BUCKET)
         .upload(`tts/missing/${v}/${hash}.txt`, text, { contentType: 'text/plain; charset=utf-8', upsert: false })
