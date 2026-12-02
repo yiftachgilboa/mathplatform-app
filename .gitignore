@@ -42,3 +42,6 @@ next-env.d.ts
 
 # אל תתעלם מתוכן
 !content/
+
+# ElevenLabs recordings kept locally (scripts/voice.mjs)
+/.voice-cache

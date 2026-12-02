@@ -1,6 +1,6 @@
 /**
  * הקראה בעברית של הדמות בעמוד הקורס (המשחקים מקריאים דרך public/practices/kidodo-practice.js).
- * קודם קול הענן (/api/tts, Azure — אותו קול בכל מכשיר), ואם אין — קול הדפדפן. בלי שניהם הבועה נשארת טקסט בלבד.
+ * קודם ההקלטה (/api/tts — ElevenLabs, Jessica, הוקלט מראש; אותו קול בכל מכשיר), ואם אין — קול הדפדפן. בלי שניהם הבועה נשארת טקסט בלבד.
  * מספרים נאמרים במילים (spokenNumbers) — קול הדפדפן מדלג על ספרות.
  */
 import { spokenNumbers } from './hebrewNumbers'
@@ -67,7 +67,7 @@ export function speak(text: string, onEnd: () => void, hide?: string): (() => vo
       const a = audio()
       a.onended = end
       a.onerror = device
-      a.src = `/api/tts?v=hila&r=-5&p=0&t=${encodeURIComponent(said.trim())}`
+      a.src = `/api/tts?v=jessica&t=${encodeURIComponent(said.trim())}`
       a.play().catch(device)
       stopNow = () => { a.onended = a.onerror = null; a.pause() }
       clearTimeout(timer)

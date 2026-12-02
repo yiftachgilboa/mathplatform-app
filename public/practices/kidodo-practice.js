@@ -156,9 +156,10 @@
   }
 
   /*
-   * cloud voice (/api/tts, Azure): a Hebrew utterance the game speaks is played as a saved recording
-   * instead of the device's voice — the same voice on every device. pitch < .95 = the man's voice (Avri),
-   * otherwise Hila; rate and pitch become small changes of that voice. The game gets the same 'start' /
+   * recorded voice (/api/tts → ElevenLabs recordings made ahead with `npm run voice`): a Hebrew utterance the game
+   * speaks is played as a saved recording instead of the device's voice — the same voice on every device.
+   * pitch < .95 = the man's voice (George, the detective), otherwise Jessica. A sentence not recorded yet (404)
+   * is said by the device's voice, and the server notes it for the next recording run. The game gets the same 'start' /
    * 'end' / 'error' events as from speechSynthesis. Without the server (or when it fails) the device's
    * voice speaks, as before; with no Hebrew voice either, 'end' comes after the time it takes to read.
    * window.KidodoVoice exists while the cloud voice may be on: games speak even without a Hebrew voice.
@@ -171,10 +172,8 @@
       .then(function () { window.KidodoVoice.on = on; if (!on) window.KidodoVoice = null })
     var HE = /[א-ת]/
     function url(u) {
-      var p = u.pitch == null ? 1 : u.pitch, man = p < .95
-      var r = Math.round(((u.rate || 1) - 1) * 100)
-      var dp = Math.round((p - (man ? .75 : 1)) * 30)
-      return '/api/tts?v=' + (man ? 'avri' : 'hila') + '&r=' + r + '&p=' + dp + '&t=' + encodeURIComponent(u.text.trim())
+      var man = (u.pitch == null ? 1 : u.pitch) < .95
+      return '/api/tts?v=' + (man ? 'george' : 'jessica') + '&t=' + encodeURIComponent(u.text.trim())
     }
     function fire(u, type) {
       var e

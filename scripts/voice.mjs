@@ -1,0 +1,153 @@
+// Records the games' sentences with ElevenLabs ahead of time and uploads them to Supabase (kidodo-media/tts/el/<voice>/<sha1>.mp3).
+// /api/tts only redirects to these files; a sentence that was not recorded yet is noted by the server in tts/missing/<voice>/.
+//
+// Sentences come from two places:
+//   1. the sentences written in the games (practices/*.html: say('…'), say('det','…'), {who,text}) — passed through each game's toSpeech
+//   2. the sentences the server noted as missing (said in a game or on the course page and not recorded yet) — exactly as they were said
+//
+// Run:  npm run voice                 record what is missing (asks nothing, stops at --max credits)
+//       npm run voice -- --dry        only count: how many sentences and credits
+//       npm run voice -- --max 20000  credit cap for this run (default 15000)
+// Needs in .env.local: ELEVENLABS_API_KEY, NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY.
+// Voices: jessica (the hero / the lady detective / the alien), george (the detective, pitch < .95 in the game).
+import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import vm from 'node:vm'
+import path from 'node:path'
+import { createClient } from '@supabase/supabase-js'
+
+const ROOT = path.dirname(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')))
+const env = Object.fromEntries(readFileSync(path.join(ROOT, '.env.local'), 'utf8').split(/\r?\n/)
+  .map(l => l.match(/^([A-Z_]+)=(.*)$/)).filter(Boolean).map(m => [m[1], m[2].trim().replace(/^["']|["']$/g, '')]))
+const args = process.argv.slice(2)
+const DRY = args.includes('--dry')
+const MAX = Number(args[args.indexOf('--max') + 1]) || 15000
+const BUCKET = 'kidodo-media'
+const MODEL = 'eleven_v4'
+const VOICE_NAMES = { jessica: 'Jessica', george: 'George' }
+const CACHE = path.join(ROOT, '.voice-cache')   // a copy of every recording (not in git)
+
+/** same as cleanText in app/api/tts/route.ts */
+const cleanText = t => t.replace(/[‎‏⁦-⁩]/g, '').replace(/[״"׳]/g, '').replace(/\s+/g, ' ').replace(/\s+([!?.,:])/g, '$1').trim()
+const sha1 = t => createHash('sha1').update(t).digest('hex')
+
+/** numbers as words, as public/practices/kidodo-practice.js does before it sends a sentence (spokenNumbers there) */
+const spokenNumbers = (() => {
+  const src = readFileSync(path.join(ROOT, 'public/practices/kidodo-practice.js'), 'utf8')
+  const m = src.match(/var spokenNumbers = (\(function \(\) \{[\s\S]*?\n  \}\)\(\))/)
+  return m ? vm.runInNewContext(m[1]) : t => t
+})()
+
+/* ---------- 1. the sentences written in the games ---------- */
+function gameSentences() {
+  const out = []
+  const dir = path.join(ROOT, 'practices')
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.html') && !/-v\d/.test(f))) {
+    const src = readFileSync(path.join(dir, f), 'utf8')
+    // the game's own text → speech (numbers as words, + as ״ועוד״…)
+    const parts = []
+    const grab = re => { const m = src.match(re); if (m) parts.push(m[0]) }
+    grab(/^const SPOKEN=.*$/m)
+    grab(/^const WORDS=.*$/m)
+    grab(/^function numHe\(n\)\{[\s\S]*?^\}/m)
+    grab(/^const toSpeech=.*$/m)
+    let toSpeech = t => t
+    try { toSpeech = vm.runInNewContext(parts.join('\n') + '\ntoSpeech') } catch (e) { console.warn('  ', f, ': toSpeech not read —', e.message) }
+    const add = (who, text) => {
+      if (!/[א-ת]/.test(text) || /\$\{/.test(text)) return
+      out.push({ v: who === 'det' ? 'george' : 'jessica', text: cleanText(spokenNumbers(toSpeech(text))), from: f })
+    }
+    const S = `(['"])((?:(?!\\1)[^\\\\\\n]|\\\\.)*)\\1`   // a '…' or "…" string
+    for (const m of src.matchAll(new RegExp(`\\b(?:say|quiet)\\(\\s*'(\\w+)'\\s*,\\s*${S.replace(/\\1/g, '\\2')}`, 'g'))) add(m[1], m[3])
+    for (const m of src.matchAll(new RegExp(`\\b(?:say|quiet)\\(\\s*${S}\\s*[,)]`, 'g'))) add('', m[2])
+    for (const m of src.matchAll(new RegExp(`\\bwho:\\s*'(\\w+)'\\s*,\\s*text:\\s*${S.replace(/\\1/g, '\\2')}`, 'g'))) add(m[1], m[3])
+    for (const m of src.matchAll(new RegExp(`[{,]\\s*text:\\s*${S}`, 'g'))) if (!/who:/.test(src.slice(Math.max(0, m.index - 40), m.index))) add('', m[2])
+  }
+  return out
+}
+
+/* ---------- storage ---------- */
+const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } })
+async function list(folder) {
+  const names = []
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await db.storage.from(BUCKET).list(folder, { limit: 1000, offset })
+    if (error) throw new Error(`list ${folder}: ${error.message}`)
+    names.push(...data.map(x => x.name))
+    if (data.length < 1000) return names
+  }
+}
+
+/* ---------- ElevenLabs ---------- */
+async function voiceIds() {
+  const r = await fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': env.ELEVENLABS_API_KEY } })
+  if (!r.ok) throw new Error(`voices: ${r.status} ${await r.text()}`)
+  const all = (await r.json()).voices
+  return Object.fromEntries(Object.entries(VOICE_NAMES).map(([k, n]) => [k, all.find(v => v.name.split(' ')[0] === n)?.voice_id]))
+}
+async function record(id, text) {
+  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${id}?output_format=mp3_44100_128`, {
+    method: 'POST',
+    headers: { 'xi-api-key': env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, model_id: MODEL, language_code: 'he' }),
+  })
+  if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`)
+  return Buffer.from(await r.arrayBuffer())
+}
+
+/* ---------- run ---------- */
+const want = new Map()   // key v/hash → { v, text, from, missing? }
+for (const s of gameSentences()) want.set(`${s.v}/${sha1(s.text)}`, s)
+const notes = {}
+for (const v of Object.keys(VOICE_NAMES)) {
+  notes[v] = (await list(`tts/missing/${v}`)).filter(n => n.endsWith('.txt'))
+  for (const n of notes[v]) {
+    const { data, error } = await db.storage.from(BUCKET).download(`tts/missing/${v}/${n}`)
+    if (error) { console.warn('  missing note', n, error.message); continue }
+    const text = cleanText(await data.text())
+    want.set(`${v}/${sha1(text)}`, { v, text, from: 'said in a game', note: n })
+  }
+}
+const have = new Set()
+for (const v of Object.keys(VOICE_NAMES)) for (const n of await list(`tts/el/${v}`)) have.add(`${v}/${n.replace(/\.mp3$/, '')}`)
+
+const todo = [...want.entries()].filter(([k]) => !have.has(k))
+const chars = todo.reduce((a, [, s]) => a + s.text.length, 0)
+console.log(`sentences: ${want.size} (recorded ${want.size - todo.length}, to record ${todo.length}, ~${chars} credits)`)
+if (DRY) {
+  for (const [, s] of todo) console.log(`  [${s.v}] ${s.from}: ${s.text}`)
+  process.exit(0)
+}
+
+// notes of sentences that are already recorded (recorded by an earlier run) are cleared
+for (const v of Object.keys(VOICE_NAMES)) {
+  const done = notes[v].filter(n => have.has(`${v}/${n.replace(/\.txt$/, '')}`)).map(n => `tts/missing/${v}/${n}`)
+  if (done.length) await db.storage.from(BUCKET).remove(done)
+}
+
+const ids = await voiceIds()
+let used = 0, made = 0
+for (const [k, s] of todo) {
+  try {
+    // every recording is kept on this computer first: a failed upload never pays for the same sentence twice
+    const local = path.join(CACHE, `${k}.mp3`)
+    let fresh = false
+    if (!existsSync(local)) {
+      if (used + s.text.length > MAX) { console.log(`stopped at the credit cap (${MAX}); run again to go on`); break }
+      mkdirSync(path.dirname(local), { recursive: true })
+      writeFileSync(local, await record(ids[s.v], s.text))
+      fresh = true
+    }
+    const audio = readFileSync(local)
+    const { error } = await db.storage.from(BUCKET).upload(`tts/el/${k}.mp3`, audio, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: false })
+    if (error && !/exist|duplicate/i.test(error.message)) throw new Error('upload: ' + error.message)
+    if (s.note) await db.storage.from(BUCKET).remove([`tts/missing/${s.v}/${s.note}`])
+    if (fresh) used += s.text.length
+    made++
+    console.log(`  ✓ [${s.v}] ${s.text.slice(0, 70)}`)
+  } catch (e) {
+    console.error(`  ✗ [${s.v}] ${s.text.slice(0, 50)} — ${e.message}`)
+    if (/quota|401|403/.test(e.message)) break
+  }
+}
+console.log(`recorded ${made}, ~${used} credits`)
