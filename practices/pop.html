@@ -84,8 +84,13 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .world{left:0;top:0;width:0;height:0;will-change:transform;direction:ltr}
 .world>*{position:absolute}
 .ladder{background:none;padding:0;z-index:3;cursor:default}
-.ladder.on{cursor:pointer;animation:ladPulse 1.4s ease-in-out infinite}
-@keyframes ladPulse{50%{opacity:.6}}
+.ladder.on{cursor:pointer}
+.fl{transition:filter .6s}
+.fl.dark{filter:brightness(.42) saturate(.7)}
+.main{position:relative}
+.board{position:absolute!important;inset:0}
+.bottom{position:absolute!important;left:0;right:0;bottom:0}
+@media(min-aspect-ratio:5/4) and (max-height:500px){.bottom{left:auto;top:0;bottom:0;justify-content:center}.board{right:124px}}
 .thread{left:0;top:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.75);pointer-events:none;z-index:5}
 .fill{position:fixed;inset:0;z-index:0;pointer-events:none}
 .ground{left:0;bottom:0;z-index:2;pointer-events:none}
@@ -131,10 +136,12 @@ const CFG={
   START_T:40,                     // seconds the first monster takes to come down (slow, before we know the child's pace)
   PACE_FACTOR:1.2,                // then: T = the average time of all the solved exercises so far × this (+20%)
   CATCH_SLOW:.5,                  // after a catch the monster is twice as slow for that exercise
-  KNOCK:.3,                       // a hit that takes a heart pushes the monster back up this part of the way
+  KNOCK:.3,                       // a hit on a grown enemy pushes it back this part of the way
+  GROW:.28,                       // every mistake makes the enemy this much bigger (one more exercise); every hit shrinks it back a step
   LEARN:2,                        // the exercise is read aloud until this many right answers at the first try
   BUBBLE_HOLD_MS:2000,            // the bubble closes this long after the reading ends (every game and practice)
   HAND_FIRST_MS:900, HAND_IDLE_S:12,
+  LADDER_HINT_S:5,                // after the tutorial: a finger on the stairs only if the child waits this long
   BPM:112,                        // the game music (made in code)
 };
 
@@ -396,7 +403,7 @@ const Street=React.memo(function Street({w,h}){
   return <svg width={w} height={h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
 });
 const FLOORS=11;   // 10 floors with an enemy each, the treasure chest on the 11th
-const ladderLeft=f=>f%2===1;   // floor 1: the ladder on the left (the enemy comes from the right), then they swap
+const ladderLeft=f=>f%2===0;   // floor 1: the stairs on the right, then they swap sides
 
 function starCount(m){return m<=2?3:m<=5?2:1}
 const StarIcon=({on})=>(<svg width="100%" height="100%" viewBox="0 0 100 96">
@@ -464,7 +471,7 @@ function App(){
   const setEndStage=v=>{endStageRef.current=v;setEndStageS(v)};
   const [lidOpen,setLidOpen]=useState(false),[leaving,setLeaving]=useState(false),[chestHand,setChestHand]=useState(false);
   const [size,setSize]=useState({w:360,h:480});
-  const threadRef=useRef(null), boardRef=useRef(null), worldRef=useRef(null), heroRef=useRef(null), monRef=useRef(null), chestRef=useRef(null), ansRef=useRef(null), exRef=useRef(null), ladderRef=useRef(null);
+  const botRef=useRef(null), threadRef=useRef(null), boardRef=useRef(null), worldRef=useRef(null), heroRef=useRef(null), monRef=useRef(null), chestRef=useRef(null), ansRef=useRef(null), exRef=useRef(null), ladderRef=useRef(null);
   const monArt=useRef({roar:0});
   // the live state the animation loop reads (no React render per frame)
   const G=useRef({phase:'ask',my:0,knockTo:null,speed:.02,T:CFG.START_T,solved:[],askT0:0,qT0:0,first:true,slowNext:false,nextGrowl:0,stats:null,
@@ -474,23 +481,25 @@ function App(){
   // the tutorial is taught once per child, in every game: after it, no reading and no hands (KidodoPractice.learned)
   const tut=useRef(!(KP.learned&&KP.learned('pop'))||/[?&]tutorial=1/.test(location.search));
 
-  useEffect(()=>{const el=boardRef.current;if(!el)return;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});m();
+  useEffect(()=>{const el=boardRef.current;if(!el)return;const m=()=>{const b=botRef.current, side=matchMedia('(min-aspect-ratio:5/4) and (max-height:500px)').matches;setSize({w:el.clientWidth,h:el.clientHeight,bot:b&&!side?b.offsetHeight:0})};m();
     if(typeof ResizeObserver==='undefined'){window.addEventListener('resize',m);return()=>window.removeEventListener('resize',m)}
     const ro=new ResizeObserver(m);ro.observe(el);return()=>ro.disconnect()},[]);
 
   /* geometry. The sizes are those of the small view in the course (k = 1 there); on a narrow / tall screen they keep the same
      share of the width, and the extra height shows more of the building above (the floors go on up to the roof) */
-  const W=size.w, H=size.h, k=Math.min(1,W/600,H/540);
+  const W=size.w, H=size.h, botH=size.bot||0, k=Math.min(1,W/600,(H-botH)/540);
   const exTop=Math.max(70,Math.round(H*.02)+66);
   const hs=Math.max(58,Math.round(132*k)), hw=hs*HERO_AR;
-  const fh=Math.round(hs*2.45), feetY=Math.round(H-fh*.12);          // one floor; the hero's floor line on the screen
+  const fh=Math.round(hs*2.45), feetY=Math.round(H-botH-fh*.12);   // the board goes on under the answers (the floor below shows there)          // one floor; the hero's floor line on the screen
   const TX=-20, TW=W+40, sw=Math.round(TW*.07);                      // the building is a little wider than the screen
   const WY=f=>-(f-1)*fh;                                             // a floor's line in the world (the world moves, not the hero)
   const lad=f=>ladderLeft(f)?{x0:W*.42,x1:W*.13}:{x0:W*.58,x1:W*.87};  // the stairs of floor f: bottom (x0, floor f) → top (x1, floor f+1)
-  const standX=f=>f>=FLOORS?W*.42:ladderLeft(f)?Math.max(hw/2+10,W*.24):Math.min(W-hw/2-10,W*.76);
+  // the hero stays where the stairs brought it (floor 1: on the left); the enemy comes from the other side
+  const standX=f=>{const x=f<=1?W*.2:lad(f-1).x1;return Math.max(hw/2+8,Math.min(W-hw/2-8,x))};
+  G.current.floorNow=floor;
   const isSp=floor%2===0;   // monster, spider, monster, spider…
   const mh=Math.round(hs*(isSp?1.1:1.05)), mw=Math.round(mh*(isSp?SP_VB[2]/SP_VB[3]:MON_VB[2]/MON_VB[3]));
-  const fromRight=ladderLeft(floor), heroX=standX(floor);
+  const heroX=standX(floor), fromRight=heroX<W/2;
   // the enemy comes from the side away from the ladder: the monster walks on the floor, the spider comes down from the ceiling
   const path=isSp?{x0:fromRight?W-mw*.6:mw*.6,y0:WY(floor)-fh+fh*.06,x1:heroX+(fromRight?1:-1)*hw*.15,y1:WY(floor)-hs*.86-mh*.86}
     :{x0:fromRight?W-mw*.55:mw*.55,y0:WY(floor)-mh,x1:heroX+(fromRight?1:-1)*(hw*.42+mw*.38),y1:WY(floor)-mh};
@@ -585,14 +594,14 @@ function App(){
       // a mistake: the answer falls, and the enemy gets one more heart (one more exercise to pop it)
       g.stats.wrong++;setFallen(f=>[...f,v]);sfx.wrong();setTimeout(sfx.fall,120);
       setHearts(h=>h+1);setTimeout(sfx.heart,350);g.roarUntil=performance.now()+500;sfx.growl(.7);
-      if(tut.current&&hearts===0)say('אוי! למפלצת יש לב — עוד תרגיל כדי לפוצץ אותה.',{voice:false});   // nothing is read aloud after the first exercise
+      if(tut.current&&hearts===0)say('אוי! המפלצת גדלה — עוד תרגיל כדי לפוצץ אותה.',{voice:false});   // nothing is read aloud after the first exercise
     }
   }
   function hit(){
     const g=G.current, m=monRef.current&&monRef.current.getBoundingClientRect(), pc=(g.pw&&g.pw.cols)||[];
     if(hearts>0){
       // a heart breaks, the enemy is pushed back, and a new exercise of the same level
-      if(m)burst(m.left+m.width/2,m.top-6,['#EF5C55','#F8857E','#fff',...pc],18);
+      if(m)burst(m.left+m.width/2,m.top+m.height*.4,[...(isSp?SP_COLS:MON_COLS),...pc],18);
       sfx.ouch();setMonHit(n=>n+1);setHearts(h=>h-1);g.knockTo=Math.max(0,g.my-CFG.KNOCK);
       setTimeout(()=>{if(G.current.phase==='shoot')ask(makeQ(floor-1))},450);
       return;
@@ -601,15 +610,16 @@ function App(){
     if(m){burst(m.left+m.width/2,m.top+m.height*.5,isSp?SP_COLS:MON_COLS,30);burst(m.left+m.width/2,m.top+m.height*.5,pc,16,1.6)}
     sfx.pop();setMonVis(false);setPopped(n=>n+1);setPhase('ladder');
     log('POP',{floor,T:+g.T.toFixed(1)});
-    if(tut.current&&floor===1)setTimeout(()=>{if(G.current.phase==='ladder')setHint('ladder')},500);   // the first time the stairs are there: a hand on them
+    // a finger on the stairs: at once the first time (tutorial); later only if the child waits a while
+    {const t=tut.current&&floor===1?500:CFG.LADDER_HINT_S*1000;setTimeout(()=>{if(G.current.phase==='ladder'&&G.current.floorNow===floor)setHint('ladder')},t)}
   }
   /* the child taps the stairs: the hero walks to them, climbs to the next floor and walks to its place there */
   function climb(){
     const g=G.current;if(g.phase!=='ladder')return;
     audio();sfx.tap();setHint(null);setPhase('climb');
-    const f=floor, L=lad(f), sp=geo.current.fh*1.7, to=f+1, x2=standX(to);
+    const f=floor, L=lad(f), sp=geo.current.fh*1.7, to=f+1;
     const walk=(x0,x1,ff)=>({x0,x1,f0:ff,f1:ff,pose:'walk',ms:Math.max(250,Math.abs(x1-x0)/sp*1000)});
-    g.anim={i:0,t0:performance.now(),segs:[walk(g.hx,L.x0,f),{x0:L.x0,x1:L.x1,f0:f,f1:to,pose:'jump',ms:1300},walk(L.x1,x2,to)],
+    g.anim={i:0,t0:performance.now(),segs:[walk(g.hx,L.x0,f),{x0:L.x0,x1:standX(to),f0:f,f1:to,pose:'jump',ms:1300}],
       done:()=>{setFloor(to);
         if(f===1&&tut.current){tut.current=false;KP.learn&&KP.learn('pop')}   // the tutorial is over: never again for this child
         if(to>=FLOORS)win();else newEnemy(to)}};
@@ -716,20 +726,21 @@ function App(){
           <div ref={worldRef} className="world">
             {/* the street under the building, then the floors up to the roof (more of them show on a tall screen) */}
             <div style={{left:-10,top:fh*.06,zIndex:0}}><Street w={W+20} h={Math.max(80,H)}/></div>
-            {floorsArr.map(f=><div key={f} style={{left:TX-PAD,top:WY(f)-fh-PAD,zIndex:1}}>
+            {floorsArr.map(f=><div key={f} className={'fl'+(f===floor?'':' dark')} style={{left:TX-PAD,top:WY(f)-fh-PAD,zIndex:1}}>
               <FloorArt w={TW} fh={fh} sw={sw} winX={TW*.5} x0={f<FLOORS?lad(f).x0-TX:null} x1={f<FLOORS?lad(f).x1-TX:null} seed={f+1} lit={f<=floor}/></div>)}
-            <div style={{left:TX-PAD,top:WY(FLOORS)-fh-fh*1.05*1.8,zIndex:1}}><RoofArt w={TW} h={fh*1.05}/></div>
+            <div className="fl dark" style={{left:TX-PAD,top:WY(FLOORS)-fh-fh*1.05*1.8,zIndex:1}}><RoofArt w={TW} h={fh*1.05}/></div>
             {/* the stairs can be tapped once the enemy of this floor is popped */}
             <button ref={ladderRef} className={'ladder'+(phase==='ladder'?' on':'')} aria-label="לעלות בסולם" disabled={phase!=='ladder'} onClick={climb}
               style={{left:lx0-hw*.3,top:WY(floor)-fh,width:lx1-lx0+hw*.6,height:fh}}>
-              {phase==='ladder'&&<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1={ladderLeft(floor)?78:22} y1="96" x2={ladderLeft(floor)?22:78} y2="4" stroke="#FFD93B" strokeWidth="12" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity=".55"/></svg>}
             </button>
+            {/* tapping the floor above climbs too */}
+            <button className={'ladder'+(phase==='ladder'?' on':'')} aria-label="לעלות לקומה הבאה" disabled={phase!=='ladder'} onClick={climb}
+              style={{left:0,top:WY(floor+1)-fh,width:W,height:fh-hs*.1}}/>
             <i ref={threadRef} className="thread"/>
             {/* the enemy, coming from the side away from the stairs; its hearts above it */}
             <div ref={monRef} className="mon hov" data-hop="" style={{width:mw,height:mh}}>
-              {monVis&&phase!=='win'&&<div key={monKey} className="drop"><div key={'h'+monHit} className={monHit?'hit':''} style={{position:'relative'}}>
-                <div className="hearts">{Array.from({length:hearts},(_,i)=><span key={i} className="heart"><Heart s={Math.round(Math.max(16,mh*.2))}/></span>)}</div>
-                {isSp?<Spider w={mw} h={mh} st={monArt}/>:<Monster w={mw} h={mh} st={monArt} dir={fromRight?-1:1}/>}</div></div>}
+              {monVis&&phase!=='win'&&<div key={monKey} className="drop"><div className="grow" style={{transform:`scale(${1+CFG.GROW*Math.min(hearts,4)})`,transformOrigin:isSp?'50% 8%':'50% 100%'}}><div key={'h'+monHit} className={monHit?'hit':''} style={{position:'relative'}}>
+                {isSp?<Spider w={mw} h={mh} st={monArt}/>:<Monster w={mw} h={mh} st={monArt} dir={fromRight?-1:1}/>}</div></div></div>}
             </div>
             <div ref={heroRef} className="hero hov" data-hop="" style={{left:0,top:0,width:hw,height:hs}}>
               <div className={'in'+(heroVis?' show':'')} style={{opacity:heroVis?1:0}} key={heroVis?'v':'h'}>
@@ -743,7 +754,7 @@ function App(){
             {chosen!=null?<span className="a" key="a">{q.ans}</span>:<span className="q">?</span>}</div>}
           {chestHand&&(()=>{const r=chestRef.current&&chestRef.current.getBoundingClientRect();return r?<TapHand x={r.left+r.width/2} y={r.top+r.height*.6}/>:null})()}
         </div>
-        <div className="bottom" style={phase==='win'?{visibility:'hidden'}:null}>
+        <div ref={botRef} className="bottom" style={phase==='win'?{visibility:'hidden'}:null}>
           <div className="answers" ref={ansRef} role="group" aria-label="תשובות" style={{visibility:phase==='ask'||phase==='shoot'||phase==='caught'?'visible':'hidden'}}>
             {(q?q.opts:[1,2,3]).map((v,i)=><button data-hop="self" data-v={v} style={{'--c':POWERS[i].c,'--d':POWERS[i].d}} key={(q&&q.id)+'-'+v} className={'ans'+(chosen===v?' good':'')+(fallen.includes(v)?' fall':'')}
               disabled={phase!=='ask'||fallen.includes(v)} onClick={e=>choose(v,e.currentTarget)}>{v}</button>)}
