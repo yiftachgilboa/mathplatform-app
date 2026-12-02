@@ -84,8 +84,11 @@ function templateSentences() {
   return out
 }
 
-/* ---------- 1c. the numbers alone: a sentence with numbers is put together in the game from pieces (kidodo-practice.js,
- * withNumbers) — the text between the numbers is noted when it is said, the numbers are known ahead (each game's SPOKEN) */
+/* ---------- 1c. the numbers: a sentence with numbers is put together in the game from pieces (kidodo-practice.js,
+ * withNumbers) — the text between the numbers is noted when it is said, the numbers are known ahead (each game's SPOKEN).
+ * A piece in [brackets] is cut out of the sentence around it (recordCut), so it keeps the tone of its place in a sentence. */
+// the same carriers as in public/practices/kidodo-practice.js (carrier): a number at the end of a sentence / in the middle
+const NUMBER_CARRIERS = [w => `אנחנו בקומה [${w}].`, w => `בקומה [${w}] ועוד קצת.`]
 function numberWords() {
   const out = []
   for (const f of readdirSync(path.join(ROOT, 'practices')).filter(f => f.endsWith('.html') && !/-v\d/.test(f))) {
@@ -94,7 +97,7 @@ function numberWords() {
     if (!line) continue
     const words = [...vm.runInNewContext(line.replace(/^const /, '') + ';SPOKEN'), 'שְׁתֵּי']
     const voices = /say\(\s*'det'|who:\s*'det'/.test(src) ? ['jessica', 'george'] : ['jessica']
-    for (const v of voices) for (const w of words) out.push({ v, text: cleanText(w), from: `${f} (number)` })
+    for (const v of voices) for (const w of words) for (const c of NUMBER_CARRIERS) out.push({ v, text: cleanText(c(w)), from: `${f} (number)` })
   }
   return out
 }
@@ -126,6 +129,37 @@ async function record(id, text) {
   })
   if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`)
   return Buffer.from(await r.arrayBuffer())
+}
+
+/*
+ * a piece in [brackets]: the whole sentence is recorded (without the brackets) with the time of every letter
+ * (ElevenLabs /with-timestamps), and only the bracketed piece is cut out of it with ffmpeg — halfway between the
+ * letters around it. The game cuts the silence left at its edges.
+ */
+const FFMPEG = env.FFMPEG || process.env.FFMPEG ||
+  path.join(ROOT, '..', 'kidodo-videos', 'node_modules', '@remotion', 'compositor-win32-x64-msvc', 'ffmpeg.exe')
+async function recordCut(id, marked, local) {
+  const a = marked.indexOf('['), b = marked.indexOf(']')
+  const text = marked.replace(/[[\]]/g, ''), from = a, to = b - 1     // the piece is text[from, to)
+  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${id}/with-timestamps?output_format=mp3_44100_128`, {
+    method: 'POST',
+    headers: { 'xi-api-key': env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, model_id: MODEL, language_code: 'he' }),
+  })
+  if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`)
+  const j = await r.json(), al = j.alignment, st = al.character_start_times_seconds, en = al.character_end_times_seconds
+  const full = Buffer.from(j.audio_base64, 'base64')
+  writeFileSync(local.replace(/\.mp3$/, '.full.mp3'), full)
+  writeFileSync(local.replace(/\.mp3$/, '.json'), JSON.stringify({ text, from, to, alignment: al }))
+  const letter = i => /[א-ת]/.test(al.characters[i] || '')
+  let p = from - 1; while (p >= 0 && !letter(p)) p--             // the last letter before the piece
+  let q = to; while (q < al.characters.length && !letter(q)) q++  // the first letter after it
+  const t0 = p < 0 ? 0 : (en[p] + st[from]) / 2
+  const t1 = q >= al.characters.length ? en[en.length - 1] + .3 : (en[to - 1] + st[q]) / 2
+  const tmp = local.replace(/\.mp3$/, '.full.mp3')
+  const { execFileSync } = await import('node:child_process')
+  execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', tmp, '-ss', t0.toFixed(3), '-to', t1.toFixed(3), '-c:a', 'libmp3lame', '-b:a', '128k', local])
+  return text.length
 }
 
 /* ---------- run ---------- */
@@ -168,7 +202,8 @@ for (const [k, s] of todo) {
     if (!existsSync(local)) {
       if (used + s.text.length > MAX) { console.log(`stopped at the credit cap (${MAX}); run again to go on`); break }
       mkdirSync(path.dirname(local), { recursive: true })
-      writeFileSync(local, await record(ids[s.v], s.text))
+      if (s.text.includes('[')) await recordCut(ids[s.v], s.text, local)
+      else writeFileSync(local, await record(ids[s.v], s.text))
       fresh = true
     }
     const audio = readFileSync(local)

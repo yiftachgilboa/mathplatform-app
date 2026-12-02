@@ -253,7 +253,7 @@
         var last = group[group.length - 1], t = group.join(' ')
         t = num ? t.replace(/^[^א-ת֑-ׇ]+|[^א-ת֑-ׇ]+$/g, '') : t.replace(/^[\s,.:;!?\-–]+/, '')
         var end = /[.!?:]$/.test(last) ? 'stop' : /[,;]$/.test(last) ? 'comma' : ''
-        if (/[א-ת]/.test(t)) out.push({ t: t, end: end })
+        if (/[א-ת]/.test(t)) out.push({ t: t, end: end, num: num })
         else if (out.length && end) out[out.length - 1].end = end
         group = []
       }
@@ -269,7 +269,21 @@
      * (a full stop / a comma / nothing); below 0 = the pieces overlap with a short cross-fade. pad: air kept at
      * the edges of a piece; th: what counts as silence; speed: the whole sentence faster (pitch unchanged).
      * window.KidodoVoice.partsSet overrides any of them (the listening test page). */
-    var SET = { gap: { stop: .2, comma: .05, '': -.03 }, pad: .015, th: .012, speed: 1.3 }
+    var SET = { gap: { stop: .2, comma: .05, '': 0 }, pad: .015, th: .012, speed: 1, cut: true }
+    /*
+     * cut: every piece is asked for as it sounds in its place in a sentence — the recording script records a sentence
+     * around it and cuts the [bracketed] piece out (scripts/voice.mjs, recordCut). A number at the end of a sentence
+     * sounds ending, in the middle — going on; the text before a number leads into it. The sentences around are fixed
+     * (the same in NUMBER_CARRIERS there), so every number has only two recordings.
+     */
+    function carrier(ps, i) {
+      var p = ps[i], last = i === ps.length - 1
+      if (p.num) return p.end === 'stop' || last ? 'אנחנו בקומה [' + p.t + '].' : 'בקומה [' + p.t + '] ועוד קצת.'
+      var before = i > 0 && ps[i - 1].num && ps[i - 1].end !== 'stop'
+      var after = !last && ps[i + 1].num && p.end !== 'stop'
+      if (!before && !after) return p.t
+      return (before ? 'שֵׁשׁ' + (ps[i - 1].end === 'comma' ? ', ' : ' ') : '') + '[' + p.t + ']' + (after ? ' שֵׁשׁ.' : '')
+    }
     function setting(k) { var o = window.KidodoVoice && window.KidodoVoice.partsSet; return o && o[k] != null ? o[k] : SET[k] }
     var decoder = null
     function decode(buf) {
@@ -318,8 +332,9 @@
     function stitch(u) {
       var ps = parts(u.text.trim())
       if (!ps.length) return fallback(u)
-      Promise.all(ps.map(function (p) {
-        return fetch(base(u) + encodeURIComponent(p.t)).then(function (r) {
+      var cut = setting('cut')
+      Promise.all(ps.map(function (p, i) {
+        return fetch(base(u) + encodeURIComponent(cut ? carrier(ps, i) : p.t)).then(function (r) {
           if (!r.ok) throw new Error('missing')
           return r.arrayBuffer()
         })
