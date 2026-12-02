@@ -207,7 +207,7 @@
       cur = me
       setTimeout(function () { finish(me) }, 900 + u.text.length * 60)
     }
-    function playSrc(u, src) {
+    function playSrc(u, src, speed) {
       if (cur !== u) return
       var a = player()
       a.onended = function () { finish(u) }
@@ -215,6 +215,8 @@
       if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null }
       if (/^blob:/.test(src)) blobUrl = src
       a.src = src
+      a.defaultPlaybackRate = a.playbackRate = speed || 1   // the pitch stays (preservesPitch is on by default)
+      try { a.preservesPitch = a.webkitPreservesPitch = true } catch (e) {}
       var go = a.play()
       fire(u, 'start')
       if (go && go.catch) go.catch(function () { fallback(u) })
@@ -263,7 +265,12 @@
       push()
       return out
     }
-    var GAP = { stop: .32, comma: .16, '': .05 }
+    /* how the pieces are put together (seconds). gap: the pause after a piece — by how the text there ends
+     * (a full stop / a comma / nothing); below 0 = the pieces overlap with a short cross-fade. pad: air kept at
+     * the edges of a piece; th: what counts as silence; speed: the whole sentence faster (pitch unchanged).
+     * window.KidodoVoice.partsSet overrides any of them (the listening test page). */
+    var SET = { gap: { stop: .2, comma: .05, '': -.03 }, pad: .015, th: .012, speed: 1.3 }
+    function setting(k) { var o = window.KidodoVoice && window.KidodoVoice.partsSet; return o && o[k] != null ? o[k] : SET[k] }
     var decoder = null
     function decode(buf) {
       if (!decoder) { var O = window.OfflineAudioContext || window.webkitOfflineAudioContext; decoder = new O(1, 44100, 44100) }
@@ -271,11 +278,32 @@
     }
     // the samples of a piece without the silence at its edges (a little air left on each side)
     function trimmed(ab) {
-      var d = ab.getChannelData(0), n = d.length, th = .012, a = 0, b = n - 1
+      var d = ab.getChannelData(0), n = d.length, th = setting('th'), a = 0, b = n - 1
       while (a < n && Math.abs(d[a]) < th) a++
       while (b > a && Math.abs(d[b]) < th) b--
-      var pad = Math.round(ab.sampleRate * .03)
+      var pad = Math.round(ab.sampleRate * setting('pad'))
       return d.subarray(Math.max(0, a - pad), Math.min(n, b + pad))
+    }
+    // the pieces one after another: a pause between them, or an overlap with a cross-fade
+    function join(pieces, gaps, rate) {
+      var at = [], pos = 0
+      pieces.forEach(function (c, i) {
+        at.push(pos)
+        pos += c.length + (i < gaps.length ? Math.round(rate * gaps[i]) : 0)
+        if (i < gaps.length) pos = Math.max(at[i] + 1, pos)
+      })
+      var len = Math.max.apply(null, pieces.map(function (c, i) { return at[i] + c.length })), out = new Float32Array(len)
+      pieces.forEach(function (c, i) {
+        var fin = i > 0 && gaps[i - 1] < 0 ? Math.min(c.length, Math.round(-gaps[i - 1] * rate)) : 0
+        var fout = i < gaps.length && gaps[i] < 0 ? Math.min(c.length, Math.round(-gaps[i] * rate)) : 0
+        for (var j = 0; j < c.length; j++) {
+          var g = 1
+          if (j < fin) g = j / fin
+          if (j >= c.length - fout) g = Math.min(g, (c.length - j) / fout)
+          out[at[i] + j] += c[j] * g
+        }
+      })
+      return [out]
     }
     function wav(chunks, rate) {
       var len = chunks.reduce(function (s, c) { return s + c.length }, 0), b = new ArrayBuffer(44 + len * 2), v = new DataView(b), o = 44
@@ -299,12 +327,9 @@
         if (cur !== u) return
         return Promise.all(bufs.map(decode)).then(function (abs) {
           if (cur !== u) return
-          var rate = abs[0].sampleRate, chunks = []
-          abs.forEach(function (ab, i) {
-            chunks.push(trimmed(ab))
-            if (i < abs.length - 1) chunks.push(new Float32Array(Math.round(rate * GAP[ps[i].end])))
-          })
-          playSrc(u, URL.createObjectURL(wav(chunks, rate)))
+          var rate = abs[0].sampleRate, gap = setting('gap')
+          var gaps = ps.slice(0, -1).map(function (p) { return gap[p.end] != null ? gap[p.end] : SET.gap[p.end] })
+          playSrc(u, URL.createObjectURL(wav(join(abs.map(trimmed), gaps, rate), rate)), setting('speed'))
         })
       }).catch(function () { fallback(u) })
     }
