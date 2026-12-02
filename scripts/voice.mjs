@@ -66,6 +66,24 @@ function gameSentences() {
   return out
 }
 
+/* ---------- 1b. sentences built in a game whose numbers are known ahead (no need to play to collect them) ----------
+ * file: the game; fn: a one-line `const fn=…` in it that builds the text; args: every value it can get. */
+const TEMPLATES = [
+  // ״מטפסים לפני המים״: only the first 2 climbs are read — start floor 1–6 (CFG.START_FLOOR), then up to 9; 1–3 floors (CFG.STEP_WEIGHTS)
+  { file: 'climb.html', fn: 'instruction', args: () => range(1, 9).flatMap(N => range(1, 3).map(k => ({ N, k }))) },
+]
+function range(a, b) { return Array.from({ length: b - a + 1 }, (_, i) => a + i) }
+function templateSentences() {
+  const out = []
+  for (const t of TEMPLATES) {
+    const src = readFileSync(path.join(ROOT, 'practices', t.file), 'utf8')
+    const line = n => src.match(new RegExp(`^const ${n}=.*$`, 'm'))?.[0] ?? ''
+    const run = vm.runInNewContext([line('SPOKEN'), line('toSpeech'), line(t.fn), `[toSpeech, ${t.fn}]`].join('\n'))
+    for (const a of t.args()) out.push({ v: 'jessica', text: cleanText(spokenNumbers(run[0](run[1](a)))), from: `${t.file} (${t.fn})` })
+  }
+  return out
+}
+
 /* ---------- storage ---------- */
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } })
 async function list(folder) {
@@ -97,7 +115,7 @@ async function record(id, text) {
 
 /* ---------- run ---------- */
 const want = new Map()   // key v/hash → { v, text, from, missing? }
-for (const s of gameSentences()) want.set(`${s.v}/${sha1(s.text)}`, s)
+for (const s of [...gameSentences(), ...templateSentences()]) want.set(`${s.v}/${sha1(s.text)}`, s)
 const notes = {}
 for (const v of Object.keys(VOICE_NAMES)) {
   notes[v] = (await list(`tts/missing/${v}`)).filter(n => n.endsWith('.txt'))
