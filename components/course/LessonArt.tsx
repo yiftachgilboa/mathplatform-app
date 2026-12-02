@@ -60,7 +60,7 @@ const LESSON_ART: Record<string, React.ReactNode[]> = {
     <rect key="c" x="510" y="350" width="230" height="210" rx="32" fill={W} />,
     <circle key="d" cx="680" cy="90" r="26" fill={W} opacity={0.5} />,
   ],
-  // טיפוס — עולים מהקטן לגדול
+  // היפוך (לשעבר טיפוס) — כמה קומות בין שני מספרים קרובים; מוצג רק במסך הפתיחה של סרטון, שעוד אין לשיעור
   'lesson-06': [
     <path key="a" d="M300 570 L470 370 L640 570z" fill={W} opacity={0.55} />,
     <path key="b" d="M460 570 L650 230 L790 480 L790 570z" fill={W} />,
