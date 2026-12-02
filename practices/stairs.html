@@ -152,13 +152,13 @@ const CFG={
 
 /* ---------- helpers ---------- */
 const SPOKEN=['אֶפֶס','אַחַת','שְׁתַּיִם','שָׁלוֹשׁ','אַרְבַּע','חָמֵשׁ','שֵׁשׁ','שֶׁבַע','שְׁמוֹנֶה','תֵּשַׁע','עֶשֶׂר','אַחַת עֶשְׂרֵה','שְׁתֵּים עֶשְׂרֵה'];
-const toSpeech=t=>t.replace(/(^|\D)2 מדרגות/g,'$1שְׁתֵּי מדרגות').replace(/\d+/g,m=>SPOKEN[+m]??m);
+const toSpeech=t=>t.replace(/(^|\D)2 קומות/g,'$1שְׁתֵּי קומות').replace(/\d+/g,m=>SPOKEN[+m]??m);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
 const REDUCE=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-const stepsWord=k=>k===1?'מדרגה אחת':k+' מדרגות';
-const andSteps=k=>k===1?'עוד מדרגה אחת':`עוד ${k} מדרגות`;
+const stepsWord=k=>k===1?'קומה אחת':k+' קומות';
+const andSteps=k=>k===1?'עוד קומה אחת':`עוד ${k} קומות`;
 /* three towers: the feet count (the child builds every step) → think first → without seeing the steps */
 const MODES=['feet','think','blind'];
 function makeGame(first){
@@ -503,18 +503,18 @@ function App(){
     setDemo(true);setTower(N,0);setEx({N,k,ans:N+k,opts:[]});setStage('explain');setWorldOn(true);sfx.thud();
     await say('עכשיו בואו נתנסה במפתח המדרגות.');ck();
     setPeek(true);sfx.gem();
-    await say('למעלה מחכים לנו שלושה יהלומים. כדי להגיע אליהם, נבנה מדרגות.');setPeek(false);ck();
+    await say('למעלה מחכים לנו שלושה יהלומים. כדי להגיע אליהם, נבנה קומות.');setPeek(false);ck();
     setLitP(N);sfx.lit();
-    await say(`אנחנו כבר במדרגה ${N}. מה שלמטה כבר טיפסנו, אז לא סופרים אותו שוב.`);ck();
+    await say(`אנחנו כבר בקומה ${N}. מה שלמטה כבר טיפסנו, אז לא סופרים אותו שוב.`);ck();
     setLitP(null);setTilesOn(true);setExOn(true);setLit('k');sfx.pop();
-    await say(`יש לנו עוד ${k} מדרגות.`);ck();
+    await say(`יש לנו עוד ${k} קומות.`);ck();
     setLit(null);setStage('climb');
-    const line=say('כל מדרגה מעלה אותנו במספר אחד.');
+    const line=say('כל קומה מעלה אותנו במספר אחד.');
     await nap(1000);
     for(let i=0;i<k;i++){await up(N,i,ck);setPlates(l=>[...l,{f:N+i+1}]);sfx.pop();await nap(700)}
     await line;ck();
     setGood(N+k);setPose('cheer');setMood('happy');sfx.tada();
-    await say(`הגענו למדרגה ${N+k}. ${N} ועוד ${k} הם ${N+k}.`);ck();
+    await say(`הגענו לקומה ${N+k}. ${N} ועוד ${k} הם ${N+k}.`);ck();
     await nap(500);
   }
 
@@ -522,9 +522,9 @@ function App(){
   const narr=useRef(null);
   async function exercise(t,j,ck){
     const {N,k,ans,opts}=t.ex[j],nap=async ms=>{await sleep(fast.current?0:ms);ck()};
-    const fresh=t.mode==='feet'?(j===0?`אנחנו במדרגה ${N}, ויש לנו ${andSteps(k)}. לחצו ונבנה אותן.`:`עכשיו ${andSteps(k)}. לחצו ובונים!`)
-      :t.mode==='think'?(j===0?`הפעם קודם חושבים. אנחנו במדרגה ${N}, ויש ${andSteps(k)}. לאיזו מדרגה נגיע?`:`${andSteps(k)}. לאיזו מדרגה נגיע?`)
-      :(j===0?`ועכשיו בלי לראות. אנחנו במדרגה ${N}, ו${andSteps(k)}. לאיזו מדרגה נגיע?`:`אנחנו במדרגה ${N}, ו${andSteps(k)}. לאיזו מדרגה נגיע?`);
+    const fresh=t.mode==='feet'?(j===0?`אנחנו בקומה ${N}, ויש לנו ${andSteps(k)}. לחצו ונבנה אותן.`:`עכשיו ${andSteps(k)}. לחצו ובונים!`)
+      :t.mode==='think'?(j===0?`הפעם קודם חושבים. אנחנו בקומה ${N}, ויש ${andSteps(k)}. לאיזו קומה נגיע?`:`${andSteps(k)}. לאיזו קומה נגיע?`)
+      :(j===0?`ועכשיו בלי לראות. אנחנו בקומה ${N}, ו${andSteps(k)}. לאיזו קומה נגיע?`:`אנחנו בקומה ${N}, ו${andSteps(k)}. לאיזו קומה נגיע?`);
     resetEx(N,k,ans,opts);setExOn(true);setTilesOn(true);if(t.mode==='blind')setCover('on');
     setLit('k');sfx.pop();setTimeout(()=>setLit(l=>l==='k'?null:l),2200);
     let wrongs=0,support=t.mode==='feet',first=true;
@@ -534,7 +534,7 @@ function App(){
         if(early.current!=null){early.current=null;fast.current=false}   // help comes now: the press made meanwhile is dropped
         /* the feet count: every press is one step */
         setCover(c=>c?'away':c);
-        say(first?fresh:'בואו נבנה אותן ביחד. לחצו, ונעלה מדרגה ועוד מדרגה.');
+        say(first?fresh:'בואו נבנה אותן ביחד. לחצו, ונעלה קומה ועוד קומה.');
         taps.current=0;
         setStage('build');armHand('tile');
         for(let i=0;i<k;i++){
@@ -544,12 +544,12 @@ function App(){
         }
         setPlates([{f:N}]);
         for(let n=0;;n++){
-          say(n?'לאיזו מדרגה הגענו?':j===0||!first?`בנינו ${k===1?'מדרגה אחת':'את כל המדרגות'}. לאיזו מדרגה הגענו?`:'לאיזו מדרגה הגענו?');
+          say(n?'לאיזו קומה הגענו?':j===0||!first?`בנינו ${k===1?'קומה אחת':'את כל הקומות'}. לאיזו קומה הגענו?`:'לאיזו קומה הגענו?');
           const v=await ask('answer');ck();hush();
           if(ok(v))break;
           // look again: from where we started, the steps that were built light up one by one, without numbers
           setStage('recover');setBad(true);setMood('unhappy');setExpr('sad');sfx.buzz();
-          const line=say(`בואו נסתכל שוב: התחלנו במדרגה ${N}, ועלינו ${stepsWord(k)}.`);
+          const line=say(`בואו נסתכל שוב: התחלנו בקומה ${N}, ועלינו ${stepsWord(k)}.`);
           setLitP(N);await nap(1500);setLitP(null);
           for(let i=1;i<=k;i++){setFlash(N+i);sfx.hop(N+i);await nap(800)}
           setFlash(null);await line;ck();setChosen(null);setBad(false);setMood('calm');setExpr('happy');
@@ -557,13 +557,13 @@ function App(){
         break;
       }
       /* think first, then climb and see */
-      say(first?fresh:`ננסה שוב: אנחנו במדרגה ${N}, ו${andSteps(k)}. לאיזו מדרגה נגיע?`);first=false;
+      say(first?fresh:`ננסה שוב: אנחנו בקומה ${N}, ו${andSteps(k)}. לאיזו קומה נגיע?`);first=false;
       const v=await ask('answer');ck();hush();
       const right=ok(v);
       setStage('climb');setLit(null);
       if(cover0(t)){setCover('away');await nap(600)}
       const n=Math.max(0,Math.min(k,v-N));
-      say(v===N?`נשארים במדרגה ${N}!`:`מטפסים למדרגה ${v}!`);await nap(650);
+      say(v===N?`נשארים בקומה ${N}!`:`מטפסים לקומה ${v}!`);await nap(650);
       if(n)await climbSteps(N,n,ck);else await hopTo(N,N,500,ck);
       if(right)break;
       setMood('unhappy');setExpr('sad');setBad(true);sfx.buzz();setStage('recover');
@@ -571,10 +571,10 @@ function App(){
       if(rest>0){                                    // a step is left in the air
         if(n)setPlates([{f:N},{f:N+n,c:'bad'}]);
         setLeft(true);
-        await say(n===0?`נשארנו במקום, ויש לנו ${andSteps(k)}.`:rest===1?'נשארה לנו עוד מדרגה! את המדרגה שעמדנו עליה לא סופרים.':`נשארו לנו ${andSteps(rest)}!`);ck();
+        await say(n===0?`נשארנו במקום, ויש לנו ${andSteps(k)}.`:rest===1?'נשארה לנו עוד קומה! את הקומה שעמדנו עליה לא סופרים.':`נשארו לנו ${andSteps(rest)}!`);ck();
       }else{                                         // no more steps, and he is not there
         setOh(true);
-        await say(`נגמרו המדרגות, ועוד לא הגענו למדרגה ${v}.`);ck();
+        await say(`נגמרו הקומות, ועוד לא הגענו לקומה ${v}.`);ck();
       }
       setOh(false);setLeft(false);setPlates([{f:N}]);setBad(false);setChosen(null);
       if(n){say('חוזרים ומנסים שוב.');await down(N,N+n,ck)}
@@ -745,7 +745,7 @@ function App(){
           <span className="txt" key={bub.n} aria-live="polite">{bub.text||'…'}</span></div>
         <div className="acts" ref={actsRef} role="group" aria-label="מה עושים עכשיו">
           {demo&&<button data-hop="self" className="skipb" onClick={skipIntro}>דילוג על ההסבר</button>}
-          {stage==='build'&&used<K&&<button data-hop="self" className="big stepb" aria-label="להוסיף מדרגה" onClick={build}><span>מדרגה</span><TileArt w={54} seed={3} b={ti}/></button>}
+          {stage==='build'&&used<K&&<button data-hop="self" className="big stepb" aria-label="להוסיף קומה" onClick={build}><span>קומה</span><TileArt w={54} seed={3} b={ti}/></button>}
           {(stage==='answer'||stage==='recover')&&ex.opts.map(v=><button data-hop="self" key={v} className="big" onClick={()=>choose(v)}>{v}</button>)}
         </div>
       </div>
