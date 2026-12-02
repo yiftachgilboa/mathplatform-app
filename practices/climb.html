@@ -125,7 +125,7 @@ const CFG={
 
 /* ---------- helpers ---------- */
 const SPOKEN=['אֶפֶס','אַחַת','שְׁתַּיִם','שָׁלוֹשׁ','אַרְבַּע','חָמֵשׁ','שֵׁשׁ','שֶׁבַע','שְׁמוֹנֶה','תֵּשַׁע','עֶשֶׂר','אַחַת עֶשְׂרֵה','שְׁתֵּים עֶשְׂרֵה','שְׁלוֹשׁ עֶשְׂרֵה','אַרְבַּע עֶשְׂרֵה','חֲמֵשׁ עֶשְׂרֵה','שֵׁשׁ עֶשְׂרֵה','שְׁבַע עֶשְׂרֵה','שְׁמוֹנֶה עֶשְׂרֵה'];
-const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/\d+/g,m=>SPOKEN[+m]??m);
+const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/(^|\D)2 קומות/g,'$1שְׁתֵּי קומות').replace(/\d+/g,m=>SPOKEN[+m]??m);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function pickK(){let r=Math.random(),acc=0;for(const [k,w] of Object.entries(CFG.STEP_WEIGHTS)){acc+=w;if(r<acc)return +k}return 2}
@@ -134,7 +134,7 @@ function makeQ(N){
   const k=Math.min(pickK(),CFG.TOP-N), ans=N+k, s=Math.max(1,ans-rand(0,2));
   return {N,k,ans,opts:[s,s+1,s+2],id:Math.random()};
 }
-const instruction=q=>`אתה בקומה ⁦${q.N}⁩. טפס ${q.k===1?'קומה אחת':'⁦'+q.k+'⁩ קומות'}. לאן תגיע?`;   // LTR isolates keep the numbers in place
+const instruction=q=>`אנחנו בקומה ⁦${q.N}⁩. מטפסים ${q.k===1?'קומה אחת':'⁦'+q.k+'⁩ קומות'}. לאיזו קומה נגיע?`;   // LTR isolates keep the numbers in place
 
 /* ---------- sound: everything made in code (Web Audio), no files ---------- */
 let heVoice=null, actx=null, soundOn=true, voiceOn=true, noiseBuf=null;
@@ -441,7 +441,7 @@ function App(){
 
   function win(){
     const g=G.current;setPhase('win');hush();g.water=Math.min(g.water,CFG.TOP-4);
-    say('הגעת לאוצר!',{voice:false});
+    say('הגענו לאוצר!',{voice:false});
     [523,659,784,1047,1319].forEach((f,j)=>setTimeout(()=>tone(f,.25),j*120));
     setEndStage('chest');
     const learnedChest=(()=>{try{return localStorage.getItem('kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon'))}catch(e){return null}})();

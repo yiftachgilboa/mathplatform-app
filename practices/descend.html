@@ -155,7 +155,7 @@ const CFG={
 
 /* ---------- helpers ---------- */
 const SPOKEN=['אֶפֶס','אַחַת','שְׁתַּיִם','שָׁלוֹשׁ','אַרְבַּע','חָמֵשׁ','שֵׁשׁ','שֶׁבַע','שְׁמוֹנֶה','תֵּשַׁע','עֶשֶׂר','אַחַת עֶשְׂרֵה','שְׁתֵּים עֶשְׂרֵה','שְׁלוֹשׁ עֶשְׂרֵה','אַרְבַּע עֶשְׂרֵה','חֲמֵשׁ עֶשְׂרֵה','שֵׁשׁ עֶשְׂרֵה','שְׁבַע עֶשְׂרֵה','שְׁמוֹנֶה עֶשְׂרֵה','תְּשַׁע עֶשְׂרֵה'];
-const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/\d+/g,m=>SPOKEN[+m]??m);
+const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/(^|\D)2 קומות/g,'$1שְׁתֵּי קומות').replace(/\d+/g,m=>SPOKEN[+m]??m);
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 /* how many floors may be gone down from floor N: never past 10 in one go (no breaking the ten), never onto floor 2
    (from 2 there is one answer only), never under floor 1 */
