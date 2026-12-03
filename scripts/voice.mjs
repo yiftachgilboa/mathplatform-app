@@ -94,8 +94,16 @@ function numberWords() {
   for (const f of readdirSync(path.join(ROOT, 'practices')).filter(f => f.endsWith('.html') && !/-v\d/.test(f))) {
     const src = readFileSync(path.join(ROOT, 'practices', f), 'utf8')
     const line = src.match(/^const SPOKEN=.*$/m)?.[0]
-    if (!line) continue
-    const words = [...vm.runInNewContext(line.replace(/^const /, '') + ';SPOKEN'), 'שְׁתֵּי']
+    let words
+    if (line) words = [...vm.runInNewContext(line.replace(/^const /, '') + ';SPOKEN'), 'שְׁתֵּי']
+    else {
+      // games that build numbers with numHe (״הבלשית והקטנה״): 0–30, round tens, 100–120
+      const fn = src.match(/^function numHe\(n\)\{[\s\S]*?^\}/m)?.[0]
+      if (!fn) continue
+      const ctx = [...['WORDS', 'UNITS', 'TEENS', 'TENS', 'HUND'].map(n => src.match(new RegExp(`^const ${n}=.*$`, 'm'))?.[0] ?? ''), fn, 'numHe'].join('\n')
+      const numHe = vm.runInNewContext(ctx)
+      words = [...range(0, 30), 40, 50, 60, 70, 80, 90, ...range(100, 120)].map(numHe).concat('שתי')
+    }
     const voices = /say\(\s*'det'|who:\s*'det'/.test(src) ? ['jessica', 'george'] : ['jessica']
     for (const v of voices) for (const w of words) for (const c of NUMBER_CARRIERS) out.push({ v, text: cleanText(c(w)), from: `${f} (number)` })
   }
