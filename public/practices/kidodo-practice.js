@@ -231,12 +231,11 @@
      * (longer after a comma or a full stop). The pieces are a short, fixed list, so they are noted and recorded once.
      * One piece missing = the device's voice for the whole sentence (and the missing pieces are noted).
      * window.KidodoVoice.forceParts = true skips the whole sentence (for listening tests).
-     * Until the pieces are approved by ear, putting together is on only with ?parts=1 in the address (or localStorage
-     * kidodoParts = '1'); without it a sentence with numbers that is not recorded whole is said by the device's voice
-     * and is not noted (the numbers change every game — recording one game's sentences is a waste).
+     * A sentence with numbers is never noted whole (the numbers change every game — recording one game's sentences
+     * is a waste); only its pieces are. Approved by ear (Yiftach, 3.12.2026). ?parts=0 in the address = the device's
+     * voice instead of the pieces (to compare).
      */
-    var PARTS = /[?&]parts=1/.test(location.search)
-    try { PARTS = PARTS || localStorage.getItem('kidodoParts') === '1' } catch (e) {}
+    var PARTS = !/[?&]parts=0/.test(location.search)
     var NIK = /[֑-ׇ]/g
     var NUMW = {}
     ;('אפס אחת אחד שתיים שתים שתי שניים שנים שלוש שלושה ארבע ארבעה חמש חמישה שש שישה שבע שבעה שמונה תשע תשעה ' +
