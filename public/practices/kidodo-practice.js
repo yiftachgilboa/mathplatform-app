@@ -282,7 +282,8 @@
       var before = i > 0 && ps[i - 1].num && ps[i - 1].end !== 'stop'
       var after = !last && ps[i + 1].num && p.end !== 'stop'
       if (!before && !after) return p.t
-      return (before ? 'שֵׁשׁ' + (ps[i - 1].end === 'comma' ? ', ' : ' ') : '') + '[' + p.t + ']' + (after ? ' שֵׁשׁ.' : '')
+      // a lead-in before the number: a sentence that opens with a number came back with broken letter times
+      return (before ? 'אנחנו בקומה שֵׁשׁ' + (ps[i - 1].end === 'comma' ? ', ' : ' ') : '') + '[' + p.t + ']' + (after ? ' שֵׁשׁ.' : '')
     }
     function setting(k) { var o = window.KidodoVoice && window.KidodoVoice.partsSet; return o && o[k] != null ? o[k] : SET[k] }
     var decoder = null

@@ -141,24 +141,36 @@ const FFMPEG = env.FFMPEG || process.env.FFMPEG ||
 async function recordCut(id, marked, local) {
   const a = marked.indexOf('['), b = marked.indexOf(']')
   const text = marked.replace(/[[\]]/g, ''), from = a, to = b - 1     // the piece is text[from, to)
-  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${id}/with-timestamps?output_format=mp3_44100_128`, {
-    method: 'POST',
-    headers: { 'xi-api-key': env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, model_id: MODEL, language_code: 'he' }),
-  })
-  if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`)
-  const j = await r.json(), al = j.alignment, st = al.character_start_times_seconds, en = al.character_end_times_seconds
-  const full = Buffer.from(j.audio_base64, 'base64')
-  writeFileSync(local.replace(/\.mp3$/, '.full.mp3'), full)
-  writeFileSync(local.replace(/\.mp3$/, '.json'), JSON.stringify({ text, from, to, alignment: al }))
-  const letter = i => /[א-ת]/.test(al.characters[i] || '')
-  let p = from - 1; while (p >= 0 && !letter(p)) p--             // the last letter before the piece
-  let q = to; while (q < al.characters.length && !letter(q)) q++  // the first letter after it
-  const t0 = p < 0 ? 0 : (en[p] + st[from]) / 2
-  const t1 = q >= al.characters.length ? en[en.length - 1] + .3 : (en[to - 1] + st[q]) / 2
-  const tmp = local.replace(/\.mp3$/, '.full.mp3')
+  // the letter times sometimes come back broken (letters squeezed into a few ms — ״שֵׁשׁ [הם] שֵׁשׁ.״ was cut as ״ש״).
+  // It happened when the sentence opened with a number, so pieces after a number get a lead-in (״אנחנו בקומה שֵׁשׁ [הם]…״,
+  // carrier in kidodo-practice.js). Broken times = recorded again (up to 3 times); still broken = not uploaded
   const { execFileSync } = await import('node:child_process')
-  execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', tmp, '-ss', t0.toFixed(3), '-to', t1.toFixed(3), '-c:a', 'libmp3lame', '-b:a', '128k', local])
+  const full = local.replace(/\.mp3$/, '.full.mp3')
+  let t0, t1
+  for (let tries = 0; ; tries++) {
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${id}/with-timestamps?output_format=mp3_44100_128`, {
+      method: 'POST',
+      headers: { 'xi-api-key': env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, model_id: MODEL, language_code: 'he' }),
+    })
+    if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`)
+    const j = await r.json(), al = j.alignment, st = al.character_start_times_seconds, en = al.character_end_times_seconds
+    writeFileSync(full, Buffer.from(j.audio_base64, 'base64'))
+    writeFileSync(local.replace(/\.mp3$/, '.json'), JSON.stringify({ text, from, to, alignment: al }))
+    const letter = i => /[א-ת]/.test(al.characters[i] || '')
+    const idx = [...al.characters.keys()].filter(letter)
+    const flat = idx.filter(i => en[i] - st[i] <= .001).length
+    if (flat <= idx.length * .25) {
+      let p = from - 1; while (p >= 0 && !letter(p)) p--             // the last letter before the piece
+      let q = to; while (q < al.characters.length && !letter(q)) q++  // the first letter after it
+      t0 = p < 0 ? 0 : (en[p] + st[from]) / 2
+      t1 = q >= al.characters.length ? en[en.length - 1] + .3 : (en[to - 1] + st[q]) / 2
+      break
+    }
+    if (tries >= 2) throw new Error('broken letter times, 3 tries')
+    console.log(`    letter times broken, recording again: ${text}`)
+  }
+  execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', full, '-ss', t0.toFixed(3), '-to', t1.toFixed(3), '-c:a', 'libmp3lame', '-b:a', '128k', local])
   return text.length
 }
 
