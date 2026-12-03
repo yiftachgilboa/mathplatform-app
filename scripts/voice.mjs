@@ -84,6 +84,52 @@ function templateSentences() {
   return out
 }
 
+/* ---------- 1b'. the games (stage 3): sentences whose numbers are random are never recorded whole — the game puts them
+ * together from pieces (kidodo-practice.js, stitch). Here every such sentence is built with all its values and split
+ * exactly as the game splits it (parts + carrier, read from kidodo-practice.js), so every piece is known ahead, without
+ * playing. The sentences are copies of the ones in the game (keep them the same when a game's wording changes).
+ * file: the game; fns: one-line consts in it that the sentences use; sentences(ctx): every sentence, with digits. */
+const PIECE_SETS = [
+  { file: 'climb.html', fns: ['instruction'], sentences: c => range(1, 14).flatMap(N => range(1, 3).map(k => c.instruction({ N, k }))) },
+  { file: 'descend.html', fns: ['floorsTxt', 'instruction'], sentences: c => range(1, 19).flatMap(N => range(1, 3).map(k => c.instruction({ N, k }))) },
+  { file: 'bridge10.html', fns: [], sentences: () => {
+    const names = ['בור עם מים', 'בור עם אש', 'בור עם קוצים', 'ביצה', 'בור עם מפלצת'], out = []
+    for (const g of range(5, 10)) {
+      for (const nm of names) out.push(`החבר שלנו רוצה להגיע למטבע, אבל יש ${nm} בדרך. הבור ברוחב ${g}. בואו נבנה לו גשר!`)
+      out.push(`נסו את שני הקרשים שקופצים. ביחד הם יוצרים ${g}?`)
+      for (const n of range(1, 12)) {
+        const msg = n < g ? `${n} קצר מדי. הבור ברוחב ${g}, חסר עוד ${g - n}.` : n > g ? `${n} ארוך מדי. הבור ברוחב ${g}.` : null
+        if (msg) out.push(msg + ' ננסה שוב!', msg + ' רמז: שני הקרשים שקופצים יוצרים ביחד ' + g + '.')
+      }
+    }
+    return out
+  } },
+  { file: 'twins10.html', fns: [], sentences: () => range(1, 9).map(a => `בּוּם! ${a} ו־${10 - a} זה 10.`) },
+  { file: 'pop.html', fns: ['exTxt'], sentences: c => range(11, 19).flatMap(a => range(1, 8).filter(b => a % 10 + b <= 9).map(b => `מפוצצים מפלצות בתשובה נכונה. כמה זה ${c.exTxt({ a, b })}?`)) },
+]
+const splitter = (() => {
+  const src = readFileSync(path.join(ROOT, 'public/practices/kidodo-practice.js'), 'utf8')
+  const m = src.match(/(var NIK = [\s\S]*?)\n\s*function setting\(/)
+  return vm.runInNewContext(m[1] + '\n;({ parts, carrier, hasNum })')
+})()
+function pieceSentences() {
+  const out = []
+  for (const t of PIECE_SETS) {
+    const src = readFileSync(path.join(ROOT, 'practices', t.file), 'utf8')
+    const grab = re => src.match(re)?.[0] ?? ''
+    const names = ['SPOKEN', 'WORDS', 'UNITS', 'TEENS', 'TENS', 'HUND', ...t.fns, 'toSpeech']
+    const code = [...names.map(n => grab(new RegExp(`^const ${n}=.*$`, 'm'))), grab(/^function numHe\(n\)\{[\s\S]*?^\}/m)].join('\n')
+    const ctx = vm.runInNewContext(code + `\n({ ${[...t.fns, 'toSpeech'].join(', ')} })`)
+    for (const s of t.sentences(ctx)) {
+      const text = spokenNumbers(ctx.toSpeech(s)).replace(/[‎‏⁦-⁩]/g, '').trim()
+      if (!splitter.hasNum(text)) continue
+      const ps = splitter.parts(text)
+      ps.forEach((p, i) => out.push({ v: 'jessica', text: cleanText(splitter.carrier(ps, i)), from: `${t.file} (piece)` }))
+    }
+  }
+  return out
+}
+
 /* ---------- 1c. the numbers: a sentence with numbers is put together in the game from pieces (kidodo-practice.js,
  * withNumbers) — the text between the numbers is noted when it is said, the numbers are known ahead (each game's SPOKEN).
  * A piece in [brackets] is cut out of the sentence around it (recordCut), so it keeps the tone of its place in a sentence. */
@@ -184,7 +230,7 @@ async function recordCut(id, marked, local) {
 
 /* ---------- run ---------- */
 const want = new Map()   // key v/hash → { v, text, from, missing? }
-for (const s of [...gameSentences(), ...templateSentences(), ...numberWords()]) want.set(`${s.v}/${sha1(s.text)}`, s)
+for (const s of [...gameSentences(), ...templateSentences(), ...pieceSentences(), ...numberWords()]) want.set(`${s.v}/${sha1(s.text)}`, s)
 const notes = {}
 for (const v of Object.keys(VOICE_NAMES)) {
   notes[v] = (await list(`tts/missing/${v}`)).filter(n => n.endsWith('.txt'))

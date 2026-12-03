@@ -116,7 +116,7 @@ const {useState,useEffect,useLayoutEffect,useRef,useMemo} = React;
 
 /* ---------- helpers ---------- */
 const SPOKEN=['אֶפֶס','אַחַת','שְׁתַּיִם','שָׁלוֹשׁ','אַרְבַּע','חָמֵשׁ','שֵׁשׁ','שֶׁבַע','שְׁמוֹנֶה','תֵּשַׁע','עֶשֶׂר'];
-const toSpeech=t=>t.replace(/\d+/g,m=>SPOKEN[+m]??m).replace(/[⁦⁩]/g,'').replace(/־/g,' ').replace(/\+/g,' ועוד ').replace(/×/g,' ');
+const toSpeech=t=>t.replace(/\d+/g,m=>SPOKEN[+m]??m).replace(/[⁦⁩]/g,'').replace(/ו־/g,'ו').replace(/־/g,' ').replace(/\+/g,' ועוד ').replace(/×/g,' ');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
