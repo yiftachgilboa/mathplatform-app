@@ -326,7 +326,7 @@
         let col = rampAt(fm.stops, t);
         if (obj.fog) col = mix(col, cam.fogColor, obj.fog);
         const q = [project(p0, cam), project(p1, cam), project(p2, cam)];
-        part.push({ pts: q, depth: project(cen, cam)[2], fill: rgb2hex(col) });
+        part.push({ pts: q, depth: project(cen, cam)[2], fill: rgb2hex(col), over: !!mesh.overFace });
       });
       if (obj.ordered) part.sort((a, b) => a.depth - b.depth);
       out.push.apply(out, part);
@@ -341,6 +341,8 @@
     }).join('');
   }
   function draw(obj, cam) { return polys(facets(obj, cam)); }
+  // meshes marked .overFace (pirate hats) go over the flat face layer: polygons, then the face, then those
+  function drawLayered(obj, cam) { const l = facets(obj, cam); return polys(l.filter(f => !f.over)) + face(obj, cam) + polys(l.filter(f => f.over)); }
   function bounds(list) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     list.forEach(p => p.pts.forEach(q => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }));
@@ -1100,6 +1102,7 @@
       dome.center = [0, 0, 0]; dome.scale(rx * 1.07, ry * 1.08, rz * 1.06).move(0, y0 + ry * .02, zc);
       const kz = zc + rz * .2, ky = y0 + ry * 1.02, knot = icosphere(0, m, sd + 1).scale(rx * .17).move(0, ky, kz);
       const tails = [-1, 1].map((sx, i) => limb([0, ky, kz], [sx * rx * .42, ky + ry * .15, kz - rz * .5], rx * .12, rx * .05, m, sd + 2 + i, 4));
+      dome.overFace = true; // only the cap goes over the face layer: the knot and tails stay behind the head
       return [dome, knot].concat(tails);
     }
     const z0 = zc + rz * .5, h = rz * .36, mesh = new Mesh(trim, sd);
@@ -1112,7 +1115,7 @@
     mesh.bands = [{ z: z0 + h * .7, mat: m }]; // the brim in the hat's colour, its top edge the trim
     mesh.center = [0, y0, z0 + h * .5];
     const crown = icosphere(1, m, sd + 5).floor(0).scale(rx * .72, ry * .72, rz * .5).move(0, y0 + ry * .05, z0 + h * .3);
-    return [mesh, crown];
+    return [mesh, crown].map(m => { m.overFace = true; return m; }); // over the face layer: the patch's strap goes under the hat
   }
 
   // ---------- boats (the pirates game, 4.12.2026): they sail toward the camera, the bow at -y ----------
@@ -2334,12 +2337,12 @@
   // a = camera tilt, fps, talkBody: the body moves with the words (a moustache). → stop()
   const MOVING = { walk: 1, jump: 1, cheer: 1, scared: 1, wave: 1, think: 1 };
   function perform(el, o) {
-    const NS = 'http://www.w3.org/2000/svg', D = el.ownerDocument, cam = camera({ a: o.a == null ? .3 : o.a }), g = D.createElementNS(NS, 'g'), fg = D.createElementNS(NS, 'g'), pool = [];
-    el.replaceChildren(g, fg);
+    const NS = 'http://www.w3.org/2000/svg', D = el.ownerDocument, cam = camera({ a: o.a == null ? .3 : o.a }), g = D.createElementNS(NS, 'g'), fg = D.createElementNS(NS, 'g'), og = D.createElementNS(NS, 'g'), pool = [], opool = [];
+    el.replaceChildren(g, fg, og); // og: meshes marked .overFace (pirate hats), over the face layer
     const m = o.mind || mind(), still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let obj = null, key = '', faceWas = '', last = -1e9, raf = 0;
-    const body = x => {
-      const l = facets(x, cam);
+    const body = x => { const all = facets(x, cam); layer(all.filter(f => !f.over), pool, g); layer(all.filter(f => f.over), opool, og); };
+    const layer = (l, pool, g) => {
       for (let i = 0; i < Math.max(l.length, pool.length); i++) {
         let p = pool[i];
         if (!p) { p = D.createElementNS(NS, 'polygon'); p.setAttribute('stroke-width', '.7'); p.setAttribute('stroke-linejoin', 'round'); g.appendChild(p); pool.push(p); }
@@ -2369,7 +2372,7 @@
     return [c((x - r.left - r.width / 2) / 110), c((y - r.top - r.height * .4) / 100)];
   }
 
-  const LP = { mind, perform, lookAt, hero, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
+  const LP = { mind, perform, lookAt, hero, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
   root.LP = LP;
   useTheme('day');
 })(typeof window !== 'undefined' ? window : globalThis);

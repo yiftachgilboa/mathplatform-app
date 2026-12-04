@@ -170,7 +170,9 @@ const CFG={
   LURCH:.14,                      // a wrong answer: the ship jumps this part of the way closer (never past LURCH_MAX)
   LURCH_MAX:.9,
   S0:.2,
-  NEXT_SPEED:.5, NEXT_CAP:.35,    // the next boat sets out when the first is half way: slowly (× the pace), never past this
+  NEXT_START:-.7, NEXT_CAP:-.3, NEXT_SPEED:.5,   // the next boat sets out when the first is half way, far out by the horizon
+                                  // (m < 0 = farther than a boat's usual start), slowly (× the pace), never past NEXT_CAP
+  SHOOT_SLOW:.35,                 // while the answer's power flies the boat keeps coming, slower (no catch then)
   TURN_MS:1700,                   // the hero turns to us, worried, now and then for this long                          // the ship's size far away (at the start) — it grows as it comes (perspective)
   BUBBLE_HOLD_MS:2000,            // the bubble closes this long after the reading ends (every game and practice)
   BPM:104,                        // the game music (made in code)
@@ -395,13 +397,15 @@ function App(){
     const loop=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;const g=G.current,gm=geo.current;
       g.boats.forEach((b,i)=>{
         if(b.knockTo!=null){b.m+=(b.knockTo-b.m)*Math.min(1,dt*(b.knockTo<b.m?2.2:7));if(Math.abs(b.knockTo-b.m)<.004){b.m=b.knockTo;b.knockTo=null}}
+        else if(i===0&&g.phase==='shoot')b.m=Math.min(.98,b.m+g.speed*CFG.SHOOT_SLOW*dt);   // keeps moving, never catches
         else if(i===0&&g.phase==='ask'){b.m+=g.speed*dt;
           if(b.m>.55&&now>g.nextLaugh){sfx.laugh();g.laughUntil=now+900;g.nextLaugh=now+5000+Math.random()*4000}
           if(b.m>=1&&g.onCatch)g.onCatch()}
-        else if(i>0&&g.phase!=='win')b.m=Math.min(CFG.NEXT_CAP,b.m+CFG.NEXT_SPEED/g.T*dt);   // the next boat: slow, and never too close
+        else if(g.phase!=='win'&&b.m<CFG.NEXT_CAP)b.m=Math.min(CFG.NEXT_CAP,b.m+CFG.NEXT_SPEED/g.T*dt);   // the next boat: slow, far out
+        else if(i===0&&g.phase==='next')b.m+=CFG.NEXT_SPEED/g.T*dt;   // between two questions: no stop either
         const el=els.current[b.id], sz=gm.sizes[b.id];if(!el||!sz)return;
-        const m=Math.max(0,Math.min(1,b.m)), D0=1/CFG.S0, s=1/(D0+(1-D0)*m), x=gm.W/2+b.d.dx*gm.W*(1-m), y=gm.hz+(gm.shore-gm.hz)*s;
-        if(el.boat){el.boat.style.transform=`translate(${(x-sz.bw/2).toFixed(1)}px,${(y-sz.bh).toFixed(1)}px) scale(${s.toFixed(4)})`;el.boat.style.zIndex=m>.5?4:3}
+        const m=Math.max(CFG.NEXT_START,Math.min(1,b.m)), D0=1/CFG.S0, s=1/(D0+(1-D0)*m), x=gm.W/2+b.d.dx*gm.W*(1-m), y=gm.hz+(gm.shore-gm.hz)*s;
+        if(el.boat){el.boat.style.transform=`translate(${(x-sz.bw/2).toFixed(1)}px,${(y-sz.bh).toFixed(1)}px) scale(${s.toFixed(4)})`;el.boat.style.zIndex=m>.5?4:3;el.boat.style.opacity=m<0?Math.max(.5,1+m*.7).toFixed(2):''}
         if(el.flag)el.flag.style.transform=`scale(${((.62+.38*m)/s).toFixed(3)})`;
       });
       // the first boat is half way: the next one sets out (with a blank flag)
@@ -429,7 +433,8 @@ function App(){
   /* the boat with the exercise closes the rest of its way in T seconds (the average of the solved exercises + 20%), from
      wherever it is — so a boat that set out early is not faster: its real progress is the child's pace */
   function pace(){const g=G.current,s=g.solved,a=g.boats[0];g.T=s.length?s.reduce((x,y)=>x+y,0)/s.length*CFG.PACE_FACTOR:CFG.START_T;
-    g.speed=Math.max(.05,1-Math.max(0,a?a.m:0))/g.T;if(g.slowNext){g.speed*=CFG.CATCH_SLOW;g.slowNext=false}}
+    g.speed=Math.max(.05,1-Math.max(0,a?a.m:0))/g.T;   // the rest of the way in T (a boat waiting far out glides up to 0 first)
+    if(g.slowNext){g.speed*=CFG.CATCH_SLOW;g.slowNext=false}}
   function ask(question,again){
     const g=G.current;
     setQ(question);setChosen(null);setPhase('ask');g.askT0=performance.now();
@@ -443,7 +448,7 @@ function App(){
   function launch(){   // a new boat sets out from the horizon (on the side away from the boat already there)
     const g=G.current, d=makeShip(g.launched);d.geo=boatGeo(d);
     const other=g.boats[0];if(other&&Math.sign(d.dx)===Math.sign(other.d.dx))d.dx=-d.dx;
-    g.launched++;const b={id:++idN.current,d,m:0,knockTo:null};
+    g.launched++;const b={id:++idN.current,d,m:other?CFG.NEXT_START:0,knockTo:null};
     setBoats([...g.boats,b]);sfx.horn();log('ship',{n:g.launched,kind:d.kind,pirate:d.pir.who});
     return b;
   }
@@ -490,6 +495,7 @@ function App(){
       if(first)flyCoinTo(cx,cy,countRef.current,150).then(()=>{coinsRef.current++;setCoins(coinsRef.current);setBumpN(n=>n+1);sfx.coin()})}
     if(first)g.stats.firstTry++;
     sfx.crash();setPhase('next');setBoats(g.boats.slice(1));if(a)delete els.current[a.id];
+    const nb=g.boats[0];if(nb&&nb.m<0)nb.knockTo=0;   // the waiting boat (far by the horizon) glides up to the usual start: its flag must be readable
     const n=popped+1;setPopped(n);log('POP',{ship:n,firstTry:first,T:+g.T.toFixed(1)});
     if(tut.current){tut.current=false;KP.learn&&KP.learn('pirates')}   // the tutorial is over: never again for this child
     setTimeout(()=>{if(n>=CFG.SHIPS)win();else nextQuestion()},900);
