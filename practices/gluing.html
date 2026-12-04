@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kidodo · הבלשית וההדבקה</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
+<script src="/practices/kidodo-practice.js"></script>
+<script src="../art/lowpoly.js"></script>
+<style>
+:root{--ink:#33373b;--panel:#5a3a22;--gold:#FFD65A;--ok:#1FA36A;--bad:#EF5C55;--sky:#2EB6EA;--blue:#3d8fe0;--twin:#FFB648;--uv:#3a1670}
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden;height:100%}
+body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);background:#f6e6b0;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.app{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;user-select:none;-webkit-user-select:none}
+.scene{position:relative;flex:1;min-height:0;overflow:clip}
+.scene>*{position:absolute}
+.bg{inset:0;width:100%;height:100%;display:block}
+.cloud{animation:cloudDrift linear infinite}
+@keyframes cloudDrift{from{transform:translateX(-220px)}to{transform:translateX(1300px)}}
+.vig{inset:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse at 50% 48%,transparent 60%,rgba(90,40,20,.22) 100%)}
+.side{left:10px;top:10px;direction:ltr;display:flex;gap:6px;z-index:90}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#176fbe;background:#F4F8FF;box-shadow:0 4px 0 rgba(0,0,0,.22)}
+.iconbtn.off{color:#8b95a5}
+
+/* the clue board: the exercise on a paper */
+.boardx{z-index:6}
+.boardx>svg{position:absolute;left:0;top:0}
+.pin{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d90,#d63a3a 60%,#8f1c22);box-shadow:1px 3px 2px rgba(0,0,0,.4)}
+.paper{position:absolute;background:#fbf6e6;border-radius:3px;box-shadow:0 3px 0 rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;direction:ltr;font-weight:700;color:#2b2f33;transform:rotate(-1deg)}
+.paper.blank>*{opacity:0!important;transition:none!important}
+.paper .num{display:flex}
+.paper .d{position:relative;display:inline-block;line-height:1;transition:opacity .35s,color .35s,transform .35s}
+.paper .d.hid{opacity:0}
+/* the zero under the black light: an empty seat, waiting for the single number */
+.paper .d.hid.seat{opacity:1;color:transparent;border-radius:7px;background:rgba(58,22,112,.08);box-shadow:inset 0 0 0 3px rgba(58,22,112,.38)}
+.paper .d.seat.call{animation:seatCall 1.1s ease-in-out infinite}
+@keyframes seatCall{50%{box-shadow:inset 0 0 0 3px rgba(183,122,0,.85);background:rgba(255,214,90,.25)}}
+.paper .d.lifted{opacity:.22}
+.ghost{left:0;top:0;z-index:9;pointer-events:none;font-weight:700;line-height:1;color:#b77a00;text-shadow:0 0 14px rgba(255,214,90,.95);will-change:transform}
+.paper .d.lit{color:#b77a00;transform:scale(1.18);text-shadow:0 0 14px rgba(255,214,90,.9)}
+.paper .s{padding:0 .16em}
+.paper .slot{min-width:1.3em;text-align:center;display:inline-flex;justify-content:center;border-radius:8px;padding:0 .08em;transition:color .3s}
+.paper .slot.ask{color:#9aa3ad;animation:ring 1.1s infinite}
+.paper .slot.bad{color:var(--bad);animation:shake .4s}
+.paper .slot.done{color:var(--ok);animation:mpop .5s}
+.paper .slot.half{color:#2a6fb8;animation:mpop .5s}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(46,182,234,.6)}70%,100%{box-shadow:0 0 0 10px rgba(46,182,234,0)}}
+@keyframes mpop{40%{transform:scale(1.4)}}
+
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.beam{inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
+.herox{left:0;top:0;pointer-events:none}
+.herox{transform-origin:50% 100%;transition-property:transform;transition-timing-function:ease-in-out}
+.hov{pointer-events:auto}
+.herox .hop{animation:winHop .45s cubic-bezier(.3,0,.5,1) 4 alternate}
+@keyframes winHop{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-14%)}}
+.card{position:absolute;left:0;top:0;background:#fffaf0;border-radius:7px;box-shadow:0 0 0 3px #d9ac3c,0 4px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-weight:700;color:#33373b;direction:ltr;white-space:nowrap;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.card .v{display:inline-block;animation:cardV .45s cubic-bezier(.3,1.6,.5,1)}
+.card.mid{color:#2a6fb8}
+.card.off{opacity:0;transition:opacity .2s}
+@keyframes cardV{from{transform:scale(.3);opacity:0}}
+.fp{flex:none;display:flex;align-items:center;justify-content:center;margin-right:.35em;border-radius:10px;background:#efe2c2;box-shadow:inset 0 0 0 2px #d9c193;transition:transform .3s}
+.fp.now{animation:fpCall 1.6s ease-in-out infinite}
+.fp.open{background:#fff4d2;box-shadow:inset 0 0 0 2px var(--gold),0 0 14px rgba(255,214,90,.7);animation:mpop .5s}
+@keyframes fpCall{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) scale(1.06)}}
+.pols{position:absolute;display:flex;justify-content:center;gap:6px;direction:ltr}
+.pol{position:relative;background:#fbf6e6;border-radius:4px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.3);overflow:hidden;transition:transform .45s cubic-bezier(.3,1.4,.5,1),background .3s,box-shadow .3s;transform-origin:50% 35%}
+.pol:not(.in):not(.now){filter:brightness(.45) saturate(.6)}
+.pol.now{outline:2px solid var(--gold)}
+.pol.reveal{z-index:30;transform:scale(2.4);background:#fff4d2;box-shadow:inset 0 0 0 2px var(--gold),0 0 18px rgba(255,214,90,.85);overflow:visible}
+.pol.reveal svg{animation:mpop .6s}
+.walker{left:0;top:0;will-change:transform;pointer-events:none;z-index:1}
+.print{width:18px;height:28px;pointer-events:none;z-index:2;animation:printIn .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes printIn{from{transform:scale(0);opacity:0}}
+.stamp{z-index:30;pointer-events:none;border:5px double currentColor;color:#1f8a5c;background:rgba(255,255,255,.85);border-radius:10px;padding:8px 18px;font-weight:700;white-space:nowrap;transform:translate(-50%,-50%) rotate(-12deg);animation:stamp .5s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes stamp{from{transform:translate(-50%,-50%) rotate(-30deg) scale(3);opacity:0}60%{transform:translate(-50%,-50%) rotate(-10deg) scale(.92);opacity:1}}
+.glow{border-radius:50%;pointer-events:none;z-index:2;background:radial-gradient(circle,rgba(255,236,150,.95) 0 22%,rgba(255,214,90,.4) 45%,transparent 70%)}
+
+/* the panel under the stage: what is said, and what can be pressed now */
+.panel{flex:none;position:relative;z-index:40;background:linear-gradient(180deg,var(--panel),#3e2715);padding:10px 12px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;align-items:center}
+.say{position:relative;width:100%;max-width:820px;background:#fff;border-radius:14px;padding:8px 14px;font-size:17px;line-height:1.3;font-weight:500;min-height:60px;display:flex;align-items:center;gap:10px;text-align:right;cursor:pointer}
+.say .tail{position:absolute;top:-11px;border:11px solid transparent;border-bottom-color:#fff;border-top:0;margin-left:-11px;transition:left .25s}
+.say .who{flex:none;font-size:13px;font-weight:700;color:#0f5d63;background:#d3f0ec;border-radius:8px;padding:3px 8px}
+.say .txt{animation:txtIn .3s both}
+@keyframes txtIn{from{opacity:0;transform:translateY(6px)}}
+.acts{width:100%;min-height:86px;display:flex;align-items:center;justify-content:center;gap:14px;direction:ltr}
+.opt{min-width:84px;height:64px;padding:0 14px;border-radius:16px;font-size:32px;font-weight:700;color:#3a2b00;background:linear-gradient(180deg,#fffaf0 0 60%,#f1e4c4);box-shadow:0 0 0 3px #d9ac3c,0 6px 0 rgba(0,0,0,.35);transition:transform .1s;animation:optIn .35s cubic-bezier(.3,1.6,.5,1) both}
+.opt:active{transform:translateY(3px)}
+.opt.good,.opt.pressed{background:var(--ok);color:#fff;box-shadow:0 0 0 3px #137a4c,0 6px 0 rgba(0,0,0,.35)}
+.opt:disabled{cursor:default}
+.opt.fall{animation:fall .9s cubic-bezier(.5,0,.8,.6) forwards;pointer-events:none}
+.opt.gone{visibility:hidden}
+@keyframes optIn{from{transform:scale(.4);opacity:0}}
+@keyframes fall{0%{transform:none}15%{transform:translateY(-6px) rotate(-8deg)}100%{transform:translateY(160px) rotate(40deg);opacity:0}}
+.skipb{height:46px;padding:0 22px;border-radius:23px;background:rgba(255,255,255,.18);color:#fff;font-size:17px;font-weight:500;direction:rtl}
+@media(min-width:700px){.say{font-size:20px;padding:10px 18px}.opt{min-width:100px;height:72px;font-size:36px}}
+@media(min-width:700px) and (max-height:700px){.say{font-size:18px;min-height:50px;padding:6px 16px}.acts{min-height:76px}}
+/* a low wide window (phone on its side): the panel sits beside the stage */
+@media(max-height:480px) and (min-aspect-ratio:5/4){.app{flex-direction:row}.panel{width:40%;justify-content:center;order:0}.scene{order:1}.say .tail{display:none}.acts{min-height:0;flex-wrap:wrap}.opt{min-width:70px;height:56px;font-size:28px}}
+
+.wchest{background:none;padding:0;line-height:0;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25))}
+.wchest.idle .chest{animation:chestBreath 1.1s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes chestBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+.dig{animation:dig 1s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes dig{from{transform:translateY(70%) scale(.6);opacity:0}}
+.hand{position:absolute;left:0;top:0;z-index:70;pointer-events:none;opacity:0;filter:drop-shadow(0 4px 4px rgba(0,0,0,.4))}
+.pt{position:fixed;pointer-events:none;z-index:999;will-change:transform,opacity}
+.coinp{position:fixed;left:0;top:0;pointer-events:none;z-index:1001;will-change:transform,opacity;line-height:0}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;z-index:80}
+.playb{width:112px;height:112px;border-radius:50%;background:#176fbe;box-shadow:0 8px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;padding-left:8px;animation:chestBreath 1.4s ease-in-out infinite}
+.endscreen{background:rgba(60,30,16,.5);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.stars{display:flex;gap:14px;align-items:flex-end}
+.star{width:min(26vw,120px);aspect-ratio:100/96;animation:starIn .55s cubic-bezier(.3,1.6,.5,1) both}
+.star:nth-child(2){width:min(32vw,150px)}
+@keyframes starIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
+.rise{animation:rise .5s ease-out both}
+@keyframes rise{from{transform:translateY(24px);opacity:0}}
+.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
+/* end buttons: bevelled tiles like the rocks of ״תאומי עשר״ (one shape for every game), a white icon on the face */
+.endbtn{width:92px;height:92px;display:flex;align-items:center;justify-content:center;background:none center/100% 100% no-repeat;filter:drop-shadow(0 6px 0 rgba(20,10,40,.28));transition:transform .12s}
+.endbtn svg{width:40px;height:40px}
+.endbtn:active{transform:scale(.93)}
+.endbtn:disabled{opacity:.6}
+.endbtn.next{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%2372c09a%22 stroke=%22%2372c09a%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%235db78c%22 stroke=%22%235db78c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23288c5c%22 stroke=%22%23288c5c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%23257f53%22 stroke=%22%23257f53%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%2322774e%22 stroke=%22%2322774e%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%232c9965%22 stroke=%22%232c9965%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%234cb080%22 stroke=%22%234cb080%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%2361b98f%22 stroke=%22%2361b98f%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%232fa36b%22/%3E%3C/svg%3E")}
+.endbtn.again{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%237b9dea%22 stroke=%22%237b9dea%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%23688fe7%22 stroke=%22%23688fe7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23345fc1%22 stroke=%22%23345fc1%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%233057af%22 stroke=%22%233057af%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%232d51a4%22 stroke=%22%232d51a4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%233968d3%22 stroke=%22%233968d3%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%235883e4%22 stroke=%22%235883e4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%236c92e7%22 stroke=%22%236c92e7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%233D6FE0%22/%3E%3C/svg%3E")}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.cloud{animation:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useLayoutEffect,useRef,useMemo} = React;
+
+/* ---------- the game's numbers — change them here, not in the logic ---------- */
+const CFG={
+  DEMO:[10,4],                    // the first exercise of the first game: the detective shows it
+  // 5 footprints, two exercises each, in this order. ten: 10 + n · tenR: n + 10 · tens: 20…90 + n · tensR: n + 20…90 · hundred: 100 + n · hundredR: n + 100
+  PAIRS:[['ten','ten'],['tenR','tenR'],['tens','tens'],['tensR','tens'],['hundred','hundredR']],
+  SUPPORT_AFTER:1,                // mistakes → help: the single number lifts and hovers over the empty seat
+  WAIT_WORD:1000,                 // after ״הדבקה״ is said: a second for the word to sink in, then the animation
+  GLUE_S:1.2,                     // the single number flies onto the zero (slow: fun to watch)
+  BPM:96, MUSIC_VOL:.4,
+};
+
+/* ---------- helpers ---------- */
+const UNITS=['אפס','אחת','שתיים','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע'];
+const TEENS=['עשר','אחת עשרה','שתים עשרה','שלוש עשרה','ארבע עשרה','חמש עשרה','שש עשרה','שבע עשרה','שמונה עשרה','תשע עשרה'];
+const TENS=['','עשר','עשרים','שלושים','ארבעים','חמישים','שישים','שבעים','שמונים','תשעים'];
+function numHe(n){
+  if(n<10)return UNITS[n]; if(n<20)return TEENS[n-10];
+  if(n<100){const t=TENS[n/10|0],u=n%10;return u?`${t} ו${UNITS[u]}`:t}
+  if(n===100)return 'מאה';
+  if(n<200){const r=n-100;return r<20||r%10===0?`מאה ו${numHe(r)}`:`מאה ${numHe(r)}`}
+  return String(n);
+}
+const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/\s*\+\s*/g,' ועוד ').replace(/\s*=\s*/g,' זה ').replace(/\d+/g,m=>numHe(+m));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const REDUCE=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* an exercise: a round number (10, 20…90, 100) and a single number n, in either order. The black light makes the round
+   number's last zero an empty seat, and n is glued into it: 10 + 4 = 14, 4 + 30 = 34, 100 + 5 = 105.
+   The wrong answers are the real mistakes: written side by side (104), the digits added (1 + 4 = 5), glued in the place
+   of the 1 (41), glued on the wrong zero of the hundred (150). Each one has its own explanation (why). */
+function makeEx(kind,fixed,used,avoidN){
+  const rev=/R$/.test(kind), base=kind.replace(/R$/,'');
+  let ten,n;
+  for(let k=0;k<80;k++){
+    n=rand(rev?2:1,9);ten=base==='ten'?10:base==='hundred'?100:10*rand(2,9);
+    if(n===avoidN)continue;                                   // the pair's second exercise glues another number
+    if(base==='tens'&&ten/10===n)continue;                    // 30 + 3: the reversed 33 would be the answer itself
+    if(!used.has(ten+'+'+n))break;
+  }
+  if(fixed){ten=fixed[0];n=fixed[1]}
+  used.add(ten+'+'+n);
+  const a=rev?n:ten, b=rev?ten:n, A=String(a), B=String(b), tenKey=rev?'b':'a', nKey=rev?'a':'b', T=String(ten), d=+T[0];
+  const big=ten+n, seat=T.length-1;
+  const wrong=base==='hundred'?[[100+10*n,'zero'],rev?[1+n,'sum']:[+(T+n),'cat']]
+    :[rev?[n*10+d,'rev']:[+(T+n),'cat'],[d+n,'sum']];
+  const opts=shuffle([[big,'ok']].concat(wrong)).map(([v,why])=>({v,why}));
+  return {kind,base,rev,a,b,A,B,ten,n,d,T,tenKey,nKey,seat,big,opts};
+}
+function makeList(first){
+  const used=new Set(), list=[];
+  CFG.PAIRS.forEach((pair,f)=>{let prev=null;
+    pair.forEach((k,j)=>{const e=makeEx(k,first&&f===0&&j===0?CFG.DEMO:null,used,prev);prev=e.n;e.fp=f;e.lastOfFp=j===pair.length-1;list.push(e)})});
+  const who=shuffle(FRIENDS).slice(0,CFG.PAIRS.length-1).concat([TREASURE]);
+  return {list,fps:who.map(friend=>({friend}))};
+}
+
+/* ---------- sound: everything made in code (Web Audio), no files ---------- */
+let heVoice=null, actx=null, soundOn=true, musicOn=true, noiseBuf=null, musicGain=null;
+const hasTTS=typeof window!=='undefined'&&'speechSynthesis' in window;
+function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/hila|female|carmit/i.test(v.name))||hv[0]||null}catch(e){}}
+if(hasTTS){loadVoice();try{speechSynthesis.onvoiceschanged=loadVoice}catch(e){}}
+function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();music()}catch(e){}}
+function tone(f,d=.15,type='triangle',vol=.12,slideTo,at=0,out){
+  if(!actx||(!soundOn&&!out))return;
+  try{const t=actx.currentTime+at,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(out||actx.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+function noise(d,{type='bandpass',f=800,f2,q=1,vol=.25,at=0,out}={}){
+  if(!actx||(!soundOn&&!out))return;
+  try{
+    if(!noiseBuf){noiseBuf=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}
+    const t=actx.currentTime+at,s=actx.createBufferSource(),fl=actx.createBiquadFilter(),g=actx.createGain();
+    s.buffer=noiseBuf;fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    s.connect(fl).connect(g).connect(out||actx.destination);s.start(t);s.stop(t+d)}catch(e){}
+}
+const sfx={
+  pop(){tone(500,.09,'sine',.1,1400)},
+  tap(){tone(520,.06,'sine',.08)},
+  lamp(){noise(.03,{f:3000,q:2,vol:.3});tone(2500,.05,'square',.035)},
+  uv(){noise(.5,{type:'lowpass',f:500,f2:180,vol:.22});tone(140,.5,'sawtooth',.04,90);tone(70,.6,'sine',.12,55)},
+  lift(){tone(330,.5,'sine',.06,660);tone(495,.4,'triangle',.03,990,.08)},
+  fly(){tone(660,1,'sine',.05,330);noise(.9,{f:1200,f2:500,q:2,vol:.05})},
+  glue(){noise(.2,{type:'lowpass',f:900,f2:180,vol:.32});tone(300,.2,'sine',.16,110);tone(880,.09,'triangle',.06,undefined,.14)},
+  ding(){tone(659,1.1,'sine',.16);tone(523,1.6,'sine',.16,undefined,.32);tone(1318,.8,'sine',.04);tone(1046,1,'sine',.04,undefined,.32)},
+  buzz(){tone(110,.16,'sawtooth',.09);tone(116,.16,'square',.05);tone(92,.22,'sawtooth',.09,undefined,.2);tone(98,.22,'square',.05,undefined,.2)},
+  tada(){[523,659,784,1047].forEach((f,i)=>tone(f,i===3?.6:.2,'triangle',.14,undefined,i*.11))},
+  stamp(){tone(55,.3,'sine',.5,40);noise(.18,{f:1400,f2:500,q:.8,vol:.28})},
+  step(){noise(.12,{type:'lowpass',f:700,vol:.3});tone(90,.1,'sine',.15,60)},
+  fall(){tone(700,.6,'triangle',.08,160)},
+  coin(){tone(988,.08,'square',.05);tone(1319,.25,'square',.05,undefined,.08)},
+  jackpot(){tone(330,.12,'square',.05);tone(660,.1,'square',.05,undefined,.07);
+    for(let i=0;i<7;i++){const at=.14+i*.07+Math.random()*.05,f=1600+Math.random()*900;tone(f,.09,'triangle',.08,undefined,at);tone(f*1.5,.12,'sine',.06,undefined,at+.045)}},
+};
+/* a light walk in the desert: a warm scale (D, E♭, F♯, G, A, B♭, C) over a slow drone. Scheduled on the audio clock, so the course's pause stops it too */
+const MEL=[587,622,740,784,880,784,740,622, 587,523,466,523,587,740,622,587], BASS=[147,147,147,110,147,147,131,110];
+let mNext=0,mStep=0,mTimer=null;
+function music(){
+  if(!musicGain){musicGain=actx.createGain();musicGain.gain.value=musicOn?CFG.MUSIC_VOL:0;musicGain.connect(actx.destination)}
+  if(mTimer)return;
+  mNext=actx.currentTime+.15;
+  mTimer=setInterval(()=>{
+    if(!actx||actx.state!=='running')return;
+    if(mNext<actx.currentTime-.5)mNext=actx.currentTime+.05;
+    const beat=60/CFG.BPM/2;
+    while(mNext<actx.currentTime+.35){
+      const at=mNext-actx.currentTime;
+      if(musicOn&&at>=0){
+        if(mStep%2===0||Math.random()<.25)tone(MEL[mStep%16]/2,beat*1.5,'sine',.05,undefined,at,musicGain);
+        if(mStep%4===0)tone(BASS[(mStep/4|0)%8],beat*3.8,'triangle',.15,undefined,at,musicGain);
+        if(mStep%4===2)noise(.05,{f:5000,q:3,vol:.03,at,out:musicGain});
+      }
+      mStep++;mNext+=beat;
+    }
+  },120);
+}
+function duck(on){try{if(musicGain)musicGain.gain.setTargetAtTime(musicOn?(on?CFG.MUSIC_VOL*.4:CFG.MUSIC_VOL):0,actx.currentTime,.12)}catch(e){}}
+const log=(ev,data)=>console.log('[kidodo]',ev,data||'');
+const KP=window.KidodoPractice||{inCourse:false,answer(){},complete:()=>Promise.resolve(),next(){location.reload()},exit(){history.back()}};
+
+/* ---------- particles ---------- */
+function burst(x0,y0,colors,n=22,spread=1){
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div');p.className='pt';const s=5+Math.random()*9;
+    p.style.cssText=`left:${x0}px;top:${y0}px;width:${s}px;height:${s}px;background:${colors[i%colors.length]};`+(i%3===0?'border-radius:50%;':i%3===1?'clip-path:polygon(50% 0,100% 100%,0 100%);':'border-radius:2px;');
+    document.body.appendChild(p);
+    const ang=-Math.PI/2+(Math.random()-.5)*2.4*spread, dist=50+Math.random()*110, dx=Math.cos(ang)*dist, dy=Math.sin(ang)*dist;
+    const a=p.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${dx*.7}px,${dy*.7}px) rotate(${Math.random()*360}deg)`,opacity:1,offset:.55},
+      {transform:`translate(${dx}px,${dy+90}px) rotate(${Math.random()*720}deg) scale(.4)`,opacity:0}],{duration:700+Math.random()*500,easing:'cubic-bezier(.15,.7,.4,1)'});
+    a.onfinish=()=>p.remove();
+  }
+}
+let liveCoins=0;
+function coinBurst(el,n=26){
+  if(!el)return; const r=el.getBoundingClientRect(); if(!r.width)return;
+  const x0=r.left+r.width/2, y0=r.top+r.height*.38, H=window.innerHeight;
+  n=Math.min(n,Math.max(0,140-liveCoins)); if(REDUCE)n=Math.min(n,8);
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div');c.className='coinp';const s=22+Math.random()*16;c.style.width=c.style.height=s+'px';
+    c.innerHTML=COIN_SVG.replace('width="30" height="30"','width="100%" height="100%"');
+    document.body.appendChild(c);liveCoins++;
+    const vx=(Math.random()-.5)*Math.min(900,window.innerWidth*1.6), vy=-(520+Math.random()*520), g=1500;
+    const T=Math.max(1.1,(-vy+Math.sqrt(vy*vy+2*g*(H-y0+60)))/g), spin=2+Math.floor(Math.random()*4), frames=[];
+    for(let k=0;k<=12;k++){const t=T*k/12, x=x0+vx*t-s/2, y=y0+vy*t+.5*g*t*t-s/2;
+      frames.push({transform:`translate(${x}px,${y}px) scaleX(${Math.cos(k/12*spin*Math.PI*2).toFixed(2)})`,opacity:k===0?0:1})}
+    const a=c.animate(frames,{duration:T*1000,delay:i*18,easing:'linear',fill:'both'});
+    a.onfinish=()=>{c.remove();liveCoins--};
+  }
+}
+/* ---------- art: the kidodo Soft Low-Poly library (art/lowpoly.js, inlined by the build) ---------- */
+LP.useTheme('desert');
+const A_OBJ=.3, A_W=.16, CA=Math.cos(A_W);
+function lpMarkup(obj,a){const cam=LP.camera({a});return LP.draw(obj,cam)+LP.face(obj,cam)}
+function lpBox(objs,a,pad=.04,padB=pad){const cam=LP.camera({a});let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  objs.forEach(o=>{const b=LP.bounds(LP.facets(o,cam));x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)});
+  const p=Math.max(x1-x0,y1-y0)*pad, pb=Math.max(x1-x0,y1-y0)*padB;return [x0-p,y0-p,x1-x0+2*p,y1-y0+p+pb].map(v=>+v.toFixed(1))}
+const SVGNS='http://www.w3.org/2000/svg';
+function LPLive({build,a=A_OBJ,vb,fps=20,run=true,until,dep,className,style,width,height,innerRef}){
+  const ref=useRef(null), b=useRef(build); b.current=build;
+  useEffect(()=>{const el=ref.current;if(!el)return;const t0=performance.now();
+    const g=document.createElementNS(SVGNS,'g'), fg=document.createElementNS(SVGNS,'g'), pool=[];el.replaceChildren(g,fg);
+    const draw=now=>{const o=b.current((now-t0)/1000);if(!o)return;const cam=LP.camera({a}),list=LP.facets(o,cam);
+      for(let i=0;i<list.length;i++){let p=pool[i];if(!p){p=document.createElementNS(SVGNS,'polygon');p.setAttribute('stroke-width','.7');p.setAttribute('stroke-linejoin','round');g.appendChild(p);pool.push(p)}
+        const q=list[i].pts,f=list[i].fill;p.setAttribute('points',q[0][0].toFixed(1)+','+q[0][1].toFixed(1)+' '+q[1][0].toFixed(1)+','+q[1][1].toFixed(1)+' '+q[2][0].toFixed(1)+','+q[2][1].toFixed(1));
+        if(p._f!==f){p.setAttribute('fill',f);p.setAttribute('stroke',f);p._f=f}if(p._h){p.removeAttribute('display');p._h=0}}
+      for(let i=list.length;i<pool.length;i++)if(!pool[i]._h){pool[i].setAttribute('display','none');pool[i]._h=1}
+      const fh=LP.face(o,cam);if(fh!==fg._h){fg.innerHTML=fh;fg._h=fh}};
+    draw(t0); if(!run)return;
+    let raf,last=t0;const loop=now=>{if(now-last>=1000/fps-2){last=now;draw(now)}
+      if(until!=null&&(now-t0)/1000>until){draw(t0+until*1000);return}raf=requestAnimationFrame(loop)};
+    raf=requestAnimationFrame(loop);return()=>cancelAnimationFrame(raf)},[run,a,fps,dep]);
+  return <svg ref={el=>{ref.current=el;if(innerRef)innerRef.current=el}} className={className} viewBox={vb.join(' ')} width={width} height={height}
+    preserveAspectRatio="xMidYMax meet" style={{display:'block',overflow:'visible',...style}}/>;
+}
+const COIN_OBJ=LP.make.coin({size:40,rot:.45}), COIN_VB=lpBox([COIN_OBJ],A_OBJ,.03);
+const COIN_SVG=`<svg width="30" height="30" viewBox="${COIN_VB.join(' ')}" style="display:block;overflow:visible">${lpMarkup(COIN_OBJ,A_OBJ)}</svg>`;
+/* the child's own hero: holds the number card */
+let LOOK=(window.KidodoPractice&&window.KidodoPractice.look&&window.KidodoPractice.look())||{};
+function useLook(){const [v,setV]=useState(0);useEffect(()=>{const K=window.KidodoPractice;if(K&&K.onLook)K.onLook(l=>{LOOK=l;setV(n=>n+1)})},[]);return v}
+const HERO_ROT=-.15;
+const HERO_VB=lpBox(['hold','holdBoth','stand'].flatMap(p=>[0,.5].map(t=>LP.hero({},{pose:p,t,rot:HERO_ROT}))),A_OBJ,.02,0);
+const HERO_AR=HERO_VB[2]/HERO_VB[3];
+function Actor({vb,w,h,make,input,acts,turn,rest,talkBody}){
+  const ref=useRef(null), live=useRef({}); live.current={make,input};
+  useEffect(()=>LP.perform(ref.current,{a:A_OBJ,fps:18,talkBody,mind:LP.mind({acts,turn,rest}),make:p=>live.current.make(p),input:()=>live.current.input(ref.current)}),[]);
+  return <svg ref={ref} viewBox={vb.join(' ')} width={w} height={h} preserveAspectRatio="xMidYMax meet" style={{display:'block',overflow:'visible'}}/>;
+}
+/* the hero; each new body tells where its hands are, and the number cards follow them */
+const Hero=({s,input,onHands})=>{const lookV=useLook();const cam=useMemo(()=>LP.camera({a:A_OBJ}),[]);
+  return <Actor vb={HERO_VB} w={s*HERO_AR} h={s} acts={[]} turn={.08}
+    make={({pose,t,rot,expression,gaze,blink,talk,brows})=>{const o=LP.hero(LOOK,{size:100,pose,t,rot,expression,gaze,blink,talk,brows});
+      if(onHands&&o.hands){const f=q=>{const p=LP.project(q,cam);return [(p[0]-HERO_VB[0])/HERO_VB[3],(p[1]-HERO_VB[1])/HERO_VB[3]]};onHands({L:f(o.hands.L),R:f(o.hands.R)})}return o}}
+    input={el=>({...input(el),redraw:lookV})}/>};
+
+/* the lady detective (a new look on the detective of the elevator practice): the flashlight arm turns to the target */
+const DET_ROT=.2;
+const detObj=(aim,o)=>LP.make.buddy({outfit:'detective',lady:true,size:100,pose:'aim',aim,rot:DET_ROT,...o});
+const DET_VB=lpBox([0,.5,1,1.5,2.1].map(a=>detObj(a)),A_OBJ,.02,0), DET_AR=DET_VB[2]/DET_VB[3];
+const SHOULDER=(()=>{const q=LP.project([33*Math.cos(DET_ROT),33*Math.sin(DET_ROT)*.9,56],LP.camera({a:A_OBJ}));return [(q[0]-DET_VB[0])/DET_VB[3],(q[1]-DET_VB[1])/DET_VB[3]]})();
+const tipOf=aim=>{const q=LP.project(detObj(aim).tip,LP.camera({a:A_OBJ}));return [(q[0]-DET_VB[0])/DET_VB[3],(q[1]-DET_VB[1])/DET_VB[3]]};
+function Detective({s,aim,resting,input}){
+  const cur=useRef(aim), want=useRef(aim); want.current=aim; const rest=useRef(resting); rest.current=resting;
+  return <Actor vb={DET_VB} w={s*DET_AR} h={s} acts={[]} turn={.07} rest="aim"
+    make={({aimNow,t,rot,expression,gaze,blink,talk,brows})=>detObj(aimNow,{t,rot,expression,gaze,blink,talk,brows})}
+    input={el=>{const sway=rest.current?.07*Math.sin(performance.now()/900):0;cur.current+=(want.current+sway-cur.current)*.28;return {...input(el),rot:DET_ROT,pose:'aim',aimNow:cur.current,redraw:Math.round(cur.current*60)}}}/>;
+}
+
+/* treasure chest (library chest) */
+const chestObj=phi=>LP.make.chest({size:100,rot:0,open:phi});
+const CHEST_VB=lpBox([chestObj(0)],A_OBJ,.03);
+const lidAt=t=>{const k=Math.min(1,t/.45);return 2*(1-Math.pow(1-k,3))+Math.sin(k*Math.PI)*.3};
+const Chest=({open,s=62,innerRef})=>(<LPLive innerRef={innerRef} className="chest" vb={CHEST_VB} width={s} height={s*CHEST_VB[3]/CHEST_VB[2]}
+  dep={open?'o':'c'} run={!!open} until={.5} fps={30} build={t=>chestObj(open?lidAt(t):0)}/>);
+
+const DesertBG=React.memo(function DesertBG({x0,x1}){
+  const html=useMemo(()=>LP.scenes.desert({clear:[x0,x1]}),[x0,x1]);
+  return <svg className="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" style={{position:'absolute'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+const DESERT=LP.biome('desert');
+const Ground=React.memo(function Ground({w,h}){
+  const html=useMemo(()=>LP.draw(LP.make.ground({w:w+60,h:h+20,depth:Math.max(30,h*1.6),seed:4,top:DESERT.top,lip:DESERT.lip,side:DESERT.side}),LP.camera({a:.3,ox:-30,oy:h*.55})),[w,h]);
+  return <svg width={w} height={h} style={{position:'absolute',left:0,bottom:0,overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+const BoardArt=React.memo(function BoardArt({w,h}){
+  const html=useMemo(()=>LP.draw(LP.make.board({w,h:h/CA,frame:6}),LP.camera({a:A_W,ox:w/2,oy:h})),[w,h]);
+  return <svg width={w} height={h} style={{overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+/* things on the ground in front (not the far landscape): a cactus and rocks from the desert biome; they hop under the mouse */
+const Decor=React.memo(function Decor({items}){
+  return <>{items.map((d,i)=>{const o=d.mk==='cactus'?LP.make.cactus({size:100,seed:d.seed,arms:2}):LP.make.rock({size:100,seed:d.seed,mat:LP.mat.sandstone,h:.75}),vb=lpBox([o],A_OBJ,.03,0),w=d.h*vb[2]/vb[3];
+    return <div key={i} className="hov" data-hop="" style={{position:'absolute',left:d.x-w/2,top:d.y-d.h,width:w,height:d.h,zIndex:d.z||3}}>
+      <svg viewBox={vb.join(' ')} width={w} height={d.h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:lpMarkup(o,A_OBJ)}}/></div>})}</>;
+});
+
+/* whose footprint is it? The library's animals (approved), a monster, and the treasure chest last */
+const FR=(id,name,mk,colors)=>{const o=mk(), vb=lpBox([o],A_OBJ,.03,0);return {id,name,vb,ar:vb[2]/vb[3],html:lpMarkup(o,A_OBJ),colors}};
+const FRIENDS=[
+  FR('fox','השועל',()=>LP.make.critter({kind:'fox',size:100,rot:.25}),['#ee7a32','#c9531c','#ffad66','#fff']), FR('rabbit','הארנב',()=>LP.make.critter({kind:'rabbit',size:100,rot:.25}),['#b89a80','#94765e','#e8a0aa','#fff']),
+  FR('bear','הדוב',()=>LP.make.critter({kind:'bear',size:100,rot:.25}),['#87573a','#5e3a22','#c8a47c']), FR('bird','הציפור',()=>LP.make.bird({size:100,rot:.3}),['#3f86d6','#2563b0','#f6b356','#86c4f2']),
+  FR('monster','המפלצת',()=>LP.make.critter({kind:'monster',size:100,rot:.25}),['#7a42a8','#52287a','#b2cf3a','#a874d1']),
+  FR('hedgehog','הקיפוד',()=>LP.make.hedgehog({size:100,rot:.25}),['#b9a6d4','#7c40b8','#a874de','#46454d']),
+];
+const TREASURE=FR('chest','תיבת האוצר',()=>LP.make.chest({size:100,rot:0}),['#f1c43e','#cf981b','#fff0a0','#ad7a45']);
+const Friend=({f,h,w})=>{if(w&&h*f.ar>w)h=w/f.ar;return <svg viewBox={f.vb.join(' ')} width={h*f.ar} height={h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:f.html}}/>};
+/* each one leaves its own track in the sand (flat, sand-dark): paws, a bird's three toes, a monster's claws, the chest's box with an X */
+const TRACK='#8a4f26';
+const TrackIcon=({id,s})=>{const P=(d,k)=><path key={k} d={d} fill={TRACK} opacity=".75"/>, E=(cx,cy,rx,ry,k,r=0)=><ellipse key={k} cx={cx} cy={cy} rx={rx} ry={ry} fill={TRACK} opacity=".75" transform={r?`rotate(${r} ${cx} ${cy})`:undefined}/>;
+  let el;
+  if(id==='bird')el=[P('M20 34 L20 20 L10 8 L12 7 L20 17 L20 5 L22 5 L22 17 L30 7 L32 8 L22 20 L22 34 Z','b')];
+  else if(id==='monster')el=[E(21,26,10,9,'p'),P('M8 18 L4 4 L12 15 Z','c1'),P('M18 14 L21 0 L24 14 Z','c2'),P('M30 15 L38 4 L34 18 Z','c3')];
+  else if(id==='chest')el=[<rect key="r" x="5" y="9" width="32" height="24" rx="4" fill="none" stroke={TRACK} strokeWidth="3.5" opacity=".75"/>,P('M12 15 L30 27 M30 15 L12 27','x')].map((x,i)=>i===1?<path key="x" d="M12 15 L30 27 M30 15 L12 27" stroke={TRACK} strokeWidth="4" strokeLinecap="round" opacity=".75"/>:x);
+  else{const k=id==='bear'?1.15:id==='rabbit'||id==='hedgehog'?.85:1, ry=id==='rabbit'?11:8;el=[E(21,27,9*k,ry,'p'),E(9,15,3.2*k,4.4*k,'t1',-20),E(16,9,3.2*k,4.4*k,'t2',-6),E(26,9,3.2*k,4.4*k,'t3',6),E(33,15,3.2*k,4.4*k,'t4',20)]}
+  return <svg viewBox="0 0 42 38" width={s} height={s*38/42} style={{display:'block'}} aria-hidden="true">{el}</svg>};
+const WALK_ROT=1.35;
+const walkObj=(id,t,walking,dir)=>id==='bird'?LP.make.bird({size:100,t:walking?t:t*.25,rot:dir*WALK_ROT}):id==='hedgehog'?LP.make.hedgehog({size:100,pose:walking?'walk':'stand',t,rot:dir*WALK_ROT}):LP.make.critter({kind:id,size:100,pose:walking?'walk':'stand',t,rot:dir*WALK_ROT});
+const WALK_VB={};
+const walkVB=id=>WALK_VB[id]||(WALK_VB[id]=lpBox([-1,1].flatMap(d=>[0,.2,.4,.6].flatMap(t=>[walkObj(id,t,true,d),walkObj(id,t,false,d)])),A_OBJ,.03,0));
+function Walker({w,h}){
+  const vb=walkVB(w.id), ref=useRef(null); w.el=ref;
+  return <div ref={ref} className="walker" style={{position:'absolute'}}>
+    <LPLive vb={vb} width={h*vb[2]/vb[3]} height={h} fps={10} build={t=>walkObj(w.id,t,!(w.rest>0),w.dir)}/></div>;
+}
+/* the friends we found stroll slowly behind the detective and the hero, and now and then stop behind a rock */
+function Walkers({list,x0,x1,y,h,rocks}){
+  const st=useRef({}), geo=useRef({}); geo.current={x0,x1,y,h,rocks};
+  list.forEach(({id,from})=>{if(!st.current[id])st.current[id]={id,x:from,dir:Math.random()<.5?-1:1,v:.55+Math.random()*.3,rest:0,rock:-1}});
+  useEffect(()=>{let raf,last=performance.now();
+    const step=now=>{const dt=Math.min(.5,(now-last)/1000);last=now;const g=geo.current, sp=g.h*.6;
+      Object.values(st.current).forEach(w=>{
+        const ww=g.h*1.1;
+        if(w.rest>0){w.rest-=dt;if(w.rest<=0&&Math.random()<.35)w.dir*=-1}
+        else{w.x+=w.dir*w.v*sp*dt;
+          if(w.x<g.x0+ww/2){w.x=g.x0+ww/2;w.dir=1;w.rest=1+Math.random()}
+          if(w.x>g.x1-ww/2){w.x=g.x1-ww/2;w.dir=-1;w.rest=1+Math.random()}
+          const ri=g.rocks.findIndex(b=>Math.abs(b-w.x)<3);
+          if(ri>=0&&ri!==w.rock){w.rock=ri;if(Math.random()<.6)w.rest=2.5+Math.random()*3.5}      // a rock: often stop behind it for a while
+          if(ri<0&&w.rock>=0&&Math.abs(g.rocks[w.rock]-w.x)>20)w.rock=-1;
+          if(Math.random()<dt*.04)w.rest=1+Math.random()*1.5}
+        const el=w.el&&w.el.current;if(el){const s=el.firstChild,bw=s?s.getAttribute('width'):ww;el.style.transform=`translate(${(w.x-bw/2).toFixed(1)}px,${(g.y-g.h).toFixed(1)}px)`}
+      });raf=requestAnimationFrame(step)};
+    raf=requestAnimationFrame(step);return()=>cancelAnimationFrame(raf)},[]);
+  return <>{list.map(({id})=><Walker key={id} w={st.current[id]} h={id==='bird'?h*.7:id==='bear'||id==='monster'?h*1.1:h}/>)}</>;
+}
+
+/* a footprint in the sand (a pair: left and right) */
+const Print=({x,y,k})=>(<svg className="print" style={{left:x,top:y,animationDelay:k*.12+'s'}} viewBox="0 0 18 28" aria-hidden="true">
+  <ellipse cx="5" cy="17" rx="3.4" ry="5.5" fill="#9a5a2c" opacity=".55"/><ellipse cx="5" cy="9.5" rx="2.6" ry="2.2" fill="#9a5a2c" opacity=".55"/>
+  <ellipse cx="13" cy="11" rx="3.4" ry="5.5" fill="#9a5a2c" opacity=".55"/><ellipse cx="13" cy="3.5" rx="2.6" ry="2.2" fill="#9a5a2c" opacity=".55"/></svg>);
+
+function starCount(m){return m<=1?3:m<=4?2:1}
+const StarIcon=({on})=>(<svg width="100%" height="100%" viewBox="0 0 100 96">
+  <polygon points="50,2 63,34 98,36 71,58 80,94 50,74 20,94 29,58 2,36 37,34" fill={on?'#FFC531':'#D9DEE6'}/>
+  <polygon points="50,2 63,34 98,36 71,58 50,52" fill={on?'#FFD95A':'#E6EAF0'}/><polygon points="50,52 71,58 80,94 50,74" fill={on?'#E9A913':'#C5CCD6'}/>
+  <polygon points="50,52 29,58 20,94 50,74" fill={on?'#F2B21B':'#CDD3DC'}/></svg>);
+const SpeakerIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+  <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>{on?<><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></>:<><path d="M16 9l5 6"/><path d="M21 9l-5 6"/></>}</svg>);
+const MusicIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+  <path d="M9 18V6l10-2v11"/><ellipse cx="6.5" cy="18" rx="2.6" ry="2.2" fill="currentColor"/><ellipse cx="16.5" cy="15" rx="2.6" ry="2.2" fill="currentColor"/>{!on&&<path d="M3 3l18 18"/>}</svg>);
+const HandIcon=()=>(<svg width="44" height="62" viewBox="0 0 44 62" style={{display:'block'}}>
+  <polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8"/><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A"/>
+  <polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A"/><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585"/>
+  <polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8"/><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A"/>
+  <polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8"/>
+  <polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0"/><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2"/></svg>);
+function TapHand({x,y}){
+  const ref=useRef(null);
+  useEffect(()=>{const a=ref.current.animate([{transform:`translate(${x-14}px,${y+18}px)`,opacity:1},{transform:`translate(${x-14}px,${y}px) scale(.92)`,opacity:1,offset:.45},
+    {transform:`translate(${x-14}px,${y+18}px)`,opacity:1}],{duration:1000,iterations:Infinity,easing:'ease-in-out'});return()=>a.cancel()},[x,y]);
+  return <div ref={ref} className="hand"><HandIcon/></div>;
+}
+const mk=n=>Array.from({length:n});
+const exText=t=>`⁦${t}⁩`;
+
+/* ---------- app ---------- */
+function App(){
+  const [game,setGame]=useState(()=>makeList(true));
+  const list=game.list, fps=game.fps;
+  const [ci,setCi]=useState(0);
+  const [stage,setStageS]=useState('intro'), stageRef=useRef('intro');   // intro explain show glue solved end
+  const setStage=s=>{stageRef.current=s;setStageS(s)};
+  const [bub,setBub]=useState({text:'',n:0}), [talk,setTalk]=useState(false);
+  const [shown,setShown]=useState(false);            // the exercise is on the paper
+  const [hid,setHid]=useState(false), [lit,setLit]=useState(false), [call,setCall]=useState(false);   // hid: the zero is an empty seat · lit: the single number under the yellow light · call: the seat calls (help)
+  const [ghost,setGhost]=useState(null);             // the single number in the air: 'up' = lifted over the seat (help) · 'land' = glued into it
+  const [slot,setSlot]=useState({v:'?',c:''});
+  const [opts,setOpts]=useState([]), [fallen,setFallen]=useState([]), [falling,setFalling]=useState(null), [pressed,setPressed]=useState(null), [good,setGood]=useState(null);
+  const [cards,setCards]=useState({a:'',b:'',one:null}), [hop,setHop]=useState(false), [expr,setExpr]=useState('happy'), [mood,setMood]=useState('calm');
+  const [pulse,setPulse]=useState(0);
+  const [found,setFound]=useState(0), [home,setHome]=useState([]), [stamp,setStamp]=useState(false);   // found: footprints solved; home: friends strolling
+  const [sound,setSound]=useState(true), [mus,setMus]=useState(true);
+  const [endStage,setEndStageS]=useState(null), endRef=useRef(null), setEndStage=v=>{endRef.current=v;setEndStageS(v)};
+  const [lidOpen,setLidOpen]=useState(false), [hand,setHand]=useState(null), [leaving,setLeaving]=useState(false);
+  const [size,setSize]=useState({w:360,h:440});
+  const polRefs=useRef([]), [revealI,setRevealI]=useState(null), sceneRef=useRef(null), heroRef=useRef(null), chestRef=useRef(null), actsRef=useRef(null), detRef=useRef(null), paperRef=useRef(null), ghostRef=useRef(null), ghostAt=useRef(null);
+  const cardEls={a:useRef(null),b:useRef(null),one:useRef(null)}, hands=useRef({L:[.2,.5],R:[.8,.3]});
+  const digRefs=useRef({});
+  const fast=useRef(false), firstGame=useRef(true), run=useRef(0), stats=useRef(null), wait=useRef(null), fallenRef=useRef(new Set());
+  const E=list[ci];
+
+  useLayoutEffect(()=>{const el=sceneRef.current;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});m();
+    if(typeof ResizeObserver==='undefined'){window.addEventListener('resize',m);return()=>window.removeEventListener('resize',m)}
+    const ro=new ResizeObserver(m);ro.observe(el);return()=>ro.disconnect()},[]);
+
+  /* ---------- geometry ---------- */
+  const W=size.w, H=size.h, land=W>H*1.25, stH=Math.max(24,Math.round(H*.085)), yb=H-stH;
+  const bw=Math.round(Math.min(W-24,620,land?W*.56:W-24)), ef=Math.round(Math.min(68,bw/7.4,H*.11)), paperH=Math.round(ef*1.55);
+  const polS=Math.round(Math.max(18,Math.min(40,(bw-40)/6,ef*.75))), bh=11+paperH+10+polS+12;
+  const bx=Math.round(land?Math.max(160,W*.5-bw/2+W*.06):(W-bw)/2), by=land?14:62;
+  const top=by+bh+8, bottom=yb+stH*.35;
+  const dh=Math.round(Math.max(90,Math.min(bottom-top,H*.62,340))), dw=dh*DET_AR, detX=Math.round(Math.max(4,W*(land?.06:.015))), detY=bottom-dh;
+  const hs=Math.round(dh*.62), hw=hs*HERO_AR, heroCX=Math.round(Math.min(land?Math.max(detX+dw+hw*.7,W*.5):Math.max(detX+dw*.8+hw*.42,W*.6),W-hw*.5-hs*.2*1.9))   /* the cards in her hands stay on the screen */, heroX=heroCX-hw/2, heroY=bottom-hs;
+  const chW=Math.round(Math.max(48,Math.min(170,dh*.62,W-heroCX-hw*.5-8))), chH=chW*CHEST_VB[3]/CHEST_VB[2], chX=Math.round(Math.min(W-chW-6,Math.max(heroCX+hw*.55,W*.82-chW/2)));
+  const heroCXRef=useRef(0);heroCXRef.current=heroCX;
+
+  /* the cards in the hero's hands */
+  // two cards: the first number of the exercise in the hand on the left of the screen (the exercise reads left to right); one card: the right hand
+  const placeCards=()=>{const H=hands.current, left=H.L[0]<H.R[0]?'L':'R', right=left==='L'?'R':'L';
+    [['a',left],['b',right],['one','R']].forEach(([k,hk])=>{const el=cardEls[k].current;if(!el)return;const h=H[hk];el.style.left=(h[0]*hs).toFixed(1)+'px';el.style.top=(h[1]*hs).toFixed(1)+'px'})};
+  useLayoutEffect(placeCards);
+  const onHands=h=>{hands.current=h;placeCards()};
+  /* the glue in her hands: the single number's card flies onto the round number's card and covers its zero */
+  const glueCards=(e,ms)=>{const nE=cardEls[e.nKey].current, tE=cardEls[e.tenKey].current;if(!nE||!tE)return;
+    const n=nE.getBoundingClientRect(), t=tE.getBoundingClientRect();
+    nE.animate([{translate:'0px 0px'},{translate:`${(t.right-n.right).toFixed(1)}px ${(t.top-n.top).toFixed(1)}px`}],{duration:ms,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'})};
+
+  /* ---------- the single number in the air: from its place on the paper to the empty seat ---------- */
+  useLayoutEffect(()=>{
+    const el=ghostRef.current;if(!ghost){ghostAt.current=null;return}
+    if(!el||!sceneRef.current)return;
+    const from=digRefs.current[E.nKey+'0'], to=digRefs.current[E.tenKey+E.seat];if(!from||!to)return;
+    const s=sceneRef.current.getBoundingClientRect(), f=from.getBoundingClientRect(), t=to.getBoundingClientRect();
+    el.style.left=(f.left-s.left).toFixed(1)+'px';el.style.top=(f.top-s.top).toFixed(1)+'px';
+    const dx=(t.left+t.width/2)-(f.left+f.width/2), dy=t.top-f.top;
+    const want=ghost==='up'?`translate(${dx.toFixed(1)}px,${(dy-ef*.8).toFixed(1)}px) scale(1.15)`:`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
+    el.animate([{transform:ghostAt.current||'translate(0px,0px)'},ghost==='up'?{transform:`translate(${(dx*.5).toFixed(1)}px,${(dy-ef*1.3).toFixed(1)}px) scale(1.2)`,offset:.6}:{transform:`translate(${(dx*.5).toFixed(1)}px,${(dy-ef*1.1).toFixed(1)}px) scale(1.25)`,offset:.5},{transform:want}],
+      {duration:ghost==='up'?900:CFG.GLUE_S*1000,easing:'ease-in-out',fill:'forwards'});
+    ghostAt.current=want;
+  },[ghost]);
+
+  /* ---------- flashlight: black light makes the seat, the yellow light shows the single number ---------- */
+  const [beam,setBeam]=useState(null);              // {uv, aim, tx, ty, spots:[{x,y,r}]}
+  const [target,setTarget]=useState(null);          // {uv, keys:['a1',...]}
+  useLayoutEffect(()=>{
+    if(!target||!sceneRef.current){setBeam(null);return}
+    const s=sceneRef.current.getBoundingClientRect(), spots=[];
+    const groups={};target.keys.forEach(k=>{(groups[k[0]]=groups[k[0]]||[]).push(k)});
+    Object.values(groups).forEach(g=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;g.forEach(k=>{const el=digRefs.current[k];if(!el)return;const r=el.getBoundingClientRect();x0=Math.min(x0,r.left);x1=Math.max(x1,r.right);y0=Math.min(y0,r.top);y1=Math.max(y1,r.bottom)});
+      const w=g[0][0], idx=g.map(k=>+k.slice(1)), len=(w==='a'?E.A:E.B).length, away=idx[0]===0&&Math.max(...idx)<len-1?-1:Math.min(...idx)>0?1:0;
+      if(x0<1e9)spots.push({x:(x0+x1)/2-s.left+away*ef*.06,y:(y0+y1)/2-s.top,rx:Math.max(ef*.26,(x1-x0)/2),ry:Math.max(ef*.48,(y1-y0)/2+ef*.02)})});
+    if(!spots.length){setBeam(null);return}
+    const cx=spots.reduce((a,p)=>a+p.x,0)/spots.length, cy=spots.reduce((a,p)=>a+p.y,0)/spots.length;
+    const aim=Math.max(.05,Math.min(2.3,Math.atan2(detY+SHOULDER[1]*dh-cy,cx-(detX+SHOULDER[0]*dh))));
+    const tp=tipOf(aim);
+    setBeam({uv:target.uv,aim,tx:detX+tp[0]*dh,ty:detY+tp[1]*dh,spots});
+  },[target,size,ci,shown]);
+  const aim=beam?beam.aim:.35;
+
+  /* ---------- where the two characters look (the eyes and the body follow) ---------- */
+  const beamT=useRef(0);
+  useEffect(()=>{beamT.current=performance.now()},[beam]);
+  const mid=(el,fy=.5)=>{const r=el&&el.getBoundingClientRect();return r&&r.width?[r.left+r.width/2,r.top+r.height*fy]:null};
+  const beamPt=()=>{const s=sceneRef.current&&beam&&sceneRef.current.getBoundingClientRect();return s?[s.left+beam.spots[0].x,s.top+beam.spots[0].y]:null};
+  const waiting=stage==='glue'&&opts.length>0;
+  const look=(el,p)=>p?LP.lookAt(el,p[0],p[1]):[0,0];
+  const mouse=useRef({x:0,y:0,t:-1e9});
+  useEffect(()=>{const m=e=>{if(e.pointerType==='mouse')mouse.current={x:e.clientX,y:e.clientY,t:performance.now()}};window.addEventListener('pointermove',m);return()=>window.removeEventListener('pointermove',m)},[]);
+  const mouseNow=()=>performance.now()-mouse.current.t<1300?[mouse.current.x,mouse.current.y]:null;
+  const twoCards=!cards.one;
+  function heroInput(el){
+    const now=performance.now(), c=now%4600, lit=now-beamT.current<1700, mo=mouseNow();
+    let l;
+    if(mo)l=look(el,mo);
+    else if(stage==='end')l=look(el,mid(chestRef.current));
+    else if(ghost&&ghostRef.current)l=look(el,mid(ghostRef.current));
+    else if(lit&&beam)l=look(el,beamPt());
+    else if(talk)l=c<3000?look(el,mid(detRef.current,.4)):look(el,mid(paperRef.current));
+    else if(waiting)l=c<2300?look(el,mid(actsRef.current)):c<3300?[0,0]:look(el,mid(paperRef.current));
+    return {look:l,pose:twoCards?'holdBoth':'hold',expression:expr,rot:HERO_ROT,idle:false,mood:mood==='happy'?'happy':'calm'};
+  }
+  function detInput(el){
+    const now=performance.now(), c=(now+1900)%4400, lit=now-beamT.current<1500, hero=()=>look(el,mid(heroRef.current,.4)), mo=mouseNow();
+    let l;
+    if(mo)l=look(el,mo);
+    else if(stage==='end')l=c<2600?look(el,mid(chestRef.current)):[0,0];
+    else if(ghost&&ghostRef.current)l=look(el,mid(ghostRef.current));
+    else if(lit&&beam)l=look(el,beamPt());
+    else if(talk)l=c<2500?[0,0]:hero();
+    else if(waiting)l=c<1700?look(el,mid(actsRef.current)):c<3200?[0,0]:hero();
+    else l=hero();
+    return {look:l,talking:talk,expression:stage==='solved'||stage==='end'?'joy':undefined,mood};
+  }
+
+  /* ---------- talk (a woman's voice: Hila) ---------- */
+  const fin=useRef(null);
+  /* the bubble closes 2000 ms after the reading ends (every game and practice) */
+  const sayId=useRef(0), closeT=useRef(null);
+  const closeLater=id=>{clearTimeout(closeT.current);closeT.current=setTimeout(()=>{if(sayId.current===id)setBub(b=>b.text?{...b,text:''}:b)},2000)};
+  function say(text,{show=true,voice=true}={}){
+    if(fin.current)fin.current();
+    const id=++sayId.current;clearTimeout(closeT.current);
+    if(show){setBub(b=>({text,n:b.n+1}));sfx.pop()}
+    return new Promise(res=>{
+      let done=false,tm;const end=()=>{if(done)return;done=true;clearTimeout(tm);closeLater(id);if(fin.current===end){fin.current=null;setTalk(false);duck(false)}res()};fin.current=end;
+      setTalk(true);duck(true);
+      const est=900+text.length*52;
+      if(voice&&soundOn&&hasTTS&&(heVoice||window.KidodoVoice)){
+        try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(toSpeech(text));u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;u.pitch=window.KidodoVoice?1.05:1.45;u.onend=end;u.onerror=end;speechSynthesis.speak(u);tm=setTimeout(end,est*2.2+2500)}
+        catch(e){tm=setTimeout(end,est)}
+      }else tm=setTimeout(end,est);
+    });
+  }
+  const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){};if(fin.current)fin.current()};
+
+  /* ---------- the flow ---------- */
+  const ask=st=>{setStage(st);return new Promise(res=>{wait.current=res})};
+  const answered=v=>{const r=wait.current;wait.current=null;if(r)r(v)};
+  const narr=useRef(null);
+
+  function resetEx(e){
+    setHid(false);setLit(false);setCall(false);setGhost(null);setSlot({v:'?',c:''});setOpts([]);setFallen([]);setFalling(null);setPressed(null);setGood(null);fallenRef.current=new Set();
+    setStamp(false);setHop(false);setExpr('happy');setMood('calm');setTarget(null);
+    setCards({a:e.A,b:e.B,one:null});stats.current.exWrong=0;
+  }
+  /* what she says about each kind of mistake (the wrong answers are the real mistakes, see makeEx) */
+  const whyLine=(e,why)=>({
+    cat:`לא בדיוק. ה־${e.n} לא בא אחרי האפס. הוא נכנס במקום האפס.`,
+    sum:`לא בדיוק. ה־${e.d} כאן הוא ${e.ten}, לא ${e.d}.`,
+    rev:`לא בדיוק. ה־${e.n} נכנס במקום האפס, לא במקום ה־${e.d}.`,
+    zero:`לא בדיוק. ה־${e.n} נכנס לאפס האחרון.`,
+  })[why]||'לא בדיוק. ננסה שוב.';
+  /* one question: options to press, what she says meanwhile (a press stops it), the answer; wrong answers fall */
+  async function step(options,right,ck,onWrong,lines,pre){
+    setOpts(options);setPressed(null);setGood(null);setFallen([]);fallenRef.current=new Set();
+    // the answers stay pressable all the time: after a mistake the next press is open at once, and what she says / shows about
+    // the mistake runs meanwhile (a press cuts it)
+    for(let tries=0,wrongV=null;;tries++){
+      const id=narr.current={}, on=()=>narr.current===id;
+      const picked=ask('glue');
+      (async()=>{
+        try{
+          if(wrongV!=null){await onWrong(wrongV,on);if(!on())return;setExpr('happy');setMood('calm')}
+          if(tries===0&&pre){await pre();if(!on())return}
+          for(const l of lines(tries)){await say(l);if(!on())return}
+        }catch(err){if(err!=='cut'&&err!=='stop')console.error(err)}
+      })();
+      const v=await picked;ck();narr.current=null;hush();setPressed(v);
+      if(v===right){setGood(v);setExpr('joy');return tries}
+      stats.current.wrong++;stats.current.exWrong++;wrongV=v;
+      setExpr('sad');setMood('unhappy');sfx.buzz();setSlot({v,c:'bad'});
+      fallenRef.current.add(v);setFalling(v);sfx.fall();setTimeout(()=>{setFallen([...fallenRef.current]);setFalling(f=>f===v?null:f);setPressed(p=>p===v?null:p)},900);
+    }
+  }
+  // the first time a new kind comes: one short sentence about what is different
+  const KIND_HINT={tenR:'הפעם העשר בא שני. מדביקים בכל זאת במקום האפס.',tens:'גם כאן יש אפס בסוף. מדביקים עליו.',hundred:'במאה יש שני אפסים. המקום הריק הוא האחרון.'};
+  async function play(lst,fpl,tk,withIntro){
+    const ck=()=>{if(tk!==run.current)throw 'stop'};
+    const nap=async ms=>{await sleep(fast.current?0:ms);ck()};
+    fast.current=false;
+    for(let i=0;i<lst.length;i++){
+      const e=lst[i], demo=withIntro&&i===0, last=i===lst.length-1, seatKey=e.tenKey+e.seat, nKey0=e.nKey+'0';
+      setCi(i);resetEx(e);setStage('show');setShown(false);await nap(250);
+      if(demo){
+        setShown(true);sfx.tap();setStage('explain');
+        try{
+          const chk=()=>{ck();if(fast.current)throw 'skip'};
+          await say('בואו נתנסה במה שלמדנו.');chk();
+          await say('כשמחברים עשר ומספר בודד, לא צריך לחשב. מדביקים את המספר הבודד במקום של האפס.');chk();
+          await say('כל שני תרגילים שנפתור יגלו לנו של מי עוד עקבה בחול.');chk();
+        }catch(err){if(err!=='skip')throw err}
+        hush();fast.current=false;setStage('show');await nap(200);
+      }else{
+        await say(last?'תרגיל אחרון.':i===1&&withIntro?'עכשיו תורכם. תרגיל הבא.':'תרגיל הבא.');ck();
+        setShown(true);sfx.tap();await nap(350);
+      }
+      // the word first, a second for it to sink in; then black light on the zero: it becomes an empty seat
+      await say(demo?'בואו נעשה הדבקה.':'הדבקה!');ck();
+      await nap(CFG.WAIT_WORD);
+      sfx.uv();setTarget({uv:true,keys:[seatKey]});await nap(500);setHid(true);
+      await nap(550);
+      // the yellow light on the single number: this is what we glue. The answers come now
+      setTarget({uv:false,keys:[nKey0]});sfx.lamp();setLit(true);setSlot({v:'?',c:'ask'});
+      await nap(250);
+      const hint=demo?()=>say('האפס הוא מקום ריק.'):KIND_HINT[e.kind]&&(i===0||lst[i-1].kind!==e.kind)?()=>say(KIND_HINT[e.kind]):null;
+      await step(e.opts.map(o=>o.v),e.big,ck,async (v,on)=>{
+        const o=e.opts.find(x=>x.v===v);
+        if(stats.current.exWrong===CFG.SUPPORT_AFTER){
+          // the help: the single number lifts off the paper and hovers over the empty seat; the flashlight and the seat call there
+          setTarget(null);await sleep(120);if(!on())return;setTarget({uv:false,keys:[seatKey]});setPulse(p=>p+1);sfx.lift();setGhost('up');setCall(true);
+        }
+        await say(whyLine(e,o&&o.why));if(!on())return;
+        setSlot({v:'?',c:'ask'});
+      },tries=>tries===0?[demo?`את ה־${e.n} מדביקים במקום הריק. כמה יוצא?`:'כמה יוצא?']:['כמה יוצא?'],hint);
+      // glued: the number flies (slowly) into the seat, and in her hands the card covers the zero of the other card
+      setCall(false);setTarget(null);setGhost('land');sfx.fly();glueCards(e,CFG.GLUE_S*1000);
+      const tl=say(demo?'נכון! מדביקים.':pick(['נכון!','יפה!','מעולה!','בדיוק!']));
+      await nap(CFG.GLUE_S*1000);sfx.glue();
+      setStage('solved');setSlot({v:e.big,c:'done'});setCards({a:'',b:'',one:{v:String(e.big),mid:false}});
+      setExpr('joy');setMood('happy');setHop(true);sfx.tada();setStamp(true);sfx.stamp();
+      log('EX',{n:i+1,ex:`${e.a}+${e.b}`,big:e.big,wrong:stats.current.exWrong});
+      await Promise.all([tl,nap(900)]);ck();
+      setGhost(null);setHid(false);setLit(false);
+      if(demo){await say(`בדיוק! ${e.ten} ועוד ${e.n} זה ${e.big}. הדבקנו את ה־${e.n} במקום האפס, ולא היינו צריכים לחשב.`);ck()}
+      if(e.lastOfFp){
+        // the footprint in the row grows on a yellow card, and whose it was pops out with particles in its colors; then back to its size
+        const f=fpl[e.fp].friend;
+        setFound(e.fp+1);setRevealI(e.fp);sfx.ding();
+        await nap(250);
+        {const el=polRefs.current[e.fp],r=el&&el.getBoundingClientRect();if(r){burst(r.left+r.width/2,r.top+r.height/2,f.colors,26,1.3);setTimeout(()=>burst(r.left+r.width/2,r.top+r.height/2,f.colors,14,1.6),160)}}
+        const fl=say(f===TREASURE?'והעקבה האחרונה... של תיבת האוצר!':`זאת הייתה העקבה של ${f.name}!`);
+        await Promise.all([fl,nap(2600)]);ck();
+        setRevealI(null);await nap(450);
+        if(f!==TREASURE){setHome(h=>h.concat([{id:f.id,from:heroCXRef.current}]));sfx.pop()}
+        await nap(400);
+      }else await nap(500);
+      setStamp(false);setHop(false);setShown(false);await nap(250);
+    }
+    // the footprints lead to the treasure: it comes out of the sand
+    setStage('end');setTarget(null);hush();setCards({a:'',b:'',one:null});setEndStage('chest');sfx.stamp();
+    [523,659,784,1047,1319].forEach((f,j)=>tone(f,.25,'triangle',.12,undefined,j*.12));
+    log('GAME_OVER',{won:true,wrong:stats.current.wrong,answers:stats.current.answers});
+    say('העקבות הובילו אותנו לתיבת אוצר!');setHop(true);setExpr('joy');
+    await nap(1100+3000);
+    if(endRef.current==='chest')setHand(true);
+  }
+
+  function start(){
+    audio();narr.current=null;hush();const tk=++run.current,first=firstGame.current,g=makeList(first);firstGame.current=false;
+    stats.current={wrong:0,exWrong:0,answers:0,correct:0};doneReq.current=null;wait.current=null;
+    setGame(g);setCi(0);setFound(0);setHome([]);setRevealI(null);setEndStage(null);setLidOpen(false);setHand(null);setLeaving(false);setShown(false);
+    log('game_start',{list:g.list.map(e=>e.a+'+'+e.b)});
+    play(g.list,g.fps,tk,first).catch(err=>{if(err!=='stop')console.error(err)});
+  }
+
+  /* ---------- what the child presses ---------- */
+  function choose(v){const st=stageRef.current;if(st!=='glue'||!wait.current||fallenRef.current.has(v)||!opts.includes(v))return;audio();sfx.tap();
+    const ok=v===E.big, o=E.opts.find(x=>x.v===v);stats.current.answers++;KP.answer(ok);log('ANSWER',{ex:`${E.a}+${E.b}`,chosen:v,correct:ok,why:o&&o.why});
+    if(ok)stats.current.correct++;
+    setPressed(v);answered(v)}
+  function skipIntro(){fast.current=true;hush()}
+
+  // keyboard: type the number
+  const typed=useRef({s:'',t:0});
+  useEffect(()=>{const onKey=e=>{if(!/^[0-9]$/.test(e.key))return;const now=performance.now(),T=typed.current;if(now-T.t>1400)T.s='';T.t=now;T.s+=e.key;
+      const v=+T.s;if(opts.includes(v)&&!opts.some(o=>o!==v&&String(o).startsWith(T.s))){T.s='';choose(v)}else if(!opts.some(o=>String(o).startsWith(T.s)))T.s=''};
+    window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)});
+
+  /* ---------- end: chest → coins → stars (as in the other games) ---------- */
+  function tapChest(){
+    if(endRef.current!=='chest')return;
+    audio();setHand(null);setEndStage('coins');setLidOpen(true);sfx.jackpot();
+    const t0=performance.now(),el=chestRef.current;
+    const iv=setInterval(()=>{coinBurst(el,9);if(Math.random()<.5)sfx.coin();if(performance.now()-t0>3000)clearInterval(iv)},200);
+    setTimeout(()=>{clearInterval(iv);setEndStage('done');finish()},3200);
+  }
+  const mistakes=()=>stats.current?stats.current.wrong:0;
+  useEffect(()=>{if(endStage!=='done')return;const n=starCount(mistakes());for(let i=0;i<3;i++)setTimeout(()=>i<n?tone(784+i*196,.3,'sine',.12):tone(260,.15,'triangle',.05),150+i*350)},[endStage]);
+  const doneReq=useRef(null);
+  function finish(){const s=stats.current;if(!doneReq.current)doneReq.current=KP.complete({answers:s.answers,correct:s.correct,wrong:s.wrong,stars:starCount(s.wrong)});return doneReq.current}
+  async function goNext(){if(leaving)return;setLeaving(true);hush();await finish();KP.next()}
+  function toggleSound(){const v=!sound;setSound(v);soundOn=v;audio();if(!v)hush()}
+  function toggleMusic(){const v=!mus;setMus(v);musicOn=v;audio();duck(false)}
+
+  useEffect(()=>{if(KP.claimCorner)KP.claimCorner()},[]);
+  const bubRef=useRef(bub);bubRef.current=bub;
+  useEffect(()=>{if(KP.onResume)KP.onResume(()=>{const b=bubRef.current;if(wait.current&&b.text)say(b.text)})},[]);
+  const [ready,setReady]=useState(!!KP.embedded);
+  useEffect(()=>{if(ready)start();return()=>{run.current++;narr.current=null;hush()}},[ready]);
+
+  /* ---------- render ---------- */
+  const num=(w,str)=><span className="num">{str.split('').map((ch,i)=>{const seat=w===E.tenKey&&i===E.seat, single=w===E.nKey;
+    return <span key={i} ref={el=>{digRefs.current[w+i]=el}} className={'d'+(seat?' seat':'')+(seat&&hid?' hid':'')+(seat&&hid&&call?' call':'')+(single&&lit&&!ghost?' lit':'')+(single&&ghost?' lifted':'')}>{ch}</span>})}</span>;
+  const bgS=Math.max(W/1200,H/800), bgX=(W-1200*bgS)/2;
+  const wh=Math.max(20,hs*.42), rockXs=useMemo(()=>[.3,.56,.86].map(k=>Math.round(W*k)),[W]);
+  const decor=useMemo(()=>[{mk:'cactus',seed:5,x:W-Math.max(20,W*.035),y:yb+stH*.4,h:hs*.8,z:2},
+    ...rockXs.map((x,i)=>({mk:'rock',seed:3+i*5,x,y:yb+6,h:wh*(i%2?.7:.8),z:3})),{mk:'rock',seed:21,x:detX+dw*.98,y:yb+stH*.62,h:Math.max(14,hs*.18),z:7}],[detX,dw,yb,stH,hs,W,wh,rockXs]);
+  const cardFs=Math.max(15,hs*.2);
+  const speakerX=detX+dw*.42;
+  return(
+    <div className="app" onPointerDownCapture={()=>audio()}>
+      <div className="scene" ref={sceneRef}>
+        <DesertBG x0={Math.floor((bx-bgX)/bgS/10)*10} x1={Math.ceil((bx+bw-bgX)/bgS/10)*10}/>
+        <Ground w={W} h={stH}/>
+        <Walkers list={home} x0={6} x1={W-6} y={yb+6} h={wh} rocks={rockXs}/>
+        {/* the clue board with the exercise */}
+        <div className="boardx" style={{left:bx,top:by,width:bw,height:bh,zIndex:revealI!=null?12:6}}>
+          <BoardArt w={bw} h={bh}/>
+          <div ref={paperRef} className={'paper'+(shown?'':' blank')} style={{left:9,top:11,width:bw-18,height:paperH,fontSize:ef}} role="img"
+            aria-label={shown?`${E.a} ועוד ${E.b} שווה ${slot.v==='?'?'?':slot.v}`:''}>
+            {num('a',E.A)}<span className="s">+</span>{num('b',E.B)}<span className="s">=</span>
+            {/* as wide as the widest answer: a wrong 104 doesn't push the exercise aside (the number in the air aims at the seat) */}
+            <span key={slot.c+slot.v} className={'slot '+slot.c} style={{minWidth:Math.max(1.3,Math.max(...E.opts.map(o=>String(o.v).length))*.64)+'em'}}>{slot.v}</span></div>
+          <div className="pin" style={{left:bw/2-6,top:5}}/>
+          {/* five footprints, one for every two exercises: whose they were, once solved */}
+          <div className="pols" style={{left:12,right:12,top:11+paperH+10}}>
+            {fps.map((f,i)=><div key={i} ref={el=>{polRefs.current[i]=el}} className={'pol'+(i<found?' in':i===E.fp&&stage!=='end'?' now':'')+(revealI===i?' reveal':'')} style={{width:polS,height:polS}}>
+              {i<found?<Friend f={f.friend} h={polS*.84} w={polS*.84}/>:<TrackIcon id={f.friend.id} s={polS*.7}/>}</div>)}</div>
+        </div>
+        {ghost&&<div ref={ghostRef} className="ghost" style={{position:'absolute',fontSize:ef}} aria-hidden="true">{E.n}</div>}
+        {/* the detective and the child's hero */}
+        <Decor items={decor}/>
+        <div ref={detRef} className="hov" data-hop="" style={{left:detX,top:detY,zIndex:5}}><Detective s={dh} aim={aim} resting={!beam} input={detInput}/></div>
+        <div ref={heroRef} className="herox hov" data-hop="" style={{left:heroX,top:heroY,width:hw,height:hs,zIndex:6}}>
+          <div style={{transformOrigin:'50% 100%'}}>
+            <div className={hop?'hop':''} style={{transformOrigin:'50% 100%',position:'relative'}}>
+              <Hero s={hs} input={heroInput} onHands={onHands}/>
+              {(cards.one?[['one',cards.one.v,cards.one.mid]]:[['a',cards.a],['b',cards.b]]).map(([k,v,midC])=>v?<div key={k+v} ref={cardEls[k]} className={'card'+(midC?' mid':'')} style={{fontSize:cardFs,height:cardFs*1.45,minWidth:cardFs*1.35,padding:`0 ${cardFs*.25}px`,
+                zIndex:k===E.nKey?2:1,transform:'translate(-50%,-88%)'}}><span className="v" key={v}>{v}</span></div>:null)}
+            </div>
+          </div>
+        </div>
+        {beam&&<svg className="beam" key={'p'+pulse}>
+          <defs><linearGradient id="bmY" gradientUnits="userSpaceOnUse" x1={beam.tx} y1={beam.ty} x2={beam.spots[0].x} y2={beam.spots[0].y}><stop offset="0" stopColor="#FFF3C4" stopOpacity=".85"/><stop offset="1" stopColor="#FFE08A" stopOpacity=".35"/></linearGradient>
+            <linearGradient id="bmU" gradientUnits="userSpaceOnUse" x1={beam.tx} y1={beam.ty} x2={beam.spots[0].x} y2={beam.spots[0].y}><stop offset="0" stopColor="#8a5cff" stopOpacity=".55"/><stop offset="1" stopColor="#3a1670" stopOpacity=".4"/></linearGradient></defs>
+          {beam.spots.map((sp,j)=>{const dx=sp.x-beam.tx,dy=sp.y-beam.ty,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,r=Math.min(sp.rx,sp.ry);return <g key={j}>
+            <polygon points={[[beam.tx+nx*5,beam.ty+ny*5],[sp.x+nx*r,sp.y+ny*r],[sp.x-nx*r,sp.y-ny*r],[beam.tx-nx*5,beam.ty-ny*5]].map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')} fill={beam.uv?'url(#bmU)':'url(#bmY)'}/>
+            {beam.uv?<ellipse cx={sp.x} cy={sp.y} rx={sp.rx} ry={sp.ry} fill="#2a0f52" opacity=".5"/>:<ellipse cx={sp.x} cy={sp.y} rx={sp.rx*1.1} ry={sp.ry*1.05} fill="#FFE9A8" opacity=".42"/>}</g>})}</svg>}
+        {stamp&&<div className="stamp" style={{left:bx+bw/2,top:by+bh+Math.max(24,(H-by-bh-stH)*.18),fontSize:Math.max(20,Math.min(42,bw*.08))}}>הודבק!</div>}
+        <div className="vig"/>
+        {endStage&&<div className="dig" style={{left:chX,top:yb+stH*.55-chH,width:chW,zIndex:20}}>
+          <div className="glow" style={{position:'absolute',left:-chW*.3,top:-chW*.35,width:chW*1.6,height:chW*1.6,opacity:.6,zIndex:0}}/>
+          <div style={{position:'relative',zIndex:1,transformOrigin:'50% 100%'}} data-hop=""><button ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
+          {hand&&<TapHand x={chW/2} y={chH*.5}/>}
+        </div>}
+        <div className="side">
+          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button className="iconbtn" data-hop="self" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
+          <button data-hop="self" className={'iconbtn'+(sound?'':' off')} title="אפקטים" aria-label="אפקטים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
+          <button data-hop="self" className={'iconbtn'+(mus?'':' off')} title="מוזיקה" aria-label="מוזיקה" aria-pressed={mus} onClick={toggleMusic}><MusicIcon on={mus}/></button>
+        </div>
+      </div>
+      <div className="panel">
+        <div className="say" onClick={hush} style={{visibility:bub.text?'visible':'hidden'}}>
+          <span className="tail" style={{left:`clamp(24px,${(speakerX-(W-Math.min(W-24,820))/2).toFixed(0)}px,calc(100% - 24px))`}}/>
+          <span className="who">הבלשית</span>
+          <span className="txt" key={bub.n} aria-live="polite">{bub.text||'…'}</span></div>
+        <div className="acts" ref={actsRef} role="group" aria-label="מה עושים עכשיו">
+          {stage==='explain'&&<button className="skipb" data-hop="self" onClick={skipIntro}>דילוג על ההסבר</button>}
+          {(stage==='glue'||stage==='solved')&&opts.map(v=><button key={ci+'-'+v} data-hop="self" className={'opt'+(fallen.includes(v)?' gone':falling===v?' fall':'')+(good===v?' good':pressed===v&&!falling?' pressed':'')}
+            disabled={stage==='solved'||good!=null||fallen.includes(v)} aria-label={String(v)} onClick={()=>choose(v)}>{v}</button>)}
+        </div>
+      </div>
+      {!ready&&<div className="center" style={{background:'rgba(60,30,16,.3)'}}><button className="playb" aria-label="להתחיל" onClick={()=>{audio();setReady(true)}}>
+        <svg width="54" height="54" viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="#fff"/></svg></button></div>}
+      {endStage==='done'&&(()=>{const n=starCount(mistakes());return(
+        <div className="center endscreen" style={{justifyContent:'flex-start',paddingTop:'max(70px,13dvh)'}}>
+          <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
+          <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div ref={KP.coinBadge}/></div>
+          <div className="endbtns rise" style={{animationDelay:'1.2s'}}>
+            <button className="endbtn again" data-hop="self" onClick={start} aria-label="שוב" title="שוב">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
+            <button className="endbtn next" data-hop="self" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
+          </div>
+        </div>)})()}
+    </div>);
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
