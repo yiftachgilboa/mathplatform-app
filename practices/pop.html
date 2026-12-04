@@ -71,7 +71,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 @keyframes heroIn{from{transform:translateY(-120px)}60%{transform:translateY(0) scale(1.06,.92)}to{transform:none}}
 .winhop{animation:winHop .55s cubic-bezier(.3,0,.5,1) infinite alternate}
 @keyframes winHop{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-18px)}}
-.mon{left:0;top:0;z-index:6;pointer-events:none;will-change:transform}
+.mon{left:0;top:0;z-index:5;pointer-events:none;will-change:transform}
 .mon .drop{animation:monIn .7s cubic-bezier(.3,1.4,.5,1) both}
 @keyframes monIn{from{transform:translateY(-90px) scale(.5);opacity:0}}
 .mon .hit{animation:monHit .35s}
@@ -86,6 +86,20 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .ladder{background:none;padding:0;z-index:3;cursor:default}
 .ladder.on{cursor:pointer}
 .fl{transition:filter .6s}
+.dnum{position:absolute;transform:translate(-50%,-50%);color:#fff3d6;font-weight:700;line-height:1;text-shadow:0 1px 0 rgba(0,0,0,.4);pointer-events:none}
+.lamp,.frame{position:absolute;transform:translateX(-50%);z-index:6;pointer-events:none;transition:filter .6s}
+.lamp{display:flex;flex-direction:column;align-items:center}
+.lamp .cord{display:block;width:3px;background:#2b2230;transition:height .8s cubic-bezier(.3,1.4,.5,1)}
+.lamp .cord::before{content:"";display:block;width:14px;height:6px;margin:-3px 0 0 -5.5px;background:#2b2230;border-radius:3px}
+.lamp .shade{position:relative;isolation:isolate;padding:.22em 1em .3em;color:#fff;min-width:5.6em;text-align:center}
+.lamp .shade::before{content:"";position:absolute;inset:0;clip-path:polygon(12% 0,88% 0,100% 100%,0 100%);background:linear-gradient(90deg,#2d6a8a 0 50%,#3a82a6 50%);z-index:-1}
+.lamp .shade::after{content:"";position:absolute;left:-10%;right:-10%;top:100%;height:2.2em;background:radial-gradient(ellipse at top,rgba(255,224,130,.55),rgba(255,224,130,0) 70%);z-index:-1}
+.lamp.dark .shade::after{display:none}
+.lamp.dark,.frame.dark{filter:brightness(.42) saturate(.7)}
+.frame{padding:.25em .7em;background:#f4ead2;border:.2em solid #8a5a34;box-shadow:inset 0 0 0 .07em #c99a63,0 .12em 0 rgba(0,0,0,.25);color:#33373b;min-width:6.4em;text-align:center}
+.ext{display:inline-flex;gap:.24em;justify-content:center;direction:ltr;font-weight:700;line-height:1;white-space:nowrap;animation:txtIn .35s both}
+.ext.empty{animation:none}
+.ext .q{opacity:.6}.ext .a{color:#7CF0A8;animation:mpop .45s}.frame .ext .a{color:var(--ok)}
 .fl.dark{filter:brightness(.42) saturate(.7)}
 .main{position:relative}
 .board{position:absolute!important;inset:0}
@@ -408,8 +422,8 @@ const LadderArt=React.memo(function LadderArt({w,fh}){
     return LP.draw({meshes:me},LP.camera({a:A_W,ox:w/2+PAD,oy:fh+PAD}))},[w,fh]);
   return <svg width={w+2*PAD} height={fh+2*PAD} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
 });
-const FloorArt=React.memo(function FloorArt({w,fh,sw,winX,x0,x1,seed,lit}){
-  const html=useMemo(()=>LP.draw(LP.make.towerFloor({w,h:fh/CA,shaft:sw,winX,seed,lit,mat:LP.dye(FLOOR_TINTS[(seed-1)%FLOOR_TINTS.length])}),LP.camera({a:A_W,ox:PAD,oy:fh+PAD})),[w,fh,sw,winX,x0,x1,seed,lit]);
+const FloorArt=React.memo(function FloorArt({w,fh,sw,winX,x0,x1,seed,lit,noWin}){
+  const html=useMemo(()=>LP.draw(LP.make.towerFloor({w,h:fh/CA,shaft:sw,winX,seed,lit,noWindow:noWin,mat:LP.dye(FLOOR_TINTS[(seed-1)%FLOOR_TINTS.length])}),LP.camera({a:A_W,ox:PAD,oy:fh+PAD})),[w,fh,sw,winX,x0,x1,seed,lit,noWin]);
   return <svg width={w+2*PAD} height={fh+2*PAD} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
 });
 const RoofArt=React.memo(function RoofArt({w,h}){
@@ -421,6 +435,24 @@ const Street=React.memo(function Street({w,h}){
   const html=useMemo(()=>LP.draw(LP.make.ground({w:w+60,h:h+20,depth:Math.max(30,h*1.6),seed:2,top:STREET.top,lip:STREET.lip,side:STREET.side}),LP.camera({a:.3,ox:-30,oy:h*.55})),[w,h]);
   return <svg width={w} height={h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
 });
+/* every game the floors are furnished anew: a window or not (and where), 0–2 pieces of furniture (new art, waiting for approval),
+   and what the exercise is shown on — a lamp coming down from the ceiling, or a picture on the wall */
+const FURN=['sofa','wardrobe','table','dresser'];
+const CLOTH=['#5b8fd6','#d65b6e','#6bb07a','#c98a3c','#8a6bd0','#3fa7a0'], WOODS=['#ad7a45','#8f5f38','#c08a52','#7a5236'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function makeLayout(){const L=[];for(let f=1;f<=11;f++){const win=Math.random()<.6, wf=pick([.34,.5,.66]);
+    const items=[];const n=f===11?1:Math.floor(Math.random()*3);
+    const free=[.3,.42,.58,.7].sort(()=>Math.random()-.5);
+    for(let i=0;i<n;i++){let k=pick(FURN);const x=free[i];if(k==='wardrobe'&&win&&Math.abs(x-wf)<.12)k=pick(['sofa','table','dresser']);
+      items.push({k,x,mat:k==='sofa'?pick(CLOTH):pick(WOODS),door:pick(WOODS),nums:[1,2,3].map(()=>1+Math.floor(Math.random()*9)),seed:f*7+i})}
+    L[f]={win,wf,items,ex:win?'lamp':Math.random()<.55?'frame':'lamp'}}return L}
+const furnCache={};
+function furnArt(it,S){const key=it.k+it.mat+it.door+it.seed+'-'+S;if(!furnCache[key]){const o=LP.make[it.k]({size:S,mat:LP.dye(it.mat),door:LP.dye(it.door),seed:it.seed}),cam=LP.camera({a:A_W}),l=LP.facets(o,cam),b=LP.bounds(l);
+  furnCache[key]={svg:LP.polys(l),b,labels:(o.labels||[]).map(p=>{const q=LP.project(p,cam);return [q[0]-b.x,q[1]-b.y]})}}return furnCache[key]}
+const Furniture=React.memo(function Furniture({it,S,x,y}){const d=furnArt(it,S);
+  return <div style={{position:'absolute',left:x-d.b.w/2,top:y-d.b.h,width:d.b.w,height:d.b.h}} className="hov" data-hop="">
+    <svg width={d.b.w} height={d.b.h} viewBox={`${d.b.x} ${d.b.y} ${d.b.w} ${d.b.h}`} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:d.svg}}/>
+    {it.k==='dresser'&&d.labels.map(([lx,ly],i)=><b key={i} className="dnum" style={{left:lx,top:ly,fontSize:S*.12}}>{it.nums[i]}</b>)}</div>});
 const FLOORS=11;   // 10 floors with an enemy each, the treasure chest on the 11th
 const ladderLeft=f=>f%2===0;   // floor 1: the ladder on the right, then they swap sides
 
@@ -492,6 +524,7 @@ function App(){
   const [size,setSize]=useState({w:360,h:480});
   const botRef=useRef(null), threadRef=useRef(null), boardRef=useRef(null), worldRef=useRef(null), heroRef=useRef(null), monRef=useRef(null), chestRef=useRef(null), ansRef=useRef(null), exRef=useRef(null), ladderRef=useRef(null);
   const monArt=useRef({roar:0});
+  const [layout,setLayout]=useState(makeLayout);
   // the live state the animation loop reads (no React render per frame)
   const G=useRef({phase:'ask',my:0,knockTo:null,speed:.02,T:CFG.START_T,solved:[],askT0:0,qT0:0,first:true,slowNext:false,nextGrowl:0,stats:null,
     hx:0,hf:1,cam:1,pose:'stand',dir:1,anim:null,monVis:false});
@@ -507,7 +540,7 @@ function App(){
   /* geometry. The sizes are those of the small view in the course (k = 1 there); on a narrow / tall screen they keep the same
      share of the width, and the extra height shows more of the building above (the floors go on up to the roof) */
   const W=size.w, H=size.h, botH=size.bot||0, k=Math.min(1,W/600,(H-botH)/540);
-  const exTop=Math.max(70,Math.round(H*.02)+66);
+  const exFs=Math.round(Math.max(22,Math.min(36,32*k+4)));   // the exercise on the lamp / picture
   const hs=Math.max(58,Math.round(132*k)), hw=hs*HERO_AR;
   const fh=Math.round(hs*2.45), feetY=Math.round(H-botH-fh*.12);   // the board goes on under the answers (the floor below shows there)          // one floor; the hero's floor line on the screen
   const TX=-20, TW=W+40, sw=Math.round(TW*.07);                      // the building is a little wider than the screen
@@ -593,7 +626,7 @@ function App(){
     audio();hush();
     const g=G.current, x0=geo.current.W*.24;
     Object.assign(g,{T:CFG.START_T,solved:[],slowNext:false,first:true,stats:{answers:0,correct:0,wrong:0,catches:0,t0:Date.now()},anim:null,hf:1,cam:1,hx:standX(1),pose:'stand'});
-    setFloor(1);setPopped(0);setEndStage(null);setLidOpen(false);setChestHand(false);setLeaving(false);setHint(null);setMonVis(false);
+    setFloor(1);setLayout(makeLayout());setPopped(0);setEndStage(null);setLidOpen(false);setChestHand(false);setLeaving(false);setHint(null);setMonVis(false);
     setHeroVis(false);setTimeout(()=>{setHeroVis(true);sfx.thud()},300);
     log('game_start',{tutorial:tut.current});
     setTimeout(()=>newEnemy(1),350);
@@ -748,7 +781,16 @@ function App(){
             {/* the street under the building, then the floors up to the roof (more of them show on a tall screen) */}
             <div style={{left:-10,top:fh*.06,zIndex:0}}><Street w={W+20} h={Math.max(80,H)}/></div>
             {floorsArr.map(f=><div key={f} className={'fl'+(f===floor?'':' dark')} style={{left:TX-PAD,top:WY(f)-fh-PAD,zIndex:1}}>
-              <FloorArt w={TW} fh={fh} sw={sw} winX={TW*.5} x0={f<FLOORS?lad(f).x0-TX:null} x1={f<FLOORS?lad(f).x1-TX:null} seed={f+1} lit={f<=floor}/></div>)}
+              <FloorArt w={TW} fh={fh} sw={sw} winX={TW*(layout[f]?layout[f].wf:.5)} noWin={layout[f]&&!layout[f].win} seed={f+1} lit={f<=floor}/></div>)}
+            {/* furniture, behind the characters */}
+            {floorsArr.map(f=>layout[f]&&layout[f].items.map((it,i)=><div key={'F'+f+i} className={'fl'+(f===floor?'':' dark')} style={{left:0,top:0,zIndex:2}}>
+              <Furniture it={it} S={Math.round(hs*({sofa:.62,wardrobe:.95,table:.8,dresser:.85})[it.k])} x={Math.round(W*it.x)} y={WY(f)+Math.round(fh*.02)}/></div>))}
+            {/* what the exercise is shown on: a lamp that comes down from the ceiling, or a picture on the wall; empty between exercises */}
+            {floorsArr.filter(f=>f<FLOORS).map(f=>{const L=layout[f]||{},on=f===floor&&q&&(phase==='ask'||phase==='shoot'||phase==='caught'),cx=Math.round(L.ex==='frame'?TX+TW*(L.wf||.5):W*.5);
+              const body=on?<span className="ext" key={q.id}><span>{q.a}</span><span>+</span><span>{q.b}</span><span>=</span>{chosen!=null?<span className="a" key="a">{q.ans}</span>:<span className="q">?</span>}</span>:<span className="ext empty">{'\u00a0'}</span>;
+              return L.ex==='frame'?<div key={'X'+f} ref={on?exRef:null} className={'frame'+(f===floor?'':' dark')} style={{left:cx,top:WY(f)-fh+Math.round(fh*.2),fontSize:exFs}}>{body}</div>
+                :<div key={'X'+f} ref={on?exRef:null} className={'lamp'+(f===floor?'':' dark')} style={{left:cx,top:WY(f)-fh+Math.round(fh*.12),fontSize:exFs}}>
+                  <i className="cord" style={{height:on?Math.round(fh*.12):Math.round(fh*.03)}}/><div className="shade">{body}</div></div>})}
             <div className="fl dark" style={{left:TX-PAD,top:WY(FLOORS)-fh-fh*1.05*1.8,zIndex:1}}><RoofArt w={TW} h={fh*1.05}/></div>
             {/* the stairs can be tapped once the enemy of this floor is popped */}
             {floorsArr.filter(f=>f<FLOORS).map(f=><div key={'L'+f} className={'fl'+(f===floor||f===floor-1?'':' dark')} style={{left:ladX(f)-lw/2-PAD,top:WY(f)-fh-PAD,zIndex:7,pointerEvents:'none'}}><LadderArt w={lw} fh={fh}/></div>)}
@@ -769,10 +811,6 @@ function App(){
             {endStage&&<button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
               style={{left:Math.round(standX(FLOORS)+hw*.6),top:WY(FLOORS)-cs*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={cs}/></button>}
           </div>
-          {/* the exercise, at the top */}
-          {q&&(phase==='ask'||phase==='shoot'||phase==='caught')&&<div ref={exRef} key={q.id} className="exer new" style={{top:exTop}}>
-            <span>{q.a}</span><span>+</span><span>{q.b}</span><span>=</span>
-            {chosen!=null?<span className="a" key="a">{q.ans}</span>:<span className="q">?</span>}</div>}
           {chestHand&&(()=>{const r=chestRef.current&&chestRef.current.getBoundingClientRect();return r?<TapHand x={r.left+r.width/2} y={r.top+r.height*.6}/>:null})()}
         </div>
         <div ref={botRef} className="bottom" style={phase==='win'?{visibility:'hidden'}:null}>
