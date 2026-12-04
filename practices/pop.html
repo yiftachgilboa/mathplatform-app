@@ -66,7 +66,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 @media(min-aspect-ratio:5/4) and (max-height:500px){.main{flex-direction:row}.bottom{order:-1;justify-content:center;padding:6px 6px 10px 18px}.answers{flex-direction:column}
   .ans{height:56px;min-width:96px;font-size:30px}.exer{font-size:32px;min-width:150px;padding:6px 14px}.bottom{gap:7px}.answers{gap:8px}}
 
-.hero{z-index:5;pointer-events:none;will-change:transform}
+.hero{z-index:8;pointer-events:none;will-change:transform}   /* in front of the ladder; enemies pass behind it */
 .hero .in.show{animation:heroIn .6s both}
 @keyframes heroIn{from{transform:translateY(-120px)}60%{transform:translateY(0) scale(1.06,.92)}to{transform:none}}
 .winhop{animation:winHop .55s cubic-bezier(.3,0,.5,1) infinite alternate}
@@ -351,11 +351,20 @@ const Hero=({s,input})=>{const lookV=useLook();
     input={el=>({...input(el),redraw:lookV})}/>};
 
 /* the monster (the library's, approved): comes down from the sky, legs paddling; the jaw opens when it is close */
-const MON_ROT=1.15;   // in profile; dir = -1 walks left (from the right), 1 walks right
-const monObj=(t,roar,dir=-1)=>LP.make.critter({kind:'monster',size:100,rot:-dir*MON_ROT,pose:'walk',t,roar});
+const MON_ROT=1.15;   // in profile; dir = -1 walks left (from the right), 1 walks right — facing where it walks
+const monObj=(t,roar,dir=-1)=>LP.make.critter({kind:'monster',size:100,rot:dir*MON_ROT,pose:'walk',t,roar});
 const MON_VB=lpBox([0,.2,.4,.6].flatMap(t=>[monObj(t,0),monObj(t,1)]),A_OBJ,.03,0);
 const MON_COLS=['#7a42a8','#52287a','#b2cf3a','#a874d1'];
 const Monster=({w,h,st,dir})=><LPLive vb={MON_VB} width={w} height={h} fps={16} dep={dir} build={t=>monObj(t*.6,st.current.roar,dir)}/>;
+/* our animals (the library's, approved) walk at the hero too: fox, bear, rabbit, and the bird hops */
+const animalObj=(kind,t,dir=-1)=>kind==='bird'?LP.make.bird({size:100,big:true,t:t*2,rot:dir*1.1}):LP.make.critter({kind,size:100,rot:dir*MON_ROT,pose:'walk',t});
+const ANIMAL_VB={};['fox','bear','rabbit','bird'].forEach(k=>ANIMAL_VB[k]=lpBox([0,.2,.4].flatMap(t=>[animalObj(k,t,-1),animalObj(k,t,1)]),A_OBJ,.03,0));
+const ANIMAL_COLS={fox:['#ee7a32','#c9531c','#ffad66','#fff'],bear:['#87573a','#5e3a22','#c8a47c'],rabbit:['#b89a80','#94765e','#e8a0aa','#fff'],bird:['#3f86d6','#2563b0','#f6b356','#86c4f2']};
+const Animal=({kind,w,h,dir})=><LPLive vb={ANIMAL_VB[kind]} width={w} height={h} fps={16} dep={kind+dir} build={t=>animalObj(kind,t*.6,dir)}/>;
+/* who waits on each floor (1..10) */
+const ENEMIES=['monster','spider','fox','monster','spider','bear','rabbit','spider','bird','monster'];
+const enemyVB=k=>k==='spider'?SP_VB:k==='monster'?MON_VB:ANIMAL_VB[k];
+const enemyCols=k=>k==='spider'?SP_COLS:k==='monster'?MON_COLS:ANIMAL_COLS[k];
 /* the spider (the library's, approved): comes from the top right on its thread */
 const spiderObj=(t,roar)=>LP.make.spider({size:100,t,roar});
 const SP_VB=lpBox([0,.3,.6,.9].flatMap(t=>[spiderObj(t,0),spiderObj(t,1)]),A_OBJ,.03,0);
@@ -389,8 +398,18 @@ const SpiderBG=React.memo(function SpiderBG(){
   return <svg className="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" dangerouslySetInnerHTML={{__html:html}}/>;
 });
 const WALL=undefined;   // the building's walls: the library's dark red brick (purple walls hid the purple monster)
+/* every floor its own tint of brick (variety), from the library's dye */
+const FLOOR_TINTS=['#b86a66','#a8667e','#9c6e8e','#b47c5c','#8d7499','#ad6f62','#a07a6a','#9a6680','#b3735a','#8f7a92','#a86c70'];
+/* the ladder: a straight one (two rails and rungs), from the library's limbs; from a floor up to the next one */
+const LadderArt=React.memo(function LadderArt({w,fh}){
+  const html=useMemo(()=>{const h=fh/CA*1.06, r=Math.max(2,w*.07), m=LP.mat.wood, me=[];
+    [-1,1].forEach((sx,i)=>me.push(LP.limb([sx*w/2,-8,0],[sx*w/2,-8,h],r,r,m,11+i,5)));
+    const n=Math.max(4,Math.round(h/(w*.62)));for(let i=1;i<=n;i++){const z=h*i/(n+1);me.push(LP.limb([-w/2,-8,z],[w/2,-8,z],r*.7,r*.7,m,20+i,4))}
+    return LP.draw({meshes:me},LP.camera({a:A_W,ox:w/2+PAD,oy:fh+PAD}))},[w,fh]);
+  return <svg width={w+2*PAD} height={fh+2*PAD} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
 const FloorArt=React.memo(function FloorArt({w,fh,sw,winX,x0,x1,seed,lit}){
-  const html=useMemo(()=>LP.draw(LP.make.towerFloor({w,h:fh/CA,shaft:sw,winX,sx0:x0,sx1:x1,seed,lit,mat:WALL}),LP.camera({a:A_W,ox:PAD,oy:fh+PAD})),[w,fh,sw,winX,x0,x1,seed,lit]);
+  const html=useMemo(()=>LP.draw(LP.make.towerFloor({w,h:fh/CA,shaft:sw,winX,seed,lit,mat:LP.dye(FLOOR_TINTS[(seed-1)%FLOOR_TINTS.length])}),LP.camera({a:A_W,ox:PAD,oy:fh+PAD})),[w,fh,sw,winX,x0,x1,seed,lit]);
   return <svg width={w+2*PAD} height={fh+2*PAD} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
 });
 const RoofArt=React.memo(function RoofArt({w,h}){
@@ -403,7 +422,7 @@ const Street=React.memo(function Street({w,h}){
   return <svg width={w} height={h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
 });
 const FLOORS=11;   // 10 floors with an enemy each, the treasure chest on the 11th
-const ladderLeft=f=>f%2===0;   // floor 1: the stairs on the right, then they swap sides
+const ladderLeft=f=>f%2===0;   // floor 1: the ladder on the right, then they swap sides
 
 function starCount(m){return m<=2?3:m<=5?2:1}
 const StarIcon=({on})=>(<svg width="100%" height="100%" viewBox="0 0 100 96">
@@ -493,18 +512,20 @@ function App(){
   const fh=Math.round(hs*2.45), feetY=Math.round(H-botH-fh*.12);   // the board goes on under the answers (the floor below shows there)          // one floor; the hero's floor line on the screen
   const TX=-20, TW=W+40, sw=Math.round(TW*.07);                      // the building is a little wider than the screen
   const WY=f=>-(f-1)*fh;                                             // a floor's line in the world (the world moves, not the hero)
-  const lad=f=>ladderLeft(f)?{x0:W*.42,x1:W*.13}:{x0:W*.58,x1:W*.87};  // the stairs of floor f: bottom (x0, floor f) → top (x1, floor f+1)
+  const ladX=f=>Math.round(ladderLeft(f)?Math.max(hw*.6+8,W*.16):Math.min(W-hw*.6-8,W*.84));   // the ladder of floor f (straight up to floor f+1)
+  const lad=f=>({x0:ladX(f),x1:ladX(f)});
+  const lw=Math.round(hs*.5);
   // the hero stays where the stairs brought it (floor 1: on the left); the enemy comes from the other side
   const standX=f=>{const x=f<=1?W*.2:lad(f-1).x1;return Math.max(hw/2+8,Math.min(W-hw/2-8,x))};
   G.current.floorNow=floor;
-  const isSp=floor%2===0;   // monster, spider, monster, spider…
-  const mh=Math.round(hs*(isSp?1.1:1.05)), mw=Math.round(mh*(isSp?SP_VB[2]/SP_VB[3]:MON_VB[2]/MON_VB[3]));
+  const kind=ENEMIES[Math.min(floor,ENEMIES.length)-1], isSp=kind==='spider';
+  const mh=Math.round(hs*(isSp?1.1:kind==='monster'?1.05:.9)), mw=Math.round(mh*enemyVB(kind)[2]/enemyVB(kind)[3]);
   const heroX=standX(floor), fromRight=heroX<W/2;
   // the enemy comes from the side away from the ladder: the monster walks on the floor, the spider comes down from the ceiling
-  const path=isSp?{x0:fromRight?W-mw*.6:mw*.6,y0:WY(floor)-fh+fh*.06,x1:heroX+(fromRight?1:-1)*hw*.15,y1:WY(floor)-hs*.86-mh*.86}
+  const path=isSp?{x0:fromRight?W-mw*.6:mw*.6,y0:WY(floor)-fh+fh*.2,x1:heroX+(fromRight?1:-1)*hw*.15,y1:WY(floor)-hs*.86-mh*.86}
     :{x0:fromRight?W-mw*.55:mw*.55,y0:WY(floor)-mh,x1:heroX+(fromRight?1:-1)*(hw*.42+mw*.38),y1:WY(floor)-mh};
   const cs=Math.round(Math.min(110,hs*.75));
-  const geo=useRef({});geo.current={path,mw,mh,W,isSp,fh,feetY,hs,hw,ceil:WY(floor)-fh,dir:fromRight?-1:1};
+  const geo=useRef({});geo.current={path,mw,mh,W,isSp,fh,feetY,hs,hw,ceil:WY(floor)-fh*.84,dir:fromRight?-1:1};
 
   /* ---------- the loop: the camera, the hero's walk and climb, the enemy ---------- */
   useEffect(()=>{let raf,last=performance.now();
@@ -601,13 +622,13 @@ function App(){
     const g=G.current, m=monRef.current&&monRef.current.getBoundingClientRect(), pc=(g.pw&&g.pw.cols)||[];
     if(hearts>0){
       // a heart breaks, the enemy is pushed back, and a new exercise of the same level
-      if(m)burst(m.left+m.width/2,m.top+m.height*.4,[...(isSp?SP_COLS:MON_COLS),...pc],18);
+      if(m)burst(m.left+m.width/2,m.top+m.height*.4,[...enemyCols(kind),...pc],18);
       sfx.ouch();setMonHit(n=>n+1);setHearts(h=>h-1);g.knockTo=Math.max(0,g.my-CFG.KNOCK);
       setTimeout(()=>{if(G.current.phase==='shoot')ask(makeQ(floor-1))},450);
       return;
     }
     // pop: the enemy bursts into particles in its own colours; now the stairs to the next floor can be tapped
-    if(m){burst(m.left+m.width/2,m.top+m.height*.5,isSp?SP_COLS:MON_COLS,30);burst(m.left+m.width/2,m.top+m.height*.5,pc,16,1.6)}
+    if(m){burst(m.left+m.width/2,m.top+m.height*.5,enemyCols(kind),30);burst(m.left+m.width/2,m.top+m.height*.5,pc,16,1.6)}
     sfx.pop();setMonVis(false);setPopped(n=>n+1);setPhase('ladder');
     log('POP',{floor,T:+g.T.toFixed(1)});
     // a finger on the stairs: at once the first time (tutorial); later only if the child waits a while
@@ -619,7 +640,7 @@ function App(){
     audio();sfx.tap();setHint(null);setPhase('climb');
     const f=floor, L=lad(f), sp=geo.current.fh*1.7, to=f+1;
     const walk=(x0,x1,ff)=>({x0,x1,f0:ff,f1:ff,pose:'walk',ms:Math.max(250,Math.abs(x1-x0)/sp*1000)});
-    g.anim={i:0,t0:performance.now(),segs:[walk(g.hx,L.x0,f),{x0:L.x0,x1:standX(to),f0:f,f1:to,pose:'jump',ms:1300}],
+    g.anim={i:0,t0:performance.now(),segs:[walk(g.hx,L.x0,f),{x0:L.x0,x1:L.x0,f0:f,f1:to,pose:'cheer',ms:1400}],
       done:()=>{setFloor(to);
         if(f===1&&tut.current){tut.current=false;KP.learn&&KP.learn('pop')}   // the tutorial is over: never again for this child
         if(to>=FLOORS)win();else newEnemy(to)}};
@@ -730,9 +751,9 @@ function App(){
               <FloorArt w={TW} fh={fh} sw={sw} winX={TW*.5} x0={f<FLOORS?lad(f).x0-TX:null} x1={f<FLOORS?lad(f).x1-TX:null} seed={f+1} lit={f<=floor}/></div>)}
             <div className="fl dark" style={{left:TX-PAD,top:WY(FLOORS)-fh-fh*1.05*1.8,zIndex:1}}><RoofArt w={TW} h={fh*1.05}/></div>
             {/* the stairs can be tapped once the enemy of this floor is popped */}
+            {floorsArr.filter(f=>f<FLOORS).map(f=><div key={'L'+f} className={'fl'+(f===floor||f===floor-1?'':' dark')} style={{left:ladX(f)-lw/2-PAD,top:WY(f)-fh-PAD,zIndex:7,pointerEvents:'none'}}><LadderArt w={lw} fh={fh}/></div>)}
             <button ref={ladderRef} className={'ladder'+(phase==='ladder'?' on':'')} aria-label="לעלות בסולם" disabled={phase!=='ladder'} onClick={climb}
-              style={{left:lx0-hw*.3,top:WY(floor)-fh,width:lx1-lx0+hw*.6,height:fh}}>
-            </button>
+              style={{left:ladX(floor)-Math.max(lw,hw*.5),top:WY(floor)-fh,width:Math.max(lw,hw*.5)*2,height:fh,zIndex:9}}/>
             {/* tapping the floor above climbs too */}
             <button className={'ladder'+(phase==='ladder'?' on':'')} aria-label="לעלות לקומה הבאה" disabled={phase!=='ladder'} onClick={climb}
               style={{left:0,top:WY(floor+1)-fh,width:W,height:fh-hs*.1}}/>
@@ -740,7 +761,7 @@ function App(){
             {/* the enemy, coming from the side away from the stairs; its hearts above it */}
             <div ref={monRef} className="mon hov" data-hop="" style={{width:mw,height:mh}}>
               {monVis&&phase!=='win'&&<div key={monKey} className="drop"><div className="grow" style={{transform:`scale(${1+CFG.GROW*Math.min(hearts,4)})`,transformOrigin:isSp?'50% 8%':'50% 100%'}}><div key={'h'+monHit} className={monHit?'hit':''} style={{position:'relative'}}>
-                {isSp?<Spider w={mw} h={mh} st={monArt}/>:<Monster w={mw} h={mh} st={monArt} dir={fromRight?-1:1}/>}</div></div></div>}
+                {isSp?<Spider w={mw} h={mh} st={monArt}/>:kind==='monster'?<Monster w={mw} h={mh} st={monArt} dir={fromRight?-1:1}/>:<Animal kind={kind} w={mw} h={mh} dir={fromRight?-1:1}/>}</div></div></div>}
             </div>
             <div ref={heroRef} className="hero hov" data-hop="" style={{left:0,top:0,width:hw,height:hs}}>
               <div className={'in'+(heroVis?' show':'')} style={{opacity:heroVis?1:0}} key={heroVis?'v':'h'}>
