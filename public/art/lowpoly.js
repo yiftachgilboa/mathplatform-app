@@ -2083,7 +2083,8 @@
       // o.plain: a bare wall — no window and no ledge (nothing to count floor by floor); o.noLedge: the window only
       const ws = Math.min(h * .56, (w - sw) * .3), wx = o.winX != null ? o.winX : sw + (w - sw) * .22, wz = h * .5;
       const B = (a, b, c, m, dx, dz, k, sd) => put(box(a, b, c, m, sd, .04), wx + dx, fy - k, wz - c / 2 + dz);
-      if (!o.plain) {
+      // o.noWindow: the wall and the ledge without a window (variety from floor to floor)
+      if (!o.plain && !o.noWindow) {
         B(ws * 1.16, 2, ws * 1.2, mat.wood, 0, 0, 1, seed * 61 + 10);
         B(ws * .94, 2, ws * .98, o.lit ? mat.lampLight : mat.windowDark, 0, 0, 2.4, seed * 61 + 11);
         B(ws * .09, 2, ws, mat.wood, 0, 0, 3.4, seed * 61 + 12); B(ws * .96, 2, ws * .09, mat.wood, 0, 0, 3.6, seed * 61 + 13);
@@ -2097,6 +2098,41 @@
         meshes.push(limb([x0, -L * .4, -h * .03], [x1, -L * .4, h * .95], h * .035, h * .035, mat.iron, seed * 61 + 40, 4));
       }
       return place(meshes, Object.assign({ rot: 0 }, o, { x: 0 }), 0, { ordered: 'list' });
+    },
+    // ---------- furniture for the floors of a building (pop game, 4.12.2026 — waiting for approval) ----------
+    // front view (rot 0), x = 0 the middle, z = 0 the floor, against the wall (y > 0 is toward it). o.size = height basis, o.mat = the cloth / wood
+    sofa(o) {
+      const S = o.size || 100, m = o.mat || mat.robe, seed = o.seed || 1, me = [], put = (b, x, y, z) => me.push(b.move(x, y, z));
+      put(box(S * 1.1, S * .14, S * .34, m, seed * 91 + 1, .1), 0, S * .18, S * .2);                       // back
+      put(box(S * 1.1, S * .42, S * .2, m, seed * 91, .08), 0, 0, S * .08);                               // seat
+      [-1, 1].forEach((sx, i) => put(box(S * .16, S * .46, S * .3, m, seed * 91 + 2 + i, .12), sx * S * .55, 0, S * .06));
+      [-1, 1].forEach((sx, i) => put(box(S * .06, S * .06, S * .08, mat.woodInner, seed * 91 + 4 + i, .05), sx * S * .5, -S * .16, 0));
+      return place(me, Object.assign({ rot: 0 }, o), 0, { ordered: 'list' });
+    },
+    wardrobe(o) {
+      const S = o.size || 100, m = o.mat || mat.wood, seed = o.seed || 1, me = [], put = (b, x, y, z) => me.push(b.move(x, y, z));
+      put(box(S * .62, S * .32, S * 1.12, m, seed * 93, .04), 0, 0, S * .04);
+      [-1, 1].forEach((sx, i) => put(box(S * .27, S * .04, S * .98, o.door || m, seed * 93 + 1 + i, .03), sx * S * .145, -S * .17, S * .1));
+      [-1, 1].forEach((sx, i) => me.push(icosphere(0, mat.gold, seed * 93 + 4 + i).scale(S * .022).move(sx * S * .035, -S * .2, S * .62)));
+      put(box(S * .7, S * .36, S * .06, m, seed * 93 + 6, .06), 0, 0, S * 1.16);                         // crown
+      [-1, 1].forEach((sx, i) => put(box(S * .06, S * .06, S * .05, mat.woodInner, seed * 93 + 7 + i, .05), sx * S * .26, -S * .1, 0));
+      return place(me, Object.assign({ rot: 0 }, o), 0, { ordered: 'list' });
+    },
+    table(o) {
+      const S = o.size || 100, m = o.mat || mat.wood, seed = o.seed || 1, me = [], put = (b, x, y, z) => me.push(b.move(x, y, z));
+      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], i) => put(box(S * .06, S * .06, S * .42, m, seed * 95 + i, .05), sx * S * .38, sy * S * .15, 0));
+      put(box(S * .92, S * .46, S * .06, m, seed * 95 + 4, .06), 0, 0, S * .42);
+      return place(me, Object.assign({ rot: 0 }, o), 0, { ordered: 'list' });
+    },
+    // a chest of drawers; o.drawers (3): the game can write numbers on the drawer fronts (their middles: obj.labels, in model space)
+    dresser(o) {
+      const S = o.size || 100, m = o.mat || mat.wood, seed = o.seed || 1, n = o.drawers || 3, me = [], labels = [], put = (b, x, y, z) => me.push(b.move(x, y, z));
+      put(box(S * .76, S * .34, S * .62, m, seed * 97, .04), 0, 0, S * .05);
+      for (let i = 0; i < n; i++) { const z = S * (.08 + .19 * i); put(box(S * .66, S * .04, S * .16, o.door || m, seed * 97 + 1 + i, .04), 0, -S * .18, z);
+        labels.push([0, -S * .21, z + S * .08]); }
+      put(box(S * .82, S * .38, S * .05, m, seed * 97 + 9, .06), 0, 0, S * .67);
+      [-1, 1].forEach((sx, i) => put(box(S * .06, S * .06, S * .05, mat.woodInner, seed * 97 + 10 + i, .05), sx * S * .32, -S * .1, 0));
+      const obj = place(me, Object.assign({ rot: 0 }, o), 0, { ordered: 'list' }); obj.labels = labels; return obj;
     },
     // triangular roof with a thick rim, a round window and an antenna with a bulb; stands at z = 0
     towerRoof(o) {
