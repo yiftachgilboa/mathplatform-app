@@ -324,6 +324,7 @@ const FRIENDS=[
   FR('fox','השועל','שועל מסתתר',()=>LP.make.critter({kind:'fox',size:100,rot:.25})), FR('rabbit','הארנב','ארנב מסתתר',()=>LP.make.critter({kind:'rabbit',size:100,rot:.25})),
   FR('bear','הדוב','דוב מסתתר',()=>LP.make.critter({kind:'bear',size:100,rot:.25})), FR('bird','הציפור','ציפור מסתתרת',()=>LP.make.bird({size:100,rot:.3})),
   FR('alien','החייזר','חייזר מסתתר',()=>LP.make.alien({size:100,rot:.2})), FR('monster','המפלצת','מפלצת מסתתרת',()=>LP.make.critter({kind:'monster',size:100,rot:.25})),
+  FR('hedgehog','הקיפוד','קיפוד מסתתר',()=>LP.make.hedgehog({size:100,rot:.25})),
 ];
 const TREASURE=FR('chest','תיבת האוצר','תיבת אוצר מסתתרת',()=>LP.make.chest({size:100,rot:0}));
 const Friend=({f,h,w})=>{if(w&&h*f.ar>w)h=w/f.ar;return <svg viewBox={f.vb.join(' ')} width={h*f.ar} height={h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:f.html}}/>};

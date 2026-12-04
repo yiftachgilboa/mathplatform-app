@@ -166,6 +166,9 @@
     cork: M(['#26231f', '#3a342e', '#50483f', '#6b6156'], .03), lampLight: M(['#b8923a', '#eac55a', '#fbe391', '#fff6cf'], .02),
     robe: M(['#2c1a52', '#46297e', '#6a44b0', '#9a78dc'], .05),
     buddy: M(['#9c1d24', '#d63a3a', '#f05a50', '#ff8c7e'], .05), buddyFace: M(['#e58a74', '#f8b49c', '#ffd3c0', '#ffeae0'], .03),
+    // the hedgehog (test, 4.12.2026 — after Yiftach's plush): pale lavender body, purple spines, dark grey feet and nose
+    hedgeBody: M(['#8f7cae', '#b9a6d4', '#dccdee', '#f4ecfc'], .04), hedgeFace: M(['#b3a1c9', '#d8cbe8', '#eee5f7', '#fdf9ff'], .03),
+    hedgeSpine: M(['#341656', '#552586', '#7c40b8', '#a874de'], .07), hedgeFeet: M(['#2c2b31', '#46454d', '#65646d'], .03),
     alien: M(['#17603a', '#249050', '#43bb6c', '#8fe39f'], .06), alienBelly: M(['#5aa86a', '#8fd09a', '#bfe9c4', '#e6f8e8'], .04),
   };
   const mat = {};
@@ -1198,6 +1201,8 @@
   //   'wizard' - robe-colored egg, skin face, big white beard, pointed hat, white brows, staff
   //   'detective' - taller; trench coat (skirt, belt, collar), fedora, thick moustache, narrowed eyes, flashlight in the right
   //              hand (pose 'aim', o.aim). obj.tip = the flashlight's tip in the world, for the beam.
+  //   'hedgehog' - (test) a pale lavender egg with a lighter face, a purple spiny cap over the top and the back, a short snout
+  //              with a grey nose, little ears, grey feet; no mouth (the snout is the mouth). Same poses as everyone.
   make.buddy = function (o) {
     const H = o.size || 160, seed = o.seed || 1, d = clampD(o.detail == null ? 1 : o.detail), outfit = o.outfit;
     const P = Object.assign({ legL: 0, legR: 0, kneeL: 0, kneeR: 0, armL: 0, armR: 0, elbowL: .2, elbowR: .2, sideL: .25, sideR: .25, bob: 0 },
@@ -1206,10 +1211,11 @@
     // o.pirate (the pirates game): { hat: 'tricorn' | 'bandana', hatMat, trim, patch: 'L' | 'R', peg: 'L' | 'R', stripes: mat }
     // — a pirate hat instead of the fedora / hair tuft, a flat eye patch, a wooden leg, a striped shirt (kid); no flashlight
     const pir = o.pirate || null;
-    const shoeM = o.shoe || mat.shoe, hat = o.hat && o.hat.kind ? o.hat : null;
+    const shoeM = o.shoe || (outfit === 'hedgehog' ? mat.hedgeFeet : mat.shoe), hat = o.hat && o.hat.kind ? o.hat : null;
     const skin = o.skin || mat.skin, shirt = o.shirt || mat.shirt, pants = o.pants || mat.pants, robe = o.robe || mat.robe;
-    const base = outfit === 'kid' ? skin : outfit === 'wizard' ? robe : det ? skin : (o.mat || mat.buddy);
-    const legM = outfit === 'kid' ? pants : det ? felt : base, sleeveM = outfit === 'kid' ? shirt : det ? coat : base, handM = outfit ? skin : base;
+    const hog = outfit === 'hedgehog';
+    const base = outfit === 'kid' ? skin : outfit === 'wizard' ? robe : det ? skin : hog ? (o.mat || mat.hedgeBody) : (o.mat || mat.buddy);
+    const legM = outfit === 'kid' ? pants : det ? felt : base, sleeveM = outfit === 'kid' ? shirt : det ? coat : base, handM = outfit && !hog ? skin : base;
     const meshes = [], handAt = {};
     const chain = (g, parts) => parts.forEach((m, i) => { m.group = g; m.order = i; meshes.push(m); });
     const ball = (p, r, m, sd) => icosphere(0, m, sd).scale(r).move(p[0], p[1], p[2]);
@@ -1231,6 +1237,7 @@
     const egg = icosphere(Math.max(d, 1), base, seed * 37 + 10).jitter(.03, rng(seed * 37 + 11)).scale(rx, ry, rz).move(0, 0, zc);
     if (!outfit) egg.patch = { mat: o.faceMat || mat.buddyFace, dir: [0, -1, .15], th: .66 }; // light face oval
     if (outfit === 'wizard') egg.patch = { mat: skin, dir: [0, -1, .3], th: .62 };
+    if (hog) egg.patch = { mat: o.faceMat || mat.hedgeFace, dir: [0, -1, -.1], th: .6 };
     if (outfit === 'kid') egg.bands = [{ z: zc - rz * .66, mat: pants }, { z: zc - rz * .24, mat: shirt }]; // clothes as bands below the face
     if (outfit === 'kid' && pir && pir.stripes) egg.bands = [{ z: zc - rz * .66, mat: pants }, { z: zc - rz * .53, mat: shirt }, { z: zc - rz * .4, mat: pir.stripes }, { z: zc - rz * .24, mat: shirt }];
     if (det) egg.bands = [{ z: zc - rz * .22, mat: coat }];
@@ -1292,6 +1299,29 @@
         tf.bias = rz * .7; meshes.push(tf);
       });
     }
+    if (hog) { // the spiny cap: a purple shell cut low at the back and high over the face, spines on it pointing out and back
+      const sm = o.spine || mat.hedgeSpine, cutZ = p => -.01 - .59 * p[1], sd = seed * 37 + 300, rand = rng(sd);
+      const cap = icosphere(Math.max(d, 1), sm, sd).jitter(.04, rng(sd + 1)), cut = new Set();
+      cap.v = cap.v.map((p, i) => { const z0 = cutZ(p); if (p[2] < z0) { cut.add(i); return [p[0], p[1], z0]; } return p; });
+      cap.f = cap.f.filter(f => !(cut.has(f[0]) && cut.has(f[1]) && cut.has(f[2])));
+      cap.center = [0, 0, 0]; cap.scale(rx * 1.04, ry * 1.05, rz * 1.03).move(0, ry * .02, zc); cap.bias = rz * .6; meshes.push(cap);
+      const N = 150, ga = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < N; i++) {
+        const z = 1 - (i + .5) / N * 2, rr = Math.sqrt(1 - z * z), a = i * ga, p = [Math.cos(a) * rr, Math.sin(a) * rr, z];
+        if (p[2] < cutZ(p) + .1) continue;
+        const b = [p[0] * rx * 1.0, p[1] * ry * 1.0, zc + p[2] * rz * 1.0], n = norm([p[0] / rx, p[1] / ry, p[2] / rz]);
+        const dir = norm([n[0] * 1.1, n[1] + .4, n[2] + .25 + (p[1] < -.3 ? .35 : 0)]), L = (.12 + rand() * .06) * H * (p[1] < -.3 ? .75 : 1);
+        const sp = limb(b, [b[0] + dir[0] * L, b[1] + dir[1] * L, b[2] + dir[2] * L], .05 * H, .004 * H, sm, sd + 10 + i, 4);
+        sp.bias = rz * .6 + p[2] * rz * .1; meshes.push(sp);
+      }
+      [-1, 1].forEach((sx, i) => { // little round ears peeking out of the spines
+        const ear = icosphere(0, mat.hedgeFeet, sd + 200 + i).scale(.065 * H, .035 * H, .07 * H).move(sx * rx * .8, -ry * .3, zc + rz * .5);
+        ear.bias = rz * .7; meshes.push(ear);
+      });
+      const s0 = [0, -ry * .9, zc - rz * .1], s1 = [0, -ry * 1.24, zc - rz * .14];
+      const snout = limb(s0, s1, .1 * H, .06 * H, o.faceMat || mat.hedgeFace, sd + 210, 6); snout.bias = rz * .9; meshes.push(snout);
+      const nose = icosphere(0, mat.hedgeFeet, sd + 211).scale(.062 * H, .05 * H, .052 * H).move(s1[0], s1[1] - .01 * H, s1[2] + .012 * H); nose.bias = rz; meshes.push(nose);
+    }
     if (pir && pir.hat) pirateHat(pir.hat, pir.hatMat || mat.dark, pir.trim || mat.gold, { rx, ry, rz, zc, y: 0 }, seed).forEach((m, i) => { m.group = 'hat'; m.order = i; m.bias = rz * 1.3; meshes.push(m); });
     else if (hat) hatMeshes(hat, H, rx, ry, rz, zc, seed).forEach((m, i) => { m.group = 'hat'; m.order = i; m.bias = rz * 1.2; meshes.push(m); });
     if (outfit === 'wizard') {
@@ -1339,11 +1369,14 @@
     }
     if (outfit === 'wizard') obj.front = { group: 'armR', ref: egg, margin: rx * .3 };
     const r = o.rot || 0;
-    obj.face = { c: [obj.x, obj.y, obj.z + zc], r: rx, browColor: lady ? '#5a2010' : det ? '#241a14' : outfit === 'wizard' ? '#f4f5f6' : outfit === 'kid' ? (o.browColor || '#3a271b') : '#4a1216', glasses: o.glasses, k: [.9, 1, rz / rx], f: [Math.sin(r), -Math.cos(r), 0], u: [Math.cos(r), Math.sin(r), 0],
-      style: 'buddy', eyeK: 1.4, lashes: lady, patch: pir && pir.patch, noMouth: outfit === 'wizard', mouthUp: det ? -.12 : undefined, brows: o.brows, gaze: o.gaze, blink: o.blink, talk: o.talk,
+    obj.face = { c: [obj.x, obj.y, obj.z + zc], r: rx, browColor: lady ? '#5a2010' : det ? '#241a14' : outfit === 'wizard' ? '#f4f5f6' : hog ? '#3a1660' : outfit === 'kid' ? (o.browColor || '#3a271b') : '#4a1216', glasses: o.glasses, k: [.9, 1, rz / rx], f: [Math.sin(r), -Math.cos(r), 0], u: [Math.cos(r), Math.sin(r), 0],
+      style: 'buddy', eyeK: 1.4, lashes: lady, patch: pir && pir.patch, noMouth: outfit === 'wizard' || hog, noCheeks: hog, ring: hog ? '#4a2c1e' : undefined, mouthUp: det ? -.12 : undefined, brows: o.brows, gaze: o.gaze, blink: o.blink, talk: o.talk,
       expr: o.expression || (det ? 'squint' : null) || poseExpression[o.pose || 'stand'] || 'happy' };
     return obj;
   };
+
+  // the hedgehog (test): a buddy in the 'hedgehog' outfit — walks on two legs, all the poses and the face life
+  make.hedgehog = o => make.buddy(Object.assign({ size: 110 }, o, { outfit: 'hedgehog' }));
 
   // flat face layer on the low-poly head (eyes, brows, mouth, cheeks)
   // a pirate's eye patch: two straps tied at its upper edges (one to the side of the head, one up over the forehead toward
@@ -1378,7 +1411,7 @@
     // optional life: gaze [x, y] in -1..1 moves the pupils (frames and brows stay), blink closes the eyes, talk 0..1 opens the mouth
     const gz = F.gaze ? [F.gaze[0] * s * .075, F.gaze[1] * s * .06] : [0, 0];
     const dotEye = (e, k) => F.blink ? P(`M${f1(e[0] - s * .1 * k)},${f1(e[1])} Q${f1(e[0])},${f1(e[1] + s * .06)} ${f1(e[0] + s * .1 * k)},${f1(e[1])}`)
-      : (k *= F.eyeK || 1, e = [e[0] + gz[0], e[1] + gz[1]], `<ellipse cx="${f1(e[0])}" cy="${f1(e[1])}" rx="${f1(s * .085 * k)}" ry="${f1(s * .125 * k)}" fill="${E}"/><circle cx="${f1(e[0] + s * .03 * k)}" cy="${f1(e[1] - s * .045 * k)}" r="${f1(s * .03 * k)}" fill="#fff"/>`);
+      : (k *= F.eyeK || 1, (F.ring ? `<ellipse cx="${f1(e[0])}" cy="${f1(e[1])}" rx="${f1(s * .14 * k)}" ry="${f1(s * .17 * k)}" fill="#fff8e8" stroke="${F.ring}" stroke-width="${f1(s * .055 * k)}"/><ellipse cx="${f1(e[0] + gz[0])}" cy="${f1(e[1] + gz[1])}" rx="${f1(s * .095 * k)}" ry="${f1(s * .12 * k)}" fill="#4fb0d6"/>` : '') + (e = [e[0] + gz[0], e[1] + gz[1]], `<ellipse cx="${f1(e[0])}" cy="${f1(e[1])}" rx="${f1(s * (F.ring ? .055 : .085) * k)}" ry="${f1(s * (F.ring ? .075 : .125) * k)}" fill="${E}"/><circle cx="${f1(e[0] + s * .03 * k)}" cy="${f1(e[1] - s * .045 * k)}" r="${f1(s * .03 * k)}" fill="#fff"/>`));
     const cheeks = F.noCheeks ? '' : eyes.map(e => `<ellipse cx="${f1(e[0])}" cy="${f1(e[1] + s * .2)}" rx="${f1(s * .1)}" ry="${f1(s * .06)}" fill="#ff7b7b" opacity=".45"/>`).join('');
     // innerUp > 0: inner end raised (worried/sad); < 0: lowered (angry)
     const brow = (e, innerUp, lift) => P(`M${f1(e[0] - e.inner * s * .1)},${f1(e[1] - s * (lift - innerUp))} L${f1(e[0] + e.inner * s * .1)},${f1(e[1] - s * (lift + innerUp))}`, .045);

@@ -328,13 +328,14 @@ const FR=(id,name,ran,mk)=>{const o=mk(), vb=lpBox([o],A_OBJ,.03,0);return {id,n
 const FRIENDS=[
   FR('fox','השועל','ברח מהיער ומסתתר',()=>LP.make.critter({kind:'fox',size:100,rot:.25})), FR('rabbit','הארנב','ברח מהיער ומסתתר',()=>LP.make.critter({kind:'rabbit',size:100,rot:.25})),
   FR('bear','הדוב','ברח מהיער ומסתתר',()=>LP.make.critter({kind:'bear',size:100,rot:.25})), FR('bird','הציפור','ברחה מהיער ומסתתרת',()=>LP.make.bird({size:100,rot:.3})),
+  FR('hedgehog','הקיפוד','ברח מהיער ומסתתר',()=>LP.make.hedgehog({size:100,rot:.25})),
 ];
 const TREASURE=FR('chest','תיבת האוצר','',()=>LP.make.chest({size:100,rot:0}));
 const Friend=({f,h,w})=>{if(w&&h*f.ar>w)h=w/f.ar;return <svg viewBox={f.vb.join(' ')} width={h*f.ar} height={h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:f.html}}/>};
 
 /* the animals back home: they stroll slowly behind the detective and the tower, and now and then stop behind a bush */
 const WALK_ROT=1.35;
-const walkObj=(id,t,walking,dir)=>id==='bird'?LP.make.bird({size:100,t:walking?t:t*.25,rot:dir*WALK_ROT}):LP.make.critter({kind:id,size:100,pose:walking?'walk':'stand',t,rot:dir*WALK_ROT});
+const walkObj=(id,t,walking,dir)=>id==='bird'?LP.make.bird({size:100,t:walking?t:t*.25,rot:dir*WALK_ROT}):id==='hedgehog'?LP.make.hedgehog({size:100,pose:walking?'walk':'stand',t,rot:dir*WALK_ROT}):LP.make.critter({kind:id,size:100,pose:walking?'walk':'stand',t,rot:dir*WALK_ROT});
 const WALK_VB={};
 const walkVB=id=>WALK_VB[id]||(WALK_VB[id]=lpBox([-1,1].flatMap(d=>[0,.2,.4,.6].flatMap(t=>[walkObj(id,t,true,d),walkObj(id,t,false,d)])),A_OBJ,.03,0));
 function Walker({w,h}){

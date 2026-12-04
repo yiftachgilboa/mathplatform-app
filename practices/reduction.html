@@ -410,6 +410,7 @@ const FRIENDS=[
   FR('fox','השועל',()=>LP.make.critter({kind:'fox',size:100,rot:.25}),['#ee7a32','#c9531c','#ffad66','#fff']), FR('rabbit','הארנב',()=>LP.make.critter({kind:'rabbit',size:100,rot:.25}),['#b89a80','#94765e','#e8a0aa','#fff']),
   FR('bear','הדוב',()=>LP.make.critter({kind:'bear',size:100,rot:.25}),['#87573a','#5e3a22','#c8a47c']), FR('bird','הציפור',()=>LP.make.bird({size:100,rot:.3}),['#3f86d6','#2563b0','#f6b356','#86c4f2']),
   FR('monster','המפלצת',()=>LP.make.critter({kind:'monster',size:100,rot:.25}),['#7a42a8','#52287a','#b2cf3a','#a874d1']),
+  FR('hedgehog','הקיפוד',()=>LP.make.hedgehog({size:100,rot:.25}),['#b9a6d4','#7c40b8','#a874de','#46454d']),
 ];
 const TREASURE=FR('chest','תיבת האוצר',()=>LP.make.chest({size:100,rot:0}),['#f1c43e','#cf981b','#fff0a0','#ad7a45']);
 const Friend=({f,h,w})=>{if(w&&h*f.ar>w)h=w/f.ar;return <svg viewBox={f.vb.join(' ')} width={h*f.ar} height={h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:f.html}}/>};
@@ -420,10 +421,10 @@ const TrackIcon=({id,s})=>{const P=(d,k)=><path key={k} d={d} fill={TRACK} opaci
   if(id==='bird')el=[P('M20 34 L20 20 L10 8 L12 7 L20 17 L20 5 L22 5 L22 17 L30 7 L32 8 L22 20 L22 34 Z','b')];
   else if(id==='monster')el=[E(21,26,10,9,'p'),P('M8 18 L4 4 L12 15 Z','c1'),P('M18 14 L21 0 L24 14 Z','c2'),P('M30 15 L38 4 L34 18 Z','c3')];
   else if(id==='chest')el=[<rect key="r" x="5" y="9" width="32" height="24" rx="4" fill="none" stroke={TRACK} strokeWidth="3.5" opacity=".75"/>,P('M12 15 L30 27 M30 15 L12 27','x')].map((x,i)=>i===1?<path key="x" d="M12 15 L30 27 M30 15 L12 27" stroke={TRACK} strokeWidth="4" strokeLinecap="round" opacity=".75"/>:x);
-  else{const k=id==='bear'?1.15:id==='rabbit'?.85:1, ry=id==='rabbit'?11:8;el=[E(21,27,9*k,ry,'p'),E(9,15,3.2*k,4.4*k,'t1',-20),E(16,9,3.2*k,4.4*k,'t2',-6),E(26,9,3.2*k,4.4*k,'t3',6),E(33,15,3.2*k,4.4*k,'t4',20)]}
+  else{const k=id==='bear'?1.15:id==='rabbit'||id==='hedgehog'?.85:1, ry=id==='rabbit'?11:8;el=[E(21,27,9*k,ry,'p'),E(9,15,3.2*k,4.4*k,'t1',-20),E(16,9,3.2*k,4.4*k,'t2',-6),E(26,9,3.2*k,4.4*k,'t3',6),E(33,15,3.2*k,4.4*k,'t4',20)]}
   return <svg viewBox="0 0 42 38" width={s} height={s*38/42} style={{display:'block'}} aria-hidden="true">{el}</svg>};
 const WALK_ROT=1.35;
-const walkObj=(id,t,walking,dir)=>id==='bird'?LP.make.bird({size:100,t:walking?t:t*.25,rot:dir*WALK_ROT}):LP.make.critter({kind:id,size:100,pose:walking?'walk':'stand',t,rot:dir*WALK_ROT});
+const walkObj=(id,t,walking,dir)=>id==='bird'?LP.make.bird({size:100,t:walking?t:t*.25,rot:dir*WALK_ROT}):id==='hedgehog'?LP.make.hedgehog({size:100,pose:walking?'walk':'stand',t,rot:dir*WALK_ROT}):LP.make.critter({kind:id,size:100,pose:walking?'walk':'stand',t,rot:dir*WALK_ROT});
 const WALK_VB={};
 const walkVB=id=>WALK_VB[id]||(WALK_VB[id]=lpBox([-1,1].flatMap(d=>[0,.2,.4,.6].flatMap(t=>[walkObj(id,t,true,d),walkObj(id,t,false,d)])),A_OBJ,.03,0));
 function Walker({w,h}){
