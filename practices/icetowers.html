@@ -140,8 +140,10 @@ const PCOLS=PHONE?3:6, ROWS=PHONE?4:5, CELL_MAX=PHONE?124:96;   // the pile's co
 let GC=6;                // columns you can drag in: from the pile to the right edge of the screen (set by the layout)
 /* after the tutorial: 4 piles, each one higher; tens = the round tens of that pile (pile 1: only 10, as in the lesson) */
 const T19=[10],T39=[10,20,30],T59=[10,20,30,40,50],T99=[10,20,30,40,50,60,70,80,90];
-const LEVELS=PHONE?[{h:3,n:6,tens:T19},{h:3,n:6,tens:T39},{h:4,n:9,tens:T59},{h:4,n:9,tens:T99}]
-  :[{h:3,n:6,tens:T19},{h:3,n:9,tens:T39},{h:4,n:12,tens:T59},{h:4,n:15,tens:T99}];
+// only 11–19 (Yiftach): every tower is 10, a single number, and 1x. ?tens=wide = the wider tens (up to 90) for later
+const WIDE=/[?&]tens=wide/.test(location.search);
+const LEVELS=PHONE?[{h:3,n:6,tens:T19},{h:3,n:6,tens:WIDE?T39:T19},{h:4,n:9,tens:WIDE?T59:T19},{h:4,n:9,tens:WIDE?T99:T19}]
+  :[{h:3,n:6,tens:T19},{h:3,n:9,tens:WIDE?T39:T19},{h:4,n:12,tens:WIDE?T59:T19},{h:4,n:15,tens:WIDE?T99:T19}];
 // the tutorial: a 10 with a 4 on it, and a 14 at the side; the hand lifts the 14 onto the 4 — a tower of 10, 4, 14
 const TUT=PCOLS>=6?[{v:10,c:1,r:0},{v:4,c:1,r:1},{v:14,c:3,r:0}]:[{v:10,c:0,r:0},{v:4,c:0,r:1},{v:14,c:2,r:0}];
 const TUT_DEMO=PCOLS>=6?[[3,0],[3,2],[1,2]]:[[2,0],[2,2],[0,2]];
@@ -575,6 +577,7 @@ function App(){
     const g=gravity(list),p={};let T=0;
     g.list.forEach(b=>{const e=extra[b.id],dy=(g.falls[b.id]||0)+(e?e.dy:0),dx=e?e.dx:0;
       if(e||Math.abs(dy)>.01){const dur=fallDur(Math.abs(dy));p[b.id]={dx,dy,dur,land:dy>.3};T=Math.max(T,dur)}});
+    const sw=pend.current||{};Object.keys(sw).forEach(id=>{if(!p[id])p[id]=sw[id]});   // a swap that is still pending plays too
     pend.current=p;setBlocks(g.list);
     if(T)await sleep(T+30);
     return alive?alive():true;
@@ -710,7 +713,7 @@ function App(){
     if(alive())armHint(12000);
   }
 
-  /* ---------- drag: a rock follows the finger along a row or a column (no diagonal), smoothly. It can pass other rocks:
+  /* ---------- drag: a block follows the finger freely (any direction), smoothly. It can pass other blocks:
      they swap places. It stays inside the area (from the pile to the right edge of the screen, 5 rows) ---------- */
   const cellXY=e=>{const bb=boardRef.current.getBoundingClientRect(),g=R.current.geo;return {x:(e.clientX-bb.left-g.gx)/g.cell-.5,y:(g.baseY-(e.clientY-bb.top))/g.cell-.5}};
   /* a tower with the dragged block at (c,r): it at the bottom, in the middle or on top of two others in that column */
@@ -720,20 +723,15 @@ function App(){
     return null};
   function dragTo(d,tx,ty){
     tx=Math.max(0,Math.min(GC-1,tx));ty=Math.max(0,Math.min(ROWS-1,ty));
-    // on a row or on a column: near a cell's centre it may turn, between centres it keeps its line
-    const nx=Math.round(d.x),ny=Math.round(d.y),SN=.34;
-    const horiz=Math.abs(d.x-nx)<SN&&Math.abs(d.y-ny)<SN?Math.abs(tx-d.x)>=Math.abs(ty-d.y):Math.abs(d.y-ny)<Math.abs(d.x-nx);
-    if(horiz){d.y=ny;d.x=tx}else{d.x=nx;d.y=ty}
-    // every cell it enters: the block that was there moves into the cell it left; completing a tower = pop
-    const goal=[Math.round(d.x),Math.round(d.y)];
-    while(d.cell[0]!==goal[0]||d.cell[1]!==goal[1]){
-      const [c,r]=d.cell,nc=goal[0]!==c?[c+Math.sign(goal[0]-c),r]:[c,r+Math.sign(goal[1]-r)];
-      const o=R.current.blocks.find(b=>b.id!==d.id&&b.c===nc[0]&&b.r===nc[1]);
-      if(o){pend.current={...(pend.current||{}),[o.id]:{dx:nc[0]-c,dy:nc[1]-r,dur:150,swap:true}};setBlocks(R.current.blocks.map(b=>b.id===o.id?{...b,c,r}:b));sfx.swap()}
-      d.cell=nc;sfx.tick();
-      const tw=towerWith(nc[0],nc[1],d.v,d.id);if(tw){d.x=nc[0];d.y=nc[1];return tw}
-    }
-    return null;
+    // free drag (Yiftach): the block follows the finger in any direction, diagonals too
+    d.x=tx;d.y=ty;
+    // the cell it is in changes only past 0.6 of a cell (no flicker of swaps on a border)
+    const goal=[Math.abs(d.x-d.cell[0])>.6?Math.round(d.x):d.cell[0],Math.abs(d.y-d.cell[1])>.6?Math.round(d.y):d.cell[1]];
+    // it floats over the other blocks without pushing them (a half-built tower is never broken on the way). Over a cell where
+    // it would complete a tower = pop (a block that stood in that cell goes to where the dragged one came from, as on release)
+    if(goal[0]===d.cell[0]&&goal[1]===d.cell[1])return null;
+    d.cell=goal;sfx.tick();
+    return towerWith(goal[0],goal[1],d.v,d.id);
   }
   // what is drawn follows the finger with a little easing: no jumps when the rock turns or snaps to its line
   function dragLoop(){const d=dragRef.current;if(!d)return;const el=blkEls.current[d.id],cell=R.current.geo.cell;
@@ -760,15 +758,19 @@ function App(){
   async function endDrag(hit){
     const d=dragRef.current;dragRef.current=null;dragPt.current=null;setDrag(null);if(!d)return;cancelAnimationFrame(d.raf);
     const alive=newFlow();busy.current=true;clearTimeout(hintT.current);
-    const [c,r]=d.cell,moved=R.current.blocks.map(b=>b.id===d.id?{...b,c,r}:b);
+    // released on another block: they swap — that block goes to where the dragged one came from
+    const [c,r]=d.cell,o=R.current.blocks.find(b=>b.id!==d.id&&b.c===c&&b.r===r);
+    if(o)sfx.swap();
+    const moved=R.current.blocks.map(b=>b.id===d.id?{...b,c,r}:o&&b.id===o.id?{...b,c:d.c0,r:d.r0}:b);
     if(hit){   // a tower: all three pop
+      if(o){pend.current={...(pend.current||{}),[o.id]:{dx:c-d.c0,dy:r-d.r0,dur:220,swap:true}};setBlocks(moved)}
       R.current.blocks=moved;
       await popTowers([[moved.find(b=>b.id===d.id),...hit].sort((a,b)=>a.r-b.r)],1,alive,true);
       if(!alive())return;
       await chain(2,alive);
     }else{     // let go: it settles from where it is drawn, then everything falls
       sfx.drop();
-      await fallTo(moved,{[d.id]:{dx:d.vx-c,dy:d.vy-r}},alive);if(!alive())return;
+      await fallTo(moved,{[d.id]:{dx:d.vx-c,dy:d.vy-r},...(o?{[o.id]:{dx:c-d.c0,dy:r-d.r0}}:{})},alive);if(!alive())return;
       await chain(1,alive);
     }
     if(!alive())return;
