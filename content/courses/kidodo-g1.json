@@ -340,7 +340,8 @@
       "id": "lesson-06", "key": "היפוך", "tagline": "בחיסור של מספרים קרובים, בודקים כמה קומות ביניהם", "range": "עד 20",
       "tint": "#DFF6EE", "deep": "#23866E", "icon": "M7 20V4 M3 8l4-4 4 4 M17 4v16 M13 16l4 4 4-4",
       "stages": {
-        "interactive": { "page": "/practices/inversion.html" }
+        "interactive": { "page": "/practices/inversion.html" },
+        "practice": { "gameId": "pirates", "href": "/practices/pirates.html" }
       }
     },
     {

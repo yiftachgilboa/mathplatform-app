@@ -846,11 +846,13 @@
       meshes.push(limb(ft, [ft[0], ft[1] - S * .07, S * .008], S * .012, S * .006, mat.beak, seed * 83 + 8 + i, 4));
     });
     [-1, 0, 1].forEach((k, i) => meshes.push(limb([0, S * B.tail[0], zc + S * .02], [k * S * B.tail[3], S * B.tail[1], zc + S * B.tail[2]], S * .04, S * .012, fur, seed * 83 + 10 + i, 4)));
+    if (o.pirate && o.pirate.hat) pirateHat(o.pirate.hat, o.pirate.hatMat || mat.dark, o.pirate.trim || mat.gold, { rx: S * B.hr[0], ry: S * B.hr[1], rz: S * B.hr[2], zc: hc[2], y: hc[1] }, seed).forEach(m => { m.bias = S * .3; meshes.push(m); });
     const obj = place(meshes, Object.assign({ rot: 0 }, o), S * .2, { ordered: 'depth' });
     const r = o.rot || 0, C = Math.cos(r), Sn = Math.sin(r);
     obj.face = big
       ? { c: [obj.x + hc[0] * C - hc[1] * Sn, obj.y + hc[0] * Sn + hc[1] * C, obj.z + hc[2]], r: S * B.hr[0], k: [B.hr[1] / B.hr[0], 1, B.hr[2] / B.hr[0]], f: [Sn, -C, 0], u: [C, Sn, 0],
-          style: 'buddy', eye: [.88, .42, .24], eyeK: 1.2, noMouth: true, noCheeks: true, browColor: '#0f2a52', expr: o.expression || 'happy' } // the beak is the mouth
+          style: 'buddy', eye: [.88, .42, .24], eyeK: 1.2, noMouth: true, noCheeks: true, browColor: '#0f2a52', expr: o.expression || 'happy', patch: o.pirate && o.pirate.patch,
+          gaze: o.gaze, blink: o.blink, brows: o.brows } // the beak is the mouth
       : { c: [obj.x + hc[0] * C - hc[1] * Sn, obj.y + hc[0] * Sn + hc[1] * C, obj.z + hc[2]], r: S * .15, k: [1, 1, .93], f: [Sn, -C, 0], u: [C, Sn, 0], style: 'animal' };
     return obj;
   };
@@ -869,9 +871,11 @@
       const ball = icosphere(0, mat.gold, seed * 89 + 5 + i).scale(S * .04).move(tip[0], tip[1], tip[2]); ball.bias = S * .02; meshes.push(ball);
       const sh = [sx * S * .17, -S * .02, zc + S * .08], hand = [sx * S * .27, -S * .08, zc - S * .04 + Math.sin(t * 2.2 + i) * .02 * S];
       meshes.push(limb(sh, hand, S * .03, S * .022, g, seed * 89 + 7 + i, 5));
+      if (o.pirate && o.pirate.peg === (sx < 0 ? 'L' : 'R')) { meshes.push(limb([sx * S * .08, 0, zc - S * .18], [sx * S * .09, -S * .02, 0], S * .026, S * .014, mat.wood, seed * 89 + 9 + i, 6)); return; }
       meshes.push(limb([sx * S * .08, 0, zc - S * .18], [sx * S * .09, -S * .02, float], S * .035, S * .03, g, seed * 89 + 9 + i, 5));
       meshes.push(icosphere(0, g, seed * 89 + 11 + i).scale(S * .045, S * .06, S * .025).move(sx * S * .09, -S * .04, float + S * .01));
     });
+    if (o.pirate && o.pirate.hat) pirateHat(o.pirate.hat, o.pirate.hatMat || mat.dark, o.pirate.trim || mat.gold, { rx: hr, ry: hr * .92, rz: hr * .95, zc: hc[2], y: 0 }, seed).forEach(m => { m.bias = S * .3; meshes.push(m); });
     const obj = place(meshes, Object.assign({ rot: 0 }, o), S * .18, { ordered: 'depth' });
     const r = o.rot || 0, C = Math.cos(r), Sn = Math.sin(r);
     obj.face = { c: [obj.x, obj.y, obj.z + hc[2]], r: hr, k: [.92, 1, .95], f: [Sn, -C, 0], u: [C, Sn, 0], style: 'cyclops', gaze: o.gaze, blink: o.blink, talk: o.talk, brows: o.brows, expr: o.expression };
@@ -1084,6 +1088,106 @@
     return out;
   }
 
+  // pirate hats (the pirates game, 4.12.2026). head = { rx, ry, rz, zc, y } (the head's ellipsoid; the face looks to -y)
+  //   'tricorn' — a three-cornered cocked hat: an up-turned brim with one corner to the front, a trim along its top, a crown
+  //   'bandana' — a cloth cap over the head, low at the back, a knot and two tails
+  function pirateHat(kind, m, trim, head, seed) {
+    const { rx, ry, rz, zc } = head, y0 = head.y || 0, sd = seed * 53 + 300;
+    if (kind === 'bandana') {
+      const dome = icosphere(1, m, sd), cut = new Set();
+      dome.v = dome.v.map((p, i) => { const z0 = .36 - .34 * p[1]; if (p[2] < z0) { cut.add(i); return [p[0], p[1], z0]; } return p; });
+      dome.f = dome.f.filter(f => !(cut.has(f[0]) && cut.has(f[1]) && cut.has(f[2])));
+      dome.center = [0, 0, 0]; dome.scale(rx * 1.07, ry * 1.08, rz * 1.06).move(0, y0 + ry * .02, zc);
+      const kz = zc + rz * .2, ky = y0 + ry * 1.02, knot = icosphere(0, m, sd + 1).scale(rx * .17).move(0, ky, kz);
+      const tails = [-1, 1].map((sx, i) => limb([0, ky, kz], [sx * rx * .42, ky + ry * .15, kz - rz * .5], rx * .12, rx * .05, m, sd + 2 + i, 4));
+      return [dome, knot].concat(tails);
+    }
+    const z0 = zc + rz * .5, h = rz * .36, mesh = new Mesh(trim, sd);
+    const rg = (f, z) => { const ids = [], ang = []; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 - Math.PI / 2, r = (i % 2 ? 1 : 1.5) * f;
+      ids.push(mesh.add([Math.cos(a) * r * rx, y0 + Math.sin(a) * r * ry, z])); ang.push(a); } return { ids, ang }; };
+    const A = rg(.92, z0), B = rg(1.04, z0 + h * .72), C = rg(1.1, z0 + h);
+    stitch(mesh, A, B); stitch(mesh, B, C);
+    const top = mesh.add([0, y0, z0 + h]); for (let i = 0; i < 6; i++) mesh.tri(top, C.ids[i], C.ids[(i + 1) % 6], m);
+    fan(mesh, mesh.add([0, y0, z0]), A, m);
+    mesh.bands = [{ z: z0 + h * .7, mat: m }]; // the brim in the hat's colour, its top edge the trim
+    mesh.center = [0, y0, z0 + h * .5];
+    const crown = icosphere(1, m, sd + 5).floor(0).scale(rx * .72, ry * .72, rz * .5).move(0, y0 + ry * .05, z0 + h * .3);
+    return [mesh, crown];
+  }
+
+  // ---------- boats (the pirates game, 4.12.2026): they sail toward the camera, the bow at -y ----------
+  // Meshes marked .front (the dinghy's bow tube) are in front of the pirate who stands inside: draw them as a layer over him.
+  // o.size = the length. Colors are the game's (random each boat): o.hull, o.dark (below the stripe), o.trim, o.deck,
+  // o.sail, o.tube. o.t = time (the oars row, the sails breathe). obj.deck = where the pirate stands (on the bow),
+  // obj.flag = the top of the flag pole (the game hangs the exercise's flag there)
+  function hullMesh(L, w, h, m, deck, bands, seed) {
+    const mesh = drum(8, [[w * .3, 0], [w * .45, h * .45], [w * .48, h * .58], [w * .5, h]], m, seed, rng(seed), deck, m, { ry: L / w, clean: true, offAll: 0 });
+    mesh.map(p => { const k = p[1] < 0 ? -p[1] / (L / 2) : 0, ks = p[1] > 0 ? p[1] / (L / 2) : 0;
+      return [p[0] * (1 - .72 * k * k) * (1 - .12 * ks), p[1] > 0 ? Math.min(p[1], L * .44) : p[1], p[2] + (p[2] > h * .9 ? h * (.45 * k * k + .2 * ks * ks) : 0)]; });
+    mesh.bands = bands; mesh.center = [0, 0, h * .3];
+    return mesh;
+  }
+  function sailMesh(wd, ht, bulge, m, seed) { // a square sail bellied toward the camera (the wind blows from behind)
+    return box(wd, wd * .02, ht, m, seed, 0).map(p => [p[0], p[1] - bulge * (1 - Math.pow(2 * p[0] / wd, 2)) * (.6 + .4 * Math.sin(Math.PI * p[2] / ht)), p[2]]);
+  }
+  Object.assign(make, {
+    // a galleon: a dark hull with a stripe, a stern castle, two masts with square sails, a bowsprit
+    ship(o) {
+      const S = o.size || 200, seed = o.seed || 1, t = o.t || 0, L = S, w = S * .4, h = S * .2, sd = seed * 61, meshes = [];
+      const hm = o.hull || mat.wood, sail = o.sail || mat.white, br = 1 + Math.sin(t * 1.6) * .08;
+      meshes.push(hullMesh(L, w, h, hm, o.deck || mat.woodEnd, [{ z: h * .4, mat: o.dark || mat.woodInner }, { z: h * .62, mat: o.trim || mat.gold }], sd));
+      const cas = box(w * .8, L * .2, h * .5, hm, sd + 1, .05).move(0, L * .32, h * 1.05); cas.bias = -S * .05; meshes.push(cas);
+      meshes.push(box(w * .86, L * .23, h * .08, o.trim || mat.gold, sd + 2, 0).move(0, L * .32, h * 1.55));
+      [[L * .12, S * .95, w * 1.2, .26, .62, .9], [-L * .16, S * .74, w * 1.0, .22, .5, .7]].forEach(([y, mh, sw, z0, z1, z2], i) => {
+        const mast = limb([0, y, h * .8], [0, y, h + mh], S * .022, S * .014, mat.wood, sd + 10 + i, 5); meshes.push(mast);
+        const s1 = sailMesh(sw, (z1 - z0) * S, S * .07 * br, sail, sd + 12 + i).move(0, y - S * .03, h + z0 * S);
+        const s2 = sailMesh(sw * .72, (z2 - z1 - .04) * S, S * .05 * br, sail, sd + 14 + i).move(0, y - S * .03, h + (z1 + .04) * S);
+        [s1, s2].forEach(m => { m.bias = S * .02; meshes.push(m); });
+        [z1, z2].forEach((z, j) => meshes.push(limb([-sw * (j ? .4 : .55), y - S * .025, h + z * S], [sw * (j ? .4 : .55), y - S * .025, h + z * S], S * .012, S * .012, mat.wood, sd + 16 + i * 2 + j, 4)));
+      });
+      meshes.push(limb([0, -L * .42, h * 1.3], [0, -L * .66, h * 2.1], S * .018, S * .01, mat.wood, sd + 20, 4));
+      const obj = place(meshes, Object.assign({ rot: 0 }, o), S * .4, { ordered: 'depth' });
+      obj.deck = [obj.x, obj.y - L * .32, obj.z + h * 1.2]; obj.flag = [obj.x, obj.y + L * .12, obj.z + h + S * .95];
+      return obj;
+    },
+    // a rowboat: a wooden hull with a stripe, two seats, oars that row (t), a flag pole at the stern
+    rowboat(o) {
+      const S = o.size || 200, seed = o.seed || 1, t = o.t || 0, L = S, w = S * .46, h = S * .17, sd = seed * 67, meshes = [];
+      const hm = o.hull || mat.wood;
+      meshes.push(hullMesh(L, w, h, hm, o.deck || mat.woodInner, [{ z: h * .4, mat: o.dark || mat.woodInner }, { z: h * .62, mat: o.trim || mat.white }], sd));
+      [-.08, .18].forEach((y, i) => meshes.push(box(w * .8, L * .07, h * .1, mat.woodEnd, sd + 2 + i, 0).move(0, y * L, h * .85)));
+      const sw = Math.sin(t * 3.2);
+      [-1, 1].forEach((sx, i) => {
+        const lock = [sx * w * .47, L * .04, h * 1.02], end = [sx * w * 1.35, L * (.04 + .3 * sw), -h * .1 + h * .5 * Math.max(0, Math.cos(t * 3.2))];
+        meshes.push(limb(lock, end, S * .014, S * .012, mat.woodEnd, sd + 6 + i, 4));
+        const d = sub(end, lock), blade = box(S * .1, S * .05, S * .012, mat.woodEnd, sd + 8 + i, 0).move(end[0] + d[0] * .05, end[1] + d[1] * .05, end[2] - S * .006);
+        meshes.push(blade);
+      });
+      meshes.push(limb([0, L * .34, h * .8], [0, L * .34, h + S * .78], S * .016, S * .011, mat.wood, sd + 12, 5));
+      const obj = place(meshes, Object.assign({ rot: 0 }, o), S * .35, { ordered: 'depth' });
+      obj.deck = [obj.x, obj.y - L * .26, obj.z + h * 1.05]; obj.flag = [obj.x, obj.y + L * .34, obj.z + h + S * .78];
+      return obj;
+    },
+    // a rubber dinghy: a fat tube all round (pointed at the bow), a dark floor, an outboard motor, a flag pole by it
+    dinghy(o) {
+      const S = o.size || 200, seed = o.seed || 1, t = o.t || 0, L = S, w = S * .52, r = S * .085, sd = seed * 71, meshes = [];
+      const tm = o.tube || mat.coral, N = 14, pts = [];
+      for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), y = sn * (L / 2 - r);
+        const k = y < 0 ? -y / (L / 2) : 0; pts.push([Math.sign(c) * Math.pow(Math.abs(c), .75) * (w / 2 - r) * (1 - .45 * k * k), Math.max(-L / 2 + r, Math.min(L * .42, y)), r * (1 + .35 * k * k)]); }
+      const floor = drum(8, [[w * .42, 0], [w * .42, r * .5]], o.dark || mat.dark, sd, rng(sd), o.dark || mat.dark, null, { ry: (L * .86) / w, clean: true }); floor.bias = -S; meshes.push(floor);
+      for (let i = 0; i < N; i++) { const a = pts[i], b = pts[(i + 1) % N];
+        const seg = limb(a, b, r, r, tm, sd + 2 + i, 6); const jn = icosphere(0, tm, sd + 30 + i).scale(r * 1.02).move(a[0], a[1], a[2]);
+        if ((a[1] + b[1]) / 2 < -L * .12) seg.front = jn.front = true; // the bow's tube: drawn in front of whoever stands inside
+        meshes.push(seg, jn); }
+      const motor = box(w * .2, L * .12, r * 2.4, o.motor || mat.dark, sd + 50, .1).move(0, L * .48, r * .6); meshes.push(motor);
+      meshes.push(limb([0, L * .5, r * .6], [0, L * .5, -r * 1.2], S * .015, S * .012, mat.metal, sd + 51, 4));
+      const px = w * .3; meshes.push(limb([px, L * .38, r], [px, L * .38, r + S * .7], S * .014, S * .01, mat.metal, sd + 52, 5));
+      const obj = place(meshes, Object.assign({ rot: 0 }, o), S * .35, { ordered: 'depth' });
+      obj.deck = [obj.x, obj.y - L * .2, obj.z + r * .5]; obj.flag = [obj.x + px, obj.y + L * .38, obj.z + r + S * .7];
+      return obj;
+    },
+  });
+
   // head-body character: one big egg from the legs to the top of the head, so the face is as big as possible
   // (readable small in a game). Same skeleton and poses as the kid. o.outfit:
   //   none     - red player: light face oval + tuft
@@ -1096,6 +1200,9 @@
     const P = Object.assign({ legL: 0, legR: 0, kneeL: 0, kneeR: 0, armL: 0, armR: 0, elbowL: .2, elbowR: .2, sideL: .25, sideR: .25, bob: 0 },
       (poses[o.pose || 'stand'] || poses.stand)(o.t || 0, o));
     const det = outfit === 'detective', lady = det && !!o.lady, coat = o.coat || (lady ? mat.trenchLady : mat.trench), felt = o.felt || mat.felt;
+    // o.pirate (the pirates game): { hat: 'tricorn' | 'bandana', hatMat, trim, patch: 'L' | 'R', peg: 'L' | 'R', stripes: mat }
+    // — a pirate hat instead of the fedora / hair tuft, a flat eye patch, a wooden leg, a striped shirt (kid); no flashlight
+    const pir = o.pirate || null;
     const shoeM = o.shoe || mat.shoe, hat = o.hat && o.hat.kind ? o.hat : null;
     const skin = o.skin || mat.skin, shirt = o.shirt || mat.shirt, pants = o.pants || mat.pants, robe = o.robe || mat.robe;
     const base = outfit === 'kid' ? skin : outfit === 'wizard' ? robe : det ? skin : (o.mat || mat.buddy);
@@ -1108,6 +1215,11 @@
     [[-1, 'L'], [1, 'R']].forEach(([s, k]) => {
       const hip = [s * .14 * H, 0, zc - rz * .82];
       const knee = limbEnd(hip, P['leg' + k], .05, s, legL), ankle = limbEnd(knee, P['leg' + k] - P['knee' + k], .05, s, legL);
+      if (pir && pir.peg === k) { // a wooden leg from the knee to the ground, a cuff at the knee
+        chain('leg' + k, [limb(hip, knee, .055 * H, .05 * H, legM, seed * 37 + s), limb(knee, [ankle[0], ankle[1] - .02 * H, Math.max(0, ankle[2] - .06 * H)], .04 * H, .022 * H, mat.wood, seed * 37 + 2 + s, 6),
+          ball(knee, .052 * H, mat.woodEnd, seed * 37 + 90 + s), ball(hip, .075 * H, legM, seed * 37 + 92 + s)]);
+        return;
+      }
       const shoe = icosphere(0, shoeM, seed * 37 + 4 + s).scale(.075 * H, .11 * H, .05 * H).move(ankle[0], ankle[1] - .035 * H, ankle[2] - .01 * H);
       chain('leg' + k, [limb(hip, knee, .055 * H, .05 * H, legM, seed * 37 + s), limb(knee, ankle, .05 * H, .045 * H, legM, seed * 37 + 2 + s), shoe,
         ball(knee, .052 * H, legM, seed * 37 + 90 + s), ball(hip, .075 * H, legM, seed * 37 + 92 + s)]);
@@ -1117,6 +1229,7 @@
     if (!outfit) egg.patch = { mat: o.faceMat || mat.buddyFace, dir: [0, -1, .15], th: .66 }; // light face oval
     if (outfit === 'wizard') egg.patch = { mat: skin, dir: [0, -1, .3], th: .62 };
     if (outfit === 'kid') egg.bands = [{ z: zc - rz * .66, mat: pants }, { z: zc - rz * .24, mat: shirt }]; // clothes as bands below the face
+    if (outfit === 'kid' && pir && pir.stripes) egg.bands = [{ z: zc - rz * .66, mat: pants }, { z: zc - rz * .53, mat: shirt }, { z: zc - rz * .4, mat: pir.stripes }, { z: zc - rz * .24, mat: shirt }];
     if (det) egg.bands = [{ z: zc - rz * .22, mat: coat }];
     meshes.push(egg);
     let tip = null;
@@ -1150,7 +1263,7 @@
         parts.push(limb([wr[0], wr[1] - .03 * H, 0], top, .025 * H, .02 * H, mat.wood, seed * 37 + 40, 5));
         parts.push(icosphere(0, mat.gemBlue, seed * 37 + 41).scale(.06 * H, .06 * H, .08 * H).move(top[0], top[1], top[2] + .05 * H));
       }
-      if (det && k === 'R') { // flashlight: dark body, brass head, a bright glass
+      if (det && k === 'R' && !pir) { // flashlight: dark body, brass head, a bright glass
         const at = q => [wr[0] + hd[0] * q * H, wr[1] + hd[1] * q * H - .02 * H, wr[2] + hd[2] * q * H];
         parts.push(limb(at(-.05), at(.17), .035 * H, .035 * H, mat.dark, seed * 37 + 44, 6));
         parts.push(limb(at(.15), at(.26), .036 * H, .07 * H, mat.gold, seed * 37 + 45, 7, mat.lampLight));
@@ -1171,12 +1284,13 @@
       hairM.center = [0, 0, 0];
       hairM.scale(rx * 1.05, ry * 1.06, rz * 1.04).move(0, ry * .03, zc);
       hairM.bias = rz * .6; meshes.push(hairM);
-      if (!hat) [[-.06, .05, .18], [.05, .08, .14]].forEach(([x, y, h], i) => { // cowlick
+      if (!hat && !(pir && pir.hat)) [[-.06, .05, .18], [.05, .08, .14]].forEach(([x, y, h], i) => { // cowlick
         const tf = limb([x * H, y * H, zc + rz * .9], [x * H * 2.2, y * H + .05 * H, zc + rz + h * H], .05 * H, .006 * H, o.hair || mat.hair, seed * 37 + 52 + i, 4);
         tf.bias = rz * .7; meshes.push(tf);
       });
     }
-    if (hat) hatMeshes(hat, H, rx, ry, rz, zc, seed).forEach((m, i) => { m.group = 'hat'; m.order = i; m.bias = rz * 1.2; meshes.push(m); });
+    if (pir && pir.hat) pirateHat(pir.hat, pir.hatMat || mat.dark, pir.trim || mat.gold, { rx, ry, rz, zc, y: 0 }, seed).forEach((m, i) => { m.group = 'hat'; m.order = i; m.bias = rz * 1.3; meshes.push(m); });
+    else if (hat) hatMeshes(hat, H, rx, ry, rz, zc, seed).forEach((m, i) => { m.group = 'hat'; m.order = i; m.bias = rz * 1.2; meshes.push(m); });
     if (outfit === 'wizard') {
       const beard = limb([0, -ry * .8, zc - rz * .12], [0, -ry * .98, zc - rz * 1.05], .19 * H, .01 * H, o.beard || mat.white, seed * 37 + 60, 7);
       beard.bias = rz * .5; meshes.push(beard);
@@ -1202,6 +1316,7 @@
       });
       const nose = icosphere(0, skin, sd + 3).scale(.05 * H, .05 * H, .045 * H).move(0, -ry * 1.07, mz + .075 * H); nose.group = 'stache'; nose.order = 3; nose.bias = rz * .9; meshes.push(nose);
       // fedora: a wide brim (dips at the front), a band, a crown with a crease
+      if (!(pir && pir.hat)) {
       const hb = zc + rz * .6, hatPart = (m, k) => { m.group = 'hat'; m.order = k; m.bias = rz * 1.3; meshes.push(m); };
       const dip = p => [p[0], p[1], p[2] + Math.pow(Math.abs(p[0]) / (.46 * H), 2) * .02 * H + p[1] * .2];
       hatPart(cylinder(12, .97, felt, sd + 5).scale(.5 * H, .46 * H, .05 * H).map(dip).move(0, ry * .04, hb), 0);
@@ -1209,6 +1324,7 @@
       const crown = drum(9, [[.262 * H, 0], [.25 * H, .13 * H], [.18 * H, .2 * H]], felt, sd + 7, rng(sd + 8), null, null, { ry: .95, jr: .03 });
       crown.v = crown.v.map(p => (p[2] > .15 * H ? [p[0], p[1], p[2] - Math.max(0, .06 * H - Math.abs(p[0]) * .5)] : p));
       hatPart(crown.move(0, ry * .08, hb + .1 * H), 2);
+      }
     }
     const obj = place(meshes, Object.assign({ rot: 0 }, o), .3 * H, { ordered: 'depth' });
     { const r = o.rot || 0, c = Math.cos(r), sn = Math.sin(r); obj.hands = {}; // obj.hands.L / .R: each hand in the world (something held is drawn there)
@@ -1216,12 +1332,12 @@
     if (det) {
       obj.front = { group: 'armR', ref: egg, margin: rx * 2 };
       const r = o.rot || 0, c = Math.cos(r), sn = Math.sin(r);
-      obj.tip = [tip[0] * c - tip[1] * sn + obj.x, tip[0] * sn + tip[1] * c + obj.y, tip[2] + obj.z];
+      if (tip) obj.tip = [tip[0] * c - tip[1] * sn + obj.x, tip[0] * sn + tip[1] * c + obj.y, tip[2] + obj.z];
     }
     if (outfit === 'wizard') obj.front = { group: 'armR', ref: egg, margin: rx * .3 };
     const r = o.rot || 0;
     obj.face = { c: [obj.x, obj.y, obj.z + zc], r: rx, browColor: lady ? '#5a2010' : det ? '#241a14' : outfit === 'wizard' ? '#f4f5f6' : outfit === 'kid' ? (o.browColor || '#3a271b') : '#4a1216', glasses: o.glasses, k: [.9, 1, rz / rx], f: [Math.sin(r), -Math.cos(r), 0], u: [Math.cos(r), Math.sin(r), 0],
-      style: 'buddy', eyeK: 1.4, lashes: lady, noMouth: outfit === 'wizard', mouthUp: det ? -.12 : undefined, brows: o.brows, gaze: o.gaze, blink: o.blink, talk: o.talk,
+      style: 'buddy', eyeK: 1.4, lashes: lady, patch: pir && pir.patch, noMouth: outfit === 'wizard', mouthUp: det ? -.12 : undefined, brows: o.brows, gaze: o.gaze, blink: o.blink, talk: o.talk,
       expr: o.expression || (det ? 'squint' : null) || poseExpression[o.pose || 'stand'] || 'happy' };
     return obj;
   };
@@ -1394,6 +1510,11 @@
     // F.lashes: two small strokes at the outer corner of each open eye (the lady detective)
     if (F.lashes && !F.blink) out += eyes.map(e => { const x = e[0] - e.inner * s * .13 * kE, y = e[1] - s * .04 * kE, dx = -e.inner * s * .07;
       return P(`M${f1(x)},${f1(y)} l${f1(dx)},${f1(-s * .05)} M${f1(x - e.inner * s * .02)},${f1(y + s * .04)} l${f1(dx)},${f1(-s * .01)}`, .04); }).join('');
+    // F.patch 'L' | 'R': a pirate's eye patch over one eye (the screen-left / right one when facing the camera) and its strap
+    if (F.patch) { const e = both[F.patch === 'R' ? 1 : 0];
+      if (e.vis) { const r = s * .15 * kE;
+        out += `<path d="M${f1(e[0] - e.inner * r * 1.9)},${f1(e[1] - r * .1)} L${f1(e[0] + e.inner * s * .8)},${f1(e[1] - s * .8)}" fill="none" stroke="#1c1d21" stroke-width="${f1(s * .05)}" stroke-linecap="round"/>`
+          + `<ellipse cx="${f1(e[0])}" cy="${f1(e[1] + r * .1)}" rx="${f1(r * 1.15)}" ry="${f1(r * 1.05)}" fill="#1c1d21"/><ellipse cx="${f1(e[0] - r * .35)}" cy="${f1(e[1] - r * .3)}" rx="${f1(r * .3)}" ry="${f1(r * .18)}" fill="#474a52"/>`; } }
     return `<g class="face">${out}${glasses()}</g>`;
   }
 

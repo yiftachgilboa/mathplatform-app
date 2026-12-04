@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kidodo · ספינות הפיראטים</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
+<script src="/practices/kidodo-practice.js"></script>
+<script src="../art/lowpoly.js"></script>
+<style>
+:root{--ink:#33373b;--kblue:#176fbe;--coral:#EF5C55;--sky:#2EB6EA;--ok:#1FA36A}
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden;height:100%}
+body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);background:#4FA8E0;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+.bg{position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;display:block}
+.cloud{animation:cloudDrift linear infinite}
+@keyframes cloudDrift{from{transform:translateX(-220px)}to{transform:translateX(1300px)}}
+.app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;height:100dvh;user-select:none;-webkit-user-select:none}
+.side{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kblue);background:#F4F8FF;box-shadow:0 4px 0 rgba(23,111,190,.22)}
+/* the top bar, as in the other games: a bar that fills on the way to the treasure chest (one step per monster) */
+header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin-top:8px;pointer-events:auto}
+.treasure{display:flex;align-items:center;gap:6px;padding:4px 0}
+.pbar{position:relative;width:118px;height:16px;border-radius:8px;background:rgba(23,111,190,.16)}
+.pfill{position:absolute;inset-inline-start:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(180deg,#FFD95A 0 50%,#FFC531 50%);transition:width .8s cubic-bezier(.3,1.4,.5,1)}
+.chest.bump{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.25,.85)}60%{transform:scale(.9,1.15)}}
+@media(max-width:559px){.pbar{width:90px;height:12px}.treasure{gap:4px}}
+@media(min-width:700px){.treasure{gap:10px;padding:4px 14px}.pbar{width:160px;height:18px;border-radius:9px}}
+.top{position:absolute;left:0;right:0;top:0;max-width:960px;margin:0 auto;padding:10px 14px 0 66px;display:flex;align-items:flex-start;gap:10px;min-height:66px;z-index:8;pointer-events:none}
+.talk{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;transition:opacity .3s}
+.talk.hide{opacity:0}
+.bubble{flex:0 1 540px;min-width:0;background:#fff;padding:8px 14px;font-size:17px;line-height:1.35;font-weight:500;position:relative;box-shadow:0 5px 0 rgba(120,70,20,.25);border-radius:14px}
+.bubble::before{content:"";position:absolute;right:-12px;top:50%;margin-top:-10px;border:10px solid transparent;border-left-color:#fff;border-right:0}
+.bubble .txt{animation:txtIn .35s both}
+@keyframes txtIn{from{opacity:0;transform:translateY(6px)}}
+@media(max-width:559px){.bubble{font-size:14.5px;padding:6px 10px}.talk{position:absolute;left:66px;right:10px;top:10px;z-index:2}.talk.hide{visibility:hidden}.top.talking header{visibility:hidden}}
+@media(min-width:700px){.bubble{padding:12px 18px;font-size:20px}}
+
+.main{flex:1;min-height:0;display:flex;flex-direction:column}
+.board{position:relative;flex:1;min-height:0;overflow:clip;overflow:hidden}
+.board>*{position:absolute}
+/* the exercise: at the top, under the bar */
+.exer{left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:.26em;direction:ltr;font-weight:700;font-size:40px;line-height:1;background:rgba(255,255,255,.95);border-radius:16px;padding:8px 22px;min-width:200px;box-shadow:0 5px 0 rgba(120,70,20,.3);white-space:nowrap;z-index:7;transition:opacity .25s}
+.exer .q{color:#9aa3ad}
+.exer .a{color:var(--ok);animation:mpop .45s}
+.exer.new{animation:exIn .35s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes exIn{from{transform:translateX(-50%) scale(.6);opacity:0}}
+@keyframes mpop{40%{transform:scale(1.4)}}
+@media(min-width:700px){.exer{font-size:46px}}
+.bottom{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 14px max(14px,env(safe-area-inset-bottom));position:relative;z-index:6}
+.answers{display:flex;justify-content:center;gap:12px;direction:ltr}
+.ans{min-width:96px;height:68px;padding:0 14px;border-radius:18px;font-size:36px;font-weight:700;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.22);background:var(--c);box-shadow:0 6px 0 var(--d);transition:transform .1s,opacity .25s}
+@media(max-width:380px){.ans{min-width:88px;font-size:32px;padding:0 10px}.answers{gap:9px}}
+@media(min-width:700px){.ans{min-width:120px;height:78px;font-size:42px}}
+.ans:active{transform:translateY(4px);box-shadow:0 2px 0 var(--d)}
+.ans:disabled{cursor:default}
+.ans.good{transform:scale(1.1);filter:brightness(1.12) drop-shadow(0 0 14px var(--c))}
+/* a wrong answer falls off the screen */
+.ans.fall{animation:fall .9s cubic-bezier(.5,0,.9,.6) forwards;pointer-events:none}
+@keyframes fall{20%{transform:translateY(-10px) rotate(-6deg)}to{transform:translateY(340px) rotate(28deg);opacity:0}}
+@media(min-aspect-ratio:5/4) and (max-height:500px){.main{flex-direction:row}.bottom{order:-1;justify-content:center;padding:6px 6px 10px 18px}.answers{flex-direction:column}
+  .ans{height:56px;min-width:96px;font-size:30px}.exer{font-size:32px;min-width:150px;padding:6px 14px}.bottom{gap:7px}.answers{gap:8px}}
+
+.hero{z-index:5;pointer-events:none;will-change:transform}
+.hero .in.show{animation:heroIn .6s both}
+@keyframes heroIn{from{transform:translateY(-120px)}60%{transform:translateY(0) scale(1.06,.92)}to{transform:none}}
+.winhop{animation:winHop .55s cubic-bezier(.3,0,.5,1) infinite alternate}
+@keyframes winHop{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-18px)}}
+.mon{left:0;top:0;z-index:6;pointer-events:none;will-change:transform}
+.mon .drop{animation:monIn .7s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes monIn{from{transform:translateY(-90px) scale(.5);opacity:0}}
+.mon .hit{animation:monHit .35s}
+@keyframes monHit{30%{transform:scale(1.18,.82)}60%{transform:scale(.92,1.1)}}
+/* the monster's hearts: one more for every mistake (each needs one more exercise) */
+.hearts{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);display:flex;gap:3px;direction:ltr}
+.heart{line-height:0;animation:popIn .45s cubic-bezier(.3,1.6,.5,1) both;filter:drop-shadow(0 2px 0 rgba(90,20,20,.3))}
+@keyframes popIn{from{transform:scale(0)}}
+.fx{position:fixed;left:0;top:0;z-index:300;pointer-events:none;will-change:transform,opacity}
+.world{left:0;top:0;width:0;height:0;will-change:transform;direction:ltr}
+.world>*{position:absolute}
+.ladder{background:none;padding:0;z-index:3;cursor:default}
+.ladder.on{cursor:pointer}
+.fl{transition:filter .6s}
+.fl.dark{filter:brightness(.42) saturate(.7)}
+.main{position:relative}
+.board{position:absolute!important;inset:0}
+.bottom{position:absolute!important;left:0;right:0;bottom:0}
+@media(min-aspect-ratio:5/4) and (max-height:500px){.bottom{left:auto;top:0;bottom:0;justify-content:center}.board{right:124px}}
+.thread{left:0;top:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.75);pointer-events:none;z-index:5}
+.fill{position:fixed;inset:0;z-index:0;pointer-events:none}
+.ground{left:0;bottom:0;z-index:2;pointer-events:none}
+.deco{z-index:3;line-height:0}
+.wchest{background:none;padding:0;line-height:0;z-index:4;filter:drop-shadow(0 6px 0 rgba(120,70,20,.25));animation:chestDrop .6s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes chestDrop{from{transform:translateY(-260px)}}
+.wchest.idle .chest{animation:chestCall 1.6s ease-in-out infinite}
+@keyframes chestCall{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-5deg) scale(1.04)}80%{transform:rotate(5deg) scale(1.04)}90%{transform:rotate(-3deg)}}
+.hand{position:fixed;left:0;top:0;z-index:200;pointer-events:none;opacity:0;filter:drop-shadow(0 4px 4px rgba(20,10,40,.4))}
+.quake{animation:quake .6s}
+@keyframes quake{10%,50%,90%{transform:translate(-9px,3px)}30%,70%{transform:translate(9px,-3px)}100%{transform:none}}
+.pt{position:fixed;pointer-events:none;z-index:999;will-change:transform,opacity}
+.coinp{position:fixed;left:0;top:0;pointer-events:none;z-index:1001;will-change:transform,opacity;line-height:0}
+
+/* end screen (same as the other games) */
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;z-index:80}
+.endscreen{background:rgba(255,255,255,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.stars{display:flex;gap:14px;align-items:flex-end}
+.star{width:min(26vw,120px);aspect-ratio:100/96;animation:starIn .55s cubic-bezier(.3,1.6,.5,1) both}
+.star:nth-child(2){width:min(32vw,150px)}
+@keyframes starIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
+.rise{animation:rise .5s ease-out both}
+@keyframes rise{from{transform:translateY(24px);opacity:0}}
+.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
+.endbtn{width:92px;height:92px;display:flex;align-items:center;justify-content:center;background:none center/100% 100% no-repeat;filter:drop-shadow(0 6px 0 rgba(20,10,40,.28));transition:transform .12s}
+.endbtn svg{width:40px;height:40px}
+.endbtn:active{transform:scale(.93)}
+.endbtn:disabled{opacity:.6}
+.endbtn.next{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%2372c09a%22 stroke=%22%2372c09a%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%235db78c%22 stroke=%22%235db78c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23288c5c%22 stroke=%22%23288c5c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%23257f53%22 stroke=%22%23257f53%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%2322774e%22 stroke=%22%2322774e%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%232c9965%22 stroke=%22%232c9965%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%234cb080%22 stroke=%22%234cb080%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%2361b98f%22 stroke=%22%2361b98f%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%232fa36b%22/%3E%3C/svg%3E")}
+.endbtn.again{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%237b9dea%22 stroke=%22%237b9dea%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%23688fe7%22 stroke=%22%23688fe7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23345fc1%22 stroke=%22%23345fc1%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%233057af%22 stroke=%22%233057af%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%232d51a4%22 stroke=%22%232d51a4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%233968d3%22 stroke=%22%233968d3%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%235883e4%22 stroke=%22%235883e4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%236c92e7%22 stroke=%22%236c92e7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%233D6FE0%22/%3E%3C/svg%3E")}
+@media(prefers-reduced-motion:reduce){.cloud,.wchest.idle .chest{animation:none}}
+.sea{position:absolute;left:0;top:0;z-index:0;display:block;pointer-events:none}
+.sea .cloud{animation:cloudDrift linear infinite}
+.sea .wave{animation:wave 3.2s ease-in-out infinite alternate}
+@keyframes wave{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
+.sea .foam{animation:foam 2.6s ease-in-out infinite alternate}
+@keyframes foam{from{opacity:.35;transform:translateY(3px)}to{opacity:.85;transform:translateY(-2px)}}
+.boat{left:0;top:0;z-index:3;transform-origin:50% 100%;will-change:transform;pointer-events:none}
+.boat>.spawn{animation:shipIn .9s ease-out both}
+@keyframes shipIn{from{opacity:0;transform:translateY(12px)}}
+.boatin{position:relative;animation:rock 2.6s ease-in-out infinite alternate;transform-origin:50% 92%}
+@keyframes rock{from{transform:rotate(-2deg) translateY(0)}to{transform:rotate(2deg) translateY(-4px)}}
+.boatin>*{position:absolute}
+.boatin>svg{left:0;top:0}
+.wake{display:block;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.75),rgba(255,255,255,0));animation:foam 1.8s ease-in-out infinite alternate}
+.pirate{z-index:2}
+.bfront{left:0;top:0;z-index:2;pointer-events:none}
+.flag{z-index:3;transform-origin:0 0;line-height:1}
+.cloth{position:absolute;left:0;top:0;display:flex;gap:.22em;align-items:center;white-space:nowrap;font-weight:700;color:#fff;padding:.28em 1.05em .32em .5em;
+  clip-path:polygon(0 0,100% 0,88% 50%,100% 100%,0 100%);transform-origin:0 50%;animation:flap 1.5s ease-in-out infinite alternate;box-shadow:inset 0 -.18em 0 rgba(0,0,0,.25)}
+.cloth .a{color:#FFD23F;animation:mpop .45s}
+@keyframes flap{from{transform:skewY(-4deg)}to{transform:skewY(3deg) scaleX(.96)}}
+.pwrap{position:relative;display:flex;align-items:center;padding-inline-start:16px}
+.pbar{overflow:hidden}
+.pcount{position:absolute;inset-inline-start:-6px;top:50%;margin-top:-17px;min-width:34px;height:34px;padding:0 6px;border-radius:17px;background:#fff;color:#9B6A00;font-weight:500;font-size:16px;line-height:34px;text-align:center;box-shadow:0 3px 0 rgba(23,111,190,.2)}
+.pcount.bump{animation:bump .5s}
+.flycoin{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;z-index:1000;pointer-events:none}
+.endcoins{display:flex;align-items:center;gap:10px;font-weight:500;font-size:36px;line-height:1;color:#9B6A00;background:rgba(255,255,255,.94);border-radius:28px;padding:6px 22px 6px 10px;box-shadow:0 4px 0 rgba(0,0,0,.16)}
+.hero{position:absolute}
+@media(prefers-reduced-motion:reduce){.sea .wave,.sea .foam,.boatin,.cloth,.sea .cloud{animation:none}}
+.hov{pointer-events:auto!important}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useRef,useMemo} = React;
+
+/* ---------- the game's numbers — change them here, not in the logic ---------- */
+const CFG={
+  SHIPS:10,                       // ten pirate ships, one exercise each, then the treasure chest on the beach
+  START_T:35,                     // seconds the first ship takes to reach the beach (slow, before we know the child's pace)
+  PACE_FACTOR:1.2,                // then: T = the average time of all the solved exercises so far × this (+20%)
+  CATCH_SLOW:.5,                  // after a catch the ship is twice as slow for that exercise
+  LURCH:.14,                      // a wrong answer: the ship jumps this part of the way closer (never past LURCH_MAX)
+  LURCH_MAX:.9,
+  S0:.2,                          // the ship's size far away (at the start) — it grows as it comes (perspective)
+  BUBBLE_HOLD_MS:2000,            // the bubble closes this long after the reading ends (every game and practice)
+  BPM:104,                        // the game music (made in code)
+};
+
+/* ---------- the exercises: the inversion key — subtraction of close numbers (how many floors between them) ---------- */
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function pickD(){const r=Math.random();return r<.2?1:r<.7?2:3}   // the answer: 20% 1, 50% 2, 30% 3
+/* the small number 5 and up, never crossing a ten (9 − 7, 17 − 15). The answers: the right one, the big number
+   (the common mistake: the floor we reach instead of how many floors between), and one more of 1–3 */
+let lastEx='';
+function makeQ(){
+  let a,b,d,k=0;
+  do{d=pickD();b=Math.random()<.4?rand(5,9-d):rand(10,19-d);a=b+d;k++}while(a+'-'+b===lastEx&&k<20);
+  lastEx=a+'-'+b;
+  const other=pick([1,2,3].filter(x=>x!==d)), opts=[d,a,other];
+  for(let i=opts.length-1;i>0;i--){const j=rand(0,i);[opts[i],opts[j]]=[opts[j],opts[i]]}
+  return {a,b,ans:d,opts,id:Math.random()};
+}
+/* every answer has its colour and its power: red = fire, blue = water, light blue = ice */
+const POWERS=[{c:'#EF5C55',d:'#A8322C',kind:'fire',cols:['#FFD23F','#FF8C1A','#EF5C55','#FFF3B0']},
+  {c:'#3D6FE0',d:'#24489E',kind:'water',cols:['#BFE3FF','#5AA2F0','#3D6FE0','#ffffff']},
+  {c:'#2EB6EA',d:'#1478A8',kind:'ice',cols:['#BDF0FF','#7FDBFF','#ffffff','#2EB6EA']}];
+function power(pw,[x0,y0],[x1,y1],done){
+  const dx=x1-x0, dy=y1-y0, len=Math.hypot(dx,dy)||1, nx=-dy/len, ny=dx/len;
+  const N=pw.kind==='fire'?30:pw.kind==='water'?30:24, T=pw.kind==='ice'?380:420;
+  for(let i=0;i<N;i++){
+    const p=document.createElement('div');p.className='fx';const sz=pw.kind==='ice'?14+Math.random()*12:10+Math.random()*14, c=pw.cols[i%pw.cols.length];
+    p.style.cssText+=`width:${sz}px;height:${sz}px;margin:${-sz/2}px 0 0 ${-sz/2}px;background:${c};`+
+      (pw.kind==='fire'?'border-radius:50% 50% 50% 8%;filter:blur(.5px);':pw.kind==='water'?'border-radius:50% 50% 50% 50%/60% 60% 40% 40%;opacity:.9;':'clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);');
+    document.body.appendChild(p);
+    const j=(Math.random()-.5)*30, ang=Math.atan2(dy,dx)*180/Math.PI, delay=i*(T*.5/N), arc=pw.kind==='water'?-Math.min(90,len*.25):0;
+    const a=p.animate([{transform:`translate(${x0}px,${y0}px) rotate(${ang}deg) scale(.4)`,opacity:1},
+      {transform:`translate(${x0+dx*.5+nx*j}px,${y0+dy*.5+ny*j+arc}px) rotate(${ang+(pw.kind==='ice'?180:0)}deg) scale(${pw.kind==='ice'?1:1.3})`,opacity:1,offset:.5},
+      {transform:`translate(${x1+nx*j*.4}px,${y1+ny*j*.4}px) rotate(${ang+(pw.kind==='ice'?360:0)}deg) scale(.6)`,opacity:.2}],{duration:T*.6,delay,easing:'ease-in'});
+    a.onfinish=()=>p.remove();
+  }
+  setTimeout(()=>{burst(x1,y1,pw.cols,16,1.5);done()},T*.95);
+}
+let liveFly=0;
+function flyCoinTo(x0,y0,toEl,delay=0){
+  return new Promise(res=>{if(!toEl||liveFly>24){res();return}
+    const b=toEl.getBoundingClientRect(),g=document.createElement('div');g.className='flycoin';g.innerHTML=COIN_SVG;
+    const x1=b.left+b.width/2,y1=b.top+b.height/2;g.style.left=x0+'px';g.style.top=y0+'px';document.body.appendChild(g);liveFly++;
+    const an=g.animate([{transform:'translate(0,0) scale(.4)',opacity:0},{transform:'translate(0,-30px) scale(1.3)',opacity:1,offset:.2},
+      {transform:`translate(${(x1-x0)*.45}px,${Math.min(y1,y0)-y0-60}px) scale(1.15) rotate(160deg)`,offset:.6},
+      {transform:`translate(${x1-x0}px,${y1-y0}px) scale(.7) rotate(360deg)`}],{duration:1050,delay,easing:'cubic-bezier(.4,0,.3,1)',fill:'backwards'});
+    let fin=0;const done=()=>{if(fin)return;fin=1;g.remove();liveFly--;res()};
+    an.onfinish=done;setTimeout(done,delay+1250);   // the coin is counted even if the animation never ends (a hidden page)
+  });
+}
+
+/* ---------- colours: every game starts with another sky and sea, every ship and pirate in other colours ---------- */
+function toHsl(hex){const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
+  if(mx===mn)return [0,0,l];const d=mx-mn,s=l>.5?d/(2-mx-mn):d/(mx+mn);let h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;return [h*60,s,l]}
+function fromHsl(h,s,l){h=((h%360)+360)%360;const f=n=>{const k=(n+h/30)%12,v=l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(v*255).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
+const shiftC=(c,dh,dl,ds=0)=>{const [h,s,l]=toHsl(c);return fromHsl(h+dh,Math.max(0,Math.min(1,s+ds)),Math.max(0,Math.min(1,l+dl)))};
+/* the moods of the sea: sky (top, middle, horizon), sea (horizon, near), the sun, how high it is (0 = on the horizon) */
+const MOODS=[
+  {name:'day',     sky:['#4FA8E0','#9AD3F0','#DDF3FB'],sea:['#4DB3D3','#1B6E9E'],sun:'#FFF6C8',sunH:.75},
+  {name:'morning', sky:['#79A9DB','#F2C3A6','#FFE6C2'],sea:['#7FB6CC','#2C6A93'],sun:'#FFF1C4',sunH:.25},
+  {name:'sunset',  sky:['#3D4F8F','#DB7478','#FFC07A'],sea:['#C9806E','#363C78'],sun:'#FFE08A',sunH:.08},
+  {name:'dusk',    sky:['#262B66','#6656A6','#E39DB0'],sea:['#7466A6','#20245A'],sun:'#FFD6E0',sunH:.15},
+  {name:'tropic',  sky:['#3FBFD6','#97E3E3','#E6FAF3'],sea:['#2CC4B4','#0E7A8C'],sun:'#FFFBE0',sunH:.6},
+  {name:'storm',   sky:['#5F6E82','#97A8B8','#CFD9E0'],sea:['#5E788A','#283E4F'],sun:'#F2F4F2',sunH:.5},
+  {name:'golden',  sky:['#5B86C4','#F0D59A','#FFF0C8'],sea:['#7FAFB8','#2D5F7E'],sun:'#FFF3B0',sunH:.35},
+];
+const SANDS=['#F2D7A2','#EBC98E','#F6E2BC','#E9D0A8','#F0CF96'];
+function makeScene(){
+  let last=null;try{last=localStorage.getItem('kidodo-pirates-mood')}catch(e){}
+  const pool=MOODS.filter(m=>m.name!==last), m=pick(pool);try{localStorage.setItem('kidodo-pirates-mood',m.name)}catch(e){}
+  const dh=(Math.random()-.5)*26, dl=(Math.random()-.5)*.07, ds=(Math.random()-.5)*.12, f=c=>shiftC(c,dh,dl,ds);
+  const sand=shiftC(pick(SANDS),dh*.3,dl*.5);
+  return {name:m.name,sky:m.sky.map(f),sea:m.sea.map(f),sun:m.sun,sunH:m.sunH,sunX:.12+Math.random()*.76,sand,
+    islands:Array.from({length:rand(0,2)},()=>({x:Math.random(),k:.6+Math.random()*.7,palms:rand(1,3),seed:rand(1,999)})),
+    clouds:Array.from({length:rand(1,4)},()=>({x:Math.random(),y:Math.random(),k:.5+Math.random()*.8,kind:pick(['round','long','tall',null]),seed:rand(1,999),dur:60+Math.random()*80})),
+    waves:Array.from({length:12},()=>({x:Math.random(),t:Math.random(),d:Math.random()*4})),
+    palm:Math.random()<.65?{side:Math.random()<.5?-1:1,seed:rand(1,999)}:null,
+    rocks:Array.from({length:rand(0,3)},()=>({x:Math.random()<.5?Math.random()*.3:.7+Math.random()*.3,k:.6+Math.random()*.6,seed:rand(1,999)}))};
+}
+
+/* ---------- the sea, the beach, the sky (one SVG in the board's own pixels) ---------- */
+const SeaBG=React.memo(function SeaBG({sc,W,H,hz,shore}){
+  const html=useMemo(()=>{
+    const f1=n=>n.toFixed(1), out=[], sh=shore-hz, dk=c=>shiftC(c,0,-.08);
+    out.push(`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sc.sky[0]}"/><stop offset=".62" stop-color="${sc.sky[1]}"/><stop offset="1" stop-color="${sc.sky[2]}"/></linearGradient>
+      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sc.sea[0]}"/><stop offset="1" stop-color="${sc.sea[1]}"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="${sc.sun}" stop-opacity=".75"/><stop offset="1" stop-color="${sc.sun}" stop-opacity="0"/></radialGradient></defs>`);
+    out.push(`<rect x="0" y="0" width="${W}" height="${hz+2}" fill="url(#sky)"/>`);
+    const sr=Math.max(18,Math.min(W,H)*.06), sx=sc.sunX*W, sy=hz-sr*.6-(hz-sr*2)*sc.sunH;
+    out.push(`<circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr*3.2)}" fill="url(#glow)"/><circle cx="${f1(sx)}" cy="${f1(sy)}" r="${f1(sr)}" fill="${sc.sun}"/>`);
+    // clouds: the library's, tinted toward the sky's colour, drifting slowly
+    sc.clouds.forEach((c,i)=>{const k=c.k*Math.max(.5,Math.min(1.2,W/700)), cam=LP.camera({a:.3,ox:0,oy:0,s:k,fogColor:sc.sky[1]}), o=LP.make.cloud({size:150,kind:c.kind||undefined,seed:c.seed});o.fog=.28;
+      out.push(`<g class="cloud" style="animation-duration:${f1(c.dur)}s;animation-delay:${f1(-c.dur*c.x)}s"><g transform="translate(0,${f1(hz*.15+c.y*hz*.55)})">${LP.draw(o,cam)}</g></g>`)});
+    out.push(`<rect x="0" y="${hz}" width="${W}" height="${H-hz}" fill="url(#sea)"/>`);
+    // islands far away on the horizon: a sand hump with palms (the library's), in the haze
+    sc.islands.forEach(is=>{const w=Math.max(60,W*.13)*is.k, x=is.x*W, y=hz+2, cam=LP.camera({a:.3,ox:0,oy:0,s:w/260,fogColor:sc.sky[2]});
+      let palms='';for(let i=0;i<is.palms;i++){const p=LP.make.palm({size:150+i*25,seed:is.seed+i,x:(i-(is.palms-1)/2)*70});p.fog=.4;palms+=LP.draw(p,cam)}
+      out.push(`<g transform="translate(${f1(x)},${f1(y-w*.06)})">${palms}</g><path d="M${f1(x-w*.6)},${f1(y)} Q${f1(x-w*.2)},${f1(y-w*.16)} ${f1(x)},${f1(y-w*.13)} T${f1(x+w*.6)},${f1(y)} Z" fill="${shiftC(sc.sand,0,-.05)}" opacity=".9"/>`)});
+    out.push(`<rect x="0" y="${hz-1}" width="${W}" height="3" fill="${sc.sky[2]}" opacity=".7"/>`);
+    // waves: small white arcs, smaller near the horizon (they bob a little)
+    sc.waves.forEach(w=>{const t=Math.pow(w.t,1.4), y=hz+6+t*(sh-10), s=6+t*38, x=w.x*W;
+      out.push(`<path class="wave" style="animation-delay:${f1(-w.d)}s" d="M${f1(x-s)},${f1(y)} q${f1(s/2)},${f1(-s*.32)} ${f1(s)},0 q${f1(s/2)},${f1(-s*.32)} ${f1(s)},0" fill="none" stroke="#fff" stroke-opacity="${f1(.25+.25*t)}" stroke-width="${f1(1.2+2.4*t)}" stroke-linecap="round"/>`)});
+    // the beach: wet sand, a foam line, dry sand
+    const by=shore, bp=`M0,${f1(by+4)} Q${f1(W*.3)},${f1(by-8)} ${f1(W*.55)},${f1(by)} T${f1(W)},${f1(by-4)} L${W},${H} L0,${H} Z`;
+    out.push(`<path d="${bp}" fill="${dk(sc.sand)}" transform="translate(0,-5)"/><path class="foam" d="M0,${f1(by-1)} Q${f1(W*.3)},${f1(by-13)} ${f1(W*.55)},${f1(by-5)} T${f1(W)},${f1(by-9)}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`);
+    out.push(`<path d="${bp}" fill="${sc.sand}" transform="translate(0,7)"/>`);
+    // rocks on the beach and maybe a palm at the side (the library's)
+    sc.rocks.forEach(r=>{const cam=LP.camera({a:.3,ox:r.x*W,oy:by+18+r.k*12,s:Math.max(.5,W/900)*r.k});out.push(LP.draw(LP.make.rock({size:60,seed:r.seed,h:.6}),cam))});
+    if(sc.palm){const s=Math.max(.6,Math.min(1.6,H/450,W/420)), cam=LP.camera({a:.3,ox:sc.palm.side<0?W*.04:W*.96,oy:by+16,s});out.push(LP.draw(LP.make.palm({size:220,seed:sc.palm.seed}),cam))}
+    return out.join('');
+  },[sc,W,H,hz,shore]);
+  return <svg className="sea" width={W} height={H} viewBox={`0 0 ${W} ${H}`} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+
+/* ---------- the ships: three kinds (the library's ship, rowboat, rubber dinghy), random colours ---------- */
+const SHIP_COL={hull:['#86582f','#6e4426','#9a6a3c','#5a3a1f','#7a3e2c','#3f4a5a'],dark:['#2e1c0f','#26282d','#3a1f1a','#1c2a3a'],
+  trim:['#f1c43e','#e9e2d0','#d8483f','#2EB6EA','#58C9AD'],sail:['#f6f1e4','#efe6cc','#2a2d33','#d8483f','#e9e2d0','#f3d9a4'],
+  tube:['#EF5C55','#F2B705','#FF8C1A','#7d858c','#3D6FE0','#58C9AD'],flag:['#1c1d21','#1c1d21','#3a1f24','#22253a','#7a1f24']};
+const KINDS=['ship','rowboat','dinghy'];
+/* how big the pirate is on each boat (world units, the boat is 100 long) and how wide the boat is on the screen (× the ship's) */
+const BOAT={ship:{pw:28,bw:1},rowboat:{pw:40,bw:1.2},dinghy:{pw:38,bw:.85,front:true}};
+const PIRATES=['detective','kid','bird','alien'];
+const PIR_COL={coat:['#7a2e3a','#2f4f8f','#3f6b3a','#5a3a7a','#8a5a2a','#2a5e6e','#6b2f2f'],felt:['#3a2a20','#24262c','#2b2f4a'],
+  hat:['#22252b','#3a2a20','#2b2f4a','#4a1f24','#1f3a2a'],trim:['#f1c43e','#e9e2d0','#d8483f','#f1c43e'],
+  shirt:['#EF5C55','#3D6FE0','#2EB6EA','#58C9AD','#F2B705','#a874d1','#2a2d33'],pants:['#2b5398','#3a2a20','#2a2d33','#5a3a7a','#7a5034'],
+  bandana:['#EF5C55','#d8483f','#3D6FE0','#2a2d33','#F2B705','#1FA36A','#a874d1'],hair:['#24170f','#5e4130','#a8552a','#e0b45a','#2a2d33'],
+  bird:['#2fbf5a','#e8483f','#2EB6EA','#F2B705','#7b3fd1','#FF8C1A'],alien:['#43bb6c','#a874d1','#f08c80','#2EB6EA','#F2B705','#58C9AD']};
+let lastKind=null,lastPir=null;
+function makeShip(i){
+  const qs=new URLSearchParams(location.search);   // ?boat=ship&pirate=bird: for tests
+  const kind=qs.get('boat')||pick(KINDS.filter(k=>k!==lastKind)), who=qs.get('pirate')||pick(PIRATES.filter(k=>k!==lastPir));lastKind=kind;lastPir=who;
+  const c=k=>pick(SHIP_COL[k]), p=k=>pick(PIR_COL[k]), side=()=>Math.random()<.5?'L':'R';
+  const pir={who,patch:Math.random()<.75?side():null,peg:who!=='bird'&&Math.random()<.6?side():null,hat:who==='kid'||who==='alien'?pick(['bandana','tricorn']):'tricorn',
+    hatC:p('hat'),trim:p('trim'),coat:p('coat'),felt:p('felt'),shirt:p('shirt'),pants:p('pants'),bandana:p('bandana'),hair:p('hair'),stripes:Math.random()<.6,body:who==='bird'?p('bird'):p('alien')};
+  if(pir.hat==='bandana')pir.hatC=pir.bandana;
+  const hull=c('hull');
+  return {i,kind,seed:rand(1,999),hull,dark:c('dark'),trim:c('trim'),sail:c('sail'),tube:c('tube'),flag:c('flag'),deck:shiftC(hull,0,.18),
+    dx:(Math.random()<.5?-1:1)*(.08+Math.random()*.2),pir};
+}
+function boatObj(d,t){const D=LP.dye;return LP.make[d.kind]({size:100,seed:d.seed,t,hull:D(d.hull),dark:D(d.dark),trim:D(d.trim),sail:D(d.sail),tube:D(d.tube),deck:D(d.deck)})}
+function boatColors(d){return d.kind==='dinghy'?[d.tube,shiftC(d.tube,0,-.15),'#2f3137','#9fa8b2']:[d.hull,d.dark,d.trim,d.sail,shiftC(d.hull,0,.15)]}
+function pirObj(P,p){
+  const D=LP.dye, pirate={hat:P.hat,hatMat:D(P.hatC),trim:D(P.trim),patch:P.patch,peg:P.peg};
+  const o={size:100,pose:p.pose,t:p.t,rot:p.rot,expression:p.expression,gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows};
+  if(P.who==='detective')return LP.make.buddy({...o,outfit:'detective',coat:D(P.coat),felt:D(P.felt),pirate});
+  if(P.who==='kid')return LP.make.buddy({...o,outfit:'kid',shirt:D(P.shirt),pants:D(P.pants),hair:D(P.hair),pirate:{...pirate,stripes:P.stripes?D('#f4f2ec'):null}});
+  if(P.who==='bird')return LP.make.bird({...o,big:true,mat:D(P.body),belly:D(shiftC(P.body,20,.25)),pirate:{...pirate,peg:null}});
+  return LP.make.alien({...o,mat:D(P.body),pirate});
+}
+function pirColors(P){return P.who==='detective'?[P.coat,P.felt,P.hatC,'#f2bb92']:P.who==='kid'?[P.shirt,P.pants,P.hatC,'#f2bb92']:[P.body,shiftC(P.body,0,-.15),P.hatC,P.trim]}
+/* the boat's view box and where the pirate and the flag are in it (fractions) */
+function boatGeo(d){
+  const ts=d.kind==='rowboat'?[0,.25,.5,.75,1,1.25,1.5,1.75]:[0,.5,1,1.5], objs=ts.map(t=>boatObj(d,t)), vb=lpBox(objs,A_OBJ,.02,0), cam=LP.camera({a:A_OBJ});
+  const fr=p=>{const q=LP.project(p,cam);return [(q[0]-vb[0])/vb[2],(q[1]-vb[1])/vb[3]]};
+  const P=d.pir, poses=P.who==='bird'||P.who==='alien'?[0,.4,.8,1.2].map(t=>pirObj(P,{pose:'stand',t,rot:0})):['stand','cheer','wave','jump'].flatMap(pose=>[0,.25,.5].map(t=>pirObj(P,{pose,t,rot:0})));
+  const pvb=lpBox(poses,A_OBJ,.03,0);
+  return {vb,deck:fr(objs[0].deck),flag:fr(objs[0].flag),pvb};
+}
+/* layer 'back' = the boat; 'front' = the parts in front of the pirate (the dinghy's bow tube), drawn over him */
+const layerOf=(o,front)=>{o.meshes=o.meshes.filter(m=>!!m.front===front);return o};
+const BoatArt=React.memo(function BoatArt({d,w,h,front}){return <LPLive vb={d.geo.vb} width={w} height={h} fps={10} dep={d.seed+(front?'f':'b')} build={t=>layerOf(boatObj(d,t),!!front)}/>});
+const PIR_ACTS=[{pose:'wave',expression:'joy',ms:1600},{pose:'cheer',expression:'joy',ms:1200},{expression:'surprised',ms:1000}];
+function Pirate({d,w,h,input}){
+  const ref=useRef(null), live=useRef({}); live.current={input};
+  useEffect(()=>LP.perform(ref.current,{a:A_OBJ,fps:16,mind:LP.mind({acts:PIR_ACTS,turn:.3}),make:p=>pirObj(d.pir,p),input:()=>live.current.input(ref.current)}),[]);
+  return <svg ref={ref} viewBox={d.geo.pvb.join(' ')} width={w} height={h} preserveAspectRatio="xMidYMax meet" style={{display:'block',overflow:'visible'}}/>;
+}
+
+function starCount(m){return m<=2?3:m<=5?2:1}
+const Coin=({s=30})=><span style={{display:'inline-block',lineHeight:0,width:s,height:s}} dangerouslySetInnerHTML={{__html:COIN_SVG.replace('width="30" height="30"',`width="${s}" height="${s}"`)}}/>;
+
+/* ---------- app ---------- */
+function App(){
+  const [scene,setScene]=useState(makeScene);
+  const [q,setQ]=useState(null);
+  const [ship,setShip]=useState(null);             // the current ship {kind, colours, pirate, geo}
+  const [shipVis,setShipVisS]=useState(false),[shipKey,setShipKey]=useState(0);
+  const [popped,setPopped]=useState(0),[coins,setCoins]=useState(0),[bumpN,setBumpN]=useState(0);
+  const [phase,setPhaseS]=useState('ask');         // ask | shoot | caught | next | win
+  const [fallen,setFallen]=useState([]),[chosen,setChosen]=useState(null);
+  const [caption,setCaption]=useState(''),[capN,setCapN]=useState(0),[talking,setTalking]=useState(false);
+  const [sound,setSound]=useState(true),[voice,setVoice]=useState(true);
+  const [heroVis,setHeroVis]=useState(false),[quake,setQuake]=useState(false),[hint,setHint]=useState(null);
+  const [endStage,setEndStageS]=useState(null), endStageRef=useRef(null);
+  const setEndStage=v=>{endStageRef.current=v;setEndStageS(v)};
+  const [lidOpen,setLidOpen]=useState(false),[leaving,setLeaving]=useState(false),[chestHand,setChestHand]=useState(false);
+  const [size,setSize]=useState({w:360,h:480});
+  const botRef=useRef(null), boardRef=useRef(null), heroRef=useRef(null), boatRef=useRef(null), boatInRef=useRef(null), flagRef=useRef(null), pirRef=useRef(null), chestRef=useRef(null), ansRef=useRef(null), countRef=useRef(null);
+  const coinsRef=useRef(0);   // the coins collected in this game = what the course pays (complete({coins}))
+  const G=useRef({phase:'ask',m:0,knockTo:null,speed:.02,T:CFG.START_T,solved:[],askT0:0,qT0:0,slowNext:false,nextLaugh:0,stats:null,shipVis:false});
+  const setPhase=p=>{G.current.phase=p;setPhaseS(p)};
+  const setShipVis=v=>{G.current.shipVis=v;setShipVisS(v)};
+  const tut=useRef(!(KP.learned&&KP.learned('pirates'))||/[?&]tutorial=1/.test(location.search));
+
+  useEffect(()=>{const el=boardRef.current;if(!el)return;const m=()=>{const b=botRef.current, side=matchMedia('(min-aspect-ratio:5/4) and (max-height:500px)').matches;setSize({w:el.clientWidth,h:el.clientHeight,bot:b&&!side?b.offsetHeight:0})};m();
+    if(typeof ResizeObserver==='undefined'){window.addEventListener('resize',m);return()=>window.removeEventListener('resize',m)}
+    const ro=new ResizeObserver(m);ro.observe(el);return()=>ro.disconnect()},[]);
+
+  /* geometry: the horizon a little under the top bar, the beach above the answers; the hero on it, seen from behind */
+  const W=size.w, H=size.h, botH=size.bot||0, k=Math.min(1,W/600,(H-botH)/540);
+  const hs=Math.max(60,Math.round(122*k)), hw=hs*HERO_AR;
+  const feetY=Math.round(H-botH-Math.max(6,hs*.06)), shore=Math.round(feetY-hs*.42);
+  const hz=Math.round(Math.max(84,Math.min(H*.3,shore-H*.36)));
+  const heroX=W/2;
+  const flagFont=Math.round(Math.max(20,30*k));
+  // the boat at the beach: as wide as its kind wants, but its flag stays under the top bar
+  const bw0=Math.round(Math.min(W*.6,(shore-hz)*.95,360)), asp=ship?ship.geo.vb[3]/ship.geo.vb[2]:1;
+  const bw=ship?Math.round(Math.min(bw0*BOAT[ship.kind].bw,(shore-80)/(asp*(1-ship.geo.flag[1])))):bw0, bh=Math.round(bw*asp);
+  const ppx=ship?bw/ship.geo.vb[2]:0, ph=ship?Math.round(BOAT[ship.kind].pw/100*ship.geo.pvb[3]*ppx):0, pw=ship?Math.round(ph*ship.geo.pvb[2]/ship.geo.pvb[3]):0;
+  const geo=useRef({});geo.current={W,hz,shore,bw,bh,dx:ship?ship.dx*W:0};
+
+  /* ---------- the loop: the ship comes (perspective), lurches, backs off ---------- */
+  useEffect(()=>{let raf,last=performance.now();
+    const loop=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;const g=G.current,gm=geo.current;
+      if(g.knockTo!=null){g.m+=(g.knockTo-g.m)*Math.min(1,dt*(g.knockTo<g.m?2.2:7));if(Math.abs(g.knockTo-g.m)<.004){g.m=g.knockTo;g.knockTo=null}}
+      else if(g.phase==='ask'){g.m+=g.speed*dt;
+        if(g.m>.55&&now>g.nextLaugh){sfx.laugh();g.laughUntil=now+900;g.nextLaugh=now+5000+Math.random()*4000}
+        if(g.m>=1&&g.onCatch)g.onCatch()}
+      const m=Math.max(0,Math.min(1,g.m)), D0=1/CFG.S0, s=1/(D0+(1-D0)*m);
+      const x=gm.W/2+gm.dx*(1-m), y=gm.hz+(gm.shore-gm.hz)*s;
+      if(boatRef.current)boatRef.current.style.transform=`translate(${(x-gm.bw/2).toFixed(1)}px,${(y-gm.bh).toFixed(1)}px) scale(${s.toFixed(4)})`;
+      if(flagRef.current)flagRef.current.style.transform=`scale(${((.62+.38*m)/s).toFixed(3)})`;
+      g.near=g.phase==='ask'&&g.m>.72;
+      raf=requestAnimationFrame(loop)};
+    raf=requestAnimationFrame(loop);return()=>cancelAnimationFrame(raf)},[]);
+
+  /* ---------- talk ---------- */
+  const finRef=useRef(null), sayId=useRef(0), closeT=useRef(null);
+  function say(text,{voice=true}={}){
+    if(finRef.current)finRef.current();
+    const id=++sayId.current;clearTimeout(closeT.current);
+    setCaption(text);setCapN(n=>n+1);
+    let done=false,tm;const fin=()=>{if(done)return;done=true;clearTimeout(tm);if(finRef.current===fin){finRef.current=null;setTalking(false)}
+      closeT.current=setTimeout(()=>{if(sayId.current===id)setCaption('')},CFG.BUBBLE_HOLD_MS)};
+    finRef.current=fin;
+    if(!(voice&&soundOn&&voiceOn&&hasTTS&&(heVoice||window.KidodoVoice))){setTalking(false);tm=setTimeout(fin,900+text.length*55);return}
+    setTalking(true);
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(toSpeech(text));u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);tm=setTimeout(fin,9000)}catch(e){fin()}
+  }
+  const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){};if(finRef.current)finRef.current()};
+
+  /* ---------- the game ---------- */
+  function pace(){const g=G.current,s=g.solved;g.T=s.length?s.reduce((a,b)=>a+b,0)/s.length*CFG.PACE_FACTOR:CFG.START_T;
+    g.speed=Math.max(.05,1-Math.max(0,g.m))/g.T;if(g.slowNext){g.speed*=CFG.CATCH_SLOW;g.slowNext=false}}
+  function ask(question,again){
+    const g=G.current;
+    setQ(question);setChosen(null);setPhase('ask');g.askT0=performance.now();
+    if(!again){setFallen([]);g.qT0=performance.now()}
+    pace();
+    if(again)return;
+    // the tutorial (first time only): the first exercise is read aloud, and a finger moves by the right answer
+    if(tut.current&&g.stats.answers===0){say(`מפוצצים ספינות בתשובה נכונה. כמה זה ${exTxt(question)}?`);setHint('answer')}
+    else{hush();setCaption('')}
+  }
+  function newShip(i){
+    const g=G.current, d=makeShip(i);d.geo=boatGeo(d);
+    g.m=0;g.knockTo=null;g.nextLaugh=performance.now()+6000;
+    setShip(d);setShipKey(n=>n+1);setShipVis(true);sfx.horn();
+    log('ship',{i,kind:d.kind,pirate:d.pir.who});
+    ask(makeQ());
+  }
+  function start(){
+    audio();hush();
+    const g=G.current;
+    Object.assign(g,{T:CFG.START_T,solved:[],slowNext:false,stats:{answers:0,correct:0,wrong:0,catches:0,t0:Date.now()},m:0,knockTo:null});
+    if(g.started)setScene(makeScene());g.started=true;   // every game: another sky and sea
+    coinsRef.current=0;setCoins(0);setBumpN(0);setPopped(0);setEndStage(null);setLidOpen(false);setChestHand(false);setLeaving(false);setHint(null);setShipVis(false);
+    setHeroVis(false);setTimeout(()=>{setHeroVis(true);sfx.thud()},300);
+    log('game_start',{tutorial:tut.current});
+    setTimeout(()=>newShip(0),450);
+  }
+  function choose(v){
+    const g=G.current;if(!q||g.phase!=='ask'||fallen.includes(v))return;
+    audio();sfx.tap();setHint(h=>h==='answer'?null:h);
+    const ok=v===q.ans, ms=Math.round(performance.now()-g.askT0);g.stats.answers++;
+    KP.answer(ok);log('ANSWER',{exercise:`${q.a}-${q.b}`,chosen:v,correct:ok,ms});
+    if(ok){
+      g.stats.correct++;g.solved.push((performance.now()-g.qT0)/1000);
+      setChosen(v);setPhase('shoot');hush();setCaption('');
+      const pw=POWERS[q.opts.indexOf(v)%3], h=heroRef.current.getBoundingClientRect(), b=boatInRef.current.getBoundingClientRect();
+      g.pw=pw;sfx[pw.kind]();
+      power(pw,[h.left+h.width/2,h.top+h.height*.25],[b.left+b.width/2,b.top+b.height*.72],hit);
+    }else{
+      // a mistake: the answer falls, the ship jumps closer and the pirate laughs
+      g.stats.wrong++;setFallen(f=>[...f,v]);sfx.wrong();setTimeout(sfx.fall,120);
+      g.knockTo=Math.max(g.m,Math.min(CFG.LURCH_MAX,Math.max(g.m,0)+CFG.LURCH));   // never backs offg.laughUntil=performance.now()+1200;setTimeout(sfx.laugh,250);
+      if(tut.current&&g.stats.wrong===1)say('אוי! הספינה התקרבה. נסו תשובה אחרת.',{voice:false});
+    }
+  }
+  /* the ship bursts into pieces in its colours, a coin flies to the counter, and the next ship comes (or the treasure) */
+  function hit(){
+    const g=G.current, b=boatInRef.current&&boatInRef.current.getBoundingClientRect(), d=ship;
+    if(b){const cx=b.left+b.width/2, cy=b.top+b.height*.6;burst(cx,cy,boatColors(d),30,1.3);burst(cx,cy-b.height*.2,pirColors(d.pir),18,1.4);burst(cx,cy,(g.pw&&g.pw.cols)||[],14,1.6);
+      flyCoinTo(cx,cy,countRef.current,150).then(()=>{coinsRef.current++;setCoins(coinsRef.current);setBumpN(n=>n+1);sfx.coin()})}
+    sfx.crash();setShipVis(false);setPhase('next');
+    const n=popped+1;setPopped(n);log('POP',{ship:n,T:+g.T.toFixed(1)});
+    if(tut.current){tut.current=false;KP.learn&&KP.learn('pirates')}   // the tutorial is over: never again for this child
+    setTimeout(()=>{if(n>=CFG.SHIPS)win();else newShip(n)},1100);
+  }
+  /* the ship reaches the beach: the hero bursts (in its own clothes) and comes back; the ship backs off and is slower */
+  function caught(){
+    const g=G.current;setPhase('caught');hush();setHint(null);
+    g.stats.catches++;g.slowNext=true;log('SHIP_CATCH',{ship:popped+1,T:+g.T.toFixed(1)});
+    {const hr=heroRef.current&&heroRef.current.getBoundingClientRect();if(hr)burst(hr.left+hr.width/2,hr.top+hr.height*.55,LP.heroColors(LOOK),24)}
+    sfx.boom();sfx.laugh();g.laughUntil=performance.now()+1500;setHeroVis(false);setQuake(true);setTimeout(()=>setQuake(false),650);
+    setTimeout(()=>{g.knockTo=0},700);
+    setTimeout(()=>{setHeroVis(true);sfx.thud();setTimeout(()=>{if(G.current.phase==='caught')ask(qRef.current,true)},500)},1500);
+  }
+  G.current.onCatch=caught;
+  const qRef=useRef(null);qRef.current=q;
+
+  function win(){
+    const g=G.current;setPhase('win');
+    [523,659,784,1047,1319].forEach((f,j)=>tone(f,.25,'triangle',.12,undefined,j*.12));
+    setEndStage('chest');
+    const learned=(()=>{try{return localStorage.getItem('kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon'))}catch(e){return null}})();
+    setTimeout(()=>{if(endStageRef.current==='chest'&&!learned)setChestHand(true)},1400);
+    setTimeout(()=>{if(endStageRef.current==='chest')setChestHand(true)},4400);
+    log('GAME_OVER',{won:true,answers:g.stats.answers,correct:g.stats.correct,wrong:g.stats.wrong,catches:g.stats.catches,coins:coinsRef.current,finalT:+g.T.toFixed(1)});
+  }
+  function tapChest(){
+    if(endStageRef.current!=='chest')return;
+    try{localStorage.setItem('kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon'),'1')}catch(e){}
+    audio();setChestHand(false);setCaption('');setEndStage('coins');setLidOpen(true);sfx.jackpot();
+    const t0=performance.now(), el=chestRef.current;
+    const iv=setInterval(()=>{coinBurst(el,9);if(Math.random()<.5)sfx.coin();if(performance.now()-t0>3000)clearInterval(iv)},200);
+    setTimeout(()=>{clearInterval(iv);setEndStage('done');finish()},3200);
+  }
+  const mistakes=()=>{const s=G.current.stats;return s?s.wrong+s.catches:0};
+  useEffect(()=>{if(endStage!=='done')return;const n=starCount(mistakes());for(let i=0;i<3;i++)setTimeout(()=>i<n?tone(784+i*196,.3,'sine',.12):tone(260,.15,'triangle',.05),150+i*350)},[endStage]);
+  const doneReq=useRef(null);
+  function finish(){const s=G.current.stats;if(!doneReq.current)doneReq.current=KP.complete({coins:coinsRef.current,answers:s.answers,correct:s.correct,wrong:s.wrong,catches:s.catches,stars:starCount(mistakes()),finalT:+G.current.T.toFixed(1)});return doneReq.current}
+  async function goNext(){if(leaving)return;setLeaving(true);hush();await finish();KP.next()}
+  const [musicV,setMusicV]=useState(true);
+  function toggleMusic(){const v=!musicV;setMusicV(v);musicOn=v;audio()}
+  function toggleSound(){const v=!sound;setSound(v);soundOn=v;if(!v)hush()}
+  function toggleVoice(){const v=!voice;setVoice(v);voiceOn=v;audio();if(!v)hush()}
+  if(/[?&]debug=1/.test(location.search))window.__pir={G:G.current,q:()=>qRef.current,phase:()=>G.current.phase,choose,popped:()=>popped,coins:()=>coinsRef.current,end:()=>endStageRef.current,tapChest,ship:()=>ship,scene:()=>scene,tut:()=>tut.current};
+
+  // keyboard: type the number
+  const keyBuf=useRef({s:'',t:0});
+  useEffect(()=>{const onKey=e=>{if(!/^[0-9]$/.test(e.key))return;const qq=qRef.current;if(!qq||G.current.phase!=='ask')return;
+      const b=keyBuf.current;b.s=(performance.now()-b.t<1200?b.s:'')+e.key;b.t=performance.now();
+      const opts=qq.opts.filter(o=>!fallen.includes(o));
+      const hit=opts.find(o=>String(o)===b.s), longer=opts.some(o=>String(o).length>b.s.length&&String(o).startsWith(b.s));
+      if(hit!=null&&!longer){b.s='';choose(hit)}else if(!longer&&hit==null)b.s=''};
+    window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)});
+
+  useEffect(()=>{if(KP.claimCorner)KP.claimCorner()},[]);
+  useEffect(()=>{start();return hush},[]);
+  useEffect(()=>{if(phase!=='win')doneReq.current=null},[phase]);
+
+  /* where they look: the hero (from behind) at the ship; the pirate at the hero, laughing after a mistake */
+  const mid=(el,fy=.5)=>{const r=el&&el.getBoundingClientRect();return r&&r.width?[r.left+r.width/2,r.top+r.height*fy]:null};
+  const look=(el,p)=>p?LP.lookAt(el,p[0],p[1]):null;
+  function heroInput(el){
+    const g=G.current,ph=g.phase;
+    const L=look(el,mid(boatInRef.current,.6)), base={rot:Math.PI,look:L?[-L[0]*.6,L[1]]:[0,-.3]};
+    if(ph==='shoot')return {...base,pose:'cheer',expression:'joy'};
+    if(ph==='caught')return {...base,pose:'scared',expression:'surprised'};
+    if(ph==='win'){const e=endStageRef.current;return e==='chest'?{...base,pose:'stand',expression:'joy',look:look(el,mid(chestRef.current)),idle:true}:{rot:0,pose:'cheer',expression:'joy',look:[0,0]}}
+    if(g.near)return {...base,pose:'scared',expression:'surprised',mood:'worried'};
+    return {...base,pose:'stand',expression:'happy',idle:true};
+  }
+  function pirInput(el){
+    const g=G.current, laugh=performance.now()<(g.laughUntil||0);
+    const L=look(el,mid(heroRef.current,.4))||[0,.6];
+    if(laugh)return {pose:'cheer',expression:'joy',look:L,mood:'happy'};
+    return {pose:'stand',expression:ship&&ship.pir.who==='detective'?undefined:'happy',look:L,idle:true,mood:'unhappy'};
+  }
+
+  /* ---------- render ---------- */
+  const showQ=q&&(phase==='ask'||phase==='shoot'||phase==='caught');
+  return(<>
+    <div className={'app'+(quake?' quake':'')} onPointerDownCapture={()=>audio()}>
+      <div className="side">
+        {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button data-hop="self" className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
+        <button data-hop="self" className="iconbtn" title="צלילים" aria-label="צלילים" onClick={toggleSound}><SpeakerIcon on={sound}/></button>
+        <button data-hop="self" className="iconbtn" title="מוזיקה" aria-label="מוזיקה" aria-pressed={musicV} onClick={toggleMusic}><MusicIcon on={musicV}/></button>
+        <button data-hop="self" className="iconbtn" title="הקראה" aria-label="הקראה" aria-pressed={voice} onClick={toggleVoice}><VoiceIcon on={voice}/></button>
+      </div>
+      <div className={'top'+(caption?' talking':'')}>
+        <div className={'talk'+(caption?'':' hide')}>
+          <div className="hov" data-hop="" style={{flex:'none'}}><Alien s={W<560?54:64} talking={talking}/></div>
+          <div className="bubble" aria-live="polite"><div className="txt" key={capN}>{caption?caption.split(/⁦(.*?)⁩/).map((t,i)=>i%2?<bdi key={i} dir="ltr">{t}</bdi>:t):'…'}</div></div>
+        </div>
+        <header><div className="treasure" style={endStage==='done'?{visibility:'hidden'}:null}>
+          <div className="pwrap"><div className="pbar" aria-label={`ספינות: ${popped} מתוך ${CFG.SHIPS}`}><div className="pfill" style={{width:`${popped/CFG.SHIPS*100}%`}}/></div>
+            <span ref={countRef} className={'pcount'+(bumpN?' bump':'')} key={'k'+bumpN} dir="ltr">{coins}</span></div>
+          <span className="hov" data-hop="" style={{display:'inline-flex',flex:'none'}}><Chest key={'c'+popped} bump={popped>0} s={W<560?42:54}/></span></div></header>
+      </div>
+      <div className="main">
+        <div className="board" ref={boardRef}>
+          <SeaBG sc={scene} W={W} H={H} hz={hz} shore={shore}/>
+          {/* the pirate ship: its flag carries the exercise, the pirate stands on the bow */}
+          <div ref={boatRef} className="boat" style={{width:bw,height:bh,visibility:ship&&shipVis&&phase!=='win'?'visible':'hidden'}}>
+            {ship&&<div key={shipKey} className="spawn" style={{width:bw,height:bh}}>
+              <div ref={boatInRef} className="boatin hov" data-hop="" style={{width:bw,height:bh}}>
+                <i className="wake" style={{width:bw*.95,height:bw*.14,left:bw*.025,bottom:-bw*.05}}/>
+                <BoatArt d={ship} w={bw} h={bh}/>
+                {showQ&&<div ref={flagRef} className="flag" style={{left:ship.geo.flag[0]*bw,top:ship.geo.flag[1]*bh}}>
+                  <div className="cloth" style={{background:ship.flag,fontSize:flagFont}} dir="ltr">
+                    <span>{q.a}</span><span>−</span><span>{q.b}</span>{chosen!=null&&<><span>=</span><span className="a">{q.ans}</span></>}</div></div>}
+                <div ref={pirRef} className="pirate" style={{left:ship.geo.deck[0]*bw-pw/2,top:ship.geo.deck[1]*bh-ph,width:pw,height:ph}}>
+                  <Pirate key={shipKey} d={ship} w={pw} h={ph} input={pirInput}/></div>
+                {BOAT[ship.kind].front&&<div className="bfront"><BoatArt d={ship} w={bw} h={bh} front/></div>}
+              </div></div>}
+          </div>
+          <div ref={heroRef} className="hero hov" data-hop="" style={{left:heroX-hw/2,top:feetY-hs,width:hw,height:hs}}>
+            <div className={'in'+(heroVis?' show':'')} style={{opacity:heroVis?1:0}} key={heroVis?'v':'h'}>
+              <div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div>
+          {endStage&&(()=>{const cs=Math.round(Math.min(110,hs*.8));return <button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
+            style={{left:Math.round(heroX+hw*.55),top:feetY-cs*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={cs}/></button>})()}
+          {chestHand&&(()=>{const r=chestRef.current&&chestRef.current.getBoundingClientRect();return r?<TapHand x={r.left+r.width/2} y={r.top+r.height*.6}/>:null})()}
+        </div>
+        <div ref={botRef} className="bottom" style={phase==='win'?{visibility:'hidden'}:null}>
+          <div className="answers" ref={ansRef} role="group" aria-label="תשובות" style={{visibility:showQ?'visible':'hidden'}}>
+            {(q?q.opts:[1,2,3]).map((v,i)=><button data-hop="self" data-v={v} style={{'--c':POWERS[i].c,'--d':POWERS[i].d}} key={(q&&q.id)+'-'+v} className={'ans'+(chosen===v?' good':'')+(fallen.includes(v)?' fall':'')}
+              disabled={phase!=='ask'||fallen.includes(v)} onClick={()=>choose(v)}>{v}</button>)}
+          </div>
+        </div>
+      </div>
+      {hint==='answer'&&phase==='ask'&&q&&<AnswerFinger boxRef={ansRef} v={q.ans}/>}
+      {endStage==='done'&&(()=>{const n=starCount(mistakes());return(
+        <div className="center endscreen" style={{justifyContent:'flex-start',paddingTop:'max(70px,13dvh)'}}>
+          <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
+          {/* the coins this game collected (what the course pays: complete({coins})), the library's coin, no words */}
+          <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div className="endcoins" dir="ltr" aria-label={coins+' מטבעות'}><Coin s={44}/><span>+{coins}</span></div></div>
+          <div className="endbtns rise" style={{animationDelay:'1.2s'}}>
+            <button data-hop="self" className="endbtn again" onClick={start} aria-label="שוב" title="שוב">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
+            <button data-hop="self" className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
+          </div>
+        </div>)})()}
+    </div></>);
+}
+
+/* ---------- speech: digits in words (the browser voice skips digits) ---------- */
+const UNITS=['אפס','אחת','שתיים','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע'];
+const TEENS=['עשר','אחת עשרה','שתים עשרה','שלוש עשרה','ארבע עשרה','חמש עשרה','שש עשרה','שבע עשרה','שמונה עשרה','תשע עשרה'];
+const TENS=['','עשר','עשרים','שלושים','ארבעים','חמישים','שישים','שבעים','שמונים','תשעים'];
+const HUND=['','מאה','מאתיים','שלוש מאות','ארבע מאות','חמש מאות','שש מאות','שבע מאות','שמונה מאות','תשע מאות'];
+function numHe(n){
+  if(n<10)return UNITS[n]; if(n<20)return TEENS[n-10];
+  if(n<100){const t=TENS[n/10|0],u=n%10;return u?`${t} ו${UNITS[u]}`:t}
+  if(n<1000){const h=HUND[n/100|0],r=n%100;return !r?h:r<20||r%10===0?`${h} ו${numHe(r)}`:`${h} ${numHe(r)}`}
+  return String(n);
+}
+const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/\s*−\s*/g,' פחות ').replace(/\d+/g,m=>numHe(+m));
+const exTxt=q=>`⁦${q.a} − ${q.b}⁩`;
+
+/* ---------- sound: everything made in code (Web Audio), no files ---------- */
+let heVoice=null, actx=null, soundOn=true, voiceOn=true, noiseBuf=null;
+const hasTTS=typeof window!=='undefined'&&'speechSynthesis' in window;
+function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/hila|carmit|female|woman/i.test(v.name))||hv.find(v=>!/avri|asaf|male/i.test(v.name))||hv[0]||null}catch(e){}}
+if(hasTTS){loadVoice();try{speechSynthesis.onvoiceschanged=loadVoice}catch(e){}}
+function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();if(!noiseBuf){noiseBuf=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}if(typeof music!=='undefined')music.start()}catch(e){}}
+function tone(f,d=.15,type='triangle',vol=.12,slideTo,delay=0){
+  if(!actx||!soundOn)return;
+  try{const t=actx.currentTime+delay,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+function noise(d,{type='bandpass',f=800,f2,q=1,vol=.25}={}){
+  if(!actx||!soundOn)return;
+  try{
+    if(!noiseBuf){noiseBuf=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}
+    const t=actx.currentTime,s=actx.createBufferSource(),fl=actx.createBiquadFilter(),g=actx.createGain();
+    s.buffer=noiseBuf;fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    s.connect(fl).connect(g).connect(actx.destination);s.start(t);s.stop(t+d)}catch(e){}
+}
+function monsterVoice(d=1,vol=1,pitch=1){
+  if(!actx||!soundOn)return;
+  try{const t=actx.currentTime,o=actx.createOscillator(),lfo=actx.createOscillator(),lg=actx.createGain(),out=actx.createGain();
+    o.type='sawtooth';o.frequency.setValueAtTime(110*pitch,t);o.frequency.linearRampToValueAtTime(190*pitch,t+d*.25);o.frequency.exponentialRampToValueAtTime(70*pitch,t+d);
+    lfo.frequency.value=7;lg.gain.value=9*pitch;lfo.connect(lg).connect(o.frequency);
+    out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(.32*vol,t+.08);out.gain.setValueAtTime(.32*vol,t+d*.55);out.gain.exponentialRampToValueAtTime(.0001,t+d);
+    [[700,5,1],[1150,6,.7],[2600,8,.25]].forEach(([f,q,g])=>{const bp=actx.createBiquadFilter(),gg=actx.createGain();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;gg.gain.value=g;o.connect(bp).connect(gg).connect(out)});
+    out.connect(actx.destination);o.start(t);lfo.start(t);o.stop(t+d+.05);lfo.stop(t+d+.05);noise(d*.9,{f:900,f2:400,q:1.2,vol:.16*vol})}catch(e){}
+}
+const sfx={
+  tap(){tone(520,.06,'sine',.08)},
+  bolt(){noise(.35,{type:'highpass',f:2500,vol:.3});tone(1800,.25,'sawtooth',.05,90)},
+  fire(){noise(.45,{type:'lowpass',f:900,f2:2400,vol:.35});tone(140,.35,'sawtooth',.05,90)},
+  ice(){[1760,2349,2637,3136].forEach((f,i)=>tone(f,.25,'triangle',.05,undefined,i*.05));noise(.2,{type:'highpass',f:5000,vol:.12})},
+  wrong(){tone(300,.22,'sine',.09,200)},
+  fall(){tone(600,.5,'sine',.06,120)},
+  hop(i){tone([392,440,494,523][i%4],.14,'triangle',.09)},
+  heart(){tone(660,.1,'sine',.08);tone(880,.16,'sine',.08,undefined,.09)},
+  ouch(){tone(420,.12,'triangle',.1,300);noise(.1,{f:1400,q:2,vol:.18})},
+  thud(){noise(.14,{type:'lowpass',f:500,vol:.45});tone(110,.18,'sine',.18,60)},
+  growl(v=1){monsterVoice(.75,.55*v,1)},
+  roar(){monsterVoice(1.25,1,1.25)},
+  boom(){noise(.45,{type:'lowpass',f:2200,f2:200,vol:.4});tone(160,.3,'sine',.16,50)},
+  pop(){noise(.3,{type:'lowpass',f:3000,f2:300,vol:.35});[784,988,1319].forEach((f,i)=>tone(f,.14,'triangle',.08,undefined,.05+i*.06))},
+  coin(){tone(988,.08,'square',.05);tone(1319,.25,'square',.05,undefined,.08)},
+  water(){noise(.5,{type:'lowpass',f:1800,f2:380,vol:.34});[620,780,940,700].forEach((f,i)=>tone(f,.09,'sine',.05,f*1.7,.06+i*.07))},
+  crash(){noise(.5,{type:'lowpass',f:2400,f2:180,vol:.42});tone(150,.35,'sine',.16,45);[0,.07,.15].forEach(d=>noise(.08,{type:'highpass',f:1800,vol:.2}));[784,988,1319].forEach((f,i)=>tone(f,.14,'triangle',.07,undefined,.12+i*.06))},
+  horn(){tone(110,.9,'sawtooth',.035,104);tone(165,.9,'sawtooth',.025,156);tone(220,.9,'triangle',.03,208)},
+  laugh(){[0,.2,.4].forEach((d,i)=>setTimeout(()=>monsterVoice(.17,.5,1.7-i*.08),d*1000))},
+  jackpot(){tone(330,.12,'square',.05);tone(660,.1,'square',.05,undefined,.07);
+    for(let i=0;i<7;i++){const f=1600+Math.random()*900;tone(f,.09,'triangle',.08,undefined,.14+i*.07);tone(f*1.5,.12,'sine',.06,undefined,.19+i*.07)}},
+};
+/* the game music: a light, rhythmic loop made in code (kick, clap, hats, bass, a plucked melody) */
+let musicOn=true;
+const music={iv:null,next:0,step:0,
+  start(){if(!actx||this.iv)return;this.next=actx.currentTime+.08;this.step=0;this.iv=setInterval(()=>this.tick(),30)},
+  stop(){clearInterval(this.iv);this.iv=null},
+  tick(){if(!actx)return;const e=60/CFG.BPM/2;
+    if(this.next<actx.currentTime-.3)this.next=actx.currentTime+.05;   // after a pause: no catch-up burst
+    while(this.next<actx.currentTime+.12){if(soundOn&&musicOn)this.play(this.step,this.next,e);this.next+=e;this.step++}},
+  play(st,t,e){const d=t-actx.currentTime, s=st%16, bar=(st>>4)%4;
+    const ROOT=[110,98,87.3,82.4][bar], CH=[[0,3,7],[0,4,7],[0,4,7],[0,4,7]][bar];   // a sea shanty: Am – G – F – E
+    if(s%4===0){tone(120,.18,'sine',.22,45,d)}                                         // kick on the beats 1 and 3
+    if(s%8===4)this.clap(d);
+    if(s%2===1)this.hat(d);
+    if([0,3,6,10,12].includes(s))tone(ROOT*(s===6||s===12?2:1),e*1.6,'triangle',.11,undefined,d);   // bass
+    const mel=[0,null,2,1,null,2,0,null,1,null,2,null,1,0,null,2][s];
+    if(mel!=null){const semi=CH[mel]+12,f=ROOT*2*Math.pow(2,semi/12);tone(f,e*.9,'sine',.045,undefined,d);tone(f*2,e*.4,'triangle',.015,undefined,d)}},
+  clap(d){if(!noiseBuf)return;try{const t=actx.currentTime+d,src=actx.createBufferSource(),fl=actx.createBiquadFilter(),g=actx.createGain();
+    src.buffer=noiseBuf;fl.type='bandpass';fl.frequency.value=1600;fl.Q.value=.9;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.13);
+    src.connect(fl).connect(g).connect(actx.destination);src.start(t);src.stop(t+.14)}catch(e){}},
+  hat(d){if(!noiseBuf)return;try{const t=actx.currentTime+d,src=actx.createBufferSource(),fl=actx.createBiquadFilter(),g=actx.createGain();
+    src.buffer=noiseBuf;fl.type='highpass';fl.frequency.value=7000;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.04);
+    src.connect(fl).connect(g).connect(actx.destination);src.start(t);src.stop(t+.05)}catch(e){}}};
+const log=(ev,data)=>console.log('[kidodo]',ev,data||'');
+const KP=window.KidodoPractice||{inCourse:false,answer(){},complete:()=>Promise.resolve(),next(){location.reload()},exit(){history.back()}};
+
+/* ---------- particles (same as the other games) ---------- */
+function burst(x0,y0,colors,n=22,spread=1){
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div');p.className='pt';const s=5+Math.random()*9;
+    p.style.cssText=`left:${x0}px;top:${y0}px;width:${s}px;height:${s}px;background:${colors[i%colors.length]};`+(i%3===0?'border-radius:50%;':i%3===1?'clip-path:polygon(50% 0,100% 100%,0 100%);':'border-radius:2px;');
+    document.body.appendChild(p);
+    const ang=-Math.PI/2+(Math.random()-.5)*2.4*spread, dist=50+Math.random()*110, dx=Math.cos(ang)*dist, dy=Math.sin(ang)*dist;
+    const a=p.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${dx*.7}px,${dy*.7}px) rotate(${Math.random()*360}deg)`,opacity:1,offset:.55},
+      {transform:`translate(${dx}px,${dy+90}px) rotate(${Math.random()*720}deg) scale(.4)`,opacity:0}],{duration:700+Math.random()*500,easing:'cubic-bezier(.15,.7,.4,1)'});
+    a.onfinish=()=>p.remove();
+  }
+}
+
+let liveCoins=0;
+function coinBurst(el,n=26){
+  if(!el)return; const r=el.getBoundingClientRect(); if(!r.width)return;
+  const x0=r.left+r.width/2, y0=r.top+r.height*.38, H=window.innerHeight;
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  n=Math.min(n,Math.max(0,140-liveCoins)); if(reduce)n=Math.min(n,8);
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div');c.className='coinp';const s=22+Math.random()*16;c.style.width=c.style.height=s+'px';
+    c.innerHTML=COIN_SVG.replace('width="30" height="30"','width="100%" height="100%"');
+    document.body.appendChild(c);liveCoins++;
+    const vx=(Math.random()-.5)*Math.min(900,window.innerWidth*1.6), vy=-(520+Math.random()*520), g=1500;
+    const T=Math.max(1.1,(-vy+Math.sqrt(vy*vy+2*g*(H-y0+60)))/g), spin=2+Math.floor(Math.random()*4), frames=[];
+    for(let k=0;k<=12;k++){const t=T*k/12, x=x0+vx*t-s/2, y=y0+vy*t+.5*g*t*t-s/2;
+      frames.push({transform:`translate(${x}px,${y}px) scaleX(${Math.cos(k/12*spin*Math.PI*2).toFixed(2)})`,opacity:k===0?0:1})}
+    const a=c.animate(frames,{duration:T*1000,delay:i*18,easing:'linear',fill:'both'});
+    a.onfinish=()=>{c.remove();liveCoins--};
+  }
+}
+
+/* ---------- art: only the kidodo Soft Low-Poly library (art/lowpoly.js, inlined by the build) — the sea of the inversion lesson ---------- */
+LP.useTheme('day');
+const A_OBJ=.3;
+function lpMarkup(obj,a){const cam=LP.camera({a});return LP.draw(obj,cam)+LP.face(obj,cam)}
+function lpBox(objs,a,pad=.04,padB=pad){const cam=LP.camera({a});let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  objs.forEach(o=>{const b=LP.bounds(LP.facets(o,cam));x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)});
+  const p=Math.max(x1-x0,y1-y0)*pad, pb=Math.max(x1-x0,y1-y0)*padB;return [x0-p,y0-p,x1-x0+2*p,y1-y0+p+pb].map(v=>+v.toFixed(1))}
+const SVGNS='http://www.w3.org/2000/svg';
+function LPLive({build,a=A_OBJ,vb,fps=20,run=true,until,dep,className,style,width,height,innerRef}){
+  const ref=useRef(null), b=useRef(build); b.current=build;
+  useEffect(()=>{const el=ref.current;if(!el)return;const t0=performance.now();
+    const g=document.createElementNS(SVGNS,'g'), fg=document.createElementNS(SVGNS,'g'), pool=[];el.replaceChildren(g,fg);
+    const draw=now=>{const o=b.current((now-t0)/1000);if(!o)return;const cam=LP.camera({a}),list=LP.facets(o,cam);
+      for(let i=0;i<list.length;i++){let p=pool[i];if(!p){p=document.createElementNS(SVGNS,'polygon');p.setAttribute('stroke-width','.7');p.setAttribute('stroke-linejoin','round');g.appendChild(p);pool.push(p)}
+        const q=list[i].pts,f=list[i].fill;p.setAttribute('points',q[0][0].toFixed(1)+','+q[0][1].toFixed(1)+' '+q[1][0].toFixed(1)+','+q[1][1].toFixed(1)+' '+q[2][0].toFixed(1)+','+q[2][1].toFixed(1));
+        if(p._f!==f){p.setAttribute('fill',f);p.setAttribute('stroke',f);p._f=f}if(p._h){p.removeAttribute('display');p._h=0}}
+      for(let i=list.length;i<pool.length;i++)if(!pool[i]._h){pool[i].setAttribute('display','none');pool[i]._h=1}
+      const fh=LP.face(o,cam);if(fh!==fg._h){fg.innerHTML=fh;fg._h=fh}};
+    draw(t0); if(!run)return;
+    let raf,last=t0;const loop=now=>{if(now-last>=1000/fps-2){last=now;draw(now)}
+      if(until!=null&&(now-t0)/1000>until){draw(t0+until*1000);return}raf=requestAnimationFrame(loop)};
+    raf=requestAnimationFrame(loop);return()=>cancelAnimationFrame(raf)},[run,a,fps,dep]);
+  return <svg ref={el=>{ref.current=el;if(innerRef)innerRef.current=el}} className={className} viewBox={vb.join(' ')} width={width} height={height}
+    preserveAspectRatio="xMidYMax meet" style={{display:'block',overflow:'visible',...style}}/>;
+}
+function Actor({vb,w,h,make,input,acts,turn,rest}){
+  const ref=useRef(null), live=useRef({}); live.current={make,input};
+  useEffect(()=>LP.perform(ref.current,{a:A_OBJ,fps:18,mind:LP.mind({acts,turn,rest}),make:p=>live.current.make(p),input:()=>live.current.input(ref.current)}),[]);
+  return <svg ref={ref} viewBox={vb.join(' ')} width={w} height={h} preserveAspectRatio="xMidYMax meet" style={{display:'block',overflow:'visible'}}/>;
+}
+
+const COIN_OBJ=LP.make.coin({size:40,rot:.45}), COIN_VB=lpBox([COIN_OBJ],A_OBJ,.03);
+const COIN_SVG=`<svg width="30" height="30" viewBox="${COIN_VB.join(' ')}" style="display:block;overflow:visible">${lpMarkup(COIN_OBJ,A_OBJ)}</svg>`;
+
+/* the hero: the child's own character (the shop), only through LP.hero */
+let LOOK=(window.KidodoPractice&&window.KidodoPractice.look&&window.KidodoPractice.look())||{};
+function useLook(){const [v,setV]=useState(0);useEffect(()=>{const K=window.KidodoPractice;if(K&&K.onLook)K.onLook(l=>{LOOK=l;setV(n=>n+1)})},[]);return v}
+const HERO_VB=lpBox(['stand','jump','scared','cheer'].flatMap(p=>[0,.17,.33,.5].map(t=>LP.hero({},{pose:p,t,rot:0}))),A_OBJ,.02,0);
+const HERO_AR=HERO_VB[2]/HERO_VB[3];
+const HERO_ACTS=[{pose:'wave',expression:'happy',ms:2000},{expression:'joy',ms:1500},{expression:'surprised',ms:1300}];
+const Hero=({s,input})=>{const lookV=useLook();
+  return <Actor vb={HERO_VB} w={s*HERO_AR} h={s} acts={HERO_ACTS} turn={.3} make={({pose,t,rot,expression,gaze,blink,talk,brows})=>LP.hero(LOOK,{size:100,pose,t,rot,expression,gaze,blink,talk,brows})}
+    input={el=>({...input(el),redraw:lookV})}/>};
+
+
+/* treasure chest (library chest) */
+const chestObj=phi=>LP.make.chest({size:100,rot:0,open:phi});
+const CHEST_VB=lpBox([chestObj(0)],A_OBJ,.03);
+const lidAt=t=>{const k=Math.min(1,t/.45);return 2*(1-Math.pow(1-k,3))+Math.sin(k*Math.PI)*.3};
+const Chest=({open,bump,s=62,innerRef})=>(<LPLive innerRef={innerRef} className={'chest'+(bump?' bump':'')} vb={CHEST_VB} width={s} height={s*CHEST_VB[3]/CHEST_VB[2]}
+  dep={open?'o':'c'} run={!!open} until={.5} fps={30} build={t=>chestObj(open?lidAt(t):0)}/>);
+
+/* the narrator: the library alien's head, as in the other games */
+const alienObj=t=>{const o=LP.make.alien({size:100,rot:-.45,t});o.meshes=o.meshes.filter((m,i)=>i===1||(i>=2&&(i-2)%5<2));return o};
+const ALIEN_VB=lpBox([0,.7,1.4,2.1].map(alienObj),A_OBJ,.03);
+const Alien=({s=64,talking})=>(<LPLive vb={ALIEN_VB} width={s*ALIEN_VB[2]/ALIEN_VB[3]} height={s} run={!!talking} fps={12} dep={talking?1:0} build={t=>alienObj(t*1.8)}/>);
+
+
+function starCount(m){return m<=2?3:m<=5?2:1}
+const StarIcon=({on})=>(<svg width="100%" height="100%" viewBox="0 0 100 96">
+  <polygon points="50,2 63,34 98,36 71,58 80,94 50,74 20,94 29,58 2,36 37,34" fill={on?'#FFC531':'#D9DEE6'}/>
+  <polygon points="50,2 63,34 98,36 71,58 50,52" fill={on?'#FFD95A':'#E6EAF0'}/><polygon points="50,52 71,58 80,94 50,74" fill={on?'#E9A913':'#C5CCD6'}/>
+  <polygon points="50,52 29,58 20,94 50,74" fill={on?'#F2B21B':'#CDD3DC'}/></svg>);
+const SpeakerIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+  <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>{on?<><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></>:<><path d="M16 9l5 6"/><path d="M21 9l-5 6"/></>}</svg>);
+const VoiceIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+  <path d="M4 5h16v10H10l-4 4v-4H4z"/>{on?<><path d="M8 9h8"/><path d="M8 12h5"/></>:<path d="M3 3l18 18"/>}</svg>);
+const MusicIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+  <path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>{!on&&<path d="M3 3l18 18"/>}</svg>);
+const HandIcon=()=>(<svg width="44" height="62" viewBox="0 0 44 62" style={{display:'block'}}>
+  <polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8"/><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A"/>
+  <polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A"/><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585"/>
+  <polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8"/><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A"/>
+  <polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8"/>
+  <polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0"/><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2"/></svg>);
+/* the hand over the answers: taps them one after the other — "one of these" (it never points at the right one) */
+function AnswersHand({boxRef}){
+  const ref=useRef(null);
+  useEffect(()=>{let i=0,a=null,tm;
+    const go=()=>{const box=boxRef.current,el=ref.current;if(!box||!el)return;const bs=[...box.querySelectorAll('.ans:not(:disabled)')];
+      if(!bs.length){tm=setTimeout(go,400);return}
+      const b=bs[i%bs.length].getBoundingClientRect(),x=b.left+b.width/2-14,y=b.top+b.height*.5;i++;
+      if(a)a.cancel();
+      a=el.animate([{transform:`translate(${x}px,${y+24}px)`,opacity:0},{transform:`translate(${x}px,${y+24}px)`,opacity:1,offset:.18},
+        {transform:`translate(${x}px,${y}px) scale(.92)`,opacity:1,offset:.5},{transform:`translate(${x}px,${y+24}px)`,opacity:1,offset:.82},{transform:`translate(${x}px,${y+24}px)`,opacity:0}],
+        {duration:1150,easing:'ease-in-out',fill:'both'});
+      tm=setTimeout(go,1200)};
+    go();return()=>{clearTimeout(tm);if(a)a.cancel()}},[]);
+  return <div ref={ref} className="hand"><HandIcon/></div>;
+}
+/* tutorial: a finger that moves back and forth by the right answer (first exercise, first time only) */
+function AnswerFinger({boxRef,v}){
+  const ref=useRef(null);
+  useEffect(()=>{let a=null,tm;const go=()=>{const b=boxRef.current&&boxRef.current.querySelector(`[data-v="${v}"]`),el=ref.current;if(!b||!el){tm=setTimeout(go,200);return}
+      const r=b.getBoundingClientRect(),x=r.left+r.width*.62,y=r.top+r.height*.55;
+      a=el.animate([{transform:`translate(${x-24}px,${y+14}px)`,opacity:1},{transform:`translate(${x+10}px,${y+4}px)`,opacity:1}],{duration:700,direction:'alternate',iterations:Infinity,easing:'ease-in-out'})};
+    go();return()=>{clearTimeout(tm);if(a)a.cancel()}},[v]);
+  return <div ref={ref} className="hand"><HandIcon/></div>;
+}
+function TapHand({x,y}){
+  const ref=useRef(null);
+  useEffect(()=>{const a=ref.current.animate([{transform:`translate(${x-14}px,${y+18}px)`,opacity:1},{transform:`translate(${x-14}px,${y}px) scale(.92)`,opacity:1,offset:.45},
+    {transform:`translate(${x-14}px,${y+18}px)`,opacity:1}],{duration:1000,iterations:Infinity,easing:'ease-in-out'});return()=>a.cancel()},[x,y]);
+  return <div ref={ref} className="hand"><HandIcon/></div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
