@@ -187,10 +187,12 @@ function towerVals(n,tens){const out=[],seen={};
   return out}
 const key=(c,r)=>c+','+r;
 const occMap=(list,skip)=>{const o={};list.forEach(b=>{if(b.id!==skip)o[key(b.c,b.r)]=b});return o};
-/* the towers in a list: every column, three in a row from the bottom up (each block in one tower at most) */
+/* the towers in a list: three in a column (from the bottom up) or three in a row side by side (Yiftach: a row counts too,
+   from left to right); each block in one tower at most */
 function findTowers(list){const occ=occMap(list),used={},out=[];
-  for(let c=0;c<GC;c++)for(let r=0;r+2<ROWS;r++){const t=[0,1,2].map(k=>occ[key(c,r+k)]);
-    if(t.every(b=>b&&!used[b.id])&&isTower(t.map(b=>b.v))){t.forEach(b=>used[b.id]=1);out.push(t)}}
+  const tryT=t=>{if(t.every(b=>b&&!used[b.id])&&isTower(t.map(b=>b.v))){t.forEach(b=>used[b.id]=1);out.push(t)}};
+  for(let c=0;c<GC;c++)for(let r=0;r+2<ROWS;r++)tryT([0,1,2].map(k=>occ[key(c,r+k)]));
+  for(let r=0;r<ROWS;r++)for(let c=0;c+2<GC;c++)tryT([0,1,2].map(k=>occ[key(c+k,r)]));
   return out}
 /* a hint: a tower that is one move away (two of it already one on the other, the third brought above or under them), or
    else the closest move that puts two of a tower one on the other. A straight path, one turn at most */
@@ -205,6 +207,11 @@ function findMove(list){let best=null;const occ=occMap(list);
     for(let i=0;i<3;i++)for(let j=0;j<3;j++){if(i===j)continue;const k=3-i-j;
       for(const a of trio[i])for(const b of trio[j]){if(a.c!==b.c||b.r!==a.r+1)continue;
         for(const x of trio[k]){consider(x,a.c,b.r+1,100);consider(x,a.c,a.r-1,100)}}}
+    // …or side by side: bring the third to the left or right of them, where it will stand (on the ground or on a block)
+    const stands=(c,r)=>{const o=occ[key(c,r)];return r===0||(occ[key(c,r-1)]&&occ[key(c,r-1)]!==o)};
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++){if(i===j)continue;const k=3-i-j;
+      for(const a of trio[i])for(const b of trio[j]){if(a.r!==b.r||b.c!==a.c+1)continue;
+        for(const x of trio[k])for(const c of [b.c+1,a.c-1])if(x.r!==a.r||Math.abs(x.c-c)>0)if(stands(c,a.r))consider(x,c,a.r,99)}}
     // otherwise: put one on another
     for(let i=0;i<3;i++)for(let j=0;j<3;j++){if(i===j)continue;
       for(const a of trio[i])for(const x of trio[j]){const above=occ[key(a.c,a.r+1)];if(!above||above.id!==x.id)consider(x,a.c,a.r+1,0)}}}
@@ -788,7 +795,7 @@ function App(){
     const ids=new Set(pairs.flat().map(b=>b.id)),g=R.current.geo,bb=boardRef.current.getBoundingClientRect();
     const adds=[],coinsFrom=[];
     pairs.forEach(t=>{
-      const mx=g.gx+(t[0].c+.5)*g.cell,my=g.baseY-(t[1].r+.5)*g.cell,sum=Math.max(...t.map(b=>b.v));
+      const mx=g.gx+(t[1].c+.5)*g.cell,my=g.baseY-(t[1].r+.5)*g.cell,sum=Math.max(...t.map(b=>b.v));
       adds.push({id:++fxId.current,k:'ten',x:mx,y:my-g.cell*.2,t:sum});           // the glued number rises and fades away
       coinsFrom.push([bb.left+mx,bb.top+my]);
     });
