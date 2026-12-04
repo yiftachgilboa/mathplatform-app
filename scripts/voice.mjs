@@ -259,6 +259,13 @@ for (const v of Object.keys(VOICE_NAMES)) {
 }
 
 const ids = await voiceIds()
+// never past the plan's own credits: what is left this month (with a margin) caps the run, so nothing is drawn from a
+// paid top-up balance (ElevenLabs Pay As You Go) — the run stops and waits for next month instead
+const sub = await (await fetch('https://api.elevenlabs.io/v1/user/subscription', { headers: { 'xi-api-key': env.ELEVENLABS_API_KEY } })).json()
+const LEFT = (sub.character_limit ?? 0) - (sub.character_count ?? Infinity) - 1000
+console.log(`plan: ${sub.tier}, used ${sub.character_count} of ${sub.character_limit} this month`)
+const CAP = Math.min(MAX, LEFT)
+if (CAP <= 0) { console.log('no plan credits left this month (keeping 1000 aside) — nothing recorded'); process.exit(0) }
 let used = 0, made = 0
 for (const [k, s] of todo) {
   try {
@@ -266,7 +273,7 @@ for (const [k, s] of todo) {
     const local = path.join(CACHE, `${k}.mp3`)
     let fresh = false
     if (!existsSync(local)) {
-      if (used + s.text.length > MAX) { console.log(`stopped at the credit cap (${MAX}); run again to go on`); break }
+      if (used + s.text.length > CAP) { console.log(`stopped at the credit cap (${CAP}${CAP < MAX ? ", what the plan has left" : ""}); run again to go on`); break }
       mkdirSync(path.dirname(local), { recursive: true })
       if (s.text.includes('[')) await recordCut(ids[s.v], s.text, local)
       else writeFileSync(local, await record(ids[s.v], s.text))
