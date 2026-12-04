@@ -25,7 +25,7 @@
 <body>
 <div class="wrap">
   <h1>בדיקה — קיפוד שהולך על שתיים</h1>
-  <p>לפי הבובה: גוף לבנדר בהיר עם פנים בהירות יותר, כיפת קוצים סגולה מעל הראש ועד הגב (שוליים מעל העיניים), חוטם קצר עם אף אפור, אוזניים קטנות, עיניים גדולות עם מסגרת חומה ואישון תכלת, רגליים אפורות כהות. בנוי על בסיס הדמויות (ראש־גוף) — אותן תנוחות, הבעות וחיים.</p>
+  <p>לפי הבובה: גוף לבנדר בהיר עם פנים בהירות יותר, כיפת קוצים סגולה מעל הראש ועד התחת (שוליים מעל העיניים), חוטם ארוך עם אף אפור, אוזניים קטנות, עיניים גדולות עם מסגרת חומה ואישון תכלת, רגליים אפורות כהות. בנוי על בסיס הדמויות (ראש־גוף) — אותן תנוחות, הבעות וחיים.</p>
   <svg id="scene" class="scene" viewBox="0 0 900 500" role="img" aria-label="קיפודים על אי"></svg>
   <div class="chips" id="exprs"></div>
   <div class="chips" id="poses"></div>
@@ -51,8 +51,8 @@ function scene(t) {
   const items = [
     M.hedgehog({ x: -150, y: 0, size: 150, rot: -.15, pose: POSE, t, expression: ex, blink: (t % 3.2) < .12 }),
     M.hedgehog({ x: 30, y: -20, size: 150, rot: 0, pose: POSE, t: t + .3, expression: ex, gaze: [Math.sin(t), 0] }),
-    M.hedgehog({ x: 200, y: 10, size: 150, rot: .9, pose: POSE, t: t + .6, expression: ex }),
-    M.critter({ kind: 'fox', x: -260, y: 40, size: 110, rot: -.5, t, seed: 2 }),
+    M.hedgehog({ x: 200, y: 10, size: 150, rot: 1.45, pose: POSE, t: t + .6, expression: ex }),
+    M.hedgehog({ x: -215, y: 40, size: 130, rot: 2.6, pose: POSE, t: t + .9, expression: ex }),
   ].sort((a, b) => b.y - a.y);
   svg += LP.draw(island, cam);
   svg += `<clipPath id="top"><polygon points="${LP.outline(island.top, cam)}"/></clipPath><g clip-path="url(#top)" fill="${T.shadow}" opacity=".36">${items.map(o => LP.castShadow(o, cam)).join('')}</g>`;
@@ -65,7 +65,8 @@ function tiny(obj) {
 LP.useTheme('day');
 $('small').innerHTML = '<span></span>' + EXPRS.map(([, he]) => `<span>${he}</span>`).join('')
   + '<b>קיפוד</b>' + EXPRS.map(([e]) => tiny(LP.make.hedgehog({ size: 150, rot: -.3, expression: e }))).join('')
-  + '<b>מהצד</b>' + EXPRS.map(([e]) => tiny(LP.make.hedgehog({ size: 150, rot: 1.2, expression: e }))).join('');
+  + '<b>מהצד</b>' + EXPRS.map(([e]) => tiny(LP.make.hedgehog({ size: 150, rot: 1.45, expression: e }))).join('')
+  + '<b>מאחור</b>' + EXPRS.map(() => tiny(LP.make.hedgehog({ size: 150, rot: 2.7 }))).join('');
 const t0 = performance.now(); let last = 0;
 (function frame(now) { if (now - last > 40) { last = now; $('scene').innerHTML = scene((now - t0) / 1000); } requestAnimationFrame(frame); })(0);
 </script>

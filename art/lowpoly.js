@@ -1300,7 +1300,7 @@
       });
     }
     if (hog) { // the spiny cap: a purple shell cut low at the back and high over the face, spines on it pointing out and back
-      const sm = o.spine || mat.hedgeSpine, cutZ = p => -.01 - .59 * p[1], sd = seed * 37 + 300, rand = rng(sd);
+      const sm = o.spine || mat.hedgeSpine, cutZ = p => -.01 - (p[1] > 0 ? .97 : .59) * p[1], sd = seed * 37 + 300, rand = rng(sd);
       const cap = icosphere(Math.max(d, 1), sm, sd).jitter(.04, rng(sd + 1)), cut = new Set();
       cap.v = cap.v.map((p, i) => { const z0 = cutZ(p); if (p[2] < z0) { cut.add(i); return [p[0], p[1], z0]; } return p; });
       cap.f = cap.f.filter(f => !(cut.has(f[0]) && cut.has(f[1]) && cut.has(f[2])));
@@ -1310,7 +1310,7 @@
         const z = 1 - (i + .5) / N * 2, rr = Math.sqrt(1 - z * z), a = i * ga, p = [Math.cos(a) * rr, Math.sin(a) * rr, z];
         if (p[2] < cutZ(p) + .1) continue;
         const b = [p[0] * rx * 1.0, p[1] * ry * 1.0, zc + p[2] * rz * 1.0], n = norm([p[0] / rx, p[1] / ry, p[2] / rz]);
-        const dir = norm([n[0] * 1.1, n[1] + .4, n[2] + .25 + (p[1] < -.3 ? .35 : 0)]), L = (.12 + rand() * .06) * H * (p[1] < -.3 ? .75 : 1);
+        const dir = norm([n[0] * 1.1, n[1] + .4, n[2] + (p[2] < -.3 ? -.05 : .25) + (p[1] < -.3 ? .35 : 0)]), L = (.12 + rand() * .06) * H * (p[1] < -.3 ? .75 : 1);
         const sp = limb(b, [b[0] + dir[0] * L, b[1] + dir[1] * L, b[2] + dir[2] * L], .05 * H, .004 * H, sm, sd + 10 + i, 4);
         sp.bias = rz * .6 + p[2] * rz * .1; meshes.push(sp);
       }
@@ -1318,9 +1318,9 @@
         const ear = icosphere(0, mat.hedgeFeet, sd + 200 + i).scale(.065 * H, .035 * H, .07 * H).move(sx * rx * .8, -ry * .3, zc + rz * .5);
         ear.bias = rz * .7; meshes.push(ear);
       });
-      const s0 = [0, -ry * .9, zc - rz * .1], s1 = [0, -ry * 1.24, zc - rz * .14];
-      const snout = limb(s0, s1, .1 * H, .06 * H, o.faceMat || mat.hedgeFace, sd + 210, 6); snout.bias = rz * .9; meshes.push(snout);
-      const nose = icosphere(0, mat.hedgeFeet, sd + 211).scale(.062 * H, .05 * H, .052 * H).move(s1[0], s1[1] - .01 * H, s1[2] + .012 * H); nose.bias = rz; meshes.push(nose);
+      const s0 = [0, -ry * .78, zc - rz * .1], s1 = [0, -ry * 1.62, zc - rz * .2];
+      const snout = limb(s0, s1, .14 * H, .05 * H, o.faceMat || mat.hedgeFace, sd + 210, 6); snout.bias = rz * .9; meshes.push(snout);
+      const nose = icosphere(0, mat.hedgeFeet, sd + 211).scale(.075 * H, .06 * H, .062 * H).move(s1[0], s1[1] - .015 * H, s1[2] + .015 * H); nose.bias = rz; meshes.push(nose);
     }
     if (pir && pir.hat) pirateHat(pir.hat, pir.hatMat || mat.dark, pir.trim || mat.gold, { rx, ry, rz, zc, y: 0 }, seed).forEach((m, i) => { m.group = 'hat'; m.order = i; m.bias = rz * 1.3; meshes.push(m); });
     else if (hat) hatMeshes(hat, H, rx, ry, rz, zc, seed).forEach((m, i) => { m.group = 'hat'; m.order = i; m.bias = rz * 1.2; meshes.push(m); });
