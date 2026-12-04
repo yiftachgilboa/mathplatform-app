@@ -1302,8 +1302,9 @@
     if (hog) { // the spiny cap: a purple shell cut low at the back and high over the face, spines on it pointing out and back
       const sm = o.spine || mat.hedgeSpine, cutZ = p => -.01 - (p[1] > 0 ? .97 : .59) * p[1], sd = seed * 37 + 300, rand = rng(sd);
       const cap = icosphere(Math.max(d, 1), sm, sd).jitter(.04, rng(sd + 1)), cut = new Set();
-      cap.v = cap.v.map((p, i) => { const z0 = cutZ(p); if (p[2] < z0) { cut.add(i); return [p[0], p[1], z0]; } return p; });
-      cap.f = cap.f.filter(f => !(cut.has(f[0]) && cut.has(f[1]) && cut.has(f[2])));
+      // whole triangles only: one that crosses the cut line is dropped (bending it to the line left slivers over the face, under the eyes)
+      cap.v.forEach((p, i) => { if (p[2] < cutZ(p) - .1) cut.add(i); });
+      cap.f = cap.f.filter(f => !(cut.has(f[0]) || cut.has(f[1]) || cut.has(f[2])));
       cap.center = [0, 0, 0]; cap.scale(rx * 1.04, ry * 1.05, rz * 1.03).move(0, ry * .02, zc); cap.bias = rz * .6; meshes.push(cap);
       const N = 150, ga = Math.PI * (3 - Math.sqrt(5));
       for (let i = 0; i < N; i++) {
