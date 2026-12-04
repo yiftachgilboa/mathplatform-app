@@ -167,12 +167,14 @@ const CFG={
   START_T:35,                     // seconds the first ship takes to reach the beach (slow, before we know the child's pace)
   PACE_FACTOR:1.2,                // then: T = the average time of all the solved exercises so far × this (+20%)
   CATCH_SLOW:.5,                  // after a catch the ship is twice as slow for that exercise
-  LURCH:.14,                      // a wrong answer: the ship jumps this part of the way closer (never past LURCH_MAX)
-  LURCH_MAX:.9,
+  LURCH:.06,                      // a wrong answer: the ship jumps this part of the way (on screen) closer (never past LURCH_MAX)
+  LURCH_MAX:.95,
   S0:.2,
   NEXT_START:-.7, NEXT_CAP:-.3, NEXT_SPEED:.5,   // the next boat sets out when the first is half way, far out by the horizon
                                   // (m < 0 = farther than a boat's usual start), slowly (× the pace), never past NEXT_CAP
-  SHOOT_SLOW:.35,                 // while the answer's power flies the boat keeps coming, slower (no catch then)
+  SHOOT_SLOW:.35,
+  APPROACH_M:.85, APPROACH_K:.3,   // the boat's way on screen: fast up to APPROACH_M (close and big) in the first APPROACH_K of its time,
+                                  // then slow, so the art is seen up close — the arrival time is the same (T)                 // while the answer's power flies the boat keeps coming, slower (no catch then)
   TURN_MS:1700,                   // the hero turns to us, worried, now and then for this long                          // the ship's size far away (at the start) — it grows as it comes (perspective)
   BUBBLE_HOLD_MS:2000,            // the bubble closes this long after the reading ends (every game and practice)
   BPM:104,                        // the game music (made in code)
@@ -184,6 +186,15 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function pickD(){const r=Math.random();return r<.2?1:r<.7?2:3}   // the answer: 20% 1, 50% 2, 30% 3
 /* the small number 5 and up, never crossing a ten (9 − 7, 17 − 15). The answers are always 1, 2, 3 */
 let lastEx='';
+/* the time of the way (u, 0..1, linear in time) → the place on screen (m): fast, then slow near the beach; smooth (no jerk at the
+   joint) and the same arrival. Negative u (a boat waiting by the horizon) is not changed. */
+function approach(u){
+  if(u<=0)return u;if(u>=1)return 1;
+  const M=CFG.APPROACH_M, k=CFG.APPROACH_K, v=(1-M)/(1-k);
+  if(u>=k)return M+v*(u-k);
+  const c=v*k/M, x=u/k;return M*((c-1)*x*x+(2-c)*x);
+}
+function unapproach(m){let lo=0,hi=1;for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(approach(mid)<m)lo=mid;else hi=mid}return hi}   // place → time
 function makeQ(){
   let a,b,d,k=0;
   do{d=pickD();b=Math.random()<.4?rand(5,9-d):rand(10,19-d);a=b+d;k++}while(a+'-'+b===lastEx&&k<20);
@@ -399,18 +410,19 @@ function App(){
         if(b.knockTo!=null){b.m+=(b.knockTo-b.m)*Math.min(1,dt*(b.knockTo<b.m?2.2:7));if(Math.abs(b.knockTo-b.m)<.004){b.m=b.knockTo;b.knockTo=null}}
         else if(i===0&&g.phase==='shoot')b.m=Math.min(.98,b.m+g.speed*CFG.SHOOT_SLOW*dt);   // keeps moving, never catches
         else if(i===0&&g.phase==='ask'){b.m+=g.speed*dt;
-          if(b.m>.55&&now>g.nextLaugh){sfx.laugh();g.laughUntil=now+900;g.nextLaugh=now+5000+Math.random()*4000}
-          if(b.m>=1&&g.onCatch)g.onCatch()}
+          if(b.caught&&b.m>.96)b.m=.96;   // a boat that has already caught the hero waits by the beach: never twice
+          if(approach(b.m)>.6&&now>g.nextLaugh){sfx.laugh();g.laughUntil=now+900;g.nextLaugh=now+5000+Math.random()*4000}
+          if(b.m>=1&&!b.caught&&g.onCatch)g.onCatch()}
         else if(g.phase!=='win'&&b.m<CFG.NEXT_CAP)b.m=Math.min(CFG.NEXT_CAP,b.m+CFG.NEXT_SPEED/g.T*dt);   // the next boat: slow, far out
         else if(i===0&&g.phase==='next')b.m+=CFG.NEXT_SPEED/g.T*dt;   // between two questions: no stop either
         const el=els.current[b.id], sz=gm.sizes[b.id];if(!el||!sz)return;
-        const m=Math.max(CFG.NEXT_START,Math.min(1,b.m)), D0=1/CFG.S0, s=1/(D0+(1-D0)*m), x=gm.W/2+b.d.dx*gm.W*(1-m), y=gm.hz+(gm.shore-gm.hz)*s;
+        const m=approach(Math.max(CFG.NEXT_START,Math.min(1,b.m))), D0=1/CFG.S0, s=1/(D0+(1-D0)*m), x=gm.W/2+b.d.dx*gm.W*(1-m), y=gm.hz+(gm.shore-gm.hz)*s;
         if(el.boat){el.boat.style.transform=`translate(${(x-sz.bw/2).toFixed(1)}px,${(y-sz.bh).toFixed(1)}px) scale(${s.toFixed(4)})`;el.boat.style.zIndex=m>.5?4:3;el.boat.style.opacity=m<0?Math.max(.5,1+m*.7).toFixed(2):''}
         if(el.flag)el.flag.style.transform=`scale(${((.62+.38*m)/s).toFixed(3)})`;
       });
       // the first boat is half way: the next one sets out (with a blank flag)
       const a=g.boats[0];if(a&&g.boats.length===1&&g.phase==='ask'&&a.m>=.5&&g.launched<CFG.SHIPS&&g.onLaunch)g.onLaunch();
-      g.near=g.phase==='ask'&&a&&a.m>.72;
+      g.near=g.phase==='ask'&&a&&approach(a.m)>.85;
       raf=requestAnimationFrame(loop)};
     raf=requestAnimationFrame(loop);return()=>cancelAnimationFrame(raf)},[]);
 
@@ -483,7 +495,7 @@ function App(){
     }else{
       // a mistake: the answer falls, the boat jumps closer (never back) and the pirate laughs
       g.stats.wrong++;g.wrongQ++;setFallen(f=>[...f,v]);sfx.wrong();setTimeout(sfx.fall,120);
-      if(a)a.knockTo=Math.max(a.m,Math.min(CFG.LURCH_MAX,Math.max(a.m,0)+CFG.LURCH));
+      if(a)a.knockTo=Math.max(a.m,unapproach(Math.min(CFG.LURCH_MAX,approach(Math.max(a.m,0))+CFG.LURCH)));   // the jump is seen on screen
       g.laughUntil=performance.now()+1200;setTimeout(sfx.laugh,250);
       if(tut.current&&g.stats.wrong===1)say('אוי! הספינה התקרבה. נסו תשובה אחרת.',{voice:false});
     }
@@ -506,7 +518,7 @@ function App(){
     g.stats.catches++;g.slowNext=true;log('SHIP_CATCH',{ship:popped+1,T:+g.T.toFixed(1)});
     {const hr=heroRef.current&&heroRef.current.getBoundingClientRect();if(hr)burst(hr.left+hr.width/2,hr.top+hr.height*.55,LP.heroColors(LOOK),24)}
     sfx.boom();sfx.laugh();g.laughUntil=performance.now()+1500;setHeroVis(false);setQuake(true);setTimeout(()=>setQuake(false),650);
-    setTimeout(()=>{if(a)a.knockTo=0},700);
+    if(a)a.caught=true;setTimeout(()=>{if(a)a.knockTo=0},700);
     setTimeout(()=>{setHeroVis(true);sfx.thud();setTimeout(()=>{if(G.current.phase==='caught')ask(qRef.current,true)},500)},1500);
   }
   G.current.onCatch=caught;
