@@ -141,6 +141,8 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .flag{z-index:3;transform-origin:0 0;line-height:1}
 .cloth{position:absolute;left:0;top:0;display:flex;gap:.22em;align-items:center;white-space:nowrap;font-weight:700;color:#fff;padding:.28em 1.05em .32em .5em;
   clip-path:polygon(0 0,100% 0,88% 50%,100% 100%,0 100%);transform-origin:0 50%;animation:flap 1.5s ease-in-out infinite alternate;box-shadow:inset 0 -.18em 0 rgba(0,0,0,.25)}
+.cloth.blank{padding:.28em 1.3em .32em .7em}
+.cloth .skull{opacity:.85}
 .cloth .a{color:#FFD23F;animation:mpop .45s}
 @keyframes flap{from{transform:skewY(-4deg)}to{transform:skewY(3deg) scaleX(.96)}}
 .pwrap{position:relative;display:flex;align-items:center;padding-inline-start:16px}
@@ -167,7 +169,9 @@ const CFG={
   CATCH_SLOW:.5,                  // after a catch the ship is twice as slow for that exercise
   LURCH:.14,                      // a wrong answer: the ship jumps this part of the way closer (never past LURCH_MAX)
   LURCH_MAX:.9,
-  S0:.2,                          // the ship's size far away (at the start) — it grows as it comes (perspective)
+  S0:.2,
+  NEXT_SPEED:.5, NEXT_CAP:.35,    // the next boat sets out when the first is half way: slowly (× the pace), never past this
+  TURN_MS:1700,                   // the hero turns to us, worried, now and then for this long                          // the ship's size far away (at the start) — it grows as it comes (perspective)
   BUBBLE_HOLD_MS:2000,            // the bubble closes this long after the reading ends (every game and practice)
   BPM:104,                        // the game music (made in code)
 };
@@ -176,23 +180,27 @@ const CFG={
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function pickD(){const r=Math.random();return r<.2?1:r<.7?2:3}   // the answer: 20% 1, 50% 2, 30% 3
-/* the small number 5 and up, never crossing a ten (9 − 7, 17 − 15). The answers: the right one, the big number
-   (the common mistake: the floor we reach instead of how many floors between), and one more of 1–3 */
+/* the small number 5 and up, never crossing a ten (9 − 7, 17 − 15). The answers are always 1, 2, 3 */
 let lastEx='';
 function makeQ(){
   let a,b,d,k=0;
   do{d=pickD();b=Math.random()<.4?rand(5,9-d):rand(10,19-d);a=b+d;k++}while(a+'-'+b===lastEx&&k<20);
   lastEx=a+'-'+b;
-  const other=pick([1,2,3].filter(x=>x!==d)), opts=[d,a,other];
-  for(let i=opts.length-1;i>0;i--){const j=rand(0,i);[opts[i],opts[j]]=[opts[j],opts[i]]}
-  return {a,b,ans:d,opts,id:Math.random()};
+  return {a,b,ans:d,opts:[1,2,3],id:Math.random()};
 }
-/* every answer has its colour and its power: red = fire, blue = water, light blue = ice */
+/* every answer has its colour and its power: red = fire, yellow = lightning, light blue = ice */
 const POWERS=[{c:'#EF5C55',d:'#A8322C',kind:'fire',cols:['#FFD23F','#FF8C1A','#EF5C55','#FFF3B0']},
-  {c:'#3D6FE0',d:'#24489E',kind:'water',cols:['#BFE3FF','#5AA2F0','#3D6FE0','#ffffff']},
+  {c:'#F2B705',d:'#A87C00',kind:'bolt',cols:['#FFE45C','#FFF6B8','#fff','#F2B705']},
   {c:'#2EB6EA',d:'#1478A8',kind:'ice',cols:['#BDF0FF','#7FDBFF','#ffffff','#2EB6EA']}];
 function power(pw,[x0,y0],[x1,y1],done){
   const dx=x1-x0, dy=y1-y0, len=Math.hypot(dx,dy)||1, nx=-dy/len, ny=dx/len;
+  if(pw.kind==='bolt'){   // lightning: a flickering zigzag (as in the monsters game)
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','fx');svg.setAttribute('width',innerWidth);svg.setAttribute('height',innerHeight);
+    svg.style.filter='drop-shadow(0 0 8px #FFE45C)';document.body.appendChild(svg);let n=0;
+    const zig=()=>{let pts=[];for(let i=0;i<=9;i++){const t=i/9,j=i&&i<9?(Math.random()-.5)*44:0;pts.push((x0+dx*t+nx*j).toFixed(1)+','+(y0+dy*t+ny*j).toFixed(1))}
+      svg.innerHTML=`<polyline points="${pts.join(' ')}" fill="none" stroke="#FFD93B" stroke-width="9" stroke-linejoin="round"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`};
+    zig();const iv=setInterval(()=>{zig();if(++n>=4){clearInterval(iv);svg.remove()}},75);
+    burst(x1,y1,pw.cols,14,1.4);setTimeout(done,240);return}
   const N=pw.kind==='fire'?30:pw.kind==='water'?30:24, T=pw.kind==='ice'?380:420;
   for(let i=0;i<N;i++){
     const p=document.createElement('div');p.className='fx';const sz=pw.kind==='ice'?14+Math.random()*12:10+Math.random()*14, c=pw.cols[i%pw.cols.length];
@@ -269,8 +277,8 @@ const SeaBG=React.memo(function SeaBG({sc,W,H,hz,shore}){
       out.push(`<g transform="translate(${f1(x)},${f1(y-w*.06)})">${palms}</g><path d="M${f1(x-w*.6)},${f1(y)} Q${f1(x-w*.2)},${f1(y-w*.16)} ${f1(x)},${f1(y-w*.13)} T${f1(x+w*.6)},${f1(y)} Z" fill="${shiftC(sc.sand,0,-.05)}" opacity=".9"/>`)});
     out.push(`<rect x="0" y="${hz-1}" width="${W}" height="3" fill="${sc.sky[2]}" opacity=".7"/>`);
     // waves: small white arcs, smaller near the horizon (they bob a little)
-    sc.waves.forEach(w=>{const t=Math.pow(w.t,1.4), y=hz+6+t*(sh-10), s=6+t*38, x=w.x*W;
-      out.push(`<path class="wave" style="animation-delay:${f1(-w.d)}s" d="M${f1(x-s)},${f1(y)} q${f1(s/2)},${f1(-s*.32)} ${f1(s)},0 q${f1(s/2)},${f1(-s*.32)} ${f1(s)},0" fill="none" stroke="#fff" stroke-opacity="${f1(.25+.25*t)}" stroke-width="${f1(1.2+2.4*t)}" stroke-linecap="round"/>`)});
+    sc.waves.forEach(w=>{const t=Math.pow(w.t,1.4), y=hz+5+t*sh*.32, s=5+t*14, x=w.x*W;   // only far away (near they looked cut off)
+      out.push(`<path class="wave" style="animation-delay:${f1(-w.d)}s" d="M${f1(x-s)},${f1(y)} q${f1(s/2)},${f1(-s*.32)} ${f1(s)},0 q${f1(s/2)},${f1(-s*.32)} ${f1(s)},0" fill="none" stroke="#fff" stroke-opacity="${f1(.3+.2*t)}" stroke-width="${f1(1.1+1.1*t)}" stroke-linecap="round"/>`)});
     // the beach: wet sand, a foam line, dry sand
     const by=shore, bp=`M0,${f1(by+4)} Q${f1(W*.3)},${f1(by-8)} ${f1(W*.55)},${f1(by)} T${f1(W)},${f1(by-4)} L${W},${H} L0,${H} Z`;
     out.push(`<path d="${bp}" fill="${dk(sc.sand)}" transform="translate(0,-5)"/><path class="foam" d="M0,${f1(by-1)} Q${f1(W*.3)},${f1(by-13)} ${f1(W*.55)},${f1(by-5)} T${f1(W)},${f1(by-9)}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`);
@@ -301,7 +309,7 @@ function makeShip(i){
   const qs=new URLSearchParams(location.search);   // ?boat=ship&pirate=bird: for tests
   const kind=qs.get('boat')||pick(KINDS.filter(k=>k!==lastKind)), who=qs.get('pirate')||pick(PIRATES.filter(k=>k!==lastPir));lastKind=kind;lastPir=who;
   const c=k=>pick(SHIP_COL[k]), p=k=>pick(PIR_COL[k]), side=()=>Math.random()<.5?'L':'R';
-  const pir={who,patch:Math.random()<.75?side():null,peg:who!=='bird'&&Math.random()<.6?side():null,hat:who==='kid'||who==='alien'?pick(['bandana','tricorn']):'tricorn',
+  const pir={who,patch:side(),peg:who!=='bird'&&Math.random()<.6?side():null,hat:who==='kid'||who==='alien'?pick(['bandana','tricorn']):'tricorn',
     hatC:p('hat'),trim:p('trim'),coat:p('coat'),felt:p('felt'),shirt:p('shirt'),pants:p('pants'),bandana:p('bandana'),hair:p('hair'),stripes:Math.random()<.6,body:who==='bird'?p('bird'):p('alien')};
   if(pir.hat==='bandana')pir.hatC=pir.bandana;
   const hull=c('hull');
@@ -330,7 +338,7 @@ function boatGeo(d){
 /* layer 'back' = the boat; 'front' = the parts in front of the pirate (the dinghy's bow tube), drawn over him */
 const layerOf=(o,front)=>{o.meshes=o.meshes.filter(m=>!!m.front===front);return o};
 const BoatArt=React.memo(function BoatArt({d,w,h,front}){return <LPLive vb={d.geo.vb} width={w} height={h} fps={10} dep={d.seed+(front?'f':'b')} build={t=>layerOf(boatObj(d,t),!!front)}/>});
-const PIR_ACTS=[{pose:'wave',expression:'joy',ms:1600},{pose:'cheer',expression:'joy',ms:1200},{expression:'surprised',ms:1000}];
+const PIR_ACTS=[{pose:'cheer',expression:'angry',ms:1200},{expression:'angry',ms:1500},{pose:'jump',expression:'angry',ms:900}];   // angry pirates
 function Pirate({d,w,h,input}){
   const ref=useRef(null), live=useRef({}); live.current={input};
   useEffect(()=>LP.perform(ref.current,{a:A_OBJ,fps:16,mind:LP.mind({acts:PIR_ACTS,turn:.3}),make:p=>pirObj(d.pir,p),input:()=>live.current.input(ref.current)}),[]);
@@ -344,8 +352,8 @@ const Coin=({s=30})=><span style={{display:'inline-block',lineHeight:0,width:s,h
 function App(){
   const [scene,setScene]=useState(makeScene);
   const [q,setQ]=useState(null);
-  const [ship,setShip]=useState(null);             // the current ship {kind, colours, pirate, geo}
-  const [shipVis,setShipVisS]=useState(false),[shipKey,setShipKey]=useState(0);
+  // the boats on the sea: [0] = the one with the exercise; [1] = the next one, already on its way (a blank flag)
+  const [boats,setBoatsS]=useState([]);
   const [popped,setPopped]=useState(0),[coins,setCoins]=useState(0),[bumpN,setBumpN]=useState(0);
   const [phase,setPhaseS]=useState('ask');         // ask | shoot | caught | next | win
   const [fallen,setFallen]=useState([]),[chosen,setChosen]=useState(null);
@@ -356,11 +364,13 @@ function App(){
   const setEndStage=v=>{endStageRef.current=v;setEndStageS(v)};
   const [lidOpen,setLidOpen]=useState(false),[leaving,setLeaving]=useState(false),[chestHand,setChestHand]=useState(false);
   const [size,setSize]=useState({w:360,h:480});
-  const botRef=useRef(null), boardRef=useRef(null), heroRef=useRef(null), boatRef=useRef(null), boatInRef=useRef(null), flagRef=useRef(null), pirRef=useRef(null), chestRef=useRef(null), ansRef=useRef(null), countRef=useRef(null);
+  const botRef=useRef(null), boardRef=useRef(null), heroRef=useRef(null), chestRef=useRef(null), ansRef=useRef(null), countRef=useRef(null);
+  const els=useRef({});   // per boat id: {boat, inner, flag}
+  const setEl=(id,k)=>el=>{(els.current[id]=els.current[id]||{})[k]=el};
   const coinsRef=useRef(0);   // the coins collected in this game = what the course pays (complete({coins}))
-  const G=useRef({phase:'ask',m:0,knockTo:null,speed:.02,T:CFG.START_T,solved:[],askT0:0,qT0:0,slowNext:false,nextLaugh:0,stats:null,shipVis:false});
+  const G=useRef({phase:'ask',boats:[],speed:.02,T:CFG.START_T,solved:[],askT0:0,qT0:0,slowNext:false,nextLaugh:0,stats:null,launched:0,wrongQ:0});
   const setPhase=p=>{G.current.phase=p;setPhaseS(p)};
-  const setShipVis=v=>{G.current.shipVis=v;setShipVisS(v)};
+  const setBoats=list=>{G.current.boats=list;setBoatsS(list.slice())};
   const tut=useRef(!(KP.learned&&KP.learned('pirates'))||/[?&]tutorial=1/.test(location.search));
 
   useEffect(()=>{const el=boardRef.current;if(!el)return;const m=()=>{const b=botRef.current, side=matchMedia('(min-aspect-ratio:5/4) and (max-height:500px)').matches;setSize({w:el.clientWidth,h:el.clientHeight,bot:b&&!side?b.offsetHeight:0})};m();
@@ -374,24 +384,29 @@ function App(){
   const hz=Math.round(Math.max(84,Math.min(H*.3,shore-H*.36)));
   const heroX=W/2;
   const flagFont=Math.round(Math.max(20,30*k));
-  // the boat at the beach: as wide as its kind wants, but its flag stays under the top bar
-  const bw0=Math.round(Math.min(W*.6,(shore-hz)*.95,360)), asp=ship?ship.geo.vb[3]/ship.geo.vb[2]:1;
-  const bw=ship?Math.round(Math.min(bw0*BOAT[ship.kind].bw,(shore-80)/(asp*(1-ship.geo.flag[1])))):bw0, bh=Math.round(bw*asp);
-  const ppx=ship?bw/ship.geo.vb[2]:0, ph=ship?Math.round(BOAT[ship.kind].pw/100*ship.geo.pvb[3]*ppx):0, pw=ship?Math.round(ph*ship.geo.pvb[2]/ship.geo.pvb[3]):0;
-  const geo=useRef({});geo.current={W,hz,shore,bw,bh,dx:ship?ship.dx*W:0};
+  // a boat at the beach: as wide as its kind wants, but its flag stays under the top bar
+  const bw0=Math.round(Math.min(W*.6,(shore-hz)*.95,360));
+  const sizeOf=d=>{const asp=d.geo.vb[3]/d.geo.vb[2], bw=Math.round(Math.min(bw0*BOAT[d.kind].bw,(shore-80)/(asp*(1-d.geo.flag[1])))), bh=Math.round(bw*asp);
+    const ph=Math.round(BOAT[d.kind].pw/100*d.geo.pvb[3]*bw/d.geo.vb[2]);return {bw,bh,ph,pw:Math.round(ph*d.geo.pvb[2]/d.geo.pvb[3])}};
+  const geo=useRef({});geo.current={W,hz,shore,sizes:Object.fromEntries(boats.map(b=>[b.id,sizeOf(b.d)]))};
 
-  /* ---------- the loop: the ship comes (perspective), lurches, backs off ---------- */
+  /* ---------- the loop: the boats come (perspective); the first lurches and backs off; the next one sails slowly ---------- */
   useEffect(()=>{let raf,last=performance.now();
     const loop=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;const g=G.current,gm=geo.current;
-      if(g.knockTo!=null){g.m+=(g.knockTo-g.m)*Math.min(1,dt*(g.knockTo<g.m?2.2:7));if(Math.abs(g.knockTo-g.m)<.004){g.m=g.knockTo;g.knockTo=null}}
-      else if(g.phase==='ask'){g.m+=g.speed*dt;
-        if(g.m>.55&&now>g.nextLaugh){sfx.laugh();g.laughUntil=now+900;g.nextLaugh=now+5000+Math.random()*4000}
-        if(g.m>=1&&g.onCatch)g.onCatch()}
-      const m=Math.max(0,Math.min(1,g.m)), D0=1/CFG.S0, s=1/(D0+(1-D0)*m);
-      const x=gm.W/2+gm.dx*(1-m), y=gm.hz+(gm.shore-gm.hz)*s;
-      if(boatRef.current)boatRef.current.style.transform=`translate(${(x-gm.bw/2).toFixed(1)}px,${(y-gm.bh).toFixed(1)}px) scale(${s.toFixed(4)})`;
-      if(flagRef.current)flagRef.current.style.transform=`scale(${((.62+.38*m)/s).toFixed(3)})`;
-      g.near=g.phase==='ask'&&g.m>.72;
+      g.boats.forEach((b,i)=>{
+        if(b.knockTo!=null){b.m+=(b.knockTo-b.m)*Math.min(1,dt*(b.knockTo<b.m?2.2:7));if(Math.abs(b.knockTo-b.m)<.004){b.m=b.knockTo;b.knockTo=null}}
+        else if(i===0&&g.phase==='ask'){b.m+=g.speed*dt;
+          if(b.m>.55&&now>g.nextLaugh){sfx.laugh();g.laughUntil=now+900;g.nextLaugh=now+5000+Math.random()*4000}
+          if(b.m>=1&&g.onCatch)g.onCatch()}
+        else if(i>0&&g.phase!=='win')b.m=Math.min(CFG.NEXT_CAP,b.m+CFG.NEXT_SPEED/g.T*dt);   // the next boat: slow, and never too close
+        const el=els.current[b.id], sz=gm.sizes[b.id];if(!el||!sz)return;
+        const m=Math.max(0,Math.min(1,b.m)), D0=1/CFG.S0, s=1/(D0+(1-D0)*m), x=gm.W/2+b.d.dx*gm.W*(1-m), y=gm.hz+(gm.shore-gm.hz)*s;
+        if(el.boat){el.boat.style.transform=`translate(${(x-sz.bw/2).toFixed(1)}px,${(y-sz.bh).toFixed(1)}px) scale(${s.toFixed(4)})`;el.boat.style.zIndex=m>.5?4:3}
+        if(el.flag)el.flag.style.transform=`scale(${((.62+.38*m)/s).toFixed(3)})`;
+      });
+      // the first boat is half way: the next one sets out (with a blank flag)
+      const a=g.boats[0];if(a&&g.boats.length===1&&g.phase==='ask'&&a.m>=.5&&g.launched<CFG.SHIPS&&g.onLaunch)g.onLaunch();
+      g.near=g.phase==='ask'&&a&&a.m>.72;
       raf=requestAnimationFrame(loop)};
     raf=requestAnimationFrame(loop);return()=>cancelAnimationFrame(raf)},[]);
 
@@ -411,70 +426,81 @@ function App(){
   const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){};if(finRef.current)finRef.current()};
 
   /* ---------- the game ---------- */
-  function pace(){const g=G.current,s=g.solved;g.T=s.length?s.reduce((a,b)=>a+b,0)/s.length*CFG.PACE_FACTOR:CFG.START_T;
-    g.speed=Math.max(.05,1-Math.max(0,g.m))/g.T;if(g.slowNext){g.speed*=CFG.CATCH_SLOW;g.slowNext=false}}
+  /* the boat with the exercise closes the rest of its way in T seconds (the average of the solved exercises + 20%), from
+     wherever it is — so a boat that set out early is not faster: its real progress is the child's pace */
+  function pace(){const g=G.current,s=g.solved,a=g.boats[0];g.T=s.length?s.reduce((x,y)=>x+y,0)/s.length*CFG.PACE_FACTOR:CFG.START_T;
+    g.speed=Math.max(.05,1-Math.max(0,a?a.m:0))/g.T;if(g.slowNext){g.speed*=CFG.CATCH_SLOW;g.slowNext=false}}
   function ask(question,again){
     const g=G.current;
     setQ(question);setChosen(null);setPhase('ask');g.askT0=performance.now();
-    if(!again){setFallen([]);g.qT0=performance.now()}
+    if(!again){setFallen([]);g.qT0=performance.now();g.wrongQ=0}
     pace();
     if(again)return;
-    // the tutorial (first time only): the first exercise is read aloud, and a finger moves by the right answer
     if(tut.current&&g.stats.answers===0){say(`מפוצצים ספינות בתשובה נכונה. כמה זה ${exTxt(question)}?`);setHint('answer')}
     else{hush();setCaption('')}
   }
-  function newShip(i){
-    const g=G.current, d=makeShip(i);d.geo=boatGeo(d);
-    g.m=0;g.knockTo=null;g.nextLaugh=performance.now()+6000;
-    setShip(d);setShipKey(n=>n+1);setShipVis(true);sfx.horn();
-    log('ship',{i,kind:d.kind,pirate:d.pir.who});
-    ask(makeQ());
+  let idN=useRef(0);
+  function launch(){   // a new boat sets out from the horizon (on the side away from the boat already there)
+    const g=G.current, d=makeShip(g.launched);d.geo=boatGeo(d);
+    const other=g.boats[0];if(other&&Math.sign(d.dx)===Math.sign(other.d.dx))d.dx=-d.dx;
+    g.launched++;const b={id:++idN.current,d,m:0,knockTo:null};
+    setBoats([...g.boats,b]);sfx.horn();log('ship',{n:g.launched,kind:d.kind,pirate:d.pir.who});
+    return b;
+  }
+  G.current.onLaunch=launch;
+  function nextQuestion(){   // the next boat (already on its way, or a new one) gets the exercise on its flag
+    const g=G.current;if(!g.boats.length)launch();
+    g.nextLaugh=performance.now()+6000;ask(makeQ());
   }
   function start(){
     audio();hush();
     const g=G.current;
-    Object.assign(g,{T:CFG.START_T,solved:[],slowNext:false,stats:{answers:0,correct:0,wrong:0,catches:0,t0:Date.now()},m:0,knockTo:null});
+    Object.assign(g,{T:CFG.START_T,solved:[],slowNext:false,stats:{answers:0,correct:0,wrong:0,catches:0,firstTry:0,t0:Date.now()},launched:0});
     if(g.started)setScene(makeScene());g.started=true;   // every game: another sky and sea
-    coinsRef.current=0;setCoins(0);setBumpN(0);setPopped(0);setEndStage(null);setLidOpen(false);setChestHand(false);setLeaving(false);setHint(null);setShipVis(false);
+    setBoats([]);setQ(null);
+    coinsRef.current=0;setCoins(0);setBumpN(0);setPopped(0);setEndStage(null);setLidOpen(false);setChestHand(false);setLeaving(false);setHint(null);
     setHeroVis(false);setTimeout(()=>{setHeroVis(true);sfx.thud()},300);
     log('game_start',{tutorial:tut.current});
-    setTimeout(()=>newShip(0),450);
+    setTimeout(nextQuestion,450);
   }
   function choose(v){
     const g=G.current;if(!q||g.phase!=='ask'||fallen.includes(v))return;
     audio();sfx.tap();setHint(h=>h==='answer'?null:h);
     const ok=v===q.ans, ms=Math.round(performance.now()-g.askT0);g.stats.answers++;
     KP.answer(ok);log('ANSWER',{exercise:`${q.a}-${q.b}`,chosen:v,correct:ok,ms});
+    const a=g.boats[0], el=a&&els.current[a.id];
     if(ok){
       g.stats.correct++;g.solved.push((performance.now()-g.qT0)/1000);
       setChosen(v);setPhase('shoot');hush();setCaption('');
-      const pw=POWERS[q.opts.indexOf(v)%3], h=heroRef.current.getBoundingClientRect(), b=boatInRef.current.getBoundingClientRect();
+      const pw=POWERS[q.opts.indexOf(v)%3], h=heroRef.current.getBoundingClientRect(), b=el.inner.getBoundingClientRect();
       g.pw=pw;sfx[pw.kind]();
       power(pw,[h.left+h.width/2,h.top+h.height*.25],[b.left+b.width/2,b.top+b.height*.72],hit);
     }else{
-      // a mistake: the answer falls, the ship jumps closer and the pirate laughs
-      g.stats.wrong++;setFallen(f=>[...f,v]);sfx.wrong();setTimeout(sfx.fall,120);
-      g.knockTo=Math.max(g.m,Math.min(CFG.LURCH_MAX,Math.max(g.m,0)+CFG.LURCH));   // never backs offg.laughUntil=performance.now()+1200;setTimeout(sfx.laugh,250);
+      // a mistake: the answer falls, the boat jumps closer (never back) and the pirate laughs
+      g.stats.wrong++;g.wrongQ++;setFallen(f=>[...f,v]);sfx.wrong();setTimeout(sfx.fall,120);
+      if(a)a.knockTo=Math.max(a.m,Math.min(CFG.LURCH_MAX,Math.max(a.m,0)+CFG.LURCH));
+      g.laughUntil=performance.now()+1200;setTimeout(sfx.laugh,250);
       if(tut.current&&g.stats.wrong===1)say('אוי! הספינה התקרבה. נסו תשובה אחרת.',{voice:false});
     }
   }
-  /* the ship bursts into pieces in its colours, a coin flies to the counter, and the next ship comes (or the treasure) */
+  /* the boat bursts into pieces in its colours; a coin flies to the counter only for a right answer at the first try */
   function hit(){
-    const g=G.current, b=boatInRef.current&&boatInRef.current.getBoundingClientRect(), d=ship;
-    if(b){const cx=b.left+b.width/2, cy=b.top+b.height*.6;burst(cx,cy,boatColors(d),30,1.3);burst(cx,cy-b.height*.2,pirColors(d.pir),18,1.4);burst(cx,cy,(g.pw&&g.pw.cols)||[],14,1.6);
-      flyCoinTo(cx,cy,countRef.current,150).then(()=>{coinsRef.current++;setCoins(coinsRef.current);setBumpN(n=>n+1);sfx.coin()})}
-    sfx.crash();setShipVis(false);setPhase('next');
-    const n=popped+1;setPopped(n);log('POP',{ship:n,T:+g.T.toFixed(1)});
+    const g=G.current, a=g.boats[0], el=a&&els.current[a.id], b=el&&el.inner&&el.inner.getBoundingClientRect(), first=g.wrongQ===0;
+    if(b){const cx=b.left+b.width/2, cy=b.top+b.height*.6;burst(cx,cy,boatColors(a.d),30,1.3);burst(cx,cy-b.height*.2,pirColors(a.d.pir),18,1.4);burst(cx,cy,(g.pw&&g.pw.cols)||[],14,1.6);
+      if(first)flyCoinTo(cx,cy,countRef.current,150).then(()=>{coinsRef.current++;setCoins(coinsRef.current);setBumpN(n=>n+1);sfx.coin()})}
+    if(first)g.stats.firstTry++;
+    sfx.crash();setPhase('next');setBoats(g.boats.slice(1));if(a)delete els.current[a.id];
+    const n=popped+1;setPopped(n);log('POP',{ship:n,firstTry:first,T:+g.T.toFixed(1)});
     if(tut.current){tut.current=false;KP.learn&&KP.learn('pirates')}   // the tutorial is over: never again for this child
-    setTimeout(()=>{if(n>=CFG.SHIPS)win();else newShip(n)},1100);
+    setTimeout(()=>{if(n>=CFG.SHIPS)win();else nextQuestion()},900);
   }
-  /* the ship reaches the beach: the hero bursts (in its own clothes) and comes back; the ship backs off and is slower */
+  /* the boat reaches the beach: the hero bursts (in its own clothes) and comes back; the boat backs off and is slower */
   function caught(){
-    const g=G.current;setPhase('caught');hush();setHint(null);
+    const g=G.current, a=g.boats[0];setPhase('caught');hush();setHint(null);
     g.stats.catches++;g.slowNext=true;log('SHIP_CATCH',{ship:popped+1,T:+g.T.toFixed(1)});
     {const hr=heroRef.current&&heroRef.current.getBoundingClientRect();if(hr)burst(hr.left+hr.width/2,hr.top+hr.height*.55,LP.heroColors(LOOK),24)}
     sfx.boom();sfx.laugh();g.laughUntil=performance.now()+1500;setHeroVis(false);setQuake(true);setTimeout(()=>setQuake(false),650);
-    setTimeout(()=>{g.knockTo=0},700);
+    setTimeout(()=>{if(a)a.knockTo=0},700);
     setTimeout(()=>{setHeroVis(true);sfx.thud();setTimeout(()=>{if(G.current.phase==='caught')ask(qRef.current,true)},500)},1500);
   }
   G.current.onCatch=caught;
@@ -500,44 +526,43 @@ function App(){
   const mistakes=()=>{const s=G.current.stats;return s?s.wrong+s.catches:0};
   useEffect(()=>{if(endStage!=='done')return;const n=starCount(mistakes());for(let i=0;i<3;i++)setTimeout(()=>i<n?tone(784+i*196,.3,'sine',.12):tone(260,.15,'triangle',.05),150+i*350)},[endStage]);
   const doneReq=useRef(null);
-  function finish(){const s=G.current.stats;if(!doneReq.current)doneReq.current=KP.complete({coins:coinsRef.current,answers:s.answers,correct:s.correct,wrong:s.wrong,catches:s.catches,stars:starCount(mistakes()),finalT:+G.current.T.toFixed(1)});return doneReq.current}
+  function finish(){const s=G.current.stats;if(!doneReq.current)doneReq.current=KP.complete({coins:coinsRef.current,answers:s.answers,correct:s.correct,wrong:s.wrong,catches:s.catches,firstTry:s.firstTry,stars:starCount(mistakes()),finalT:+G.current.T.toFixed(1)});return doneReq.current}
   async function goNext(){if(leaving)return;setLeaving(true);hush();await finish();KP.next()}
   const [musicV,setMusicV]=useState(true);
   function toggleMusic(){const v=!musicV;setMusicV(v);musicOn=v;audio()}
   function toggleSound(){const v=!sound;setSound(v);soundOn=v;if(!v)hush()}
   function toggleVoice(){const v=!voice;setVoice(v);voiceOn=v;audio();if(!v)hush()}
-  if(/[?&]debug=1/.test(location.search))window.__pir={G:G.current,q:()=>qRef.current,phase:()=>G.current.phase,choose,popped:()=>popped,coins:()=>coinsRef.current,end:()=>endStageRef.current,tapChest,ship:()=>ship,scene:()=>scene,tut:()=>tut.current};
+  if(/[?&]debug=1/.test(location.search))window.__pir={G:G.current,q:()=>qRef.current,phase:()=>G.current.phase,choose,popped:()=>popped,coins:()=>coinsRef.current,end:()=>endStageRef.current,tapChest,boats:()=>G.current.boats,ship:()=>G.current.boats[0]&&G.current.boats[0].d,scene:()=>scene,tut:()=>tut.current};
 
   // keyboard: type the number
-  const keyBuf=useRef({s:'',t:0});
-  useEffect(()=>{const onKey=e=>{if(!/^[0-9]$/.test(e.key))return;const qq=qRef.current;if(!qq||G.current.phase!=='ask')return;
-      const b=keyBuf.current;b.s=(performance.now()-b.t<1200?b.s:'')+e.key;b.t=performance.now();
-      const opts=qq.opts.filter(o=>!fallen.includes(o));
-      const hit=opts.find(o=>String(o)===b.s), longer=opts.some(o=>String(o).length>b.s.length&&String(o).startsWith(b.s));
-      if(hit!=null&&!longer){b.s='';choose(hit)}else if(!longer&&hit==null)b.s=''};
+  useEffect(()=>{const onKey=e=>{if(!/^[1-3]$/.test(e.key))return;if(G.current.phase==='ask')choose(+e.key)};
     window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)});
 
   useEffect(()=>{if(KP.claimCorner)KP.claimCorner()},[]);
   useEffect(()=>{start();return hush},[]);
   useEffect(()=>{if(phase!=='win')doneReq.current=null},[phase]);
 
-  /* where they look: the hero (from behind) at the ship; the pirate at the hero, laughing after a mistake */
+  /* where they look: the hero (from behind) at the boat, now and then turning to us, worried; the pirates at the hero, angry */
   const mid=(el,fy=.5)=>{const r=el&&el.getBoundingClientRect();return r&&r.width?[r.left+r.width/2,r.top+r.height*fy]:null};
   const look=(el,p)=>p?LP.lookAt(el,p[0],p[1]):null;
+  const activeInner=()=>{const a=G.current.boats[0];return a&&els.current[a.id]&&els.current[a.id].inner};
   function heroInput(el){
-    const g=G.current,ph=g.phase;
-    const L=look(el,mid(boatInRef.current,.6)), base={rot:Math.PI,look:L?[-L[0]*.6,L[1]]:[0,-.3]};
+    const g=G.current,ph=g.phase,now=performance.now();
+    const L=look(el,mid(activeInner(),.6)), base={rot:Math.PI,look:L?[-L[0]*.6,L[1]]:[0,-.3]};
     if(ph==='shoot')return {...base,pose:'cheer',expression:'joy'};
     if(ph==='caught')return {...base,pose:'scared',expression:'surprised'};
     if(ph==='win'){const e=endStageRef.current;return e==='chest'?{...base,pose:'stand',expression:'joy',look:look(el,mid(chestRef.current)),idle:true}:{rot:0,pose:'cheer',expression:'joy',look:[0,0]}}
-    if(g.near)return {...base,pose:'scared',expression:'surprised',mood:'worried'};
+    // now and then (and when the boat is close, more often) the hero turns to us with a worried look
+    if(!g.turnAt||now>g.turnAt+CFG.TURN_MS)g.turnAt=now+(g.near?2500:5000)+Math.random()*(g.near?2500:5000);
+    if(ph==='ask'&&now>=g.turnAt)return {rot:0,pose:g.near?'scared':'stand',expression:'scared',look:[0,0],snap:false};
+    if(g.near)return {...base,pose:'scared',expression:'surprised'};
     return {...base,pose:'stand',expression:'happy',idle:true};
   }
   function pirInput(el){
     const g=G.current, laugh=performance.now()<(g.laughUntil||0);
     const L=look(el,mid(heroRef.current,.4))||[0,.6];
-    if(laugh)return {pose:'cheer',expression:'joy',look:L,mood:'happy'};
-    return {pose:'stand',expression:ship&&ship.pir.who==='detective'?undefined:'happy',look:L,idle:true,mood:'unhappy'};
+    if(laugh)return {pose:'cheer',expression:'joy',look:L,mood:'unhappy'};   // an evil laugh after a mistake
+    return {pose:'stand',expression:'angry',look:L,idle:true,mood:'unhappy'};
   }
 
   /* ---------- render ---------- */
@@ -564,20 +589,20 @@ function App(){
       <div className="main">
         <div className="board" ref={boardRef}>
           <SeaBG sc={scene} W={W} H={H} hz={hz} shore={shore}/>
-          {/* the pirate ship: its flag carries the exercise, the pirate stands on the bow */}
-          <div ref={boatRef} className="boat" style={{width:bw,height:bh,visibility:ship&&shipVis&&phase!=='win'?'visible':'hidden'}}>
-            {ship&&<div key={shipKey} className="spawn" style={{width:bw,height:bh}}>
-              <div ref={boatInRef} className="boatin hov" data-hop="" style={{width:bw,height:bh}}>
-                <i className="wake" style={{width:bw*.95,height:bw*.14,left:bw*.025,bottom:-bw*.05}}/>
-                <BoatArt d={ship} w={bw} h={bh}/>
-                {showQ&&<div ref={flagRef} className="flag" style={{left:ship.geo.flag[0]*bw,top:ship.geo.flag[1]*bh}}>
-                  <div className="cloth" style={{background:ship.flag,fontSize:flagFont}} dir="ltr">
-                    <span>{q.a}</span><span>−</span><span>{q.b}</span>{chosen!=null&&<><span>=</span><span className="a">{q.ans}</span></>}</div></div>}
-                <div ref={pirRef} className="pirate" style={{left:ship.geo.deck[0]*bw-pw/2,top:ship.geo.deck[1]*bh-ph,width:pw,height:ph}}>
-                  <Pirate key={shipKey} d={ship} w={pw} h={ph} input={pirInput}/></div>
-                {BOAT[ship.kind].front&&<div className="bfront"><BoatArt d={ship} w={bw} h={bh} front/></div>}
-              </div></div>}
-          </div>
+          {/* the pirate boats: the first one's flag carries the exercise, the next one's flag is blank; the pirate on the bow */}
+          {phase!=='win'&&boats.map((b,i)=>{const d=b.d, z=sizeOf(d), withQ=i===0&&showQ;return(
+            <div key={b.id} ref={setEl(b.id,'boat')} className="boat" style={{width:z.bw,height:z.bh}}>
+              <div className="spawn" style={{width:z.bw,height:z.bh}}>
+                <div ref={setEl(b.id,'inner')} className="boatin hov" data-hop="" style={{width:z.bw,height:z.bh}}>
+                  <i className="wake" style={{width:z.bw*.95,height:z.bw*.14,left:z.bw*.025,bottom:-z.bw*.05}}/>
+                  <BoatArt d={d} w={z.bw} h={z.bh}/>
+                  <div ref={setEl(b.id,'flag')} className="flag" style={{left:d.geo.flag[0]*z.bw,top:d.geo.flag[1]*z.bh}}>
+                    <div className={'cloth'+(withQ?'':' blank')} style={{background:d.flag,fontSize:flagFont}} dir="ltr">
+                      {withQ?<><span>{q.a}</span><span>−</span><span>{q.b}</span>{chosen!=null&&<><span>=</span><span className="a">{q.ans}</span></>}</>:<span className="skull">☠</span>}</div></div>
+                  <div className="pirate" style={{left:d.geo.deck[0]*z.bw-z.pw/2,top:d.geo.deck[1]*z.bh-z.ph,width:z.pw,height:z.ph}}>
+                    <Pirate d={d} w={z.pw} h={z.ph} input={pirInput}/></div>
+                  {BOAT[d.kind].front&&<div className="bfront"><BoatArt d={d} w={z.bw} h={z.bh} front/></div>}
+                </div></div></div>)})}
           <div ref={heroRef} className="hero hov" data-hop="" style={{left:heroX-hw/2,top:feetY-hs,width:hw,height:hs}}>
             <div className={'in'+(heroVis?' show':'')} style={{opacity:heroVis?1:0}} key={heroVis?'v':'h'}>
               <div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div>
@@ -587,7 +612,7 @@ function App(){
         </div>
         <div ref={botRef} className="bottom" style={phase==='win'?{visibility:'hidden'}:null}>
           <div className="answers" ref={ansRef} role="group" aria-label="תשובות" style={{visibility:showQ?'visible':'hidden'}}>
-            {(q?q.opts:[1,2,3]).map((v,i)=><button data-hop="self" data-v={v} style={{'--c':POWERS[i].c,'--d':POWERS[i].d}} key={(q&&q.id)+'-'+v} className={'ans'+(chosen===v?' good':'')+(fallen.includes(v)?' fall':'')}
+            {[1,2,3].map((v,i)=><button data-hop="self" data-v={v} style={{'--c':POWERS[i].c,'--d':POWERS[i].d}} key={(q&&q.id)+'-'+v} className={'ans'+(chosen===v?' good':'')+(fallen.includes(v)?' fall':'')}
               disabled={phase!=='ask'||fallen.includes(v)} onClick={()=>choose(v)}>{v}</button>)}
           </div>
         </div>

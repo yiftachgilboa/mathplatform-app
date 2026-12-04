@@ -878,7 +878,7 @@
     if (o.pirate && o.pirate.hat) pirateHat(o.pirate.hat, o.pirate.hatMat || mat.dark, o.pirate.trim || mat.gold, { rx: hr, ry: hr * .92, rz: hr * .95, zc: hc[2], y: 0 }, seed).forEach(m => { m.bias = S * .3; meshes.push(m); });
     const obj = place(meshes, Object.assign({ rot: 0 }, o), S * .18, { ordered: 'depth' });
     const r = o.rot || 0, C = Math.cos(r), Sn = Math.sin(r);
-    obj.face = { c: [obj.x, obj.y, obj.z + hc[2]], r: hr, k: [.92, 1, .95], f: [Sn, -C, 0], u: [C, Sn, 0], style: 'cyclops', gaze: o.gaze, blink: o.blink, talk: o.talk, brows: o.brows, expr: o.expression };
+    obj.face = { c: [obj.x, obj.y, obj.z + hc[2]], r: hr, k: [.92, 1, .95], f: [Sn, -C, 0], u: [C, Sn, 0], style: 'cyclops', patch: o.pirate && o.pirate.patch, gaze: o.gaze, blink: o.blink, talk: o.talk, brows: o.brows, expr: o.expression };
     return obj;
   };
 
@@ -1343,6 +1343,15 @@
   };
 
   // flat face layer on the low-poly head (eyes, brows, mouth, cheeks)
+  // a pirate's eye patch: two straps tied at its upper edges (one to the side of the head, one up over the forehead toward
+  // inner), then the patch over their ends, with a small shine. c = the eye, rx/ry = the patch, s = the face's scale
+  function patchSvg(c, rx, ry, s, inner) {
+    const f1 = n => n.toFixed(1), K = '#1c1d21', w = f1(s * .05);
+    const line = (x1, y1, x2, y2) => `<path d="M${f1(x1)},${f1(y1)} L${f1(x2)},${f1(y2)}" fill="none" stroke="${K}" stroke-width="${w}" stroke-linecap="round"/>`;
+    return line(c[0] - inner * rx * .85, c[1] - ry * .45, c[0] - inner * (rx + s * .3), c[1] - ry * .2 - s * .12)
+      + line(c[0] + inner * rx * .55, c[1] - ry * .8, c[0] + inner * (rx * .55 + s * .42), c[1] - ry * .8 - s * .5)
+      + `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1(rx)}" ry="${f1(ry)}" fill="${K}"/><ellipse cx="${f1(c[0] - rx * .32)}" cy="${f1(c[1] - ry * .38)}" rx="${f1(rx * .28)}" ry="${f1(ry * .16)}" fill="#474a52"/>`;
+  }
   function face(obj, cam) {
     const F = obj.face; if (!F) return '';
     const toCam = [0, -Math.cos(cam.a), Math.sin(cam.a)];
@@ -1396,14 +1405,15 @@
       const X = F.expr, gx = gz[0] * 1.45, gy = gz[1] * 1.7, ir = X === 'surprised' ? .8 : 1;
       out += `<circle cx="${f1(e[0])}" cy="${f1(e[1])}" r="${f1(s * .32)}" fill="#fff"/><circle cx="${f1(e[0] + gx)}" cy="${f1(e[1] + s * .03 + gy)}" r="${f1(s * .19 * ir)}" fill="#7b3fd1"/>`;
       out += `<circle cx="${f1(e[0] + gx)}" cy="${f1(e[1] + s * .04 + gy)}" r="${f1(s * .1 * ir)}" fill="${E}"/><circle cx="${f1(e[0] + s * .07 + gx)}" cy="${f1(e[1] - s * .06 + gy)}" r="${f1(s * .055)}" fill="#fff"/>`;
-      if (F.blink) out += `<circle cx="${f1(e[0])}" cy="${f1(e[1])}" r="${f1(s * .335)}" fill="#43bb6c"/>` + P(`M${f1(e[0] - s * .27)},${f1(e[1] + s * .04)} Q${f1(e[0])},${f1(e[1] + s * .2)} ${f1(e[0] + s * .27)},${f1(e[1] + s * .04)}`, .05);
+      if (F.patch) out += patchSvg(e, s * .36, s * .36, s, 1); // a pirate: the one eye under a patch
+      else if (F.blink) out += `<circle cx="${f1(e[0])}" cy="${f1(e[1])}" r="${f1(s * .335)}" fill="#43bb6c"/>` + P(`M${f1(e[0] - s * .27)},${f1(e[1] + s * .04)} Q${f1(e[0])},${f1(e[1] + s * .2)} ${f1(e[0] + s * .27)},${f1(e[1] + s * .04)}`, .05);
       if (m.vis) {
-        const w = X === 'joy' ? .2 : .13, dip = X === 'joy' ? .2 : X === 'sad' ? -.1 : .12;
+        const w = X === 'joy' ? .2 : .13, dip = X === 'joy' ? .2 : X === 'sad' || X === 'angry' ? -.1 : .12;
         out += F.talk ? `<ellipse cx="${f1(m[0])}" cy="${f1(m[1] + s * .04)}" rx="${f1(s * .13)}" ry="${f1(s * (.03 + .12 * F.talk))}" fill="${R}"/>`
           : P(`M${f1(m[0] - s * w)},${f1(m[1] - s * .02)} Q${f1(m[0])},${f1(m[1] + s * dip)} ${f1(m[0] + s * w)},${f1(m[1] - s * .02)}`, .05);
       }
       { const w = s * .4, y = e[1] - s * .46, t = s * .13; // one wide brow
-        const bo = F.brows ? (Array.isArray(F.brows[0]) ? F.brows : [F.brows, F.brows]) : null, L = bo ? -s * bo[0][1] : 0, Rr = bo ? -s * bo[1][1] : 0, Md = (L + Rr) / 2 - (bo ? s * (bo[0][0] + bo[1][0]) * .5 : 0);
+        const bo = F.brows ? (Array.isArray(F.brows[0]) ? F.brows : [F.brows, F.brows]) : null, L = bo ? -s * bo[0][1] : 0, Rr = bo ? -s * bo[1][1] : 0, Md = (L + Rr) / 2 - (bo ? s * (bo[0][0] + bo[1][0]) * .5 : 0) + (X === 'angry' ? s * .17 : 0);
         out += `<path d="M${f1(e[0] - w)},${f1(y + t * .4 + L)} Q${f1(e[0])},${f1(y - s * .12 + Md)} ${f1(e[0] + w)},${f1(y + t * .4 + Rr)} L${f1(e[0] + w * .9)},${f1(y + t * 1.1 + Rr)} Q${f1(e[0])},${f1(y - s * .12 + t * 1.4 + Md)} ${f1(e[0] - w * .9)},${f1(y + t * 1.1 + L)} Z" fill="#124d2c" stroke="#124d2c" stroke-width="${f1(s * .02)}" stroke-linejoin="round"/>`; }
       return `<g class="face">${out}</g>`;
     }
@@ -1497,6 +1507,10 @@
         if (!F.noMouth) out += P(`M${f1(m[0] - s * .13)},${f1(m[1] + s * .03)} q${f1(s * .07)},${f1(-s * .1)} ${f1(s * .13)},${f1(-s * .02)} t${f1(s * .13)},${f1(-s * .02)}`);
         out += cheeks;
         break;
+      case 'angry': // brows down at the inner ends, a frown (pirates)
+        out += eyes.map(e => dotEye(e, .95)).join('') + eyes.map(e => bigBrow(e, -.15, .25, -.02)).join('');
+        if (!F.noMouth) out += P(`M${f1(m[0] - s * .15)},${f1(m[1] + s * .07)} Q${f1(m[0])},${f1(m[1] - s * .07)} ${f1(m[0] + s * .15)},${f1(m[1] + s * .07)}`);
+        break;
       case 'sad':
         out += eyes.map(e => dotEye(e, .9)).join('') + brows('sad');
         if (!F.noMouth) out += P(`M${f1(m[0] - s * .14)},${f1(m[1] + s * .06)} Q${f1(m[0])},${f1(m[1] - s * .08)} ${f1(m[0] + s * .14)},${f1(m[1] + s * .06)}`);
@@ -1512,9 +1526,7 @@
       return P(`M${f1(x)},${f1(y)} l${f1(dx)},${f1(-s * .05)} M${f1(x - e.inner * s * .02)},${f1(y + s * .04)} l${f1(dx)},${f1(-s * .01)}`, .04); }).join('');
     // F.patch 'L' | 'R': a pirate's eye patch over one eye (the screen-left / right one when facing the camera) and its strap
     if (F.patch) { const e = both[F.patch === 'R' ? 1 : 0];
-      if (e.vis) { const r = s * .15 * kE;
-        out += `<path d="M${f1(e[0] - e.inner * r * 1.9)},${f1(e[1] - r * .1)} L${f1(e[0] + e.inner * s * .8)},${f1(e[1] - s * .8)}" fill="none" stroke="#1c1d21" stroke-width="${f1(s * .05)}" stroke-linecap="round"/>`
-          + `<ellipse cx="${f1(e[0])}" cy="${f1(e[1] + r * .1)}" rx="${f1(r * 1.15)}" ry="${f1(r * 1.05)}" fill="#1c1d21"/><ellipse cx="${f1(e[0] - r * .35)}" cy="${f1(e[1] - r * .3)}" rx="${f1(r * .3)}" ry="${f1(r * .18)}" fill="#474a52"/>`; } }
+      if (e.vis) { const r = s * .15 * kE; out += patchSvg([e[0], e[1] + r * .1], r * 1.15, r * 1.05, s, e.inner); } }
     return `<g class="face">${out}${glasses()}</g>`;
   }
 
