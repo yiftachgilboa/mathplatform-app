@@ -348,7 +348,8 @@
       "id": "lesson-08", "key": "הדבקה", "tagline": "10 ו־4 זה 14", "range": "10 + מספר בודד",
       "tint": "#E9DFFF", "deep": "#7656B4", "icon": "M9 15l6-6 M10.5 6l1.5-1.5a4 4 0 0 1 5.66 5.66L16 11.8 M13.5 18L12 19.5a4 4 0 0 1-5.66-5.66L8 12.2",
       "stages": {
-        "interactive": { "page": "/practices/gluing.html" }
+        "interactive": { "page": "/practices/gluing.html" },
+        "practice": { "gameId": "icetowers", "href": "/practices/icetowers.html" }
       }
     },
     {
