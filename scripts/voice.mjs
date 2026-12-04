@@ -106,6 +106,7 @@ const PIECE_SETS = [
   } },
   { file: 'twins10.html', fns: [], sentences: () => range(1, 9).map(a => `בּוּם! ${a} ו־${10 - a} זה 10.`) },
   { file: 'pirates.html', fns: ['exTxt'], sentences: c => [...range(5, 8).flatMap(b => range(1, 3).filter(d => b + d <= 9).map(d => [b + d, b])), ...range(10, 18).flatMap(b => range(1, 3).filter(d => b + d <= 19).map(d => [b + d, b]))].map(([a, b]) => `מפוצצים ספינות בתשובה נכונה. כמה זה ${c.exTxt({ a, b })}?`) },
+  { file: 'pirates.html', fns: ['exTxt'], sentences: c => range(3, 9).flatMap(s => range(1, Math.min(3, s - 2)).flatMap(k => [[s - k, k], [k, s - k]])).map(([a, b]) => `מפוצצים ספינות בתשובה נכונה. כמה זה ${c.exTxt({ a, b, op: '+' })}?`) },   // pirates-add.html
   { file: 'pop.html', fns: ['exTxt'], sentences: c => range(11, 19).flatMap(a => range(1, 8).filter(b => a % 10 + b <= 9).map(b => `מפוצצים מפלצות בתשובה נכונה. כמה זה ${c.exTxt({ a, b })}?`)) },
 ]
 const splitter = (() => {

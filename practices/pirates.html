@@ -195,11 +195,23 @@ function approach(u){
   const c=v*k/M, x=u/k;return M*((c-1)*x*x+(2-c)*x);
 }
 function unapproach(m){let lo=0,hi=1;for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(approach(mid)<m)lo=mid;else hi=mid}return hi}   // place → time
+/* two pages, one source: pirates.html = the inversion key (subtraction, above); pirates-add.html (a copy the build makes) =
+   the elevator key: addition, the sum 3–9, one of the numbers 1–3 (jump to the big number and count on), either order.
+   The answers there: three numbers in a row with the sum among them (at a random place) */
+const ADD=/pirates-add/.test(location.pathname)||/[?&]op=add/.test(location.search);
+function makeAddQ(){
+  let a,b,s,k=0;
+  do{s=rand(3,9);const small=rand(1,Math.min(3,s-2)), big=s-small;[a,b]=Math.random()<.5?[big,small]:[small,big];k++}while(a+'+'+b===lastEx&&k<20);
+  lastEx=a+'+'+b;
+  const lo=Math.max(2,Math.min(8,s-rand(0,2)));
+  return {a,b,op:'+',ans:s,opts:[lo,lo+1,lo+2],id:Math.random()};
+}
 function makeQ(){
+  if(ADD)return makeAddQ();
   let a,b,d,k=0;
   do{d=pickD();b=Math.random()<.4?rand(5,9-d):rand(10,19-d);a=b+d;k++}while(a+'-'+b===lastEx&&k<20);
   lastEx=a+'-'+b;
-  return {a,b,ans:d,opts:[1,2,3],id:Math.random()};
+  return {a,b,op:'−',ans:d,opts:[1,2,3],id:Math.random()};
 }
 /* every answer has its colour and its power: red = fire, yellow = lightning, light blue = ice */
 const POWERS=[{c:'#EF5C55',d:'#A8322C',kind:'fire',cols:['#FFD23F','#FF8C1A','#EF5C55','#FFF3B0']},
@@ -484,7 +496,7 @@ function App(){
     const g=G.current;if(!q||g.phase!=='ask'||fallen.includes(v))return;
     audio();sfx.tap();setHint(h=>h==='answer'?null:h);
     const ok=v===q.ans, ms=Math.round(performance.now()-g.askT0);g.stats.answers++;
-    KP.answer(ok);log('ANSWER',{exercise:`${q.a}-${q.b}`,chosen:v,correct:ok,ms});
+    KP.answer(ok);log('ANSWER',{exercise:`${q.a}${q.op}${q.b}`,chosen:v,correct:ok,ms});
     const a=g.boats[0], el=a&&els.current[a.id];
     if(ok){
       g.stats.correct++;g.solved.push((performance.now()-g.qT0)/1000);
@@ -616,7 +628,7 @@ function App(){
                   <BoatArt d={d} w={z.bw} h={z.bh}/>
                   <div ref={setEl(b.id,'flag')} className="flag" style={{left:d.geo.flag[0]*z.bw,top:d.geo.flag[1]*z.bh}}>
                     <div className={'cloth'+(withQ?'':' blank')} style={{background:d.flag,fontSize:flagFont}} dir="ltr">
-                      {withQ?<><span>{q.a}</span><span>−</span><span>{q.b}</span>{chosen!=null&&<><span>=</span><span className="a">{q.ans}</span></>}</>:<span className="skull">☠</span>}</div></div>
+                      {withQ?<><span>{q.a}</span><span>{q.op}</span><span>{q.b}</span>{chosen!=null&&<><span>=</span><span className="a">{q.ans}</span></>}</>:<span className="skull">☠</span>}</div></div>
                   <div className="pirate" style={{left:d.geo.deck[0]*z.bw-z.pw/2,top:d.geo.deck[1]*z.bh-z.ph,width:z.pw,height:z.ph}}>
                     <Pirate d={d} w={z.pw} h={z.ph} input={pirInput}/></div>
                   {BOAT[d.kind].front&&<div className="bfront"><BoatArt d={d} w={z.bw} h={z.bh} front/></div>}
@@ -630,7 +642,7 @@ function App(){
         </div>
         <div ref={botRef} className="bottom" style={phase==='win'?{visibility:'hidden'}:null}>
           <div className="answers" ref={ansRef} role="group" aria-label="תשובות" style={{visibility:showQ?'visible':'hidden'}}>
-            {[1,2,3].map((v,i)=><button data-hop="self" data-v={v} style={{'--c':POWERS[i].c,'--d':POWERS[i].d}} key={(q&&q.id)+'-'+v} className={'ans'+(chosen===v?' good':'')+(fallen.includes(v)?' fall':'')}
+            {(q?q.opts:[1,2,3]).map((v,i)=><button data-hop="self" data-v={v} style={{'--c':POWERS[i].c,'--d':POWERS[i].d}} key={(q&&q.id)+'-'+v} className={'ans'+(chosen===v?' good':'')+(fallen.includes(v)?' fall':'')}
               disabled={phase!=='ask'||fallen.includes(v)} onClick={()=>choose(v)}>{v}</button>)}
           </div>
         </div>
@@ -662,8 +674,8 @@ function numHe(n){
   if(n<1000){const h=HUND[n/100|0],r=n%100;return !r?h:r<20||r%10===0?`${h} ו${numHe(r)}`:`${h} ${numHe(r)}`}
   return String(n);
 }
-const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/\s*−\s*/g,' פחות ').replace(/\d+/g,m=>numHe(+m));
-const exTxt=q=>`⁦${q.a} − ${q.b}⁩`;
+const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/\s*−\s*/g,' פחות ').replace(/\s*\+\s*/g,' ועוד ').replace(/\d+/g,m=>numHe(+m));
+const exTxt=q=>`⁦${q.a} ${q.op||'−'} ${q.b}⁩`;
 
 /* ---------- sound: everything made in code (Web Audio), no files ---------- */
 let heVoice=null, actx=null, soundOn=true, voiceOn=true, noiseBuf=null;

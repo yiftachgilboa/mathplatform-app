@@ -24,6 +24,9 @@ if (/<\/script/i.test(art)) throw new Error('art/lowpoly.js contains "</script" 
 mkdirSync(join(root, 'public', 'art'), { recursive: true })
 writeFileSync(join(root, 'public', 'art', 'lowpoly.js'), `/* generated from art/lowpoly.js by scripts/build-practices.mjs */\n${art}`)
 
+// one source, more pages: the page reads its own name (pirates-add.html = addition) — a page of its own = a game id of its own
+// in the course and on MATHPLATFORM (kidodo-<name>)
+const ALIASES = { 'pirates.html': ['pirates-add.html'] }
 for (const file of readdirSync(srcDir).filter(f => f.endsWith('.html'))) {
   let html = readFileSync(join(srcDir, file), 'utf8')
   const m = html.match(JSX_BLOCK)
@@ -35,4 +38,5 @@ for (const file of readdirSync(srcDir).filter(f => f.endsWith('.html'))) {
   html = html.replace(/<html([^>]*)>/, '<html$1>\n<!-- generated from practices/' + file + ' by scripts/build-practices.mjs — edit the source, not this file -->')
   writeFileSync(join(outDir, file), html)
   console.log(`built public/practices/${file} (${Math.round(html.length / 1024)}KB${withArt ? ', with art/lowpoly.js' : ''})`)
+  for (const alias of ALIASES[file] || []) { writeFileSync(join(outDir, alias), html); console.log(`  + public/practices/${alias} (same game, its own page and id)`) }
 }

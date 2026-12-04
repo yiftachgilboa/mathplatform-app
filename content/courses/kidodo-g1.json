@@ -278,7 +278,7 @@
       "stages": {
         "video": { "src": "lessons/04/explain.mp4", "poster": "lessons/04/explain.webp" },
         "interactive": { "page": "/practices/elevator.html" },
-        "practice": { "gameId": "bridge10", "href": "/practices/bridge10.html" }
+        "practice": { "gameId": "pirates-add", "href": "/practices/pirates-add.html" }
       }
     },
     {
@@ -292,7 +292,7 @@
       "stages": {
         "video": { "src": "lessons/01/explain-v2.mp4", "poster": "lessons/01/explain-v2.webp" },
         "interactive": { "page": "/practices/decomposition.html" },
-        "practice": { "gameId": "math-drill-001", "href": "/games/math-drill?gameId=math-drill-001" },
+        "practice": { "gameId": "bridge10", "href": "/practices/bridge10.html" },
         "enrichment": { "gameId": "math-addition-subtraction-001" },
         "test": {
           "questions": [
