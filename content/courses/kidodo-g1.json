@@ -356,7 +356,8 @@
       "id": "lesson-09", "key": "גנב", "tagline": "לוקחים מהשכן כדי להשלים לעשר", "range": "שבירת עשרת בחיבור",
       "tint": "#DFF3FF", "deep": "#176FBE", "icon": "M3 10c4-3 14-3 18 0v3c-4 3-14 3-18 0z M8.5 10.5v2 M15.5 10.5v2",
       "stages": {
-        "interactive": { "page": "/practices/thief.html" }
+        "interactive": { "page": "/practices/thief.html" },
+        "practice": { "gameId": "thiefbridge", "href": "/practices/thiefbridge.html" }
       }
     },
     {

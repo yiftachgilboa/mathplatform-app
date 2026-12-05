@@ -104,6 +104,19 @@ const PIECE_SETS = [
     }
     return out
   } },
+  { file: 'thiefbridge.html', fns: [], sentences: () => {   // ״הגשרים של הגנב״: the same sentences as the bridge, bridges 11–18, and the thief's steal
+    const names = ['בור עם מים', 'בור עם אש', 'בור עם קוצים', 'ביצה', 'בור עם מפלצת'], out = []
+    for (const g of range(11, 18)) {
+      for (const nm of names) out.push(`החבר שלנו רוצה להגיע למטבע, אבל יש ${nm} בדרך. הבור ברוחב ${g}. בואו נבנה לו גשר!`)
+      out.push(`נסו את שני הקרשים שקופצים. ביחד הם יוצרים ${g}?`)
+      for (const n of range(2, 27)) {
+        const msg = n < g ? `${n} קצר מדי. הבור ברוחב ${g}, חסר עוד ${g - n}.` : n > g ? `${n} ארוך מדי. הבור ברוחב ${g}.` : null
+        if (msg) out.push(msg + ' ננסה שוב!', msg + ' רמז: שני הקרשים שקופצים יוצרים ביחד ' + g + '.')
+      }
+    }
+    for (const a of range(2, 9)) for (const b of range(2, a)) if (a + b > 10) out.push(`${a} גונב ${10 - a} מה־${b}. 10+${a + b - 10} זה ${a + b}!`)
+    return out
+  } },
   { file: 'twins10.html', fns: [], sentences: () => range(1, 9).map(a => `בּוּם! ${a} ו־${10 - a} זה 10.`) },
   { file: 'pirates.html', fns: ['exTxt'], sentences: c => [...range(5, 8).flatMap(b => range(1, 3).filter(d => b + d <= 9).map(d => [b + d, b])), ...range(10, 18).flatMap(b => range(1, 3).filter(d => b + d <= 19).map(d => [b + d, b]))].map(([a, b]) => `מפוצצים ספינות בתשובה נכונה. כמה זה ${c.exTxt({ a, b })}?`) },
   { file: 'pirates.html', fns: ['exTxt'], sentences: c => range(3, 9).flatMap(s => range(1, Math.min(3, s - 2)).flatMap(k => [[s - k, k], [k, s - k]])).map(([a, b]) => `מפוצצים ספינות בתשובה נכונה. כמה זה ${c.exTxt({ a, b, op: '+' })}?`) },   // pirates-add.html
