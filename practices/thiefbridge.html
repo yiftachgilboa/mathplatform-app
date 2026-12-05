@@ -67,6 +67,12 @@ header{display:flex;justify-content:center;align-items:center;flex:none;margin-i
 .monster.mwalk .marmL{animation:marm .38s ease-in-out infinite alternate}
 @keyframes marm{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
 .monster .mspike{transform-box:fill-box;transform-origin:50% 100%;transition:transform .28s cubic-bezier(.3,1.6,.5,1)}
+.chaser{z-index:3;pointer-events:none;transform:translateY(-200%)}   /* above the screen until the loop places it */
+.chaser .thread{position:absolute;width:2px;height:3000px;margin-left:-1px;background:rgba(255,250,236,.75);pointer-events:none}
+.chaser svg{position:relative}
+.birdfly{transform-origin:50% 30%;animation:flut .42s ease-in-out infinite alternate}
+@keyframes flut{from{transform:translateY(0) rotate(-5deg) scaleY(1)}to{transform:translateY(-7px) rotate(5deg) scaleY(.94)}}
+@media(prefers-reduced-motion:reduce){.birdfly{animation:none}}
 .quake{animation:quake .65s}
 @keyframes quake{10%,50%,90%{transform:translate(-9px,3px)}30%,70%{transform:translate(9px,-3px)}100%{transform:none}}
 .stars{display:flex;gap:14px;align-items:flex-end}
@@ -382,7 +388,7 @@ function flyCoin(fromEl,toEl){
 }
 
 /* ---------- art: the kidodo Soft Low-Poly library (art/lowpoly.js, inlined into the game by the build) ---------- */
-LP.useTheme('day');
+LP.useTheme('desert');   // the thief's world: the desert (another world than the other games)
 const A_OBJ=.3, A_W=.3, A_P=.5;          // camera tilt: characters and props, the land, the floating planks
 function lpMarkup(obj,a){const cam=LP.camera({a});return LP.draw(obj,cam)+LP.face(obj,cam)}
 /* one fixed viewBox for every frame of an object (so an animated object never jumps) */
@@ -430,7 +436,7 @@ function Hero({s,walking,cheer,scared,win}){
     const next=()=>{tm=setTimeout(()=>{const a=IDLE_ACTS[Math.floor(Math.random()*IDLE_ACTS.length)];setAct(a);tm=setTimeout(()=>{setAct(null);next()},a.ms)},2500+Math.random()*3500)};
     next();return()=>clearTimeout(tm)},[busy]);
   const pose=win?'cheer':scared?'scared':walking?'walk':cheer?'cheer':(act&&act.pose)||'stand';
-  const expr=busy?undefined:(act?act.expr:'happy'), rot=win||!busy?0:scared?-HERO_ROT:HERO_ROT;
+  const expr=busy?undefined:(act?act.expr:'happy'), rot=win||!busy||scared?0:HERO_ROT;   // scared: faces us (the chaser comes from above)
   // still pose = one frame; moving = 20 fps. win (the chest is open): faces the camera, waves both arms (and the wrapper jumps)
   return <LPLive vb={HERO_VB} width={s*.75} height={s} dep={pose+'|'+expr+'|'+rot+'|'+lookV} run={pose!=='stand'} fps={20} build={t=>heroObj(pose,t,rot,expr)}/>;
 }
@@ -455,6 +461,19 @@ const MON_ROT=1.15;
 const monObj=(t,walk,roar)=>LP.make.critter({kind:'monster',size:100,rot:MON_ROT,pose:walk?'walk':'stand',t,roar});
 const MON_VB=lpBox([0,.2,.4,.6].map(t=>monObj(t,true,0)),A_OBJ,.03,0);
 // drawn only while it is on screen and moving or roaring (a still monster keeps its last frame)
+/* the chasers come from above (one per pit, in turn): the spider down its thread, or a pirate bird flying down */
+const spiderObj=(t,roar)=>LP.make.spider({size:100,t,roar});
+const SP_VB=lpBox([0,.3,.6,.9].flatMap(t=>[spiderObj(t,0),spiderObj(t,1)]),A_OBJ,.03,0);
+const SP_TOP=(()=>{const o=spiderObj(0,0),q=LP.project(o.top,LP.camera({a:A_OBJ}));return [(q[0]-SP_VB[0])/SP_VB[2],(q[1]-SP_VB[1])/SP_VB[3]]})();   // where the thread is tied (0..1 of the box)
+const Spider=({w,h,st})=><LPLive vb={SP_VB} width={w} height={h} fps={16} build={t=>{const s=st.current,still=!s.walk&&!s.roar;
+  if(!s.visible||(still&&s.drawnStill))return null;s.drawnStill=still;return spiderObj(t,s.roar)}}/>;
+const BIRD_COL=['#2fbf5a','#e8483f','#2EB6EA','#F2B705','#7b3fd1','#FF8C1A'], HAT_COL=['#22252b','#3a2a20','#2b2f4a','#4a1f24','#1f3a2a'], TRIM_COL=['#f1c43e','#e9e2d0','#d8483f'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const newPirateBird=()=>({body:pick(BIRD_COL),hat:pick(HAT_COL),trim:pick(TRIM_COL),patch:Math.random()<.5?'L':'R'});
+const birdObj=b=>{const D=LP.dye;return LP.make.bird({size:100,big:true,rot:0,expression:'angry',mat:D(b.body),pirate:{hat:'tricorn',hatMat:D(b.hat),trim:D(b.trim),patch:b.patch}})};
+const BIRD_VB=lpBox([birdObj(newPirateBird())],A_OBJ,.06,0);
+const PirateBird=React.memo(({w,h,b})=>{const html=useMemo(()=>lpMarkup(birdObj(b),A_OBJ),[b]);
+  return <div className="birdfly"><svg viewBox={BIRD_VB.join(' ')} width={w} height={h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/></div>});
 const Monster=({w,h,st})=><LPLive vb={MON_VB} width={w} height={h} fps={16} build={t=>{const s=st.current,still=!s.walk&&!s.roar;
   if(!s.visible||(still&&s.drawnStill))return null;s.drawnStill=still;return monObj(t,s.walk,s.roar)}}/>;
 
@@ -474,7 +493,7 @@ function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/214748
 const pts=a=>a.map(p=>p.join(',')).join(' ');
 /* page background: the library's meadow backdrop (approved: far snowy ridge in fog, green hills, drifting clouds, a few trees) */
 const LowPolyBG=React.memo(function LowPolyBG(){
-  const html=useMemo(()=>LP.scenes.meadow(),[]);
+  const html=useMemo(()=>LP.scenes.desert(),[]);
   return <svg className="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" dangerouslySetInnerHTML={{__html:html}}/>;
 });
 
@@ -487,7 +506,7 @@ function Cliff({w,h,seed=1,edgeL=true,edgeR=true,pal=PALS[0]}){
   return <svg width={w+24} height={h+24} viewBox={`0 0 ${w+24} ${h+24}`} style={{display:'block',margin:'-6px 0 0 -12px',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
 }
 /* each stretch of land between two obstacles is a biome from the library: its ground and the things that grow on it */
-const BIOMES=['meadow','hills','desert','rocky','forest','ice'];   // the last one = where the chest waits
+const BIOMES=['meadow','hills','forest','desert','desert'];   // in the desert theme (sand, red earth, olive trees, cacti); the last one = where the chest waits
 const PALS=BIOMES.map(n=>LP.biome(n)), PAL_BY=Object.fromEntries(PALS.map(b=>[b.name,b]));
 /* every new game: the biomes in a new order (the ice, where the chest waits, always last) and a new seed for shapes and places */
 const newWorld=()=>({seed:rand(1,99999),biomes:[...shuffle(BIOMES.slice(0,-1)),BIOMES[BIOMES.length-1]]});
@@ -650,11 +669,11 @@ function App(){
         else if(building){m.elapsed+=dt;
           if(now>m.nextGrowl){sfx.growl(.5+.6*Math.min(1,m.elapsed/m.dur));m.nextGrowl=now+5000+Math.random()*4000}
           if(m.elapsed>=m.dur){m.active=false;if(caughtRef.current)caughtRef.current()}}
-        const pr=Math.min(1,m.elapsed/m.dur), sx=-g.mw-14, tx=g.heroX-g.mw*.93+6;   // enters from outside; its front edge meets the hero
+        const pr=Math.min(1,m.elapsed/m.dur), sy=-g.mh-30, ty=g.groundY+FEET-g.hs*.86-g.mh, y=sy+(ty-sy)*pr;   // from above the screen down to the hero's head
         const near=building&&pr>.7; if(near!==scaredRef.current){scaredRef.current=near;setScared(near)}
-        el.style.transform=`translateX(${Math.round(sx+(tx-sx)*pr)}px)${m.retreat?' scaleX(-1)':''}`;
+        el.style.transform=`translateY(${Math.round(y)}px)`;
         // the drawing: walks while it moves; when it is close, the jaw opens and shuts (after a catch: one big roar)
-        const art=monArt.current; art.walk=building||m.retreat; art.visible=sx+(tx-sx)*pr>-g.mw;
+        const art=monArt.current; art.walk=building||m.retreat; art.visible=y>-g.mh-10;
         art.roar=now<(m.roarUntil||0)?1:building&&pr>.7?.35+.45*Math.abs(Math.sin(now/260)):0}
       raf=requestAnimationFrame(loop)};
     raf=requestAnimationFrame(loop);return()=>cancelAnimationFrame(raf)},[]);
@@ -690,7 +709,7 @@ function App(){
   const hs=Math.max(60,Math.min(99,Math.round(H*.156))), hw=hs*.75;   // 30% bigger than before
   // one unit for every bridge of the game: on a phone the cubes shrink so 18 fit beside the hero; on a computer a bridge may be very long
   const U=Math.max(12,Math.min(60,Math.floor((Math.min(W,1400)-hw-28)/MAXLEN)));
-  const T=Math.max(28,Math.round(U*1.3));            // thick enough for a finger
+  const T=Math.max(28,Math.round(U*1.3))*(W<700?2:1);   // phones: twice as tall, easier to hold            // thick enough for a finger
   const csz=Math.round(Math.max(84,Math.min(145,W*.32,(H-Math.round(Math.max(110,Math.min(230,H*.3))))*.34)));
   // screen x of pit i's left edge: the pit is centred on the screen (after the last pit: the chest is centred)
   const LxOf=i=>Math.round(rounds[i]?Math.max(W/2-rounds[i].gap*U/2,hw+14):W/2-csz/2-2);   // centred, unless the hero would not fit on its left
@@ -704,8 +723,9 @@ function App(){
   const gap=rounds[ri]?rounds[ri].gap:7;
   const offset=(E[worldI]??LxOf(worldI))-LxOf(worldI);
   const topY=6, maxY=groundY-T-2, layMaxY=groundY-hs-T-8;
-  const mh=hs*2, mw=Math.round(mh*MON_VB[2]/MON_VB[3]);              // the chasing monster: twice the hero's height
-  R.current.geo={U,T,Lx,groundY,W,H,topY,maxY,layMaxY,C,hw,heroX,mw,mh,cs:Math.round(Math.max(84,Math.min(145,W*.32,groundY*.34)))};
+  const chaser=rounds[ri]&&rounds[ri].chaser||'spider', CVB=chaser==='bird'?BIRD_VB:SP_VB;
+  const mh=Math.round(hs*(chaser==='bird'?1.15:1.35)), mw=Math.round(mh*CVB[2]/CVB[3]);   // the chaser: a bit bigger than the hero
+  R.current.geo={U,T,Lx,groundY,W,H,topY,maxY,layMaxY,C,hw,hs,heroX,mw,mh,cs:Math.round(Math.max(84,Math.min(145,W*.32,groundY*.34)))};
 
   const tts=()=>soundOn&&speechOn&&hasTTS&&(heVoice||window.KidodoVoice);
   const newFlow=()=>{const f=++flow.current;return()=>f===flow.current};
@@ -787,7 +807,8 @@ function App(){
   async function start(){
     audio();
     lastGap=null;const types=['water',...shuffle(['fire','thorns','swamp','monster'])];
-    const rs=Array.from({length:ROUNDS},(_,i)=>({...genRound(i),type:types[i],landK:1+Math.random()*.5}));   // landK: how long the land after this pit is
+    const c0=Math.random()<.5?0:1;
+    const rs=Array.from({length:ROUNDS},(_,i)=>({...genRound(i),type:types[i],landK:1+Math.random()*.5,chaser:(i+c0)%2?'bird':'spider',bird:newPirateBird()}));   // landK: how long the land after this pit is
     setWorld(newWorld());
     keyHint.current=false;stats.current=[];setRounds(rs);R.current.rounds=rs;setBuilt([]);setWorldI(0);setWalkDur(0);setCoinTaken(-1);setProgress(0);
     setScreen('play');
@@ -926,7 +947,8 @@ function App(){
     if(thief&&Bk.n>A.n)[A,Bk]=[Bk,A];
     const segs=A.c===Bk.c?[{n:A.n+Bk.n,c:A.c}]:[A,Bk];                      // same plank put back together → one block, no "2+1"
     const a=thief?A.n:total(first?p:t), b=thief?Bk.n:total(first?t:p), w=(a+b)*U;
-    const m={id:'m'+(++idN.current),segs,key:false,...clampPos(first?t.x-total(p)*U:t.x,t.y,w),z:++zTop.current};
+    const leaf=x=>x.parts||[{id:x.id,segs:x.segs,key:x.key}];   // the planks it was made of (a wrong bridge comes back split into them)
+    const m={id:'m'+(++idN.current),segs,key:false,parts:[...leaf(p),...leaf(t)],...clampPos(first?t.x-total(p)*U:t.x,t.y,w),z:++zTop.current};
     const next=planks.filter(x=>x.id!==p.id&&x.id!==t.id).concat(m);
     R.current.planks=next;setPlanks(next);bump(m.id,'merged');setHl([]);sfx.merge();
     stats.current[R.current.ri].merges++;
@@ -1021,7 +1043,11 @@ function App(){
     }else{ sfx.thud();setTimeout(sfx.nope,350) }
     await sleep(1250); if(!alive())return;
     setBridge(null);
-    const back=[...R.current.planks,{...p,...home,fall:false,z:++zTop.current}];R.current.planks=back;setPlanks(back);setFx({[p.id]:'merged'});setFxN(x=>x+1);
+    // a joined plank comes back split into the planks it was made of, side by side where it was
+    let ret=[{...p,...home,fall:false,z:++zTop.current}];
+    let back;
+    if(p.parts&&p.parts.length>1){ret=p.parts;back=layout([...R.current.planks,...ret]).map(q=>({...q,fall:false}));sfx.chop()}   // all laid out again, so nothing overlaps
+    else back=[...R.current.planks,...ret];R.current.planks=back;setPlanks(back);setFx(Object.fromEntries(ret.map(q=>[q.id,'split'])));setFxN(x=>x+1);
     const msg=state==='short'?`${n} קצר מדי. הבור ברוחב ${g}, חסר עוד ${g-n}.`:`${n} ארוך מדי. הבור ברוחב ${g}.`;
     setPhase('build');R.current.phase='build';
     if(round.wrong>=2){
@@ -1134,7 +1160,8 @@ function App(){
       <div className="hero hov" data-hop="" ref={heroRef} style={{left:heroX,top:groundY+FEET-hs,width:hw,height:hs,opacity:hero.vis?1:0,transition:walkDur?`left ${walkDur}s linear`:'none'}}>
         <div className={'in'+(hero.vis?' show':'')} key={hero.vis?'v':'h'}>
           <div className={hero.win?'winhop':''}><Hero s={hs} walking={hero.walk} cheer={hero.cheer} scared={scared} win={hero.win}/></div></div></div>
-      {screen==='play'&&<div ref={monRef} className="monster hov" data-hop="" style={{left:0,top:groundY+FEET-mh,width:mw,height:mh}}><Monster w={mw} h={mh} st={monArt}/></div>}
+      {screen==='play'&&rounds[ri]&&<div ref={monRef} key={'ch'+ri+chaser} className="chaser" style={{left:Math.max(4,Math.round(heroX+hw/2-mw/2)),top:0,width:mw,height:mh}}>
+        {chaser==='bird'?<PirateBird w={mw} h={mh} b={rounds[ri].bird}/>:<><i className="thread" style={{left:SP_TOP[0]*mw,bottom:(1-SP_TOP[1])*mh}}/><Spider w={mw} h={mh} st={monArt}/></>}</div>}
       {/* front layer: the small things on the land, in front of the hero (depth while walking) */}
       <div className="world front" style={{left:0,top:0,width:worldW,height:H,transform:`translateX(${-offset}px)`,transition:walkDur?`transform ${walkDur}s linear`:'none'}}>
         {decor.filter(d=>!d.tall).map(d=><div key={d.key} className="hov" data-hop="" style={{left:d.x,top:groundY+FEET+4-d.h}}><Decor spec={d.spec} h={d.h} seed={Math.abs(d.x>>3)}/></div>)}
