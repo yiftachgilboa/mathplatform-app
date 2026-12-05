@@ -730,7 +730,7 @@ function App(){
     clearNudges();
     if(!learned.current.join||!learned.current.drag)return;   // the hand teaches first
     nudges.current=[
-      later(alive,16000,()=>say('רמז: אפשר לחבר שני קרשים, ואפשר לחתוך קרש בכל מקום.')),
+      later(alive,16000,()=>say('רמז: אפשר לחבר שני קרשים.')),
       later(alive,32000,()=>{if(keyHint.current)return;keyHint.current=true;const r=R.current.round;setHl(R.current.planks.filter(p=>p.key).map(p=>p.id));say(`נסו את שני הקרשים שקופצים. ביחד הם יוצרים ${r.gap}?`)}),   // only once a game
     ];
   }
@@ -739,7 +739,7 @@ function App(){
   /* ---------- the teaching hand: only for what the child has not done yet (join → drag to the pit → cut) ---------- */
   function armTeach(ms){
     clearTimeout(teachTimer.current);
-    const L=learned.current; if(L.join&&L.drag&&L.cut)return;
+    const L=learned.current; if(L.join&&L.drag)return;
     teachTimer.current=setTimeout(showTeach,ms);
   }
   function showTeach(){
@@ -757,7 +757,7 @@ function App(){
       const [a,b]=keys.length===2?keys:[ps[0],ps[1]];
       setDemo({kind:'join',p:a,w:total(a)*U,a:{x:a.x+total(a)*U/2,y:a.y+T/2},b:{x:b.x+total(b)*U/2,y:b.y+T/2}});
       say('גוררים קרש ומשחררים אותו על הקרש השני, והם מתחברים.',{voice});
-    }else if(!L.cut&&L.join&&L.drag&&R.current.ri>=1){
+    }else if(false){   // no cutting any more (Yiftach, 2026-12-05)
       const p=[...planks].filter(x=>total(x)>=2).sort((a,b)=>total(b)-total(a))[0]; if(!p)return;
       const k=Math.max(1,Math.floor(total(p)/2));
       setDemo({kind:'cut',x:p.x+k*U,y0:p.y-50,y1:p.y+T+40});
@@ -862,6 +862,7 @@ function App(){
   function boardDown(e){
     if(R.current.phase!=='build'||screen!=='play')return;
     touchedBoard();
+    return;   // no cutting any more (Yiftach, 2026-12-05): a swipe on the board does nothing
     const q=boardXY(e);strokeRef.current={pts:[q]};
     try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}
     setTrail({pts:[q],fade:false});
@@ -916,9 +917,10 @@ function App(){
     const first=p.x+total(p)*U/2<t.x+total(t)*U/2;           // the plank on the left comes first
     const block=x=>({n:total(x),c:[...x.segs].sort((u,v)=>v.n-u.n)[0].c});   // a plank as one block (colour of its biggest part)
     const A=block(first?p:t), Bk=block(first?t:p);
+    const leaf=x=>x.parts||[{id:x.id,segs:x.segs,key:x.key}];   // the planks it was made of (a wrong bridge comes back split into them)
     const segs=A.c===Bk.c?[{n:A.n+Bk.n,c:A.c}]:[A,Bk];                      // same plank put back together → one block, no "2+1"
     const a=total(first?p:t), b=total(first?t:p), w=(a+b)*U;
-    const m={id:'m'+(++idN.current),segs,key:false,...clampPos(first?t.x-total(p)*U:t.x,t.y,w),z:++zTop.current};
+    const m={id:'m'+(++idN.current),segs,key:false,parts:[...leaf(p),...leaf(t)],...clampPos(first?t.x-total(p)*U:t.x,t.y,w),z:++zTop.current};
     const next=planks.filter(x=>x.id!==p.id&&x.id!==t.id).concat(m);
     R.current.planks=next;setPlanks(next);bump(m.id,'merged');setHl([]);sfx.merge();
     stats.current[R.current.ri].merges++;
@@ -1004,7 +1006,11 @@ function App(){
     }else{ sfx.thud();setTimeout(sfx.nope,350) }
     await sleep(1250); if(!alive())return;
     setBridge(null);
-    const back=[...R.current.planks,{...p,...home,fall:false,z:++zTop.current}];R.current.planks=back;setPlanks(back);setFx({[p.id]:'merged'});setFxN(x=>x+1);
+    // without cutting, a joined plank comes back split into the planks it was made of
+    let ret=[{...p,...home,fall:false,z:++zTop.current}];
+    let back;
+    if(p.parts&&p.parts.length>1){ret=p.parts;back=layout([...R.current.planks,...ret]).map(q=>({...q,fall:false}));sfx.chop()}   // all laid out again, so nothing overlaps
+    else back=[...R.current.planks,...ret];R.current.planks=back;setPlanks(back);setFx(Object.fromEntries(ret.map(q=>[q.id,'split'])));setFxN(x=>x+1);
     const msg=state==='short'?`${n} קצר מדי. הבור ברוחב ${g}, חסר עוד ${g-n}.`:`${n} ארוך מדי. הבור ברוחב ${g}.`;
     setPhase('build');R.current.phase='build';
     if(round.wrong>=2){
