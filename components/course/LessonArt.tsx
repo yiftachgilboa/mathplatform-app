@@ -99,7 +99,7 @@ const LESSON_ART: Record<string, React.ReactNode[]> = {
     <circle key="d" cx="300" cy="500" r="23" fill={O} />,
     <circle key="e" cx="130" cy="120" r="30" fill={W} opacity={0.5} />,
   ],
-  // שודד — פורצים עשרת כדי לחסר
+  // מגלשה (היה ״שודד״) — גולשים לעשר ומשם לתאום
   'lesson-10': [
     <rect key="a" x="80" y="480" width="250" height="64" rx="18" fill={W} />,
     <rect key="b" x="358" y="466" width="170" height="64" rx="18" fill={W} opacity={0.85} transform="rotate(-8 443 498)" />,
