@@ -4,26 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kidodo · מטפסים לפני המים</title>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
 <script src="/practices/kidodo-practice.js"></script>
 <script src="../art/lowpoly.js"></script>
 <style>
-:root{--ink:#33373b;--kblue:#176fbe;--coral:#FF6450;--sky:#2EB6EA;--ok:#1FA36A}
+:root{--ink:#33373b;--kblue:#176fbe;--coral:#EF5C55;--sky:#2EB6EA;--ok:#1FA36A}
 *{box-sizing:border-box;margin:0}
 html,body{overflow:hidden;height:100%}
-body{font-family:Fredoka,system-ui,sans-serif;color:var(--ink);background:#CDEBFA;-webkit-tap-highlight-color:transparent}
-button{font-family:inherit;cursor:pointer;border:0}
+body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);background:#CDEBFA;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;filter:saturate(1.15) brightness(.86) contrast(.94)}
 .dim{position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,transparent 0 38%,rgba(18,42,66,.2) 62%);pointer-events:none}
 .cloud{animation:cloudDrift linear infinite}
 @keyframes cloudDrift{from{transform:translateX(-220px)}to{transform:translateX(1300px)}}
-.app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;height:100dvh}
-.side{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:90}
+.app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;height:100dvh;user-select:none;-webkit-user-select:none}
+.side{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kblue);background:#F4F8FF;box-shadow:0 4px 0 rgba(23,111,190,.22)}
-.top{flex:none;width:100%;max-width:960px;margin:0 auto;padding:10px 14px 0 66px;display:flex;align-items:center;min-height:66px;position:relative;z-index:8;pointer-events:none}
+/* the three diamonds of the game, under the buttons */
+/* the top bar, as in the other games: the diamonds of the game on a bar, on the way to the treasure chest */
+header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin-top:8px;pointer-events:auto}
+.treasure{display:flex;align-items:center;gap:6px;padding:4px 0}
+.pbar{--g:26px;position:relative;width:118px;height:16px;border-radius:8px;background:rgba(23,111,190,.16)}
+.pfill{position:absolute;inset-inline-start:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(180deg,#FFD95A 0 50%,#FFC531 50%);transition:width .8s cubic-bezier(.3,1.4,.5,1)}
+.pgems{position:absolute;inset:0}
+.pgem{position:absolute;top:50%;width:var(--g);height:var(--g);margin-top:calc(var(--g) / -2);display:flex;align-items:center;justify-content:center}
+.pgem.off svg{filter:grayscale(1) brightness(1.2) contrast(.8)}
+.pgem.in svg{animation:mpop .5s}
+.chest.bump{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.25,.85)}60%{transform:scale(.9,1.15)}}
+@media(max-width:559px){.pbar{--g:22px;width:90px;height:12px}.treasure{gap:4px}}
+@media(min-width:700px){.treasure{gap:10px;padding:4px 14px}.pbar{--g:30px;width:160px;height:18px;border-radius:9px}}
+.top{position:absolute;left:0;right:0;top:0;max-width:960px;margin:0 auto;padding:10px 14px 0 66px;display:flex;align-items:flex-start;gap:10px;min-height:66px;z-index:8;pointer-events:none}   /* over the tower: the board gets the whole height */
 .talk{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;transition:opacity .3s}
 .talk.hide{opacity:0}
 .bubble{flex:0 1 540px;min-width:0;background:#fff;padding:8px 14px;font-size:17px;line-height:1.35;font-weight:500;position:relative;box-shadow:0 5px 0 rgba(23,111,190,.18);border-radius:14px}
@@ -32,55 +46,69 @@ button{font-family:inherit;cursor:pointer;border:0}
 @keyframes txtIn{from{opacity:0;transform:translateY(6px)}}
 @media(max-width:559px){.bubble{font-size:14.5px;padding:6px 10px}}
 @media(min-width:700px){.bubble{padding:12px 18px;font-size:20px}}
-.alienlp{transform-origin:50% 100%}
-.alienlp.talking{animation:mbob .32s infinite alternate}
-@keyframes mbob{to{transform:scale(1.03,.97) rotate(-2deg)}}
 
-/* main: the tower above the answers (portrait), or the answers in a column beside it (landscape) */
-.main{flex:1;min-height:0;display:flex;flex-direction:column}
-.board{position:relative;flex:1;min-height:0;overflow:hidden;user-select:none;-webkit-user-select:none}
+/* main: the tower above, the exercise and its answers under it (where the eyes are). Landscape: a column beside the tower */
+.main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.board{position:relative;flex:1;min-height:0;overflow:clip;overflow:hidden}
 .board>*{position:absolute}
-.answers{flex:none;display:flex;justify-content:center;gap:12px;padding:10px 14px max(14px,env(safe-area-inset-bottom));direction:ltr;position:relative;z-index:6}
-@media(min-aspect-ratio:5/4){.main{flex-direction:row}.answers{order:-1;flex-direction:column;justify-content:center;padding:6px 4px 10px 18px}}   /* RTL row: first = right side, away from the buttons on the left */
-.ans{min-width:84px;height:68px;padding:0 14px;border-radius:18px;font-size:36px;font-weight:700;color:var(--ink);background:#fff;box-shadow:0 6px 0 rgba(23,111,190,.25);transition:transform .1s,opacity .25s}
-@media(min-width:700px){.ans{min-width:110px;height:78px;font-size:42px}}
-@media(min-aspect-ratio:5/4) and (max-height:500px){.ans{height:60px;min-width:84px;font-size:32px}}
-.ans:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(23,111,190,.25)}
-.ans:disabled{opacity:.55;cursor:default}
-.ans.good{background:var(--ok);color:#fff}
-.ans.bad{animation:shake .4s}
-@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-
-.slab{pointer-events:none}
-.slab.pop{animation:slabIn .32s cubic-bezier(.3,1.5,.5,1) both}
-@keyframes slabIn{from{transform:translateY(-26px) scale(.6,1.2);opacity:0}}
-.fnum{display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.28);pointer-events:none;direction:ltr;z-index:3}
-.plusk{font-weight:700;color:var(--sky);text-shadow:0 2px 0 #fff,0 -1px 0 #fff,1px 0 0 #fff,-1px 0 0 #fff;direction:ltr;pointer-events:none;z-index:3;animation:txtIn .3s both}
-.exer{display:flex;align-items:center;justify-content:center;gap:.28em;direction:ltr;font-weight:700;background:rgba(255,255,255,.94);border-radius:14px;box-shadow:0 5px 0 rgba(23,111,190,.2);z-index:7;will-change:transform;pointer-events:none;white-space:nowrap}
+.world{left:0;top:0;width:0;height:0;will-change:transform;direction:ltr}
+.world>*{position:absolute}
+.world.away{opacity:0;transition:opacity .35s}
+.world.back{opacity:1;transition:opacity .45s}
+.bottom{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 14px max(14px,env(safe-area-inset-bottom));position:relative;z-index:7}
+.exer{display:flex;align-items:center;justify-content:center;gap:.26em;direction:ltr;font-weight:700;font-size:40px;line-height:1;background:rgba(255,255,255,.95);border-radius:16px;padding:8px 22px;min-width:200px;box-shadow:0 5px 0 rgba(40,10,70,.3);white-space:nowrap;transition:opacity .25s}
 .exer .k{color:var(--sky)}
 .exer .q{color:#9aa3ad}
 .exer .a{color:var(--ok);animation:mpop .45s}
 @keyframes mpop{40%{transform:scale(1.4)}}
+.answers{display:flex;justify-content:center;gap:12px;direction:ltr}
+.ans{min-width:84px;height:68px;padding:0 14px;border-radius:18px;font-size:36px;font-weight:700;color:#fff;background:#4F8FCB;box-shadow:0 6px 0 #2E5F92;transition:transform .1s,opacity .25s}
+@media(min-width:700px){.ans{min-width:110px;height:78px;font-size:42px}.exer{font-size:46px}}
+.ans:active{transform:translateY(4px);box-shadow:0 2px 0 #2E5F92}
+.ans:disabled{opacity:.4;cursor:default}
+.ans.good{background:var(--ok);color:#fff;opacity:1;box-shadow:0 6px 0 #137248}
+.ans.bad{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@media(min-aspect-ratio:5/4) and (max-height:500px){.main{flex-direction:row}.bottom{order:-1;justify-content:center;padding:6px 6px 10px 18px}.answers{flex-direction:column}}   /* a phone on its side only: RTL row, first = the right side, away from the buttons on the left. Elsewhere the exercise stays at the bottom */
+@media(min-aspect-ratio:5/4) and (max-height:500px){.ans{height:56px;min-width:80px;font-size:30px}.exer{font-size:32px;min-width:150px;padding:6px 14px}.bottom{gap:7px}.answers{gap:8px}}
+
+.slab{pointer-events:none}
+.slab.pop{animation:slabIn .3s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes slabIn{from{transform:translateY(-26px) scale(.6,1.2);opacity:0}}
+/* the floor's number: on a flag planted on the right of its island (the current floor, and floors a wrong answer reached) */
+.flag{position:absolute;pointer-events:none;z-index:3;transform-origin:0 100%;animation:flagUp .45s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes flagUp{from{transform:scaleY(0)}}
+.flag .cloth{transform-box:fill-box;transform-origin:0 50%;animation:wave 1.8s ease-in-out infinite alternate}
+@keyframes wave{from{transform:skewY(-3deg)}to{transform:skewY(3deg) scaleX(.95)}}
+/* the floor a wrong answer reached: its number stays on it until the right answer */
+@keyframes popIn{from{transform:scale(0)}}
+.mink{line-height:1;transform:translateY(-50%);white-space:nowrap;font-weight:700;font-size:40px;color:#1C9BDB;text-shadow:0 3px 0 rgba(10,40,70,.45);direction:ltr;pointer-events:none;z-index:3;animation:txtIn .3s both}
+.mink i{font-style:normal;margin-left:.18em}
+@media(min-width:700px){.mink{font-size:46px}}
+@media(min-aspect-ratio:5/4) and (max-height:500px){.mink{font-size:32px}}
 .hero{z-index:5;pointer-events:none;will-change:transform}
-.water{left:0;right:0;bottom:0;z-index:6;pointer-events:none;will-change:transform}
-.wbody{position:absolute;left:0;right:0;top:10px;bottom:-400px;background:linear-gradient(180deg,rgba(85,172,217,.86),rgba(43,134,189,.9) 40%,rgba(27,100,151,.94))}
-.wtop{position:absolute;left:-60px;top:0;animation:wv 2.6s linear infinite}
-@keyframes wv{to{transform:translateX(60px)}}
-.wchest{background:none;padding:0;line-height:0;z-index:4;filter:drop-shadow(0 6px 0 rgba(23,80,130,.18))}
-.wchest.idle .chest{animation:chestCall 1.6s ease-in-out infinite}
-@keyframes chestCall{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-5deg) scale(1.04)}80%{transform:rotate(5deg) scale(1.04)}90%{transform:rotate(-3deg)}}
-.idle{animation:idleHop 4.5s ease-in-out infinite}
-.winhop{animation:winHop .55s cubic-bezier(.3,0,.5,1) infinite alternate}
-@keyframes winHop{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-18px)}}
 .hero .in.show{animation:heroIn .6s both}
 @keyframes heroIn{from{transform:translateY(-120px)}60%{transform:translateY(0) scale(1.06,.92)}to{transform:none}}
-.hand{position:absolute;left:0;top:0;z-index:60;pointer-events:none;opacity:0;filter:drop-shadow(0 4px 4px rgba(23,80,130,.3))}
-.quake{animation:quake .5s}
-@keyframes quake{20%,60%{transform:translate(-6px,2px)}40%,80%{transform:translate(6px,-2px)}100%{transform:none}}
+.winhop{animation:winHop .55s cubic-bezier(.3,0,.5,1) infinite alternate}
+@keyframes winHop{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-18px)}}
+/* the water: rises from below, the whole width of the board */
+.water{position:absolute;left:0;right:0;top:0;z-index:6;pointer-events:none;will-change:transform}   /* in .main: also behind the answers, down to the bottom */
+.wbody{position:absolute;left:0;right:0;top:10px;height:200vh;background:linear-gradient(180deg,rgba(85,172,217,.86),rgba(43,134,189,.9) 40%,rgba(27,100,151,.94))}
+.wtop{position:absolute;left:-60px;top:0;animation:wv 2.6s linear infinite}
+@keyframes wv{to{transform:translateX(60px)}}
+.gemf{z-index:4;pointer-events:none;line-height:0;filter:drop-shadow(0 0 10px rgba(255,255,255,.85));animation:gemBob 2s ease-in-out infinite}
+@keyframes gemBob{50%{transform:translateY(-6px)}}
+.gemx{position:fixed;left:0;top:0;z-index:300;pointer-events:none;line-height:0;filter:drop-shadow(0 0 10px rgba(255,255,255,.9))}
+.wchest{background:none;padding:0;line-height:0;z-index:4;filter:drop-shadow(0 6px 0 rgba(23,80,130,.18));animation:popIn .45s cubic-bezier(.3,1.6,.5,1) both}
+.wchest.idle .chest{animation:chestCall 1.6s ease-in-out infinite}
+@keyframes chestCall{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-5deg) scale(1.04)}80%{transform:rotate(5deg) scale(1.04)}90%{transform:rotate(-3deg)}}
+.hand{position:fixed;left:0;top:0;z-index:200;pointer-events:none;opacity:0;filter:drop-shadow(0 4px 4px rgba(23,80,130,.3))}
+.quake{animation:quake .6s}
+@keyframes quake{10%,50%,90%{transform:translate(-9px,3px)}30%,70%{transform:translate(9px,-3px)}100%{transform:none}}
 .pt{position:fixed;pointer-events:none;z-index:999;will-change:transform,opacity}
 .coinp{position:fixed;left:0;top:0;pointer-events:none;z-index:1001;will-change:transform,opacity;line-height:0}
 
-/* end screen (same as the bridge game) */
+/* end screen (same as the other games) */
 .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;z-index:80}
 .endscreen{background:rgba(255,255,255,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .stars{display:flex;gap:14px;align-items:flex-end}
@@ -97,8 +125,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .endbtn:disabled{opacity:.6}
 .endbtn.next{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%2372c09a%22 stroke=%22%2372c09a%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%235db78c%22 stroke=%22%235db78c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23288c5c%22 stroke=%22%23288c5c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%23257f53%22 stroke=%22%23257f53%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%2322774e%22 stroke=%22%2322774e%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%232c9965%22 stroke=%22%232c9965%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%234cb080%22 stroke=%22%234cb080%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%2361b98f%22 stroke=%22%2361b98f%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%232fa36b%22/%3E%3C/svg%3E")}
 .endbtn.again{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%237b9dea%22 stroke=%22%237b9dea%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%23688fe7%22 stroke=%22%23688fe7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23345fc1%22 stroke=%22%23345fc1%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%233057af%22 stroke=%22%233057af%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%232d51a4%22 stroke=%22%232d51a4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%233968d3%22 stroke=%22%233968d3%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%235883e4%22 stroke=%22%235883e4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%236c92e7%22 stroke=%22%236c92e7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%233D6FE0%22/%3E%3C/svg%3E")}
-.endmsg{font-size:30px;font-weight:700;background:rgba(255,255,255,.88);padding:6px 22px;border-radius:20px}
-@media(prefers-reduced-motion:reduce){.cloud,.wtop,.wchest.idle .chest,.idle{animation:none}}
+@media(prefers-reduced-motion:reduce){.cloud,.wchest.idle .chest,.gemf,.flag .cloth,.wtop{animation:none}}
 .hov{pointer-events:auto!important}
 </style>
 </head>
@@ -107,34 +134,51 @@ button{font-family:inherit;cursor:pointer;border:0}
 <script type="text/babel" data-presets="react">
 const {useState,useEffect,useRef,useMemo} = React;
 
-/* ---------- the game's numbers (spec §9) — change them here, not in the logic ---------- */
+/* ---------- the game's numbers — change them here, not in the logic ---------- */
+/* The climb is "בורחים מהעכביש" upside down (same sizes, spacing and behaviour): floors go up, the water rises from below. */
 const CFG={
-  TOP:15,                         // the treasure floor
-  START_FLOOR:[1,6],              // the first floor, random in this range
-  STEP_WEIGHTS:{1:.2,2:.5,3:.3},  // how many floors to climb
-  SLIDE:3,                        // floors down on a mistake / when the water touches
-  START_T:60,                     // seconds the water takes to reach the player, at the start
-  WATER_FACTOR:1.5,               // first correct answer: T = answer time × this (once)
-  MIN_ANSWER_S:2,
-  SLOWDOWN:.7,                    // every water touch: T = T / this (+30%)
-  START_GAP:1.5,                  // water this many floors under the player at the start and after a slide
-  MIN_WATER_SPEED:.02,            // floors per second, always some pressure
-  VERBAL_CLIMBS:2,                // how many climbs get the spoken / written instruction
-  CLIMB_SPEED:2.5, SLIDE_SPEED:5, // floors per second
+  ROUNDS:[[1,10],[5,15],[10,19]], // each round (tower): [start floor, top floor]; the diamond waits on the top floor
+  STEP_WEIGHTS:{1:.15,2:.4,3:.45},// how many floors to climb (only 1–3: the stairs key)
+  FALL_BACK:3,                    // the water touches → the hero comes back this many floors lower (never under the round's start)
+  START_T:45,                     // seconds the water takes to reach the hero, before the child has solved anything in this round
+  PACE_FACTOR:1.2,                // then: T = the average time of the last two solved questions × this (+20%), no minimum
+  MISTAKE_SLOW:.5,                // a mistake (wrong answer or a touch) halves the water's speed for that question
+  HOP_SLOW:.25,                   // while the hero hops up, the water goes at this part of its speed
+  K3_BONUS:1.2,                   // climbing 3 floors: 20% more time than for 1 or 2
+  DRAIN_SPEED:8,                  // floors per second: after a touch the water drains down, off the screen
+  START_GAP:1.3,                  // floors between the water and the hero's feet at a round start / after a touch
+  LEARN:2,                        // the instruction is read aloud (and shown) until this many right answers at the first try: then the child knows the game
+  BUBBLE_HOLD_MS:2000,            // the bubble closes this long after the reading ends (every game and practice)
+  STEP_SPEED:2.2, FLY_SPEED:7,    // floors per second: a climb (and back down after a mistake, at the same pace), down after a touch
+  HAND_FIRST_MS:900, HAND_IDLE_S:12,           // the hand over the answers: on the first question, and after a long wait
+  GEM_COL:['blue','red','green'],
+  SHIFT_MIN:.3,                   // floors are built shifted left / right at random: at least this much (0..1 of the free width) from the floor below
 };
 
 /* ---------- helpers ---------- */
-const SPOKEN=['אֶפֶס','אַחַת','שְׁתַּיִם','שָׁלוֹשׁ','אַרְבַּע','חָמֵשׁ','שֵׁשׁ','שֶׁבַע','שְׁמוֹנֶה','תֵּשַׁע','עֶשֶׂר','אַחַת עֶשְׂרֵה','שְׁתֵּים עֶשְׂרֵה','שְׁלוֹשׁ עֶשְׂרֵה','אַרְבַּע עֶשְׂרֵה','חֲמֵשׁ עֶשְׂרֵה','שֵׁשׁ עֶשְׂרֵה','שְׁבַע עֶשְׂרֵה','שְׁמוֹנֶה עֶשְׂרֵה'];
+const SPOKEN=['אֶפֶס','אַחַת','שְׁתַּיִם','שָׁלוֹשׁ','אַרְבַּע','חָמֵשׁ','שֵׁשׁ','שֶׁבַע','שְׁמוֹנֶה','תֵּשַׁע','עֶשֶׂר','אַחַת עֶשְׂרֵה','שְׁתֵּים עֶשְׂרֵה','שְׁלוֹשׁ עֶשְׂרֵה','אַרְבַּע עֶשְׂרֵה','חֲמֵשׁ עֶשְׂרֵה','שֵׁשׁ עֶשְׂרֵה','שְׁבַע עֶשְׂרֵה','שְׁמוֹנֶה עֶשְׂרֵה','תְּשַׁע עֶשְׂרֵה'];
 const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/(^|\D)2 קומות/g,'$1שְׁתֵּי קומות').replace(/\d+/g,m=>SPOKEN[+m]??m);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-function pickK(){let r=Math.random(),acc=0;for(const [k,w] of Object.entries(CFG.STEP_WEIGHTS)){acc+=w;if(r<acc)return +k}return 2}
-/* a question from floor N: climb k, three consecutive answers, the right one first / middle / last */
-function makeQ(N){
-  const k=Math.min(pickK(),CFG.TOP-N), ans=N+k, s=Math.max(1,ans-rand(0,2));
-  return {N,k,ans,opts:[s,s+1,s+2],id:Math.random()};
+/* how many floors may be climbed from floor N to the round's top: never past 10 in one go (stop at 10 first), never onto the
+   floor under the top (from there one answer only), never over the top */
+const allowedK=(N,top)=>[1,2,3].filter(k=>{const a=N+k;return a<=top&&a!==top-1&&!(N<10&&a>10)});
+/* where each floor stands sideways: 0..1 of the free width, never close to the floor under it */
+function makeShifts(){const u=[.5];let prev=.5;for(let f=1;f<=20;f++){let v,k=0;do{v=Math.random();k++}while(Math.abs(v-prev)<CFG.SHIFT_MIN&&k<50);u[f]=v;prev=v}return u}
+function makeQ(N,top){
+  const ks=allowedK(N,top);let r=Math.random()*ks.reduce((s,k)=>s+CFG.STEP_WEIGHTS[k],0),k=ks[ks.length-1];
+  for(const x of ks){r-=CFG.STEP_WEIGHTS[x];if(r<0){k=x;break}}
+  const ans=N+k, lo=N+1, n=Math.min(3,top-N);        // the answers: consecutive floors over N, the right one first / middle / last
+  const s=Math.max(lo,Math.min(ans-rand(0,2),top-n+1));
+  return {N,k,ans,opts:Array.from({length:n},(_,i)=>s+i),id:Math.random()};
 }
+const floorsTxt=k=>k===1?'קומה אחת':`⁦${k}⁩ קומות`;
 const instruction=q=>`אנחנו בקומה ⁦${q.N}⁩. מטפסים ${q.k===1?'קומה אחת':'⁦'+q.k+'⁩ קומות'}. לאיזו קומה נגיע?`;   // LTR isolates keep the numbers in place
+function wrongTxt(q,v){
+  const went=v-q.N;
+  if(v===q.ans-1)return `טיפסנו רק ${floorsTxt(went)}. את הקומה שעומדים בה לא סופרים — צריך לטפס ${floorsTxt(q.k)}.`;
+  if(went<q.k)return `טיפסנו רק ${floorsTxt(went)}. צריך לטפס ${floorsTxt(q.k)}.`;
+  return `טיפסנו ${floorsTxt(went)} — יותר מדי. צריך לטפס ${floorsTxt(q.k)}.`;
+}
 
 /* ---------- sound: everything made in code (Web Audio), no files ---------- */
 let heVoice=null, actx=null, soundOn=true, voiceOn=true, noiseBuf=null;
@@ -142,9 +186,9 @@ const hasTTS=typeof window!=='undefined'&&'speechSynthesis' in window;
 function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/hila|carmit|female|woman/i.test(v.name))||hv.find(v=>!/avri|asaf|male/i.test(v.name))||hv[0]||null}catch(e){}}
 if(hasTTS){loadVoice();try{speechSynthesis.onvoiceschanged=loadVoice}catch(e){}}
 function audio(){if(window.KidodoMusic)KidodoMusic.play();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
-function tone(f,d=.15,type='triangle',vol=.12,slideTo){
+function tone(f,d=.15,type='triangle',vol=.12,slideTo,delay=0){
   if(!actx||!soundOn)return;
-  try{const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  try{const t=actx.currentTime+delay,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
     if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);
     g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
     o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d)}catch(e){}
@@ -158,22 +202,25 @@ function noise(d,{type='bandpass',f=800,f2,q=1,vol=.25}={}){
     g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
     s.connect(fl).connect(g).connect(actx.destination);s.start(t);s.stop(t+d)}catch(e){}
 }
-const NOTES=[262,294,330,349,392,440,494,523,587,659,698,784,880,988,1047,1175];
+const NOTES=[247,262,294,330,349,392,440,494,523,587,659,698,784,880,988,1047,1175,1319,1397,1568];
 const sfx={
   tap(){tone(520,.06,'sine',.08)},
-  build(f){noise(.07,{f:900,q:3,vol:.3});tone(190,.08,'triangle',.12)},           // a floor knocks into place
-  hop(f){tone(NOTES[Math.min(NOTES.length-1,f)],.16,'triangle',.11)},             // each floor one note higher: counting up
-  slide(){tone(700,.6,'sine',.09,180);noise(.5,{type:'highpass',f:3000,f2:900,vol:.12})},
+  build(){noise(.07,{f:900,q:3,vol:.25});tone(190,.08,'triangle',.1)},
+  hop(f){tone(NOTES[Math.max(0,Math.min(NOTES.length-1,f))],.16,'triangle',.11)},   // each floor one note higher: counting up
+  wrong(){tone(300,.22,'sine',.09,200)},
+  thud(){noise(.14,{type:'lowpass',f:500,vol:.45});tone(110,.18,'sine',.18,60)},
+  lap(v=1){noise(.5,{type:'lowpass',f:900,f2:300,vol:.12*v});setTimeout(()=>noise(.4,{f:1500,f2:700,q:.8,vol:.07*v}),160)},   // the water laps, close to the feet
   splash(){noise(.7,{type:'lowpass',f:3200,f2:300,vol:.35});setTimeout(()=>noise(.35,{f:1800,f2:600,q:.8,vol:.18}),120)},
-  thud(){noise(.14,{type:'lowpass',f:500,vol:.5});tone(110,.18,'sine',.2,60)},
-  coin(){tone(988,.08,'square',.05);setTimeout(()=>tone(1319,.25,'square',.05),80)},
-  jackpot(){tone(330,.12,'square',.05);setTimeout(()=>tone(660,.1,'square',.05),70);
-    for(let i=0;i<7;i++)setTimeout(()=>{const f=1600+Math.random()*900;tone(f,.09,'triangle',.08);setTimeout(()=>tone(f*1.5,.12,'sine',.06),45)},140+i*70+Math.random()*50)},
+  drain(){tone(500,.7,'sine',.07,140);noise(.8,{type:'lowpass',f:1400,f2:200,vol:.18})},
+  gem(){[1047,1319,1568,2093].forEach((f,i)=>tone(f,.35,'sine',.08,undefined,i*.07))},
+  coin(){tone(988,.08,'square',.05);tone(1319,.25,'square',.05,undefined,.08)},
+  jackpot(){tone(330,.12,'square',.05);tone(660,.1,'square',.05,undefined,.07);
+    for(let i=0;i<7;i++){const f=1600+Math.random()*900;tone(f,.09,'triangle',.08,undefined,.14+i*.07);tone(f*1.5,.12,'sine',.06,undefined,.19+i*.07)}},
 };
 const log=(ev,data)=>console.log('[kidodo]',ev,data||'');
 const KP=window.KidodoPractice||{inCourse:false,answer(){},complete:()=>Promise.resolve(),next(){location.reload()},exit(){history.back()}};
 
-/* ---------- particles (same as the bridge game) ---------- */
+/* ---------- particles (same as the other games) ---------- */
 function burst(x0,y0,colors,n=22,spread=1){
   for(let i=0;i<n;i++){
     const p=document.createElement('div');p.className='pt';const s=5+Math.random()*9;
@@ -204,7 +251,7 @@ function coinBurst(el,n=26){
   }
 }
 
-/* ---------- art: the kidodo Soft Low-Poly library (art/lowpoly.js, inlined by the build) ---------- */
+/* ---------- art: the kidodo Soft Low-Poly library (art/lowpoly.js, inlined by the build) — a day world ---------- */
 LP.useTheme('day');
 const A_OBJ=.3, A_W=.3, SA=Math.sin(A_W), CA=Math.cos(A_W);
 function lpMarkup(obj,a){const cam=LP.camera({a});return LP.draw(obj,cam)+LP.face(obj,cam)}
@@ -230,59 +277,98 @@ function LPLive({build,a=A_OBJ,vb,fps=20,run=true,until,dep,className,style,widt
   return <svg ref={el=>{ref.current=el;if(innerRef)innerRef.current=el}} className={className} viewBox={vb.join(' ')} width={width} height={height}
     preserveAspectRatio="xMidYMax meet" style={{display:'block',overflow:'visible',...style}}/>;
 }
+/* a living character: eyes, brows, blinks, faces and small acts all come from the art library (LP.mind / LP.perform) */
+function Actor({vb,w,h,make,input,acts,turn,rest}){
+  const ref=useRef(null), live=useRef({}); live.current={make,input};
+  useEffect(()=>LP.perform(ref.current,{a:A_OBJ,fps:18,mind:LP.mind({acts,turn,rest}),make:p=>live.current.make(p),input:()=>live.current.input(ref.current)}),[]);
+  return <svg ref={ref} viewBox={vb.join(' ')} width={w} height={h} preserveAspectRatio="xMidYMax meet" style={{display:'block',overflow:'visible'}}/>;
+}
 
 const COIN_OBJ=LP.make.coin({size:40,rot:.45}), COIN_VB=lpBox([COIN_OBJ],A_OBJ,.03);
 const COIN_SVG=`<svg width="30" height="30" viewBox="${COIN_VB.join(' ')}" style="display:block;overflow:visible">${lpMarkup(COIN_OBJ,A_OBJ)}</svg>`;
 
-/* the hero: the library's head-body character in the kid outfit */
-let LOOK=(window.KidodoPractice&&window.KidodoPractice.look&&window.KidodoPractice.look())||{};   // what the child's hero wears (the shop)
-const heroObj=(pose,t,rot,expression)=>LP.hero(LOOK,{size:100,pose,t,rot,expression});
+/* the hero: the child's own character (the shop), only through LP.hero */
+let LOOK=(window.KidodoPractice&&window.KidodoPractice.look&&window.KidodoPractice.look())||{};
 function useLook(){const [v,setV]=useState(0);useEffect(()=>{const K=window.KidodoPractice;if(K&&K.onLook)K.onLook(l=>{LOOK=l;setV(n=>n+1)})},[]);return v}
-const HERO_VB=lpBox(['stand','jump','scared','cheer'].flatMap(p=>[0,.17,.33,.5].map(t=>LP.hero({},{pose:p,t,rot:0}))),A_OBJ,.02,0);   // the bare hero: a hat may stick out above (overflow is visible)
-const IDLE_ACTS=[{pose:'wave',expr:'happy',ms:2200},{expr:'joy',ms:1600},{expr:'surprised',ms:1400},{pose:'wave',expr:'joy',ms:2000}];
-function Hero({s,pose:busyPose}){
-  const [act,setAct]=useState(null), lookV=useLook();
-  useEffect(()=>{if(busyPose){setAct(null);return}let tm;
-    const next=()=>{tm=setTimeout(()=>{const a=IDLE_ACTS[Math.floor(Math.random()*IDLE_ACTS.length)];setAct(a);tm=setTimeout(()=>{setAct(null);next()},a.ms)},3000+Math.random()*4000)};
-    next();return()=>clearTimeout(tm)},[busyPose]);
-  const pose=busyPose||(act&&act.pose)||'stand', expr=busyPose?undefined:(act?act.expr:'happy');
-  return <LPLive vb={HERO_VB} width={s*HERO_VB[2]/HERO_VB[3]} height={s} dep={pose+'|'+expr+'|'+lookV} run={pose!=='stand'} fps={20} build={t=>heroObj(pose,pose==='jump'?t*CFG.CLIMB_SPEED:t,0,expr)}/>;
-}
-
-/* treasure chest (library chest) */
-const chestObj=phi=>LP.make.chest({size:100,rot:0,open:phi});
-const CHEST_VB=lpBox([chestObj(0)],A_OBJ,.03);
-const lidAt=t=>{const k=Math.min(1,t/.45);return 2*(1-Math.pow(1-k,3))+Math.sin(k*Math.PI)*.3};
-const Chest=({open,s=62,innerRef})=>(<LPLive innerRef={innerRef} className="chest" vb={CHEST_VB} width={s} height={s*CHEST_VB[3]/CHEST_VB[2]}
-  dep={open?'o':'c'} run={!!open} until={.5} fps={30} build={t=>chestObj(open?lidAt(t):0)}/>);
-
-/* the narrator: the library alien's head, as in the bridge game */
-const alienObj=t=>{const o=LP.make.alien({size:100,rot:-.45,t});o.meshes=o.meshes.filter((m,i)=>i===1||(i>=2&&(i-2)%5<2));return o};
-const ALIEN_VB=lpBox([0,.7,1.4,2.1].map(alienObj),A_OBJ,.03);
-const Alien=({s=64,talking})=>(<LPLive className={'alienlp'+(talking?' talking':'')} vb={ALIEN_VB} width={s*ALIEN_VB[2]/ALIEN_VB[3]} height={s} run={!!talking} fps={12} dep={talking?1:0}
-  build={t=>alienObj(t*1.8)}/>);
-
-const LowPolyBG=React.memo(function LowPolyBG(){
-  const html=useMemo(()=>LP.scenes.meadow(),[]);
-  return <svg className="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" dangerouslySetInnerHTML={{__html:html}}/>;
-});
-
-/* a floor: a small floating island from the library (ground, float). The biome changes on the way up: meadow → rocks → ice */
-const biomeOf=f=>LP.biome(f<=5?'meadow':f<=10?'rocky':'ice');
-function Slab({w,fh,gt,seed,f}){
-  const pal=biomeOf(f), faceH=fh*.95;
-  const html=useMemo(()=>LP.draw(LP.make.ground({w,h:faceH/CA,depth:gt/SA,seed,edgeL:true,edgeR:true,float:true,top:pal.top,lip:pal.lip,side:pal.side}),LP.camera({a:A_W,ox:12,oy:6+gt})),[w,fh,gt,seed,f]);
-  return <svg width={w+24} height={fh+gt+24} viewBox={`0 0 ${w+24} ${fh+gt+24}`} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
-}
+const HERO_VB=lpBox(['stand','jump','scared','cheer'].flatMap(p=>[0,.17,.33,.5].map(t=>LP.hero({},{pose:p,t,rot:0}))),A_OBJ,.02,0);
+const HERO_AR=HERO_VB[2]/HERO_VB[3];
+const HERO_ACTS=[{pose:'wave',expression:'happy',ms:2000},{expression:'joy',ms:1500},{expression:'surprised',ms:1300}];
+const Hero=({s,input})=>{const lookV=useLook();
+  return <Actor vb={HERO_VB} w={s*HERO_AR} h={s} acts={HERO_ACTS} turn={.3} make={({pose,t,rot,expression,gaze,blink,talk,brows})=>LP.hero(LOOK,{size:100,pose,t:pose==='jump'?t*CFG.STEP_SPEED:t,rot,expression,gaze,blink,talk,brows})}
+    input={el=>({...input(el),redraw:lookV})}/>};
 
 /* the water's faceted top edge: a row of low-poly waves (slides sideways in CSS) */
+const WATER_COLS=['#a3d8ef','#fff','#55acd9','#7cc3e6'];   // for its splash
 function WaterTop({W}){
   const n=Math.ceil((W+120)/30)+1;let p='';
   for(let i=0;i<n;i++){const x=i*30;p+=`<polygon points="${x},12 ${x+15},${i%2?2:4} ${x+30},12" fill="${i%2?'#a3d8ef':'#7cc3e6'}"/><polygon points="${x+15},${i%2?2:4} ${x+30},12 ${x+15},12" fill="#55acd9"/>`}
   return <svg className="wtop" width={W+120} height="14" style={{display:'block'}} dangerouslySetInnerHTML={{__html:`<rect y="11" width="${W+120}" height="4" fill="#55acd9"/>`+p}}/>;
 }
 
-function starCount(m){return m<=1?3:m<=4?2:1}
+/* treasure chest (library chest) */
+const chestObj=phi=>LP.make.chest({size:100,rot:0,open:phi});
+const CHEST_VB=lpBox([chestObj(0)],A_OBJ,.03);
+const lidAt=t=>{const k=Math.min(1,t/.45);return 2*(1-Math.pow(1-k,3))+Math.sin(k*Math.PI)*.3};
+const Chest=({open,bump,s=62,innerRef})=>(<LPLive innerRef={innerRef} className={'chest'+(bump?' bump':'')} vb={CHEST_VB} width={s} height={s*CHEST_VB[3]/CHEST_VB[2]}
+  dep={open?'o':'c'} run={!!open} until={.5} fps={30} build={t=>chestObj(open?lidAt(t):0)}/>);
+
+/* the diamonds: one at the top of each tower */
+const GEMS=CFG.GEM_COL.map(color=>{const o=LP.make.gem({size:60,color}),vb=lpBox([o],A_OBJ,.04);return {vb,ar:vb[2]/vb[3],html:lpMarkup(o,A_OBJ),c:{blue:['#5aa2f0','#bfe3ff','#fff'],red:['#f0566d','#ffc2cb','#fff'],green:['#4fd08c','#c4f5d9','#fff']}[color]}});
+const Gem=({i,h})=>{const g=GEMS[i];return <svg viewBox={g.vb.join(' ')} width={h*g.ar} height={h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:g.html}}/>};
+
+/* the narrator: the library alien's head, as in the climb game */
+const alienObj=t=>{const o=LP.make.alien({size:100,rot:-.45,t});o.meshes=o.meshes.filter((m,i)=>i===1||(i>=2&&(i-2)%5<2));return o};
+const ALIEN_VB=lpBox([0,.7,1.4,2.1].map(alienObj),A_OBJ,.03);
+const Alien=({s=64,talking})=>(<LPLive vb={ALIEN_VB} width={s*ALIEN_VB[2]/ALIEN_VB[3]} height={s} run={!!talking} fps={12} dep={talking?1:0} build={t=>alienObj(t*1.8)}/>);
+
+const LowPolyBG=React.memo(function LowPolyBG(){
+  const html=useMemo(()=>LP.scenes.meadow(),[]);
+  return <svg className="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" dangerouslySetInnerHTML={{__html:html}}/>;
+});
+
+/* a floor: a floating island from the library; every round (tower) starts in its own biome of the day world */
+const BIOMES=['meadow','rocky','ice','hills','forest'].map(n=>LP.biome(n));
+/* how each floor of a tower looks: its tone (a biome of the day world) stays for 2–4 floors, then changes; a thickness of its own;
+   a small thing (toadstool, stone, stump…) on some of them */
+function makeLook(lo,top,r){const t=[],th=[],dc=[];let f=lo,b=r%3;
+  while(f<=top){const len=2+Math.floor(Math.random()*3);for(let k=0;k<len&&f<=top;k++,f++){t[f]=b;th[f]=.5+Math.random()*.26;dc[f]=f<top&&Math.random()<.45?Math.random():null}
+    let nb;do{nb=Math.floor(Math.random()*BIOMES.length)}while(nb===b);b=nb}
+  return {t,th,dc}}
+const decorCache={};
+function decorArt(spec,seed){const k=spec.id+'-'+seed;if(!decorCache[k]){const o=spec.make({size:100,seed}),cam=LP.camera({a:A_OBJ}),l=LP.facets(o,cam),b=LP.bounds(l);
+  decorCache[k]={svg:LP.polys(l),vb:[b.x,b.y,b.w,b.h].map(v=>+v.toFixed(1)),ar:b.w/b.h}}return decorCache[k]}
+const Decor=React.memo(function Decor({spec,h,seed=1}){const d=decorArt(spec,seed%7+1);
+  return <svg width={h*d.ar} height={h} viewBox={d.vb.join(' ')} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:d.svg}}/>});
+const Slab=React.memo(function Slab({w,fh,gt,seed,b,th=.62}){
+  const pal=BIOMES[b], faceH=fh*th;
+  const html=useMemo(()=>LP.draw(LP.make.ground({w,h:faceH/CA,depth:gt/SA,seed,edgeL:true,edgeR:true,float:true,top:pal.top,lip:pal.lip,side:pal.side}),LP.camera({a:A_W,ox:12,oy:6+gt})),[w,fh,gt,seed,b,th]);
+  return <svg width={w+24} height={faceH+gt+24} viewBox={`0 0 ${w+24} ${faceH+gt+24}`} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+
+/* the floor's flag (new art, waiting for approval): a pole planted on the island and a swallow-tail cloth with the number.
+   Flat facets in the low-poly way; warm gold for the floor we stand on, red for a floor a wrong answer reached */
+/* the pole is half a floor high (a full one reached the floor above and was confusing) */
+/* the cloth and its number at the size Yiftach approved; the pole only a bit taller than the cloth (a full floor reached the floor above).
+   The pole stands near the right edge of the island, the cloth hangs to its left (toward the hero), so −k fits right of it on a phone */
+/* the cloth and its number at the size Yiftach approved; the pole a bit taller than the cloth (a full floor reached the floor above).
+   The pole stands near the right edge of the island, the cloth flies to the right, −k right of it */
+const flagDims=s=>({ph:s*.64, cw:s*.66, ch:s*.46, pw:Math.max(3,s*.05), top:2});
+const Flag=React.memo(function Flag({n,x,y,s,bad}){
+  const {ph,cw,ch,pw,top}=flagDims(s);
+  const [c1,c2,c3]=bad?['#F06B62','#D8483F','#B9372F']:['#FFC94D','#F2A93B','#D98A22'];
+  const W=pw+cw+4, H=ph+4, t=top+3, nx=pw+cw*.42, ny=t+ch*.5;
+  return <svg className="flag" width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{left:x-pw/2,top:y-ph,overflow:'visible'}}>
+    <polygon points={`0,${top+2} ${pw},${top+2} ${pw},${H} 0,${H}`} fill="#6B4A3A"/><polygon points={`${pw*.5},${top+2} ${pw},${top+2} ${pw},${H} ${pw*.5},${H}`} fill="#4E3328"/>
+    <circle cx={pw/2} cy={top+1} r={pw*.9} fill="#FFD65A"/>
+    <g className="cloth">
+      <polygon points={`${pw},${t} ${pw+cw},${t} ${pw+cw*.8},${t+ch/2} ${pw},${t+ch/2}`} fill={c1}/>
+      <polygon points={`${pw},${t+ch/2} ${pw+cw*.8},${t+ch/2} ${pw+cw},${t+ch} ${pw},${t+ch}`} fill={c2}/>
+      <polygon points={`${pw+cw*.62},${t} ${pw+cw},${t} ${pw+cw*.8},${t+ch/2}`} fill={c3} opacity=".55"/>
+      <text x={nx} y={ny} textAnchor="middle" dominantBaseline="central" fontSize={ch*.72} fontWeight="700" fill="#fff" stroke="rgba(80,30,0,.35)" strokeWidth={ch*.08} style={{paintOrder:'stroke'}} fontFamily="Rubik,system-ui,sans-serif">{n}</text>
+    </g></svg>;
+});
+
+function starCount(m){return m<=2?3:m<=5?2:1}
 const StarIcon=({on})=>(<svg width="100%" height="100%" viewBox="0 0 100 96">
   <polygon points="50,2 63,34 98,36 71,58 80,94 50,74 20,94 29,58 2,36 37,34" fill={on?'#FFC531':'#D9DEE6'}/>
   <polygon points="50,2 63,34 98,36 71,58 50,52" fill={on?'#FFD95A':'#E6EAF0'}/><polygon points="50,52 71,58 80,94 50,74" fill={on?'#E9A913':'#C5CCD6'}/>
@@ -297,6 +383,21 @@ const HandIcon=()=>(<svg width="44" height="62" viewBox="0 0 44 62" style={{disp
   <polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8"/><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A"/>
   <polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8"/>
   <polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0"/><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2"/></svg>);
+/* the hand over the answers: taps them one after the other — "one of these" (it never points at the right one) */
+function AnswersHand({boxRef}){
+  const ref=useRef(null);
+  useEffect(()=>{let i=0,a=null,tm;
+    const go=()=>{const box=boxRef.current,el=ref.current;if(!box||!el)return;const bs=[...box.querySelectorAll('.ans:not(:disabled)')];
+      if(!bs.length){tm=setTimeout(go,400);return}
+      const b=bs[i%bs.length].getBoundingClientRect(),x=b.left+b.width/2-14,y=b.top+b.height*.5;i++;
+      if(a)a.cancel();
+      a=el.animate([{transform:`translate(${x}px,${y+24}px)`,opacity:0},{transform:`translate(${x}px,${y+24}px)`,opacity:1,offset:.18},
+        {transform:`translate(${x}px,${y}px) scale(.92)`,opacity:1,offset:.5},{transform:`translate(${x}px,${y+24}px)`,opacity:1,offset:.82},{transform:`translate(${x}px,${y+24}px)`,opacity:0}],
+        {duration:1150,easing:'ease-in-out',fill:'both'});
+      tm=setTimeout(go,1200)};
+    go();return()=>{clearTimeout(tm);if(a)a.cancel()}},[]);
+  return <div ref={ref} className="hand"><HandIcon/></div>;
+}
 function TapHand({x,y}){
   const ref=useRef(null);
   useEffect(()=>{const a=ref.current.animate([{transform:`translate(${x-14}px,${y+18}px)`,opacity:1},{transform:`translate(${x-14}px,${y}px) scale(.92)`,opacity:1,offset:.45},
@@ -307,71 +408,90 @@ function TapHand({x,y}){
 /* ---------- app ---------- */
 function App(){
   const [q,setQ]=useState(null);                   // the current question {N,k,ans,opts}
-  const [cur,setCur]=useState(1);                  // the floor the player stands on
-  const [built,setBuilt]=useState(1);              // the highest floor reached (all floors up to it are built)
-  const [phase,setPhaseS]=useState('ask');         // ask | climb | slide | win
+  const [cur,setCur]=useState(1);                  // the floor the hero stands on
+  const [high,setHigh]=useState(1);                // the highest floor reached this round (all floors from the start up to it are built)
+  const [round,setRound]=useState(0);              // 0..2: the tower
+  const [phase,setPhaseS]=useState('ask');         // ask | move | wrong | caught | gem | win
   const [popF,setPopF]=useState(0);                // the floor that was just built (pop-in)
+  const [marks,setMarks]=useState([]);             // floors a wrong answer reached (their numbers stay until the right answer)
+  const [tried,setTried]=useState([]);             // answers already tried in this question
   const [chosen,setChosen]=useState(null);         // {v, ok} the button pressed
   const [caption,setCaption]=useState(''),[capN,setCapN]=useState(0),[talking,setTalking]=useState(false);
   const [sound,setSound]=useState(true),[voice,setVoice]=useState(false);
   const [heroVis,setHeroVis]=useState(false),[heroNear,setHeroNear]=useState(false);
-  const [quake,setQuake]=useState(false);
+  const [quake,setQuake]=useState(false),[worldFade,setWorldFade]=useState('');
+  const [gems,setGems]=useState(0),[gemTaken,setGemTaken]=useState(false);
+  const [hand,setHand]=useState(false);
   const [endStage,setEndStageS]=useState(null), endStageRef=useRef(null);   // chest → coins → done
   const setEndStage=v=>{endStageRef.current=v;setEndStageS(v)};
-  const [lidOpen,setLidOpen]=useState(false),[leaving,setLeaving]=useState(false),[hand,setHand]=useState(false);
+  const [lidOpen,setLidOpen]=useState(false),[leaving,setLeaving]=useState(false),[chestHand,setChestHand]=useState(false);
   const [size,setSize]=useState({w:360,h:480});
-  const boardRef=useRef(null), heroRef=useRef(null), waterRef=useRef(null), exerRef=useRef(null), chestRef=useRef(null);
+  const boardRef=useRef(null), worldRef=useRef(null), heroRef=useRef(null), waterRef=useRef(null), chestRef=useRef(null), ansRef=useRef(null), gemRef=useRef(null), gemsRef=useRef(null);
+  const lookRef=useRef(makeLook(CFG.ROUNDS[0][0],CFG.ROUNDS[0][1],0)), shiftRef=useRef(makeShifts());
   // the live state the animation loop reads (no React render per frame)
-  const G=useRef({phase:'ask',lv:1,hop:0,water:-.5,T:CFG.START_T,speed:.02,calibrated:false,askT0:0,climbs:0,anim:null,builtF:1,stats:null});
+  const G=useRef({phase:'ask',lv:1,hop:0,hx:0,hxOff:0,cam:null,highMark:null,solved:[],gentle:0,drain:false,water:-1,speed:.03,T:CFG.START_T,askT0:0,asks:0,anim:null,lo:1,top:10,round:0,nextLap:0,stats:null,first:true});
   const setPhase=p=>{G.current.phase=p;setPhaseS(p)};
 
   useEffect(()=>{const el=boardRef.current;if(!el)return;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});m();
     if(typeof ResizeObserver==='undefined'){window.addEventListener('resize',m);return()=>window.removeEventListener('resize',m)}
     const ro=new ResizeObserver(m);ro.observe(el);return()=>ro.disconnect()},[]);
 
-  /* geometry: the whole tower fits on the screen, floor 1 to the treasure, with room for the exercise above it */
-  const W=size.w, H=size.h, TOP=CFG.TOP, LBOT=-.7, EXU=1.35, CHU=1.75;
-  const fh=Math.max(12,(H-8)/(TOP-LBOT+CHU+EXU));
-  const gt=Math.max(5,Math.round(fh*.3));
-  const fw=Math.round(Math.max(118,Math.min(230,fh*5.4,W-130)));
-  const sx=Math.round((W-fw)/2);
-  const Y=lv=>H-(lv-LBOT)*fh;                       // screen y of a floor's top (where the feet stand)
-  const hs=Math.max(38,Math.round(fh*1.9)), hw=hs*HERO_VB[2]/HERO_VB[3], heroX=sx+fw*.3-hw/2;
-  const exH=Math.round(Math.max(34,fh*1.15)), exFont=Math.max(18,Math.min(34,exH*.62));
-  const cs=Math.round(Math.min(fw*.42,fh*CHU*1.15));
-  const geo=useRef({});geo.current={Y,fh,gt,exH,H,heroX,sx,fw,hs};
+  /* geometry: the same as "בורחים מהעכביש" — big floors; the camera follows the hero, so only a few floors are on the screen.
+     The hero stands a bit under the middle of the board: the floors to climb above, the water comes up from below */
+  const W=size.w, H=size.h;
+  const fh=Math.round(Math.max(56,Math.min(130,H/5.2)));            // one floor
+  const gt=Math.max(6,Math.round(fh*.24));
+  const fw=Math.round(Math.max(110,Math.min(200,fh*1.87,(W-16)*.45)));
+  const FD=flagDims(fh), minkW=(typeof window!=='undefined'&&window.innerWidth>=700?46:40)*1.5;   // "+ 3" with its gap
+  const rightX=Math.max(0,FD.pw/2+FD.cw+fh*.05+minkW-fw*.05);            // how far the flag's +k reaches past the island
+  const band=Math.max(0,W-16-fw-rightX), free=Math.min(band,fh*3.5), left0=8+(band-free)/2;
+  const L=f=>Math.round(left0+((shiftRef.current[f]??.5))*free);  // a floor's left edge: shifted sideways at random
+  const CX=f=>L(f)+fw/2;                                            // the middle of a floor (the hero stands there)
+  const feetY=Math.round(H-fh*1.9);                                 // the screen y of the hero's floor (room for the water under it)
+  const WY=f=>-f*fh;                                                // a floor's top in the world (the world moves, not the hero)
+  const hs=Math.round(fh*1.3), hw=hs*HERO_AR;
+  const cs=Math.round(Math.min(fw*.42,fh*1.2)), gemH=Math.round(fh*.75), FX=f=>Math.round(L(f)+fw*.95), bandC=left0+free/2+fw/2;   // the pole: near the right edge of the island
+  const geo=useRef({});geo.current={feetY,fh,hs,hw,H,CX,fw};
 
-  /* ---------- the loop: water, hero climb / slide, the exercise follows ---------- */
+  /* ---------- the loop: the camera, the hero's hops, the water ---------- */
   useEffect(()=>{let raf,last=performance.now();
     const loop=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;const g=G.current,gm=geo.current;
-      if(g.phase==='ask'||g.phase==='climb')g.water+=g.speed*dt;      // the water rises while waiting and while climbing, stops in a slide
+      const live=g.phase==='ask'||g.phase==='move';
+      if(live&&!g.drain){const gentle=g.gentle?Math.max(0,(g.lv-g.water)-1)/Math.max(.01,g.gentle-1):1;   // after a touch: slower and slower as it gets close, it stops about a floor under the feet (no second touch)
+        g.water+=g.speed*(g.phase==='move'?CFG.HOP_SLOW:1)*Math.min(1,gentle)*dt;
+        if(now>g.nextLap){const gap=g.lv-g.water;if(gap<1.6){sfx.lap(.5+.4*(1.6-gap));g.nextLap=now+3500+Math.random()*2500}}}
       const a=g.anim;
-      if(a&&a.kind==='climb'){const el=(now-a.t0)/1000*CFG.CLIMB_SPEED, i=Math.floor(el);
-        if(i>a.step&&a.step<a.to-a.from){a.step=i;if(a.from+i<=a.to)a.onStep(a.from+i)}
-        if(el>=a.to-a.from){g.lv=a.to;g.hop=0;g.anim=null;a.done()}
-        else{const f=el-i;g.lv=a.from+i+f;g.hop=Math.sin(f*Math.PI)*.55}}
-      else if(a&&a.kind==='slide'){const el=(now-a.t0)/1000*CFG.SLIDE_SPEED;
-        if(el>=a.from-a.to){g.lv=a.to;g.anim=null;a.done()}else g.lv=a.from-el;g.hop=0}
-      // the water touches the player
-      if((g.phase==='ask'||g.phase==='climb')&&g.water>=g.lv-.02&&g.onHit)g.onHit();
-      if(heroRef.current)heroRef.current.style.transform=`translateY(${(gm.Y(g.lv+g.hop)-gm.hs).toFixed(1)}px)`;
-      if(waterRef.current)waterRef.current.style.transform=`translateY(${(gm.Y(g.water)-gm.H-10).toFixed(1)}px)`;
-      if(exerRef.current){const m=Math.max(g.lv,g.builtF);   // 3 floors above the higher of the player and the highest floor reached; stops at the top
-        exerRef.current.style.transform=`translateY(${Math.max(4,gm.Y(m+3)-gm.exH/2).toFixed(1)}px)`}
-      const near=g.phase==='ask'&&g.lv-g.water<.9; if(near!==g.near){g.near=near;setHeroNear(near)}
+      if(a){const n=Math.abs(a.to-a.from), dir=a.to<a.from?-1:1, el=(now-a.t0)/1000*a.speed, i=Math.floor(el);
+        while(a.step<Math.min(i,n)){a.step++;if(a.onLand)a.onLand(a.from+dir*a.step)}            // landed on a floor
+        while(a.started<=Math.min(i,n-1)){a.started++;if(a.onHop)a.onHop(a.from+dir*a.started)}   // a hop starts: the floor it goes to appears
+        if(el>=n){g.lv=a.to;g.hop=0;g.hx=gm.CX(a.to);g.anim=null;a.done()}
+        else{const f=el-i,fa=a.from+dir*i,fb=fa+dir;g.lv=fa+dir*f;g.hop=a.silent?0:Math.sin(f*Math.PI)*.45;
+          g.hx=gm.CX(fa)+(gm.CX(fb)-gm.CX(fa))*(f*f*(3-2*f))}}   // the hop also goes left / right, to the next floor
+      else g.hx=gm.CX(Math.round(g.lv));
+      g.hxOff+=((g.phase==='win'?gm.fw*.28:0)-g.hxOff)*Math.min(1,dt*6);   // at the end the hero steps right, next to the chest
+      // the camera: on the hero; while a floor a wrong answer reached is marked, high enough that it stays in view (the hero stays in view first)
+      {let tgt=g.lv;if(g.highMark!=null){const topM=gm.fh*.9+70, need=g.highMark-(gm.feetY-topM)/gm.fh, heroMax=g.lv+(gm.H-12-gm.feetY)/gm.fh;tgt=Math.min(heroMax,Math.max(tgt,need))}
+        g.cam=g.cam==null?tgt:g.cam+(tgt-g.cam)*Math.min(1,dt*8)}
+      // the water reaches the hero's feet
+      if(live&&!g.drain&&!g.gentle&&g.water>=g.lv-.02&&g.onCatch)g.onCatch();
+      const camY=gm.feetY+g.cam*gm.fh;
+      if(g.drain&&camY-g.water*gm.fh<gm.H+200)g.water-=CFG.DRAIN_SPEED*dt;   // down, off the screen
+      if(worldRef.current)worldRef.current.style.transform=`translateY(${camY.toFixed(1)}px)`;
+      if(heroRef.current)heroRef.current.style.transform=`translate(${(g.hx+g.hxOff-gm.hw/2).toFixed(1)}px,${(gm.feetY+(g.cam-g.lv)*gm.fh-gm.hs-g.hop*gm.fh).toFixed(1)}px)`;
+      if(waterRef.current)waterRef.current.style.transform=`translateY(${Math.min(gm.H+240,camY-g.water*gm.fh-11).toFixed(1)}px)`;
+      const near=g.phase==='ask'&&!g.drain&&g.lv-g.water<.9; if(near!==g.near){g.near=near;setHeroNear(near)}
       raf=requestAnimationFrame(loop)};
     raf=requestAnimationFrame(loop);return()=>cancelAnimationFrame(raf)},[]);
 
   /* ---------- talk ---------- */
   const finRef=useRef(null);
-  /* only the instruction at the start is read aloud; the bubble closes 2000 ms after the reading ends (every game and practice) */
   const sayId=useRef(0), closeT=useRef(null);
   function say(text,{voice=true}={}){
     if(finRef.current)finRef.current();
     const id=++sayId.current;clearTimeout(closeT.current);
     setCaption(text);setCapN(n=>n+1);
     let done=false,tm;const fin=()=>{if(done)return;done=true;clearTimeout(tm);if(finRef.current===fin){finRef.current=null;setTalking(false)}
-      closeT.current=setTimeout(()=>{if(sayId.current===id)setCaption('')},2000)};
+      closeT.current=setTimeout(()=>{if(sayId.current===id)setCaption('')},CFG.BUBBLE_HOLD_MS)};   // 2 s after the reading, the bubble closes
     finRef.current=fin;
     if(!(voice&&soundOn&&voiceOn&&hasTTS&&(heVoice||window.KidodoVoice))){setTalking(false);tm=setTimeout(fin,900+text.length*55);return}   // not read aloud: the time to read it
     setTalking(true);
@@ -379,79 +499,137 @@ function App(){
   }
   const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){};if(finRef.current)finRef.current()};
 
+  /* ---------- the hand over the answers ---------- */
+  const handT=useRef(null);
+  function armHand(){clearTimeout(handT.current);setHand(false);const g=G.current;
+    handT.current=setTimeout(()=>{if(G.current.phase==='ask')setHand(true)},g.first?CFG.HAND_FIRST_MS:CFG.HAND_IDLE_S*1000)}
+
   /* ---------- the game ---------- */
-  function ask(question){
+  function ask(question,again){
     const g=G.current;
     setQ(question);setChosen(null);setPhase('ask');g.askT0=performance.now();
-    // the water closes the new distance in T seconds
-    g.speed=Math.max(CFG.MIN_WATER_SPEED,(g.lv-g.water)/g.T);
-    const verbal=g.climbs<CFG.VERBAL_CLIMBS;
-    if(verbal)say(instruction(question));else{hush();setCaption('')}   // after that the child knows the game: nothing is read
+    if(!again)setTried([]);
+    // the water closes the new distance in T seconds: the average of the last two solved questions + 20% (no minimum)
+    if(!again){const l=g.solved.slice(-2);g.T=(l.length?l.reduce((a,b)=>a+b,0)/l.length*CFG.PACE_FACTOR:CFG.START_T)*(question.k===3?CFG.K3_BONUS:1);g.qT0=performance.now();
+      const gap=Math.max(0,g.lv-g.water);g.speed=gap/g.T;
+      if(g.slowNext){g.speed*=CFG.MISTAKE_SLOW;g.slowNext=false;g.gentle=gap}}   // after a touch: gentle (see the loop)
+    armHand();
+    if(again)return;
+    g.asks++;
+    if(g.learned<CFG.LEARN)say(instruction(question));   // the instruction only until the child knows the game
+    else{hush();setCaption('')}
+  }
+  function startRound(r){
+    const g=G.current, [lo,top]=CFG.ROUNDS[r], gm=geo.current;
+    shiftRef.current=makeShifts();const x0=gm.CX(lo);
+    Object.assign(g,{hx:x0,round:r,lo,top,lv:lo,hop:0,anim:null,water:lo-CFG.START_GAP-.3,drain:false,nextLap:performance.now()+6000});
+    g.solved=[];g.slowNext=false;lookRef.current=makeLook(lo,top,r);
+    g.gentle=0;
+    setRound(r);setCur(lo);setHigh(lo);setPopF(0);setMarks([]);g.highMark=null;g.cam=lo;g.hxOff=0;setGemTaken(false);
+    setHeroVis(false);setTimeout(()=>{setHeroVis(true);sfx.thud()},350);
+    log('round_start',{round:r,floor:lo,top});
+    ask(makeQ(lo,top));
   }
   function start(){
     audio();hush();
-    const g=G.current, N=rand(...CFG.START_FLOOR);
-    Object.assign(g,{lv:N,hop:0,water:N-CFG.START_GAP,T:CFG.START_T,calibrated:false,climbs:0,anim:null,builtF:N,
-      stats:{answers:0,correct:0,wrong:0,waterHits:0,t0:Date.now()}});
-    setCur(N);setBuilt(N);setPopF(0);setEndStage(null);setLidOpen(false);setHand(false);setLeaving(false);
-    setHeroVis(false);setTimeout(()=>{setHeroVis(true);sfx.thud()},350);
-    log('game_start',{floor:N});
-    ask(makeQ(N));
+    const g=G.current;
+    Object.assign(g,{T:CFG.START_T,solved:[],slowNext:false,asks:0,learned:0,first:true,stats:{answers:0,correct:0,wrong:0,waterHits:0,t0:Date.now()}});
+    setGems(0);setEndStage(null);setLidOpen(false);setChestHand(false);setLeaving(false);setWorldFade('');
+    log('game_start');
+    startRound(0);
+  }
+  /* a move between floors: the world goes up or down under the hero, who hops in place */
+  function move(from,to,speed,{done,silent}){
+    const g=G.current;
+    g.anim={from,to,speed,t0:performance.now(),step:0,started:0,silent,
+      onHop:f=>{setHigh(h=>{if(f>h){setPopF(f);if(!silent)sfx.build();return f}return h})},
+      onLand:f=>{if(!silent)sfx.hop(f)},
+      done};
   }
   function choose(v){
-    const g=G.current;if(g.phase!=='ask'||!q)return;
-    audio();sfx.tap();
+    const g=G.current;if(!q)return;
+    if(g.phase==='wrong'){g.anim=null;g.seq=(g.seq||0)+1;g.lv=q.N;g.hop=0;setCur(q.N);hush()}   // pressed while the mistake is still shown: back at once, and take it
+    else if(g.phase!=='ask')return;
+    audio();sfx.tap();clearTimeout(handT.current);setHand(false);g.first=false;
     const ok=v===q.ans, ms=Math.round(performance.now()-g.askT0);
     setChosen({v,ok});g.stats.answers++;
-    KP.answer(ok);log('ANSWER',{floor:q.N,step:q.k,chosen:v,correct:ok,ms});
+    KP.answer(ok);log('ANSWER',{floor:q.N,step:q.k,chosen:v,correct:ok,off:v-q.ans,ms});
     if(ok){
-      g.stats.correct++;
-      if(!g.calibrated){g.calibrated=true;g.T=Math.max(CFG.MIN_ANSWER_S,ms/1000)*CFG.WATER_FACTOR;log('water_T',{T:+g.T.toFixed(1)})}
-      climb(q);
-    }else{g.stats.wrong++;slide(q,'wrong')}
-  }
-  function climb(question){
-    const g=G.current;setPhase('climb');hush();
-    if(g.climbs<CFG.VERBAL_CLIMBS)setCaption('');
-    g.anim={kind:'climb',from:question.N,to:question.ans,t0:performance.now(),step:-1,
-      onStep:f=>{ if(f>question.N){ if(f>g.builtF){g.builtF=f;setBuilt(f);setPopF(f);sfx.build(f)} sfx.hop(f) } },   // a floor is built just before the hop onto it
-      done:()=>{g.climbs++;setCur(question.ans);
-        if(question.ans>=CFG.TOP){win();return}
-        setTimeout(()=>{if(G.current.phase==='climb')ask(makeQ(question.ans))},250)}};
-  }
-  /* a slide: after a wrong answer or when the water touches. Floors stay built. */
-  function slide(question,why){
-    const g=G.current, from=g.lv, to=Math.max(1,Math.floor(from+.001)-CFG.SLIDE);
-    g.anim=null;setPhase('slide');hush();
-    if(why==='water'){
-      g.T=g.T/CFG.SLOWDOWN;g.stats.waterHits++;log('WATER_HIT',{floor:Math.floor(from),T:+g.T.toFixed(1)});
-      setQuake(true);setTimeout(()=>setQuake(false),550);sfx.splash();
-      const hr=heroRef.current&&heroRef.current.getBoundingClientRect();if(hr)burst(hr.left+hr.width/2,hr.top+hr.height*.8,['#a3d8ef','#fff','#55acd9'],22,1.1);
+      g.stats.correct++;if(!tried.length)g.learned=(g.learned||0)+1;
+      g.solved.push((performance.now()-g.qT0)/1000);g.gentle=0;   // the time this question took, mistakes included
+      setPhase('move');hush();setCaption('');
+      setMarks([]);g.highMark=null;
+      move(q.N,q.ans,CFG.STEP_SPEED,{done:()=>{setCur(q.ans);
+        if(q.ans===g.top){roundDone();return}
+        setTimeout(()=>{if(G.current.phase==='move')ask(makeQ(q.ans,G.current.top))},250)}});
+    }else{
+      // a mistake is shown in the world: the hero climbs to the floor the child said, its number appears (red) and stays there,
+      // then back down, and the same question again (an answer can be pressed all along)
+      {const gap=Math.max(0,g.lv-g.water);g.speed=gap/g.T*CFG.MISTAKE_SLOW;if(g.gentle)g.gentle=gap}   // its time starts again from here
+      g.stats.wrong++;setPhase('wrong');setTried(t=>[...t,v]);sfx.wrong();
+      say(wrongTxt(q,v),{voice:false});   // only the instruction is read aloud
+      const qq=q, id=g.seq=(g.seq||0)+1, still=()=>G.current.phase==='wrong'&&G.current.seq===id;
+      move(qq.N,v,CFG.STEP_SPEED,{done:()=>{setMarks(m=>m.includes(v)?m:[...m,v]);g.highMark=Math.max(g.highMark??0,v);
+        setTimeout(()=>{if(!still())return;
+          move(v,qq.N,CFG.STEP_SPEED,{done:()=>{if(still()){setCur(qq.N);ask(qq,true)}}})},900)}});
     }
-    if(to<from-.01)sfx.slide();
-    const fell=to<Math.floor(from+.001);
-    const done=()=>{setCur(to);
-      g.water=why==='water'?to-CFG.START_GAP:Math.min(g.water,to-CFG.START_GAP);   // never too close after a slide
-      setTimeout(()=>ask(fell||!question?makeQ(to):question),why==='wrong'?350:450)};   // not fallen (already on floor 1) → the same question again
-    if(to<from-.01)g.anim={kind:'slide',from,to,t0:performance.now(),done};
-    else{g.lv=to;setTimeout(done,500)}
   }
-  G.current.onHit=()=>slide(G.current.phase==='ask'?qRef.current:null,'water');   // slide() leaves 'ask'/'climb' at once, so this fires once
+  /* the water reaches the hero: the hero bursts (in its own clothes), the water drains away, the hero comes back a few floors lower */
+  function caught(){
+    const g=G.current;g.anim=null;g.hop=0;setPhase('caught');hush();clearTimeout(handT.current);setHand(false);
+    g.stats.waterHits++;g.slowNext=true;log('WATER_HIT',{floor:Math.round(g.lv),T:+g.T.toFixed(1)});
+    {const hr=heroRef.current&&heroRef.current.getBoundingClientRect();if(hr){burst(hr.left+hr.width/2,hr.top+hr.height*.55,LP.heroColors(LOOK),24);burst(hr.left+hr.width/2,hr.bottom,WATER_COLS,18,1.2)}}
+    sfx.splash();setHeroVis(false);setQuake(true);setTimeout(()=>setQuake(false),650);
+    g.drain=true;sfx.drain();setMarks([]);g.highMark=null;setChosen(null);
+    setTimeout(()=>{
+      const from=Math.round(g.lv), to=Math.max(g.lo,from-CFG.FALL_BACK);
+      move(from,to,CFG.FLY_SPEED,{silent:true,done:()=>{setCur(to);setHeroVis(true);sfx.thud();
+        g.drain=false;g.water=Math.min(g.water,to-CFG.START_GAP-1.5);g.nextLap=performance.now()+5000;
+        setTimeout(()=>{if(G.current.phase==='caught')ask(makeQ(to,G.current.top))},550)}});
+    },1200);
+  }
+  G.current.onCatch=caught;   // caught() leaves 'ask'/'move' at once, so this fires once
   const qRef=useRef(null);qRef.current=q;
+  if(/[?&]debug=1/.test(location.search))window.__climb={G:G.current,q:()=>qRef.current,phase:()=>G.current.phase,choose,marks:()=>marks,gems:()=>gems,end:()=>endStageRef.current,tapChest};   // for tests
 
+  /* the top floor: the diamond of this tower; the water lost: it splashes and drains away */
+  function roundDone(){
+    const g=G.current, r=g.round;setPhase('gem');hush();clearTimeout(handT.current);setHand(false);
+    {const wr=waterRef.current&&waterRef.current.getBoundingClientRect(), bd=boardRef.current&&boardRef.current.getBoundingClientRect();
+      if(wr&&bd&&wr.top<bd.bottom-10){for(let i=0;i<4;i++)burst(bd.left+bd.width*(.15+i*.23),wr.top+8,WATER_COLS,12,.8);sfx.splash()}
+      g.drain=true}
+    log('ROUND_DONE',{round:r});
+    setTimeout(()=>{   // the diamond flies to its place on the bar
+      const a=gemRef.current&&gemRef.current.getBoundingClientRect(), slot=gemsRef.current&&gemsRef.current.children[r], b=slot&&slot.getBoundingClientRect();
+      sfx.gem();setGemTaken(true);
+      if(a&&b){const fx=document.createElement('div');fx.className='gemx';const h=a.height;
+        fx.innerHTML=`<svg viewBox="${GEMS[r].vb.join(' ')}" width="${h*GEMS[r].ar}" height="${h}" style="display:block;overflow:visible">${GEMS[r].html}</svg>`;document.body.appendChild(fx);
+        burst(a.left+a.width/2,a.top+a.height/2,GEMS[r].c,18);
+        const x0=a.left,y0=a.top,x1=b.left+b.width/2-h*GEMS[r].ar/2,y1=b.top+b.height/2-h/2,s1=b.height/h;
+        const an=fx.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${(x0+x1)/2}px,${Math.min(y0,y1)-90}px) scale(1.3)`,offset:.45},{transform:`translate(${x1}px,${y1}px) scale(${s1})`}],{duration:900,easing:'ease-in-out',fill:'both'});
+        an.onfinish=()=>{fx.remove();setGems(r+1);tone(1568,.2,'sine',.08)}}
+      else setGems(r+1);
+    },350);
+    setTimeout(()=>{if(r<CFG.ROUNDS.length-1)nextRound(r+1);else win()},1900);
+  }
+  function nextRound(r){
+    setWorldFade('away');
+    setTimeout(()=>{startRound(r);setWorldFade('back');setTimeout(()=>setWorldFade(''),500)},420);
+  }
   function win(){
-    const g=G.current;setPhase('win');hush();g.water=Math.min(g.water,CFG.TOP-4);
-    say('הגענו לאוצר!',{voice:false});
-    [523,659,784,1047,1319].forEach((f,j)=>setTimeout(()=>tone(f,.25),j*120));
+    const g=G.current;setPhase('win');
+    say('שלושה יהלומים!',{voice:false});
+    [523,659,784,1047,1319].forEach((f,j)=>tone(f,.25,'triangle',.12,undefined,j*.12));
     setEndStage('chest');
-    const learnedChest=(()=>{try{return localStorage.getItem('kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon'))}catch(e){return null}})();
-    setTimeout(()=>{if(endStageRef.current==='chest'&&!learnedChest)setHand(true)},1400);
-    log('GAME_OVER',{won:true,answers:g.stats.answers,correct:g.stats.correct,waterHits:g.stats.waterHits,finalT:+g.T.toFixed(1)});
+    const learned=(()=>{try{return localStorage.getItem('kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon'))}catch(e){return null}})();
+    setTimeout(()=>{if(endStageRef.current==='chest'&&!learned)setChestHand(true)},1400);
+    setTimeout(()=>{if(endStageRef.current==='chest')setChestHand(true)},4400);   // 3 seconds without a tap → the hand
+    log('GAME_OVER',{won:true,answers:g.stats.answers,correct:g.stats.correct,wrong:g.stats.wrong,waterHits:g.stats.waterHits,finalT:+g.T.toFixed(1)});
   }
   function tapChest(){
     if(endStageRef.current!=='chest')return;
     try{localStorage.setItem('kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon'),'1')}catch(e){}
-    audio();setHand(false);setEndStage('coins');setLidOpen(true);sfx.jackpot();
+    audio();setChestHand(false);setCaption('');setEndStage('coins');setLidOpen(true);sfx.jackpot();
     const t0=performance.now(), el=chestRef.current;
     const iv=setInterval(()=>{coinBurst(el,9);if(Math.random()<.5)sfx.coin();if(performance.now()-t0>3000)clearInterval(iv)},200);
     setTimeout(()=>{clearInterval(iv);setEndStage('done');finish()},3200);
@@ -467,27 +645,47 @@ function App(){
     KP.next();
   }
   function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v)hush()}
-  function toggleVoice(){const v=!voice;setVoice(v);voiceOn=v;audio();if(!v)hush();else if(G.current.phase==='ask'&&qRef.current&&G.current.climbs<CFG.VERBAL_CLIMBS)say(instruction(qRef.current))}
+  function toggleVoice(){const v=!voice;setVoice(v);voiceOn=v;audio();if(!v)hush();else if(G.current.phase==='ask'&&qRef.current&&G.current.learned<CFG.LEARN)say(instruction(qRef.current))}
 
   // keyboard: type the number (one or two digits)
   const keyBuf=useRef({s:'',t:0});
-  useEffect(()=>{const onKey=e=>{if(!/^[0-9]$/.test(e.key))return;const qq=qRef.current;if(!qq||G.current.phase!=='ask')return;
+  useEffect(()=>{const onKey=e=>{if(!/^[0-9]$/.test(e.key))return;const qq=qRef.current,ph=G.current.phase;if(!qq||(ph!=='ask'&&ph!=='wrong'))return;
       const b=keyBuf.current;b.s=(performance.now()-b.t<1200?b.s:'')+e.key;b.t=performance.now();
-      const hit=qq.opts.find(o=>String(o)===b.s), longer=qq.opts.some(o=>String(o).length>b.s.length&&String(o).startsWith(b.s));
+      const opts=qq.opts.filter(o=>!tried.includes(o));
+      const hit=opts.find(o=>String(o)===b.s), longer=opts.some(o=>String(o).length>b.s.length&&String(o).startsWith(b.s));
       if(hit!=null&&!longer){b.s='';choose(hit)}else if(!longer&&hit==null)b.s=''};
     window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)});
 
   useEffect(()=>{if(KP.claimCorner)KP.claimCorner()},[]);
   // back after a pause: the instruction is said again (when the voice is on)
-  useEffect(()=>{if(KP.onResume)KP.onResume(()=>{const g=G.current;if(g.phase==='ask'&&qRef.current&&g.climbs<CFG.VERBAL_CLIMBS)say(instruction(qRef.current))})},[]);
+  useEffect(()=>{if(KP.onResume)KP.onResume(()=>{const g=G.current;if(g.phase==='ask'&&qRef.current&&g.learned<CFG.LEARN)say(instruction(qRef.current))})},[]);
   useEffect(()=>{start();return hush},[]);
   useEffect(()=>{if(phase!=='win')doneReq.current=null},[phase]);
 
+  /* where the hero looks: at the water when it is close, otherwise at the answers / around; cheers at the diamond and the chest */
+  const mid=(el,fy=.5)=>{const r=el&&el.getBoundingClientRect();return r&&r.width?[r.left+r.width/2,r.top+r.height*fy]:null};
+  const look=(el,p)=>p?LP.lookAt(el,p[0],p[1]):null;
+  function heroInput(el){
+    const g=G.current,ph=g.phase,now=performance.now(),c=now%5200;
+    if(ph==='move'||ph==='wrong')return {pose:'jump',expression:'happy',look:[0,-.3]};
+    if(ph==='gem')return {pose:'cheer',expression:'joy',look:look(el,mid(gemRef.current))};
+    if(ph==='win'){const e=endStageRef.current;return e==='chest'?{pose:'stand',expression:'joy',look:look(el,mid(chestRef.current)),idle:true,mood:'happy'}:{pose:'cheer',expression:'joy',look:[0,0]}}
+    const wr=waterRef.current&&waterRef.current.getBoundingClientRect(), bd=boardRef.current&&boardRef.current.getBoundingClientRect();
+    const wp=wr&&bd?[bd.left+g.hx,wr.top+12]:null, wSeen=wr&&bd&&wr.top<bd.bottom;
+    if(g.near)return {pose:'scared',expression:'surprised',look:look(el,wp),mood:'worried'};
+    const down=wSeen&&c>3600?look(el,wp):null;
+    return {pose:'stand',expression:'happy',look:down||(c<2400?look(el,mid(ansRef.current)):null),idle:true};
+  }
+
   /* ---------- render ---------- */
-  const floors=[];for(let f=1;f<=TOP;f++)if(f<=built||f===TOP)floors.push(f);
-  const heroPose=phase==='climb'?'jump':phase==='slide'?'scared':phase==='win'?(endStage==='coins'||endStage==='done'?'cheer':null):heroNear?'scared':null;
-  const showPlus=phase==='ask'&&q;
-  const exerShow=q&&(phase==='ask'||phase==='climb');
+  const lo=CFG.ROUNDS[round][0], top=CFG.ROUNDS[round][1];
+  const floors=[];for(let f=lo;f<=high;f++)floors.push(f);if(high<top)floors.push(top);
+  // the middle answer under the middle of the floors' band (as far as the screen allows)
+  const ansShift=(()=>{if(typeof window==='undefined'||window.matchMedia('(min-aspect-ratio:5/4) and (max-height:500px)').matches)return 0;
+    const n=q?q.opts.length:3, bw=window.innerWidth>=700?110:84, aw=n*bw+(n-1)*12, room=Math.max(0,(W-aw)/2-6);
+    return Math.round(Math.max(-room,Math.min(room,bandC-W/2)))})();
+  const LK=lookRef.current;
+  const showPlus=(phase==='ask'||phase==='wrong')&&q;
   return(<>
     <LowPolyBG/>
     <div className="dim"/>
@@ -500,35 +698,50 @@ function App(){
       </div>
       <div className="top">
         <div className={'talk'+(caption?'':' hide')}>
-          <div className="hov" data-hop="" style={{flex:'none'}}><Alien s={64} talking={talking}/></div>
+          <div className="hov" data-hop="" style={{flex:'none'}}><Alien s={W<560?54:64} talking={talking}/></div>
           <div className="bubble" aria-live="polite"><div className="txt" key={capN}>{caption||'…'}</div></div>
         </div>
+        <header><div className="treasure" style={endStage==='done'?{visibility:'hidden'}:null}>
+          <div className="pbar" aria-label={`יהלומים: ${gems} מתוך 3`}>
+            <div className="pfill" style={{width:gems?`calc((100% - var(--g)) * ${gems/3} + var(--g) / 2)`:0}}/>
+            <div className="pgems" ref={gemsRef}>{[0,1,2].map(i=><div key={i} className={'pgem'+(i<gems?' in':' off')} style={{insetInlineStart:`calc((100% - var(--g)) * ${(i+1)/3})`}}>
+              <Gem i={i} h={W<560?18:W<700?22:26}/></div>)}</div></div>
+          <span className="hov" data-hop="" style={{display:'inline-flex',flex:'none'}}><Chest key={'c'+gems} bump={gems>0} s={W<560?42:54}/></span></div></header>
       </div>
       <div className="main">
         <div className="board" ref={boardRef}>
-          {/* the tower: only the floors already reached are built; the treasure floor waits at the top */}
-          {floors.map(f=><div key={f} className={'slab'+(f===popF?' pop':'')} style={{left:sx-12,top:Y(f)-gt/2-6-gt*.0,zIndex:1}}>
-            <Slab w={fw} fh={fh} gt={gt} seed={f*13+5} f={f}/></div>)}
-          {/* the number of the current floor only (counting in the head), and +k right beside it */}
-          {(phase==='ask'||phase==='climb')&&<div className="fnum" style={{left:sx,top:Y(cur)+gt*.5,width:fw,height:fh*.55,fontSize:Math.max(15,fh*.62)}}>{cur}</div>}
-          {showPlus&&<div className="plusk" key={q.id} style={{left:sx+fw+1,top:Y(cur)-fh*.42,fontSize:Math.max(18,fh*.85)}}>+{q.k}</div>}
-          <button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
-            style={{left:sx+fw*.68-cs/2,top:Y(TOP)+gt*.2-cs*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={cs}/></button>
-          <div ref={exerRef} className="exer" style={{left:sx,top:0,width:fw,height:exH,fontSize:exFont,opacity:exerShow?1:0,transition:'opacity .25s'}}>
-            {q&&<><span>{q.N}</span><span className="k">+</span><span className="k">{q.k}</span><span>=</span>
-              {phase==='climb'?<span className="a" key="a">{q.ans}</span>:<span className="q">?</span>}</>}
+          <div ref={worldRef} className={'world'+(worldFade?' '+worldFade:'')}>
+            {/* the tower: the floors from the start up to the highest reached; the top floor (the diamond) waits above */}
+            {floors.map(f=><div key={round+'-'+f} className={'slab'+(f===popF?' pop':'')} style={{left:L(f)-12,top:WY(f)-gt/2-6,zIndex:1}}>
+              <Slab w={fw} fh={fh} gt={gt} seed={f*13+5+round*101} b={LK.t[f]??round} th={LK.th[f]??.62}/></div>)}
+            {floors.filter(f=>LK.dc[f]!=null).map(f=>{const sm=BIOMES[LK.t[f]??round].decor.filter(d=>!d.tall);if(!sm.length)return null;const spec=sm[Math.floor(LK.dc[f]*sm.length)],h=Math.round(hs*spec.size*(.8+LK.dc[f]*.4));
+              return <div key={'d'+round+'-'+f} className="hov" data-hop="" style={{left:L(f)+fw*.04,top:WY(f)+gt*.25-h,zIndex:2}}><Decor spec={spec} h={h} seed={f}/></div>})}
+            {/* the number of the current floor only (counting in the head), and +k beside it */}
+            {(phase==='ask'||phase==='move'||phase==='wrong')&&<Flag key={'f'+cur} n={cur} x={FX(cur)} y={WY(cur)} s={fh}/>}
+            {/* floors a wrong answer reached: their red flags stay until the right answer */}
+            {marks.filter(f=>f!==cur).map(f=><Flag key={'w'+f} n={f} bad x={FX(f)} y={WY(f)} s={fh}/>)}
+            {/* +k right of the flag's number, at the middle of the cloth: it reads as the exercise */}
+            {showPlus&&<div className="mink" key={q.id} style={{left:FX(cur)+FD.pw/2+FD.cw+fh*.05,top:WY(cur)-FD.ph+FD.top+3+FD.ch/2}}>+<i>{q.k}</i></div>}
+            {/* the diamond of this tower, on the top floor */}
+            {!gemTaken&&<div ref={gemRef} className="gemf" style={{left:L(top)+fw*.5-gemH*GEMS[round].ar/2,top:WY(top)-gemH-4}}><Gem i={round} h={gemH}/></div>}
+            {endStage&&<button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
+              style={{left:L(top)+fw*.2-cs/2,top:WY(top)+gt*.2-cs*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={cs}/></button>}
           </div>
-          <div ref={heroRef} className="hero hov" data-hop="" style={{left:heroX,top:0,width:hw,height:hs}}>
+          <div ref={heroRef} className="hero hov" data-hop="" style={{left:0,top:0,width:hw,height:hs}}>
             <div className={'in'+(heroVis?' show':'')} style={{opacity:heroVis?1:0}} key={heroVis?'v':'h'}>
-              <div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} pose={heroPose}/></div></div></div>
-          <div ref={waterRef} className="water" style={{top:H,height:H+20}}><WaterTop W={W}/><div className="wbody"/></div>
-          {hand&&<TapHand x={sx+fw*.68} y={Y(TOP)-cs*.35}/>}
+              <div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div>
+          {chestHand&&<TapHand x={L(top)+fw*.2} y={feetY-cs*.35}/>}
         </div>
-        <div className="answers" role="group" aria-label="תשובות" style={phase==='win'?{visibility:'hidden'}:null}>
-          {(q?q.opts:[1,2,3]).map(v=><button data-hop="self" key={(q&&q.id)+'-'+v} className={'ans'+(chosen&&chosen.v===v?(chosen.ok?' good':' bad'):'')}
-            disabled={phase!=='ask'} onClick={()=>choose(v)}>{v}</button>)}
+        {/* the water, rising from below over the whole width (board coordinates: the board starts at the top of .main) */}
+        <div ref={waterRef} className="water" style={{transform:`translateY(${H+240}px)`}}><WaterTop W={W}/><div className="wbody"/></div>
+        <div className="bottom" style={phase==='win'?{visibility:'hidden'}:null}>
+          <div className="answers" ref={ansRef} role="group" aria-label="תשובות" style={{transform:`translateX(${ansShift}px)`}}>
+            {(q?q.opts:[1,2,3]).map(v=><button data-hop="self" key={(q&&q.id)+'-'+v} className={'ans'+(chosen&&chosen.v===v?(chosen.ok?' good':' bad'):'')}
+              disabled={!(phase==='ask'||phase==='wrong')||tried.includes(v)} onClick={()=>choose(v)}>{v}</button>)}
+          </div>
         </div>
       </div>
+      {hand&&phase==='ask'&&<AnswersHand boxRef={ansRef}/>}
       {endStage==='done'&&(()=>{const n=starCount(mistakes());return(
         <div className="center endscreen" style={{justifyContent:'flex-start',paddingTop:'max(70px,13dvh)'}}>
           <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>

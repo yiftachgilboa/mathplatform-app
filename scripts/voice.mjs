@@ -69,7 +69,7 @@ function gameSentences() {
 /* ---------- 1b. sentences built in a game whose numbers are known ahead (no need to play to collect them) ----------
  * file: the game; fn: a one-line `const fn=…` in it that builds the text; args: every value it can get. */
 const TEMPLATES = [
-  // ״מטפסים לפני המים״: only the first 2 climbs are read — start floor 1–6 (CFG.START_FLOOR), then up to 9; 1–3 floors (CFG.STEP_WEIGHTS)
+  // ״מטפסים לפני המים״: only the first 2 climbs are read — the first tower starts at floor 1 (CFG.ROUNDS), then up to 9; 1–3 floors (CFG.STEP_WEIGHTS)
   { file: 'climb.html', fn: 'instruction', args: () => range(1, 9).flatMap(N => range(1, 3).map(k => ({ N, k }))) },
 ]
 function range(a, b) { return Array.from({ length: b - a + 1 }, (_, i) => a + i) }
@@ -90,7 +90,7 @@ function templateSentences() {
  * playing. The sentences are copies of the ones in the game (keep them the same when a game's wording changes).
  * file: the game; fns: one-line consts in it that the sentences use; sentences(ctx): every sentence, with digits. */
 const PIECE_SETS = [
-  { file: 'climb.html', fns: ['instruction'], sentences: c => range(1, 14).flatMap(N => range(1, 3).map(k => c.instruction({ N, k }))) },
+  { file: 'climb.html', fns: ['instruction'], sentences: c => range(1, 18).flatMap(N => range(1, 3).map(k => c.instruction({ N, k }))) },
   { file: 'descend.html', fns: ['floorsTxt', 'instruction'], sentences: c => range(1, 19).flatMap(N => range(1, 3).map(k => c.instruction({ N, k }))) },
   { file: 'portals.html', fns: ['floorsTxt', 'instruction'], sentences: c => range(11, 18).flatMap(N => range(N - 9, 9).map(k => c.instruction({ N, k }))) },
   { file: 'bridge10.html', fns: [], sentences: () => {
