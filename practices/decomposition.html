@@ -138,6 +138,8 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align
 /* talk */
 .talk{display:flex;align-items:flex-end;gap:12px;min-height:90px;flex:none}
 .bubble{flex:1;background:#fff;padding:10px 14px;font-size:17px;line-height:1.5;font-weight:500;position:relative;box-shadow:0 6px 0 rgba(60,130,60,.25);margin-bottom:14px;border-radius:14px}
+.bubble{display:flex;align-items:center;gap:10px}.bubble .txt{flex:1}
+.bubble .rep{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#e8f1fb;color:#176fbe;display:grid;place-items:center;cursor:pointer;padding:0}
 @media(min-width:700px){.bubble{padding:12px 18px;font-size:19px}}
 .bubble::before{content:"";position:absolute;right:-16px;bottom:14px;border:12px solid transparent;border-left-color:#fff;border-right:0}
 .bubble .txt{animation:txtIn .35s both}
@@ -459,9 +461,9 @@ function App(){
   const newFlow=()=>{const f=++flow.current;return()=>f===flow.current};
   const later=(alive,ms,fn)=>setTimeout(()=>{if(alive())fn()},ms);
 
-  /* the bubble closes 2000 ms after the reading ends (every game and practice) */
+  /* practices: the bubble never closes by itself (it is the instruction) */
   const sayId=useRef(0), closeT=useRef(null);
-  const closeLater=id=>{clearTimeout(closeT.current);closeT.current=setTimeout(()=>{if(sayId.current===id)setCaption('')},2000)};
+  const closeLater=id=>{};   // the bubble stays open: it is the instruction (Yiftach); 🔊 in it replays it
   function say(text){
     return new Promise(res=>{
       if(finRef.current)finRef.current();
@@ -676,7 +678,8 @@ function App(){
   const Talk=(
     <div className="talk">
       <div className="spawn"><Mascot talking={talking} s={96}/></div>
-      <div className="bubble" aria-live="polite" style={{visibility:caption?'visible':'hidden'}}><div className="txt" key={capN}>{caption||'…'}</div></div>
+      <div className="bubble" aria-live="polite" style={{visibility:caption?'visible':'hidden'}}><div className="txt" key={capN}>{caption||'…'}</div>
+        <button className="rep" data-hop="self" aria-label="לשמוע שוב" style={{visibility:talking||!caption?'hidden':'visible'}} onClick={e=>{e.stopPropagation();say(lastSay.current)}}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     </div>);
 
   let stageContent=null;
