@@ -74,6 +74,9 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 @media(min-aspect-ratio:5/4) and (max-height:500px){.ans{height:56px;min-width:80px;font-size:30px}.bottom{gap:7px}.answers{gap:8px}}
 
 .slab{pointer-events:none}
+.slab.widen{animation:widen .55s cubic-bezier(.3,1.2,.5,1) both}
+@keyframes widen{from{transform:scaleX(var(--k))}to{transform:none}}
+.late{animation:popIn .4s .45s cubic-bezier(.3,1.6,.5,1) backwards}
 .slab.pop{animation:slabIn .3s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes slabIn{from{transform:translateY(26px) scale(.6,1.2);opacity:0}}
 /* the floor's number on a flag planted on the right of its island */
@@ -164,7 +167,7 @@ const CFG={
   LEARN:2,                        // the instruction is read aloud until this many right answers at the first try
   BUBBLE_HOLD_MS:2000,            // the bubble closes this long after the reading ends (every game)
   SLIDE_SPEED:3.4,                // floors per second while sliding (a wrong slide too)
-  BACK_SPEED:5,                   // floors per second back up after a wrong slide
+  NO_MS:1600,                     // a wrong answer: the hero says no-no this long, then the same question                   // floors per second back up after a wrong slide
   TEN_PAUSE_MS:450,               // the stop at floor 10 between the two slides
   WALK_SPEED:1.7,                 // floors' heights per second, walking on the ground (to the coin, to the portal)
   HELLO_MS:1500,                  // on the ground the hero turns to the player and waves
@@ -181,21 +184,20 @@ const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function makeShifts(){const u=[];let prev=.5;for(let f=0;f<=20;f++){let v,k=0;do{v=Math.random();k++}while(Math.abs(v-prev)<CFG.SHIFT_MIN&&k<50);u[f]=v;prev=v}return u}
 /* a question: N (11–18) minus k (a single digit that passes 10). u = what goes to 10 (the units digit), r = what is left after 10.
-   The answers: the right one and two real mistakes — what is left (r), stopping at 10, one more / one less */
+   The answers: three consecutive numbers with the right one among them */
 function makeQ(prev){
   let N,k,n=0;do{N=rand(CFG.N_MIN,CFG.N_MAX);k=rand(N-10+1,9);n++}while(prev&&N===prev.N&&k===prev.k&&n<30);
   const u=N-10, r=k-u, ans=N-k;
-  const pool=[...new Set([r,10,ans+1,ans-1])].filter(x=>x!==ans&&x>=1&&x<=10);
-  const opts=[ans,...shuffle(pool).slice(0,2)].sort((a,b)=>a-b);
+  const s0=Math.max(1,Math.min(ans-rand(0,2),8)), opts=[s0,s0+1,s0+2];   // three consecutive numbers, the answer among them
   return {N,k,u,r,ans,opts,id:Math.random()};
 }
 const floorsTxt=k=>k===1?'קומה אחת':`⁦${k}⁩ קומות`;
 const instruction=q=>`אנחנו בקומה ⁦${q.N}⁩. גולשים ${floorsTxt(q.k)}. לאיזו קומה נגיע?`;   // LTR isolates keep the numbers in place
 function wrongTxt(q,v){
-  if(v===10)return `עצרנו בקומה ⁦10⁩. נשאר לגלוש עוד ${floorsTxt(q.r)}.`;
+  if(v===10)return `בקומה ⁦10⁩ רק עוצרים. נשאר לגלוש עוד ${floorsTxt(q.r)}.`;
   if(v===q.r)return `⁦${q.r}⁩ זה כמה שנשאר לגלוש אחרי העשר — לא הקומה שמגיעים אליה.`;
   const went=q.N-v;
-  return went<q.k?`גלשנו רק ${floorsTxt(went)}. צריך לגלוש ${floorsTxt(q.k)}.`:`גלשנו ${floorsTxt(went)} — יותר מדי. צריך לגלוש ${floorsTxt(q.k)}.`;
+  return `לקומה ⁦${v}⁩ מגיעים אחרי ${floorsTxt(went)}. צריך לגלוש ${floorsTxt(q.k)}.`;
 }
 const mixHex=(a,b,k)=>{const A=LP.hex2rgb(a),B=LP.hex2rgb(b);return LP.rgb2hex(A.map((v,i)=>v+(B[i]-v)*k))};
 
@@ -373,6 +375,21 @@ const Slab=React.memo(function Slab({w,fh,gt,seed,tint,th=.62}){
   return <svg width={w+24} height={faceH+gt+24} viewBox={`0 0 ${w+24} ${faceH+gt+24}`} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
 });
 
+/* a slide (flat): a straight chute — a dark rim with a raised outer edge, the coloured bed, a shine line; it draws itself
+   from the top as the hero goes down */
+const Chute=React.memo(function Chute({pts,col,sw,dur}){
+  const [a,b]=pts, d=`M${a[0].toFixed(1)},${a[1].toFixed(1)} L${b[0].toFixed(1)},${b[1].toFixed(1)}`;
+  const rim=mixHex(col,'#1a0f3a',.45), edge=mixHex(col,'#ffffff',.25), shine=mixHex(col,'#ffffff',.7), st={animationDuration:dur+'s'};
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/len, ny=(b[0]-a[0])/len, o=sw*.28*(ny<0?-1:1);   // the shine is on the upper side
+  return <svg className="leg" width="1" height="1" style={{left:0,top:0}}>
+    <path d={d} pathLength="1" fill="none" stroke="rgba(5,3,30,.35)" strokeWidth={sw*1.9} strokeLinecap="round" transform={`translate(0,${sw*.45})`} style={st}/>
+    <path d={d} pathLength="1" fill="none" stroke={rim} strokeWidth={sw*1.75} strokeLinecap="round" style={st}/>
+    <path d={d} pathLength="1" fill="none" stroke={edge} strokeWidth={sw*1.3} strokeLinecap="round" style={st}/>
+    <path d={d} pathLength="1" fill="none" stroke={col} strokeWidth={sw*.95} strokeLinecap="round" style={st}/>
+    <path d={d} pathLength="1" fill="none" stroke={shine} strokeWidth={Math.max(2,sw*.16)} strokeLinecap="round" opacity=".85" transform={`translate(${(nx*o).toFixed(1)},${(ny*o).toFixed(1)})`} style={st}/>
+  </svg>;
+});
+
 /* a portal (flat, new): a glowing oval of its colour, a dark core, two rings that turn the other way round */
 const Portal=React.memo(function Portal({c,w,open}){
   const id=useMemo(()=>'p'+Math.random().toString(36).slice(2,8),[]), light=mixHex(c,'#ffffff',.55), deep=mixHex(c,'#0a0620',.6);
@@ -494,8 +511,11 @@ function App(){
   const mh=Math.round(hs*1.05), mw=Math.round(mh*UFO_VB[2]/UFO_VB[3]);
   const cs=Math.round(Math.min(fw*.42,fh*1.2)), FX=f=>Math.round(L(f)+fw*.95), bandC=left0+free/2+fw/2;
   const pw=Math.round(hs*.72);                                       // a portal's width
-  const PX=f=>L(f)+fw*.13, COINX=f=>L(f)+fw*.33;                     // on the ground: the portal at the left, the coin between it and the hero
-  const geo=useRef({});geo.current={feetY,fh,hs,hw,mh,mw,headF,H,CX,fw,PX,COINX};
+  // the ground we land on grows to the width of the board; the portal stands at its far side (some walking), the coin on the way
+  const GL=8, GW=Math.max(fw,W-16);
+  const PX=f=>{const c=CX(f), far=fw*1.3, lx=Math.max(GL+pw*.7,c-far), rx=Math.min(GL+GW-pw*.7,c+far);return c-lx>=rx-c?lx:rx};   // a short walk, not across a wide screen
+  const COINX=f=>CX(f)+(PX(f)-CX(f))*.42;
+  const geo=useRef({});geo.current={feetY,fh,hs,hw,mh,mw,headF,H,CX,fw,PX,COINX,GL,GW};
 
   /* ---------- the loop: the camera, the hero's slides and walks, the UFO ---------- */
   useEffect(()=>{let raf,last=performance.now();
@@ -509,8 +529,8 @@ function App(){
         while(a.step<Math.min(i,n)){a.step++;if(a.onLand)a.onLand(a.from+dir*a.step)}
         while(a.started<=Math.min(i,n-1)){a.started++;if(a.onHop)a.onHop(a.from+dir*a.started)}
         if(el>=n){g.lv=a.to;g.hop=0;g.hx=gm.CX(a.to);g.anim=null;a.done()}
-        else{const f=el-i,fa=a.from+dir*i,fb=fa+dir;g.lv=fa+dir*f;g.hop=0;
-          g.hx=gm.CX(fa)+(gm.CX(fb)-gm.CX(fa))*f}}   // a slide: straight along the line from floor to floor (the drawn slide)
+        else{g.lv=a.from+dir*el;g.hop=0;
+          g.hx=gm.CX(a.from)+(gm.CX(a.to)-gm.CX(a.from))*el/n}}   // a slide: one straight line to its target (10, then the twin)
       else g.hx=gm.CX(Math.round(g.lv));
       // walking on the ground (to the coin, to the portal) at a steady pace
       {const d=g.offT-g.hxOff, st=gm.fh*CFG.WALK_SPEED*dt;g.hxOff+=Math.abs(d)<=st?d:Math.sign(d)*st;const w=Math.abs(g.offT-g.hxOff)>1;
@@ -597,12 +617,13 @@ function App(){
   /* a slide between floors: the world goes up under the hero; ticks a note on every floor it passes, builds the floors it reaches */
   function move(from,to,speed,{done,silent}){
     const g=G.current;
+    {const gm=geo.current;g.slideDir=gm.CX(to)>=gm.CX(from)?1:-1}
     g.anim={from,to,speed,t0:performance.now(),step:0,started:0,
       onHop:f=>{setLow(l=>{if(f<l){setPopF(f);if(!silent)sfx.build();return f}return l})},
       onLand:f=>{if(!silent)sfx.tick(f)},
       done};
   }
-  const legPts=(a,b)=>{const gm=geo.current,pts=[];const s=a>b?-1:1;for(let f=a;s<0?f>=b:f<=b;f+=s)pts.push([gm.CX(f),WY(f)-fh*.1]);return pts};
+  const legPts=(a,b)=>{const gm=geo.current;return [[gm.CX(a),WY(a)-fh*.1],[gm.CX(b),WY(b)-fh*.1]]};   // straight, from the floor to its target
   /* the slide to a floor, in two parts as in the practice: orange down to 10 (the units digit), a stop, then blue for what is left */
   function slideTo(qq,target,id,done){
     const g=G.current, alive=()=>G.current.seq===id;
@@ -618,7 +639,7 @@ function App(){
   }
   function choose(v){
     const g=G.current;if(!q)return;
-    if(g.phase==='wrong'){g.anim=null;g.seq++;g.lv=q.N;g.hop=0;g.lowMark=null;setCur(q.N);setLegs([]);setTen(false);hush()}   // pressed while the mistake is shown: back at once, and take it
+    if(g.phase==='wrong'){g.seq++;hush()}   // pressed while the hero still says no-no: take it
     else if(g.phase!=='ask')return;
     audio();sfx.tap();clearTimeout(handT.current);setHand(false);g.first=false;
     const ok=v===q.ans, ms=Math.round(performance.now()-g.askT0), firstTry=!triedRef.current.length;
@@ -631,15 +652,13 @@ function App(){
       setPhase('move');hush();setCaption('');setMarks([]);g.lowMark=null;setTen(false);
       const qq=q;slideTo(qq,qq.ans,id,()=>land(qq,firstTry));
     }else{
-      // a mistake is shown in the world: the hero slides to the floor the child said (the two parts, with their numbers), its red flag
-      // stays there; then back up and the same question (an answer can be pressed all along)
+      // a mistake: the hero does not slide — it shakes its head and wags a finger (no-no), and the same question goes on
+      // (another answer can be pressed at once)
       {const gap=Math.max(0,g.sp-(g.lv+geo.current.headF));g.speed=gap/g.T*CFG.MISTAKE_SLOW;if(g.gentle)g.gentle=gap}
       g.stats.wrong++;setPhase('wrong');triedRef.current=[...triedRef.current,v];setTried(triedRef.current);sfx.wrong();setTen(false);
       say(wrongTxt(q,v),{voice:false});   // only the instruction is read aloud
-      const qq=q, still=()=>G.current.phase==='wrong'&&G.current.seq===id;
-      slideTo(qq,v,id,()=>{setMarks(m=>m.includes(v)?m:[...m,v]);g.lowMark=Math.min(g.lowMark??99,v);
-        later(()=>{if(!still())return;setLegs([]);setTen(false);
-          move(v,qq.N,CFG.BACK_SPEED,{silent:true,done:()=>{if(still()){setCur(qq.N);ask(qq,'again')}}})},1300)});
+      const qq=q;g.noT0=performance.now();
+      later(()=>{if(G.current.phase==='wrong'&&G.current.seq===id)ask(qq,'again')},CFG.NO_MS);
     }
   }
   /* the UFO reaches the hero: the hero bursts at once (in its own clothes), the UFO goes back up off the screen; the hero comes
@@ -748,11 +767,12 @@ function App(){
   const look=(el,p)=>p&&el?LP.lookAt(el,p[0],p[1]):null;   // el is null for a frame while the hero is mounted again
   function heroInput(el){
     const g=G.current,ph=g.phase,now=performance.now(),c=now%5200;
-    if(g.anim)return {pose:'cheer',expression:ph==='wrong'?'surprised':'joy',look:[0,.5]};          // sliding: arms up
+    if(g.anim){const d=g.slideDir||1;return {pose:'slide',expression:'joy',rot:d*.75,look:[d*.5,.4],snap:true}}   // sliding: sitting, the legs up toward where it goes
     if(g.walking)return {pose:'walk',expression:'happy',rot:g.walkDir<0?-.85:.85,look:[g.walkDir*.6,.2],snap:true};
     if(ph==='hello')return {pose:'wave',expression:'joy',look:[0,-.1],snap:true};                   // turned to the player
     if(ph==='land')return {pose:'stand',expression:'joy',look:look(el,mid(coinRef.current))};
-    if(ph==='wrong')return {pose:'think',expression:'puzzled',look:[.3,.4]};
+    if(ph==='wrong'){const e=(now-(g.noT0||0))/1000, k=Math.max(0,1-e/1.4);   // no-no: the head-body turns from side to side, a finger wags
+      return {pose:'wave',t:e*1.6,expression:'puzzled',rot:Math.sin(e*13)*.42*k,look:[0,.2],snap:true,mood:'worried'}}
     if(ph==='win'){const e=endStageRef.current;return e==='chest'?{pose:'stand',expression:'joy',look:look(el,mid(chestRef.current)),idle:true,mood:'happy'}:{pose:'cheer',expression:'joy',look:[0,0]}}
     if(g.near)return {pose:'scared',expression:'surprised',look:look(el,mid(spRef.current,.6)),mood:'worried'};
     const sp=spArt.current.visible&&c>3600?look(el,mid(spRef.current,.6)):null;
@@ -793,19 +813,24 @@ function App(){
         <div className="board" ref={boardRef}>
           <div ref={worldRef} className="world">
             {/* the tower: the floors from the top down to the lowest reached */}
-            {floors.map(f=><div key={tower+'-'+f} className={'slab'+(f===popF?' pop':'')} style={{left:L(f)-12,top:WY(f)-gt/2-6,zIndex:1}}>
-              <Slab w={fw} fh={fh} gt={gt} seed={f*13+5+tower*101} tint={tint} th={f===ground?.8:LK.th[f]??.62}/></div>)}
+            {floors.map(f=>f===ground
+              ?<div key={tower+'-g'+f} className="slab widen" style={{left:GL-12,top:WY(f)-gt/2-6,zIndex:1,transformOrigin:`${CX(f)-GL+12}px 0`,'--k':fw/GW}}>
+                <Slab w={GW} fh={fh} gt={gt} seed={f*13+5+tower*101} tint={tint} th={.8}/></div>
+              :<div key={tower+'-'+f} className={'slab'+(f===popF?' pop':'')} style={{left:L(f)-12,top:WY(f)-gt/2-6,zIndex:1}}>
+                <Slab w={fw} fh={fh} gt={gt} seed={f*13+5+tower*101} tint={tint} th={LK.th[f]??.62}/></div>)}
             {/* small things: on some islands, and on the ground the hero landed on (satellite pieces, a crystal) */}
             {floors.filter(f=>f===ground||(LK.dc[f]!=null&&f!==top)).map(f=>{
-              const items=f===ground?[[DECOR[(tower+1)%3],.66,f],[DECOR[4],.86,f+3]]:[[DECOR[Math.floor(LK.dc[f]*DECOR.length)],.05+LK.dc[f]*.12,f]];
-              return items.map(([spec,xk,sd],j)=>{const h=Math.round(hs*spec.size);return <div key={'d'+tower+'-'+f+'-'+j} className="hov" data-hop="" style={{left:L(f)+fw*xk,top:WY(f)+gt*.25-h,zIndex:2}}><Decor spec={spec} h={h} seed={sd}/></div>})})}
+              // on the ground: away from the portal, behind the hero's back (it walks the other way)
+              const gx=k=>{const c=CX(f), right=PX(f)<c, a=right?c+hw*.5:GL+pw*.2, b=right?GL+GW-pw*.2:c-hw*.5;return a+(b-a)*k};
+              const items=f===ground?[[DECOR[(tower+1)%3],gx(PX(f)<CX(f)?.15:.45),f],[DECOR[4],gx(PX(f)<CX(f)?.6:.05),f+3]]:[[DECOR[Math.floor(LK.dc[f]*DECOR.length)],L(f)+fw*(.05+LK.dc[f]*.12),f]];
+              return items.map(([spec,x,sd],j)=>{const h=Math.round(hs*spec.size);return <div key={'d'+tower+'-'+f+'-'+j} className={'hov'+(f===ground?' late':'')} data-hop="" style={{left:x,top:WY(f)+gt*.25-h,zIndex:2}}><Decor spec={spec} h={h} seed={sd}/></div>})})}
             {/* the slides: orange to 10, blue for what is left, each with its number of floors when it ends */}
             {legs.map(l=>{const pts=legPts(l.from,l.to),d='M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L'),m=pts[Math.floor((pts.length-1)/2)],m2=pts[Math.ceil((pts.length-1)/2)];
               return <React.Fragment key={l.id}>
-                <svg className="leg" width="1" height="1" style={{left:0,top:0}}><path d={d} pathLength="1" fill="none" stroke={l.col} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" opacity=".9" style={{animationDuration:Math.max(.05,l.dur)+'s'}}/></svg>
+                <Chute pts={pts} col={l.col} sw={sw} dur={Math.max(.05,l.dur)}/>
                 {l.done&&<div className="legn" style={{left:(m[0]+m2[0])/2+fw*.2,top:(m[1]+m2[1])/2-fh*.3,background:l.col}}>{l.n}</div>}</React.Fragment>})}
             {/* the flag: the floor we stand on (counting in the head), floor 10 once reached, red flags of wrong answers */}
-            {(phase==='ask'||phase==='move'||phase==='wrong'||phase==='caught'||phase==='land'||phase==='hello'||phase==='portal'||phase==='win')&&<Flag key={'f'+cur} n={cur} x={FX(cur)} y={WY(cur)} s={fh}/>}
+            {(phase==='ask'||phase==='move'||phase==='wrong'||phase==='caught'||phase==='land'||phase==='win')&&<Flag key={'f'+cur} n={cur} x={FX(cur)} y={WY(cur)} s={fh}/>}
             {ten&&cur!==10&&<Flag key="ten" n={10} x={FX(10)} y={WY(10)} s={fh}/>}
             {marks.filter(f=>f!==cur).map(f=><Flag key={'w'+f} n={f} bad x={FX(f)} y={WY(f)} s={fh}/>)}
             {showMinus&&<div className="mink" key={q.id} style={{left:FX(cur)+FD.pw/2+FD.cw+fh*.05,top:WY(cur)-FD.ph+FD.top+3+FD.ch/2}}>−<i>{q.k}</i></div>}

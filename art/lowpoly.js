@@ -977,9 +977,15 @@
     // the right hand holds something up beside the head (a number card); the elbow bends toward the head
     hold: t => ({ sideR: 2.2, armR: .15, elbowR: .2, elbowSideR: .55, armL: .05, sideL: .3, elbowL: .25, bob: .006 * Math.sin(t * 2.2) }),
     holdBoth: t => ({ sideR: 2.2, armR: .15, elbowR: .2, elbowSideR: .55, sideL: 2.2, armL: .15, elbowL: .2, elbowSideL: .55, bob: .006 * Math.sin(t * 2.2) }),
+    // sliding down a chute: sitting, the legs raised forward and a little apart, the arms out for balance (legSide: legs outward)
+    slide: t => {
+      const w = Math.sin(t * 7) * .05;
+      return { legL: 2.15 + w, legR: 2.15 - w, kneeL: .2, kneeR: .2, legSideL: .4, legSideR: .4, hipF: .24, legLen: 1.35, sideL: 1.25 + w, sideR: 1.25 - w, armL: .35, armR: .35,
+        elbowL: .5, elbowR: .5, bob: -.13 };
+    },
     wave: t => ({ sideR: 2.1, armR: .2, elbowR: .1, elbowSideR: .75 + .4 * Math.sin(t * 8), armL: .05, elbowL: .25, bob: .004 * Math.sin(t * 2.2) }),
   };
-  const poseExpression = { stand: 'happy', walk: 'happy', jump: 'joy', cheer: 'joy', scared: 'scared', wave: 'happy', think: 'puzzled' };
+  const poseExpression = { slide: 'joy', stand: 'happy', walk: 'happy', jump: 'joy', cheer: 'joy', scared: 'scared', wave: 'happy', think: 'puzzled' };
 
   // direction of a limb: down, swung forward by `fwd`, raised outward by `side` (sign = which side)
   function limbEnd(j, fwd, side, sign, L) {
@@ -1222,8 +1228,10 @@
     const rx = (det ? .335 : .37) * H, ry = rx * .9, rz = (det ? .5 : .42) * H, legL = .1 * H, zc = .16 * H + rz + P.bob * H;
     // legs: two short segments + shoe; a cover hides the hip
     [[-1, 'L'], [1, 'R']].forEach(([s, k]) => {
-      const hip = [s * .14 * H, 0, zc - rz * .82];
-      const knee = limbEnd(hip, P['leg' + k], .05, s, legL), ankle = limbEnd(knee, P['leg' + k] - P['knee' + k], .05, s, legL);
+      // hipF: the hips move forward (× height) so raised legs come out in front of the body (sitting); legLen: longer legs
+      const hip = [s * .14 * H, -(P.hipF || 0) * H, zc - rz * .82];
+      const ls = P['legSide' + k] == null ? .05 : P['legSide' + k], lL = legL * (P.legLen || 1);
+      const knee = limbEnd(hip, P['leg' + k], ls, s, lL), ankle = limbEnd(knee, P['leg' + k] - P['knee' + k], ls, s, lL);
       if (pir && pir.peg === k) { // a wooden leg from the knee to the ground, a cuff at the knee
         chain('leg' + k, [limb(hip, knee, .055 * H, .05 * H, legM, seed * 37 + s), limb(knee, [ankle[0], ankle[1] - .02 * H, Math.max(0, ankle[2] - .06 * H)], .04 * H, .022 * H, mat.wood, seed * 37 + 2 + s, 6),
           ball(knee, .052 * H, mat.woodEnd, seed * 37 + 90 + s), ball(hip, .075 * H, legM, seed * 37 + 92 + s)]);
@@ -2405,7 +2413,7 @@
   // draws a living character into an <svg> and keeps it alive (a fixed pool of polygons; a resting body is not redrawn, only its
   // face). o: make(p) → object, mind, input() → the mind's input (+ anything make needs; a number in `redraw` forces a new body),
   // a = camera tilt, fps, talkBody: the body moves with the words (a moustache). → stop()
-  const MOVING = { walk: 1, jump: 1, cheer: 1, scared: 1, wave: 1, think: 1 };
+  const MOVING = { slide: 1, walk: 1, jump: 1, cheer: 1, scared: 1, wave: 1, think: 1 };
   function perform(el, o) {
     const NS = 'http://www.w3.org/2000/svg', D = el.ownerDocument, cam = camera({ a: o.a == null ? .3 : o.a }), g = D.createElementNS(NS, 'g'), fg = D.createElementNS(NS, 'g'), og = D.createElementNS(NS, 'g'), pool = [], opool = [];
     el.replaceChildren(g, fg, og); // og: meshes marked .overFace (pirate hats), over the face layer
@@ -2547,7 +2555,7 @@
     }
     // the ringed planet (right) and a small moon (left), faceted; the ring's back half behind the planet, its front half over it
     const px = 1010, py = 190, pr = 92, ring = (half) => `<path d="M${px - pr * 1.9},${py + 8} A${pr * 1.9},${pr * .42} -12 0 ${half} ${px + pr * 1.9},${py - 8}" fill="none" stroke="#f2c28a" stroke-width="10" stroke-linecap="round" opacity=".75"/><path d="M${px - pr * 1.62},${py + 7} A${pr * 1.62},${pr * .34} -12 0 ${half} ${px + pr * 1.62},${py - 7}" fill="none" stroke="#c98a5c" stroke-width="6" opacity=".6"/>`;
-    svg += ring(1) + draw({ meshes: [icosphere(1, M(['#5a2c5e', '#9a4a72', '#d27a7e', '#f6b894'], .05), 21).scale(pr)] }, camera({ a: .2, ox: px, oy: py + pr })) + ring(0);
+    svg += ring(1) + draw({ meshes: [icosphere(1, M(['#5a2c5e', '#9a4a72', '#d27a7e', '#f6b894'], .05), 21).scale(pr)] }, camera({ a: .2, ox: px, oy: py })) + ring(0);
     svg += draw({ meshes: [icosphere(1, M(['#5e5a7a', '#8c88a8', '#bdb9d6', '#e8e6f4'], .05), 23).jitter(.05, rand).scale(34)] }, camera({ a: .2, ox: 170, oy: 150 }));
     // far asteroids, faded, drifting slowly (class "drift")
     [[90, 520, 34, 1], [300, 690, 22, 2], [880, 700, 28, 3], [1150, 470, 40, 4], [1080, 760, 18, 5], [40, 330, 20, 6]].forEach(([x, y, s, k]) => {

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בדיקה — תנוחת גלישה</title>
+<style>
+  :root { --ink: #33373b; --muted: #6b7378; --line: #dfe7ea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "Segoe UI", Arial, sans-serif; color: var(--ink); background: #f3f7f8; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 16px 32px; }
+  h1 { font-size: 20px; margin: 16px 0 4px; }
+  p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .cell { background: #241c4a; border-radius: 14px; text-align: center; color: #e8e4ff; font-size: 13px; padding-bottom: 6px; }
+  .cell svg { width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>בדיקה — תנוחת גלישה (״מגלשת הפורטלים״)</h1>
+  <p>הדמות יושבת על המגלשה: הרגליים מורמות קדימה בזווית למעלה וקצת לצדדים, הידיים לצדדים לאיזון. במשחק הדמות מסובבת לכיוון שאליו היא גולשת. תוספת לספרייה: תנוחה <code>slide</code> ופישוק רגליים <code>legSide</code>.</p>
+  <div class="row" id="row"></div>
+</div>
+<script src="../lowpoly.js"></script>
+<script>
+const views = [[0, 'מקדימה'], [.75, 'גולשת ימינה (כמו במשחק)'], [-.75, 'גולשת שמאלה'], [1.5, 'מהצד']];
+const row = document.getElementById('row');
+let t = 0;
+function frame() {
+  t += 1 / 30;
+  row.innerHTML = views.map(([rot, label]) => {
+    const o = LP.hero({}, { pose: 'slide', t, rot });
+    return `<div class="cell"><svg viewBox="0 0 200 230">${LP.draw(o, LP.camera({ a: .3, ox: 100, oy: 200 }))}</svg>${label}</div>`;
+  }).join('');
+}
+frame(); setInterval(frame, 120);
+</script>
+</body>
+</html>
