@@ -168,7 +168,7 @@ let heVoice=null, actx=null, soundOn=true, musicOn=true, noiseBuf=null, musicGai
 const hasTTS=typeof window!=='undefined'&&'speechSynthesis' in window;
 function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/avri|asaf|male/i.test(v.name)&&!/female/i.test(v.name))||hv[0]||null}catch(e){}}
 if(hasTTS){loadVoice();try{speechSynthesis.onvoiceschanged=loadVoice}catch(e){}}
-function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();music()}catch(e){}}
+function audio(){if(window.KidodoMusic)KidodoMusic.play();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();music()}catch(e){}}
 function tone(f,d=.15,type='triangle',vol=.12,slideTo,at=0,out){
   if(!actx||(!soundOn&&!out))return;
   try{const t=actx.currentTime+at,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
@@ -205,7 +205,7 @@ const sfx={
 /* walking bass in A minor + a soft brush between the beats. Scheduled on the audio clock, so the course's pause stops it too */
 const BASS=[110,130.8,146.8,164.8,196,164.8,146.8,123.5];
 let mNext=0,mStep=0,mTimer=null;
-function music(){
+function music(){if(window.KidodoMusic){KidodoMusic.play();return}
   if(!musicGain){musicGain=actx.createGain();musicGain.gain.value=musicOn?CFG.MUSIC_VOL:0;musicGain.connect(actx.destination)}
   if(mTimer)return;
   mNext=actx.currentTime+.15;
@@ -224,7 +224,7 @@ function music(){
     }
   },120);
 }
-function duck(on){try{if(musicGain)musicGain.gain.setTargetAtTime(musicOn?(on?CFG.MUSIC_VOL*.4:CFG.MUSIC_VOL):0,actx.currentTime,.12)}catch(e){}}
+function duck(on){if(window.KidodoMusic){KidodoMusic.duck(on);return}try{if(musicGain)musicGain.gain.setTargetAtTime(musicOn?(on?CFG.MUSIC_VOL*.4:CFG.MUSIC_VOL):0,actx.currentTime,.12)}catch(e){}}
 const log=(ev,data)=>console.log('[kidodo]',ev,data||'');
 const KP=window.KidodoPractice||{inCourse:false,answer(){},complete:()=>Promise.resolve(),next(){location.reload()},exit(){history.back()}};
 
@@ -698,8 +698,8 @@ function App(){
   const doneReq=useRef(null);
   function finish(){const s=stats.current;if(!doneReq.current)doneReq.current=KP.complete({answers:s.answers,correct:s.correct,wrong:s.wrong,stars:starCount(s.wrong)});return doneReq.current}
   async function goNext(){if(leaving)return;setLeaving(true);hush();await finish();KP.next()}
-  function toggleSound(){const v=!sound;setSound(v);soundOn=v;audio();if(!v)hush()}
-  function toggleMusic(){const v=!mus;setMus(v);musicOn=v;audio();duck(false)}
+  function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);audio();if(!v)hush()}
+  function toggleMusic(){const v=!mus;setMus(v);musicOn=v;window.KidodoMusic&&KidodoMusic.set(v);audio();duck(false)}
 
   useEffect(()=>{if(KP.claimCorner)KP.claimCorner()},[]);
   const bubRef=useRef(bub);bubRef.current=bub;

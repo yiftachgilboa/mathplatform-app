@@ -423,6 +423,133 @@
     }
   })()
 
+
+  /*
+   * background music for every game (KidodoMusic): one calm, rhythmic loop made in code, picked at random from the
+   * tracks of all the games (never the same one twice in a row), so the music is not the same in every game.
+   *   KidodoMusic.play()      — start (call it from the game's audio(), inside a tap); again = nothing
+   *   KidodoMusic.sound(on)   — the game's sound button (off = no music either)
+   *   KidodoMusic.set(on)     — a music button, where a game has one
+   *   KidodoMusic.duck(on)    — softer while someone speaks (done here by itself for every spoken sentence)
+   * It has its own audio context, so the course's pause stops it like the game's sounds. ?music=<name> picks a track.
+   */
+  var M = (function () {
+    var VOL = .42, DUCK = .35
+    var ctx = null, out = null, nb = null, timer = null, next = 0, step = 0, track = null
+    var soundOn = true, musicOn = true, ducked = false
+    function tone(f, d, type, vol, at, glide) {
+      try {
+        var t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain()
+        o.type = type; o.frequency.setValueAtTime(f, t)
+        if (glide) o.frequency.exponentialRampToValueAtTime(glide, t + d)
+        g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.02, d / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + d)
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .02)
+      } catch (e) {}
+    }
+    function noise(d, f, q, vol, at, type) {
+      try {
+        if (!nb) { nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); var ch = nb.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1 }
+        var t = ctx.currentTime + at, s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain()
+        s.buffer = nb; fl.type = type || 'bandpass'; fl.frequency.value = f; fl.Q.value = q
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d)
+        s.connect(fl); fl.connect(g); g.connect(out); s.start(t); s.stop(t + d + .02)
+      } catch (e) {}
+    }
+    var kick = function (at) { tone(120, .18, 'sine', .2, at, 45) }
+    var hat = function (at, v) { noise(.05, 7000, .8, v || .035, at, 'highpass') }
+    var clap = function (at) { noise(.13, 1600, .9, .09, at) }
+    var semi = function (f, n) { return f * Math.pow(2, n / 12) }
+    // a track: bpm, steps per beat (2 = eighths), and what each step plays
+    var TRACKS = {
+      // the monsters game: C – Am – F – G, kick, clap, hats, bass, a plucked melody
+      groove: { bpm: 104, div: 2, play: function (st, at, e) {
+        var s = st % 16, bar = (st >> 4) % 4, R = [130.8, 110, 87.3, 98][bar], CH = [[0, 4, 7], [0, 3, 7], [0, 4, 7], [0, 4, 7]][bar]
+        if (s % 4 === 0) kick(at); if (s % 8 === 4) clap(at); if (s % 2 === 1) hat(at)
+        if ([0, 3, 6, 10, 12].indexOf(s) >= 0) tone(R * (s === 6 || s === 12 ? 2 : 1), e * 1.6, 'triangle', .1, at)
+        var m = [0, null, 2, 1, null, 2, 0, null, 1, null, 2, null, 1, 0, null, 2][s]
+        if (m != null) { var f = semi(R * 2, CH[m] + 12); tone(f, e * .9, 'sine', .04, at); tone(f * 2, e * .4, 'triangle', .012, at) } } },
+      // the pirates: a sea shanty, Am – G – F – E
+      shanty: { bpm: 100, div: 2, play: function (st, at, e) {
+        var s = st % 16, bar = (st >> 4) % 4, R = [110, 98, 87.3, 82.4][bar], CH = [[0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7]][bar]
+        if (s % 4 === 0) kick(at); if (s % 8 === 4) clap(at); if (s % 2 === 1) hat(at)
+        if ([0, 3, 6, 10, 12].indexOf(s) >= 0) tone(R * (s === 6 || s === 12 ? 2 : 1), e * 1.6, 'triangle', .1, at)
+        var m = [0, null, 2, 1, null, 2, 0, null, 1, null, 2, null, 1, 0, null, 2][s]
+        if (m != null) { var f = semi(R * 2, CH[m] + 12); tone(f, e * .9, 'sine', .04, at); tone(f * 2, e * .4, 'triangle', .012, at) } } },
+      // the twins of 10: a light walk in the meadow, pentatonic notes over a slow bass
+      meadow: { bpm: 100, div: 2, play: function (st, at, e) {
+        var MEL = [523, 659, 784, 659, 587, 784, 880, 784, 523, 587, 659, 523, 440, 523, 587, 392], B = [131, 131, 165, 165, 110, 110, 147, 147]
+        if (st % 2 === 0 || Math.random() < .3) tone(MEL[st % 16], e * 1.6, 'sine', .05, at)
+        if (st % 4 === 0) tone(B[(st >> 2) % 8], e * 3.6, 'triangle', .15, at)
+        if (st % 4 === 2) hat(at, .02) } },
+      // the detective and the elevator: a walking bass with brushes
+      noir: { bpm: 96, div: 1, play: function (st, at, e) {
+        var B = [110, 130.8, 146.8, 164.8, 196, 164.8, 146.8, 123.5]
+        tone(B[st % 8] / 2, e * .85, 'triangle', .2, at); tone(B[st % 8], e * .5, 'sine', .045, at)
+        hat(at + e * .64, st % 2 ? .045 : .022); if (st % 2) noise(.12, 4200, .5, .028, at) } },
+      // the detective in the desert: an eastern melody over a slow bass
+      desert: { bpm: 96, div: 2, play: function (st, at, e) {
+        var MEL = [587, 622, 740, 784, 880, 784, 740, 622, 587, 523, 466, 523, 587, 740, 622, 587], B = [147, 147, 147, 110, 147, 147, 131, 110]
+        if (st % 2 === 0 || Math.random() < .25) tone(MEL[st % 16] / 2, e * 1.5, 'sine', .05, at)
+        if (st % 4 === 0) tone(B[(st >> 2) % 8], e * 3.8, 'triangle', .14, at)
+        if (st % 8 === 4) noise(.09, 900, 1.2, .05, at) } },
+      // new: stars — a soft arpeggio, Fmaj7 – Em7 – Dm7 – Cmaj7, a quiet kick and a shaker
+      stars: { bpm: 88, div: 2, play: function (st, at, e) {
+        var bar = (st >> 3) % 4, R = [174.6, 164.8, 146.8, 130.8][bar], CH = [[0, 4, 7, 11], [0, 3, 7, 10], [0, 3, 7, 10], [0, 4, 7, 11]][bar], s = st % 8
+        tone(semi(R * 2, CH[[0, 1, 2, 3, 2, 1, 2, 3][s]]), e * 2.2, 'sine', .045, at)
+        if (s === 0) { kick(at); tone(R / 2, e * 7, 'triangle', .12, at) }
+        if (s === 4) tone(R / 2 * 1.5, e * 3, 'triangle', .07, at)
+        hat(at, s % 2 ? .025 : .012) } },
+      // new: a soft, slow beat — Dm7 – G7 – Cmaj7 – Am7, warm chords, kick and a light snare
+      lofi: { bpm: 84, div: 2, play: function (st, at, e) {
+        var bar = (st >> 3) % 4, R = [146.8, 98, 130.8, 110][bar], CH = [[0, 3, 7, 10], [0, 4, 7, 10], [0, 4, 7, 11], [0, 3, 7, 10]][bar], s = st % 8
+        if (s === 0) CH.forEach(function (c) { tone(semi(R * 2, c), e * 7, 'triangle', .022, at + .01 * c) })
+        if (s === 0 || s === 5) kick(at)
+        if (s === 4) noise(.14, 1800, .7, .06, at)
+        if (s % 2 === 1) hat(at, .02)
+        if (s === 0 || s === 3 || s === 6) tone(R / 2, e * 1.8, 'sine', .14, at)
+        if (s === 2 || s === 7) tone(semi(R * 4, CH[(st >> 1) % 4]), e * 1.2, 'sine', .028, at) } }
+    }
+    var names = Object.keys(TRACKS)
+    function pick() {
+      var m = /[?&]music=(\w+)/.exec(location.search), last = null
+      if (m && TRACKS[m[1]]) return m[1]
+      try { last = localStorage.getItem('kidodo-music-last') } catch (e) {}
+      var c = names.filter(function (n) { return n !== last }), n = c[Math.floor(Math.random() * c.length)]
+      try { localStorage.setItem('kidodo-music-last', n) } catch (e) {}
+      return n
+    }
+    function level() {
+      if (!out) return
+      var v = soundOn && musicOn ? VOL * (ducked ? DUCK : 1) : 0
+      try { out.gain.setTargetAtTime(v, ctx.currentTime, .15) } catch (e) {}
+    }
+    function tick() {
+      if (!ctx || ctx.state !== 'running') return
+      var T = TRACKS[track], e = 60 / T.bpm / T.div
+      if (next < ctx.currentTime - .3) next = ctx.currentTime + .05          // after a pause: go on from now, no burst
+      while (next < ctx.currentTime + .3) { var at = next - ctx.currentTime; if (at >= 0 && soundOn && musicOn) T.play(step, at, e); next += e; step++ }
+    }
+    return {
+      play: function () {
+        try {
+          if (!ctx) {
+            var A = window.AudioContext || window.webkitAudioContext; if (!A) return
+            ctx = new A(); out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination)
+            track = pick(); next = ctx.currentTime + .2; step = 0; level()
+            timer = setInterval(tick, 100)
+          }
+          if (ctx.state === 'suspended' && !paused) ctx.resume()
+        } catch (e) {}
+      },
+      sound: function (on) { soundOn = !!on; level() },
+      set: function (on) { musicOn = !!on; level() },
+      duck: function (on) { ducked = !!on; level() },
+      get track() { return track },
+      tracks: names
+    }
+  })()
+  window.KidodoMusic = M
+
   /* speech: while paused nothing is said; what was cut, or asked for meanwhile, is said on Play */
   var synth = window.speechSynthesis, S = null, live = [], held = []
   if (synth) {
@@ -431,13 +558,13 @@
     var speak = function (u) {
       try { if (u && /\d/.test(u.text) && !u.kidodoNum) { u.text = spokenNumbers(u.text); u.kidodoNum = true } } catch (e) {}
       if (paused) { held.push(u); return }
-      var off = function () { live = live.filter(function (x) { return x !== u }) }
-      live.push(u)
+      var off = function () { live = live.filter(function (x) { return x !== u }); if (!live.length) M.duck(false) }
+      live.push(u); M.duck(true)
       u.addEventListener('end', off)
       u.addEventListener('error', off)
       S.speak(u)
     }
-    var cancel = function () { held = []; live = []; S.cancel() }
+    var cancel = function () { held = []; live = []; S.cancel(); M.duck(false) }
     try { var proto = Object.getPrototypeOf(synth); proto.speak = speak; proto.cancel = cancel } catch (e) {}
     if (synth.speak !== speak) try { synth.speak = speak; synth.cancel = cancel } catch (e) {}
   }

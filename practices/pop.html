@@ -196,7 +196,7 @@ let heVoice=null, actx=null, soundOn=true, voiceOn=true, noiseBuf=null;
 const hasTTS=typeof window!=='undefined'&&'speechSynthesis' in window;
 function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/hila|carmit|female|woman/i.test(v.name))||hv.find(v=>!/avri|asaf|male/i.test(v.name))||hv[0]||null}catch(e){}}
 if(hasTTS){loadVoice();try{speechSynthesis.onvoiceschanged=loadVoice}catch(e){}}
-function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();if(!noiseBuf){noiseBuf=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}if(typeof music!=='undefined')music.start()}catch(e){}}
+function audio(){if(window.KidodoMusic)KidodoMusic.play();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();if(!noiseBuf){noiseBuf=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}if(typeof music!=='undefined')music.start()}catch(e){}}
 function tone(f,d=.15,type='triangle',vol=.12,slideTo,delay=0){
   if(!actx||!soundOn)return;
   try{const t=actx.currentTime+delay,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
@@ -244,7 +244,7 @@ const sfx={
 /* the game music: a light, rhythmic loop made in code (kick, clap, hats, bass, a plucked melody) */
 let musicOn=true;
 const music={iv:null,next:0,step:0,
-  start(){if(!actx||this.iv)return;this.next=actx.currentTime+.08;this.step=0;this.iv=setInterval(()=>this.tick(),30)},
+  start(){if(window.KidodoMusic){KidodoMusic.play();return}if(!actx||this.iv)return;this.next=actx.currentTime+.08;this.step=0;this.iv=setInterval(()=>this.tick(),30)},
   stop(){clearInterval(this.iv);this.iv=null},
   tick(){if(!actx)return;const e=60/CFG.BPM/2;
     if(this.next<actx.currentTime-.3)this.next=actx.currentTime+.05;   // after a pause: no catch-up burst
@@ -720,8 +720,8 @@ function App(){
     KP.next();
   }
   const [musicV,setMusicV]=useState(true);
-  function toggleMusic(){const v=!musicV;setMusicV(v);musicOn=v;audio()}
-  function toggleSound(){const v=!sound;setSound(v);soundOn=v;if(!v)hush()}
+  function toggleMusic(){const v=!musicV;setMusicV(v);musicOn=v;window.KidodoMusic&&KidodoMusic.set(v);audio()}
+  function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v)hush()}
   function toggleVoice(){const v=!voice;setVoice(v);voiceOn=v;audio();if(!v)hush()}
 
   // keyboard: type the number; Enter / space climbs

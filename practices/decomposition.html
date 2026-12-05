@@ -490,7 +490,7 @@ function App(){
   const enterScene=(s,q=false)=>{setScene(s);setQuick(q);setSceneN(n=>n+1)};
 
   async function start(){
-    try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+    if(window.KidodoMusic)KidodoMusic.play();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
     const alive=newFlow(); const rs=genRounds();
     setRounds(rs);R.current.rounds=rs;setProgress(0);setChestOpen(false);setScreen('play');setScene('none');setPhase('idle');
     setBusy(true);setPadOn(false);
@@ -630,7 +630,7 @@ function App(){
 
   /* finish screen: every tap opens the chest again and throws coins (just for fun, the reward does not change) */
   function tapChest(){
-    try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}
+    if(window.KidodoMusic)KidodoMusic.play();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}
     hush();
     const first=taps===0; finish(); setTaps(t=>t+1); log('chest_tap',taps+1);
     setLidOpen(false);setTimeout(()=>setLidOpen(true),70);   // chest remounts closed, then the lid pops open
@@ -657,7 +657,7 @@ function App(){
   // back after a pause: the last instruction is said again
   useEffect(()=>{if(KP.onResume)KP.onResume(()=>{if(R.current.rounds.length&&!R.current.busy&&lastSay.current)say(lastSay.current)})},[]);
 
-  function toggleSound(){const v=!sound;setSound(v);soundOn=v;if(!v&&hasTTS)try{speechSynthesis.cancel()}catch(e){}}
+  function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v&&hasTTS)try{speechSynthesis.cancel()}catch(e){}}
 
   /* ---------- render ---------- */
   const r=rounds[ri];

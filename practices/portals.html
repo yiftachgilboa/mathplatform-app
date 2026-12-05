@@ -95,6 +95,8 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 @keyframes legDraw{to{stroke-dashoffset:0}}
 .legn{transform:translate(-50%,-50%);min-width:1.6em;height:1.6em;border-radius:.8em;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:26px;line-height:1;padding:0 .3em;box-shadow:0 3px 0 rgba(5,3,30,.45);border:3px solid #fff;pointer-events:none;z-index:4;animation:popIn .35s cubic-bezier(.3,1.6,.5,1) both}
 @media(min-width:700px){.legn{font-size:30px}}
+.legn.ride{z-index:4;animation:rideIn .25s both}
+@keyframes rideIn{from{opacity:0}}
 .hero{z-index:5;pointer-events:none;will-change:transform}
 .hero .in.show{animation:heroIn .6s both}
 @keyframes heroIn{from{transform:translateY(-120px)}60%{transform:translateY(0) scale(1.06,.92)}to{transform:none}}
@@ -206,7 +208,7 @@ let heVoice=null, actx=null, soundOn=true, voiceOn=true, noiseBuf=null;
 const hasTTS=typeof window!=='undefined'&&'speechSynthesis' in window;
 function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/hila|carmit|female|woman/i.test(v.name))||hv.find(v=>!/avri|asaf|male/i.test(v.name))||hv[0]||null}catch(e){}}
 if(hasTTS){loadVoice();try{speechSynthesis.onvoiceschanged=loadVoice}catch(e){}}
-function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function audio(){if(window.KidodoMusic)KidodoMusic.play();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
 function tone(f,d=.15,type='triangle',vol=.12,slideTo,delay=0){
   if(!actx||!soundOn)return;
   try{const t=actx.currentTime+delay,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
@@ -471,6 +473,8 @@ function App(){
   const [marks,setMarks]=useState([]);             // floors a wrong answer reached (their red flags stay until the right answer)
   const [tried,setTried]=useState([]);
   const [chosen,setChosen]=useState(null);
+  const [ride,setRide]=useState(null);             // the number of the first slide, riding down with the hero
+  const rideRef=useRef(null);
   const [legs,setLegs]=useState([]);               // the slides drawn on the tower {id,from,to,col,n,dur,done}
   const [ten,setTen]=useState(false);              // the flag on floor 10, once a slide reached it
   const [ground,setGround]=useState(null);         // the floor the hero landed on (the right answer): coin, portal, satellites
@@ -509,13 +513,19 @@ function App(){
   const hs=Math.round(fh*1.3), hw=hs*HERO_AR;
   const headF=hs*.86/fh;
   const mh=Math.round(hs*1.05), mw=Math.round(mh*UFO_VB[2]/UFO_VB[3]);
-  const cs=Math.round(Math.min(fw*.42,fh*1.2)), FX=f=>Math.round(L(f)+fw*.95), bandC=left0+free/2+fw/2;
-  const pw=Math.round(hs*.72);                                       // a portal's width
+  const cs=Math.round(Math.min(fw*.84,fh*2.4)), FX=f=>Math.round(L(f)+fw*.95), bandC=left0+free/2+fw/2;
+  const pw=Math.round(hs*1.08);                                      // a portal's width
   // the ground we land on grows to the width of the board; the portal stands at its far side (some walking), the coin on the way
-  const GL=8, GW=Math.max(fw,W-16);
-  const PX=f=>{const c=CX(f), far=fw*1.3, lx=Math.max(GL+pw*.7,c-far), rx=Math.min(GL+GW-pw*.7,c+far);return c-lx>=rx-c?lx:rx};   // a short walk, not across a wide screen
-  const COINX=f=>CX(f)+(PX(f)-CX(f))*.42;
-  const geo=useRef({});geo.current={feetY,fh,hs,hw,mh,mw,headF,H,CX,fw,PX,COINX,GL,GW};
+  const GL=-Math.round(W*.5), GW=Math.round(W*2);                     // the ground reaches past both edges (the world may move sideways)
+  // on the ground: the flag of the floor stays at the right, the portal at the other side (left), the coin between; the treasure
+  // chest where the portal would be. On a narrow screen the world moves right so that the flag fits (the portal may pass the edge a little)
+  const gapP=Math.max(fw*.95,hw*.5+pw*.5+hs*.45);                    // from the hero to the portal: a short walk
+  const PX=f=>CX(f)-gapP;
+  const COINX=f=>((PX(f)+pw*.5)+(CX(f)-hw*.4))/2;
+  const flagEnd=f=>FX(f)+FD.pw/2+FD.cw+6;
+  const SHIFT=f=>{const want=Math.max(0,pw*.55+8-PX(f)), room=Math.max(0,W-4-flagEnd(f));return Math.round(Math.min(want,room))};
+  const CHX=f=>Math.max(PX(f),cs*.55+8-SHIFT(f));                     // the treasure chest: all of it on the screen
+  const geo=useRef({});geo.current={feetY,fh,hs,hw,mh,mw,headF,H,CX,fw,PX,COINX,GL,GW,SHIFT,CHX,WY};
 
   /* ---------- the loop: the camera, the hero's slides and walks, the UFO ---------- */
   useEffect(()=>{let raf,last=performance.now();
@@ -543,8 +553,14 @@ function App(){
       if(live&&!g.spHidden&&!g.gentle&&g.sp<=g.lv+gm.headF&&g.onCatch)g.onCatch();
       if(g.retreat){g.sp+=8*dt;if(gm.feetY+(g.cam-g.sp)*gm.fh-gm.mh<-40)g.retreat=false}
       const camY=gm.feetY+g.cam*gm.fh;
-      if(worldRef.current)worldRef.current.style.transform=`translateY(${camY.toFixed(1)}px)`;
-      if(heroRef.current)heroRef.current.style.transform=`translate(${(g.hx+g.hxOff-gm.hw/2).toFixed(1)}px,${(gm.feetY+(g.cam-g.lv)*gm.fh-gm.hs-g.hop*gm.fh).toFixed(1)}px)`;
+      {const d=(g.camXT||0)-(g.camX||0);g.camX=(g.camX||0)+d*Math.min(1,dt*4)}
+      if(worldRef.current)worldRef.current.style.transform=`translate(${g.camX.toFixed(1)}px,${camY.toFixed(1)}px)`;
+      // the number of the first slide rides down behind the hero once it has passed it (beside the chute, the second number is on the
+      // other side), and stops where the slide ends
+      if(rideRef.current&&g.ride){const r=g.ride, p=Math.max(r.n1/2,Math.min(r.k,r.N-g.lv)-1.6), at=(a,b,k)=>[gm.CX(a)+(gm.CX(b)-gm.CX(a))*k,gm.WY(a)+(gm.WY(b)-gm.WY(a))*k-gm.fh*.1];
+        const pt=p<=r.n1?at(r.N,10,p/r.n1):at(10,r.N-r.k,(p-r.n1)/Math.max(.01,r.k-r.n1));
+        rideRef.current.style.left=(pt[0]-gm.fw*.2).toFixed(1)+'px';rideRef.current.style.top=pt[1].toFixed(1)+'px'}
+      if(heroRef.current)heroRef.current.style.transform=`translate(${(g.hx+g.hxOff+g.camX-gm.hw/2).toFixed(1)}px,${(gm.feetY+(g.cam-g.lv)*gm.fh-gm.hs-g.hop*gm.fh).toFixed(1)}px)`;
       if(spRef.current){const y=-g.sp*gm.fh-gm.mh+Math.sin(now/600)*gm.fh*.06;
         spRef.current.style.transform=`translate(${(g.spx-gm.mw/2).toFixed(1)}px,${y.toFixed(1)}px)`;
         const onScreen=camY+y+gm.mh>-10&&!g.spHidden;spArt.current.visible=onScreen;spRef.current.style.visibility=g.spHidden?'hidden':'visible';
@@ -596,11 +612,10 @@ function App(){
     const g=G.current, gm=geo.current, question=makeQ(g.lastQ);g.lastQ=question;g.towerId=(g.towerId||0)+1;question.tower=g.towerId;clearLater();const N=question.N;
     shiftRef.current=makeShifts();lookRef.current=makeLook(N);
     const x0=gm.CX(N);
-    Object.assign(g,{hx:x0,spx:x0,top:N,lv:N,hop:0,anim:null,sp:N+gm.headF+CFG.START_GAP+.9,spHidden:false,gentle:0,retreat:false,lowMark:null,cam:N,hxOff:0,offT:0,nextGrowl:performance.now()+6000});
-    setTint(first?null:col);setTower(t=>first?0:t+1);setCur(N);setLow(N);setPopF(0);setMarks([]);setLegs([]);setTen(false);setGround(null);setCoinOn(false);setExitOpen(false);
+    Object.assign(g,{camX:0,camXT:0,ride:null,hx:x0,spx:x0,top:N,lv:N,hop:0,anim:null,sp:N+gm.headF+CFG.START_GAP+.9,spHidden:false,gentle:0,retreat:false,lowMark:null,cam:N,hxOff:0,offT:0,nextGrowl:performance.now()+6000});
+    setTint(first?null:col);setTower(t=>first?0:t+1);setCur(N);setLow(N);setPopF(0);setMarks([]);setLegs([]);setRide(null);setTen(false);setGround(null);setCoinOn(false);setExitOpen(false);
     setWarp(false);setHeroVis(false);setArrCol(col);setArrOpen(true);
     later(()=>{setHeroVis(true);sfx.arrive();later(()=>sfx.thud(),380)},380);
-    later(()=>setArrOpen(false),1300);
     later(()=>setFlash(null),650);   // the flash of the portal we came through fades over the new tower
     log('tower',{N,k:question.k,tint:col});
     ask(question);
@@ -629,7 +644,7 @@ function App(){
     const g=G.current, alive=()=>G.current.seq===id;
     const mid=Math.max(10,target), n1=qq.N-mid;
     const leg1={id:id+'a',from:qq.N,to:mid,col:CFG.LEG_COL[0],n:n1,dur:n1/CFG.SLIDE_SPEED,done:false};
-    setLegs([leg1]);
+    setLegs([leg1]);g.ride={N:qq.N,n1,k:qq.N-target};setRide(n1);
     move(qq.N,mid,CFG.SLIDE_SPEED,{done:()=>{if(!alive())return;setLegs(l=>l.map(x=>x.id===leg1.id?{...x,done:true}:x));
       if(mid===10){setTen(true);sfx.ten()}
       if(target>=10){done();return}
@@ -668,11 +683,11 @@ function App(){
     g.stats.catches++;log('UFO_CATCH',{T:+g.T.toFixed(1)});
     {const hr=heroRef.current&&heroRef.current.getBoundingClientRect();if(hr)burst(hr.left+hr.width/2,hr.top+hr.height*.55,LP.heroColors(LOOK),24)}
     sfx.boom();setHeroVis(false);setQuake(true);later(()=>setQuake(false),650);sfx.zap();g.roarUntil=performance.now()+700;
-    g.retreat=true;setLegs([]);setTen(false);setChosen(null);
+    g.retreat=true;setLegs([]);g.ride=null;setRide(null);setTen(false);setChosen(null);
     later(()=>{const N=g.top;g.lv=N;g.hxOff=0;g.offT=0;g.lowMark=null;setCur(N);
       g.retreat=false;g.sp=Math.max(g.sp,N+geo.current.headF+CFG.START_GAP+1.5);g.spx=geo.current.CX(N);g.nextGrowl=performance.now()+5000;
       setArrCol(tintRef.current||CFG.PORTAL_COLS[0]);setArrOpen(true);
-      later(()=>{setHeroVis(true);sfx.arrive();later(()=>{sfx.thud();setArrOpen(false)},500);later(()=>{if(G.current.phase==='caught')ask(G.current.q,'caught')},600)},350)},1200);
+      later(()=>{setHeroVis(true);sfx.arrive();later(()=>sfx.thud(),500);later(()=>{if(G.current.phase==='caught')ask(G.current.q,'caught')},600)},350)},1200);
   }
   G.current.onCatch=caught;
   const qRef=useRef(null);qRef.current=q;
@@ -690,6 +705,7 @@ function App(){
     const nextCol=(()=>{const c=CFG.PORTAL_COLS.filter(x=>x!==tintRef.current&&x!==arrCol);return c[Math.floor(Math.random()*c.length)]})();
     setExitCol(nextCol);
     later(()=>{if(!last)setExitOpen(true)},250);
+    g.camXT=geo.current.SHIFT(qq.ans);   // the flag at the right, the portal at the left: on a narrow screen the world moves to make room
     const gm=geo.current;
     const afterCoin=()=>{if(last){later(win,350);return}later(hello,250)};
     if(firstTry){setCoinOn(true);
@@ -698,11 +714,11 @@ function App(){
     else{say('הגענו! בלי טעות — מקבלים מטבע.',{voice:false});later(hello,600)}
   }
   function takeCoin(){
-    const a=coinRef.current&&coinRef.current.getBoundingClientRect(), i=coinsRef.current, slot=slotsRef.current&&slotsRef.current.children[i], b=slot&&slot.getBoundingClientRect();
+    const a=coinRef.current&&coinRef.current.getBoundingClientRect(), i=coinsRef.current, b=slotsRef.current&&slotsRef.current.getBoundingClientRect();   // into the chest at the end of the bar
     setCoinOn(false);sfx.coin();coinsRef.current=i+1;
     if(a&&b&&a.width){const fx=document.createElement('div');fx.className='coinx';const h=a.height;fx.innerHTML=COIN_SVG.replace('width="30" height="30"',`width="${h}" height="${h}"`);document.body.appendChild(fx);
       burst(a.left+a.width/2,a.top+a.height/2,['#FFD95A','#FFC531','#fff4c0'],14);
-      const x0=a.left,y0=a.top,x1=b.left+b.width/2-h/2,y1=b.top+b.height/2-h/2,s1=b.height/h;
+      const x0=a.left,y0=a.top,x1=b.left+b.width/2-h/2,y1=b.top+b.height/2-h/2,s1=b.height*.5/h;
       const an=fx.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${(x0+x1)/2}px,${Math.min(y0,y1)-90}px) scale(1.3)`,offset:.45},{transform:`translate(${x1}px,${y1}px) scale(${s1})`}],{duration:850,easing:'ease-in-out',fill:'both'});
       an.onfinish=()=>{fx.remove();setCoins(i+1);tone(1568,.2,'sine',.08)}}
     else setCoins(i+1);
@@ -745,7 +761,7 @@ function App(){
   // a collecting game: the coins collected are what the course pays (complete({coins}))
   function finish(){const s=G.current.stats;if(!doneReq.current)doneReq.current=KP.complete({answers:s.answers,correct:s.correct,wrong:s.wrong,catches:s.catches,towers:s.towers,coins:coinsRef.current,stars:starCount(mistakes()),finalT:+G.current.T.toFixed(1)});return doneReq.current}
   async function goNext(){if(leaving)return;setLeaving(true);hush();await finish();KP.next()}
-  function toggleSound(){const v=!sound;setSound(v);soundOn=v;if(!v)hush()}
+  function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v)hush()}
   function toggleVoice(){const v=!voice;setVoice(v);voiceOn=v;audio();if(!v)hush();else if(G.current.phase==='ask'&&qRef.current&&G.current.learned<CFG.LEARN)say(instruction(qRef.current))}
 
   // keyboard: type the number (one or two digits)
@@ -804,10 +820,8 @@ function App(){
         </div>
         <header><div className="treasure" style={endStage==='done'?{visibility:'hidden'}:null}>
           <div className="pbar" aria-label={`מטבעות: ${coins} מתוך ${CFG.COINS}`}>
-            <div className="pfill" style={{width:coins?`calc((100% - var(--g)) * ${coins/CFG.COINS} + var(--g) / 2)`:0}}/>
-            <div className="pgems" ref={slotsRef}>{Array.from({length:CFG.COINS},(_,i)=><div key={i} className={'pgem'+(i<coins?' in':' off')} style={{insetInlineStart:`calc((100% - var(--g)) * ${(i+1)/CFG.COINS})`}}>
-              <Coin s={W<560?18:W<700?22:26}/></div>)}</div></div>
-          <span className="hov" data-hop="" style={{display:'inline-flex',flex:'none'}}><Chest key={'c'+coins} bump={coins>0} s={W<560?42:54}/></span></div></header>
+            <div className="pfill" style={{width:`${coins/CFG.COINS*100}%`}}/></div>
+          <span ref={slotsRef} className="hov" data-hop="" style={{display:'inline-flex',flex:'none'}}><Chest key={'c'+coins} bump={coins>0} s={W<560?42:54}/></span></div></header>
       </div>
       <div className="main">
         <div className="board" ref={boardRef}>
@@ -821,16 +835,18 @@ function App(){
             {/* small things: on some islands, and on the ground the hero landed on (satellite pieces, a crystal) */}
             {floors.filter(f=>f===ground||(LK.dc[f]!=null&&f!==top)).map(f=>{
               // on the ground: away from the portal, behind the hero's back (it walks the other way)
-              const gx=k=>{const c=CX(f), right=PX(f)<c, a=right?c+hw*.5:GL+pw*.2, b=right?GL+GW-pw*.2:c-hw*.5;return a+(b-a)*k};
-              const items=f===ground?[[DECOR[(tower+1)%3],gx(PX(f)<CX(f)?.15:.45),f],[DECOR[4],gx(PX(f)<CX(f)?.6:.05),f+3]]:[[DECOR[Math.floor(LK.dc[f]*DECOR.length)],L(f)+fw*(.05+LK.dc[f]*.12),f]];
+              // on the ground: past the flag when there is room, and past the portal (away from the hero's way)
+              const fe=FX(f)+FD.pw/2+FD.cw+hs*.12, past=PX(f)-pw*.62-hs*.5;
+              const items=f===ground?[[DECOR[(tower+1)%3],fe+hs*.35<W-SHIFT(f)?fe:past-hs*.5,f],[DECOR[4],past,f+3]]:[[DECOR[Math.floor(LK.dc[f]*DECOR.length)],L(f)+fw*(.05+LK.dc[f]*.12),f]];
               return items.map(([spec,x,sd],j)=>{const h=Math.round(hs*spec.size);return <div key={'d'+tower+'-'+f+'-'+j} className={'hov'+(f===ground?' late':'')} data-hop="" style={{left:x,top:WY(f)+gt*.25-h,zIndex:2}}><Decor spec={spec} h={h} seed={sd}/></div>})})}
             {/* the slides: orange to 10, blue for what is left, each with its number of floors when it ends */}
             {legs.map(l=>{const pts=legPts(l.from,l.to),d='M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L'),m=pts[Math.floor((pts.length-1)/2)],m2=pts[Math.ceil((pts.length-1)/2)];
               return <React.Fragment key={l.id}>
                 <Chute pts={pts} col={l.col} sw={sw} dur={Math.max(.05,l.dur)}/>
-                {l.done&&<div className="legn" style={{left:(m[0]+m2[0])/2+fw*.2,top:(m[1]+m2[1])/2-fh*.3,background:l.col}}>{l.n}</div>}</React.Fragment>})}
+                {l.done&&l.id.endsWith('b')&&<div className="legn" style={{left:(m[0]+m2[0])/2+fw*.2,top:(m[1]+m2[1])/2-fh*.3,background:l.col}}>{l.n}</div>}</React.Fragment>})}
+            {ride!=null&&<div ref={rideRef} className="legn ride" key={'r'+tower} style={{background:CFG.LEG_COL[0],left:-200,top:0,animationDelay:(ride/2/CFG.SLIDE_SPEED).toFixed(2)+'s'}}>{ride}</div>}
             {/* the flag: the floor we stand on (counting in the head), floor 10 once reached, red flags of wrong answers */}
-            {(phase==='ask'||phase==='move'||phase==='wrong'||phase==='caught'||phase==='land'||phase==='win')&&<Flag key={'f'+cur} n={cur} x={FX(cur)} y={WY(cur)} s={fh}/>}
+            {(phase==='ask'||phase==='move'||phase==='wrong'||phase==='caught'||phase==='land'||phase==='hello'||phase==='portal'||phase==='win')&&<Flag key={'f'+cur} n={cur} x={FX(cur)} y={WY(cur)} s={fh}/>}
             {ten&&cur!==10&&<Flag key="ten" n={10} x={FX(10)} y={WY(10)} s={fh}/>}
             {marks.filter(f=>f!==cur).map(f=><Flag key={'w'+f} n={f} bad x={FX(f)} y={WY(f)} s={fh}/>)}
             {showMinus&&<div className="mink" key={q.id} style={{left:FX(cur)+FD.pw/2+FD.cw+fh*.05,top:WY(cur)-FD.ph+FD.top+3+FD.ch/2}}>−<i>{q.k}</i></div>}
@@ -839,14 +855,14 @@ function App(){
             {ground!=null&&endStage==null&&<div className="portalw" style={{left:PX(ground)-pw/2,top:WY(ground)+2-pw*1.6}}><Portal c={exitCol} w={pw} open={exitOpen}/></div>}
             {ground!=null&&coinOn&&<div ref={coinRef} className="gcoin" style={{left:COINX(ground)-hs*.17,top:WY(ground)-hs*.62}}><Coin s={Math.round(hs*.34)}/></div>}
             {endStage&&ground!=null&&<button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
-              style={{left:PX(ground)-cs/2,top:WY(ground)+gt*.2-cs*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={cs}/></button>}
+              style={{left:CHX(ground)-cs/2,top:WY(ground)+gt*.2-cs*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={cs}/></button>}
             {/* the alien monster in its saucer, above the hero */}
             <div ref={spRef} className="ufo hov" data-hop="" style={{top:0,width:mw,height:mh}}><Ufo w={mw} h={mh} st={spArt}/></div>
           </div>
           <div ref={heroRef} className="hero hov" data-hop="" style={{left:0,top:0,width:hw,height:hs}}>
             <div className={'in'+(heroVis?' show':'')} style={{opacity:heroVis?1:0}} key={heroVis?'v':'h'}>
               <div className={warp?'warp':''}><div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div></div>
-          {chestHand&&ground!=null&&<TapHand x={PX(ground)} y={feetY-cs*.35}/>}
+          {chestHand&&ground!=null&&<TapHand x={CHX(ground)+SHIFT(ground)} y={feetY-cs*.35}/>}
         </div>
         <div className="bottom" style={phase==='win'||phase==='land'||phase==='hello'||phase==='portal'?{visibility:'hidden'}:null}>
           <div className="answers" ref={ansRef} role="group" aria-label="תשובות" style={{transform:`translateX(${ansShift}px)`}}>
