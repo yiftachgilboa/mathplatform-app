@@ -142,11 +142,11 @@ const {useState,useEffect,useLayoutEffect,useRef,useMemo} = React;
 const CFG={
   TOP:10,                                  // no step above this one
   DEMO:[3,2],                              // the exercise of the opening explanation
-  // the first game: [start, [how many steps, ...]] for each tower
-  FIRST:[[2,[3,2]],[3,[3,1,2]],[5,[3,2]]],
-  // the games after it: the same amounts, shuffled, and another start
-  STARTS:[[1,5],[2,4],[4,5]],
-  RIGHT_AT:[0,0,1,1,1,2,2],                // where the right answer is among the three (1, 2 = ״one step less״ is also there)
+  // the first game: [start, [how many floors up, ...]] for each tower — five exercises, as in the descent practice (1 + 2 + 2)
+  FIRST:[[3,[2]],[2,[3,1]],[3,[2,3]]],
+  // the games after it: the same amounts, shuffled, and another start (the right answer stays at 8 or under: no answer above 10)
+  STARTS:[[1,6],[1,5],[1,5]],
+  RIGHT_AT:[0,1,1,2,2],                    // where the right answer is among the three (1, 2 = ״one floor less״ is also there)
   SUPPORT_AFTER:2,                         // this many mistakes in one exercise → the child builds the steps again
   HOP:430, FLY:340,                        // ms
 };
@@ -164,9 +164,9 @@ const andSteps=k=>k===1?'עוד קומה אחת':`עוד ${k} קומות`;
 const MODES=['feet','think','blind'];
 function makeGame(first){
   let plan=CFG.FIRST;
-  if(!first)do{plan=CFG.FIRST.map(([,ks],i)=>{const [a,b]=CFG.STARTS[i];return [rand(a,Math.min(b,CFG.TOP-ks.reduce((x,y)=>x+y,0))),shuffle(ks)]})}
-    while(plan[0][1][plan[0][1].length-1]===plan[1][1][0]||plan[1][1][2]===plan[2][1][0]);   // never the same amount twice in a row
-  let at;do at=shuffle(CFG.RIGHT_AT);while(at[2]===0);let n=0;   // the first ״think first״ exercise always offers ״one step less״
+  if(!first)do{plan=CFG.FIRST.map(([,ks],i)=>{const [a,b]=CFG.STARTS[i];return [rand(a,Math.min(b,CFG.TOP-2-ks.reduce((x,y)=>x+y,0))),shuffle(ks)]})}
+    while(plan.some((t,i)=>i>0&&plan[i-1][1][plan[i-1][1].length-1]===t[1][0]));   // never the same amount twice in a row
+  let at;do at=shuffle(CFG.RIGHT_AT);while(at[CFG.FIRST[0][1].length]===0);let n=0;   // the first ״think first״ exercise always offers ״one floor less״
   return plan.map(([start,ks],i)=>{let N=start;
     return {i,mode:MODES[i],start,ex:ks.map(k=>{const ans=N+k,p=Math.min(at[n++],k),s=ans-p,e={N,k,ans,opts:[s,s+1,s+2]};N=ans;return e})}});
 }
@@ -472,8 +472,10 @@ function App(){
   async function hopTo(from,to,ms,ck){
     setPose('jump');setRot(to%2!==from%2?(to%2?.75:-.75):0);
     const g=geo.current;
-    await tween(ms,q=>{hp.current={x:from<to?from+q:to+(1-q),y:from+(to-from)*ease(q),a:Math.sin(q*Math.PI)*g.fh*.42}});ck();
-    hp.current={x:to,y:to,a:0};place();setPose('stand');setRot(0);
+    // the camera follows him when he climbs higher than the screen shows, and comes back with him
+    const follow=()=>{const y=hp.current.y;cam.current=Math.max(Math.min(cam.current,y),y-3.1)};
+    await tween(ms,q=>{hp.current={x:from<to?from+q:to+(1-q),y:from+(to-from)*ease(q),a:Math.sin(q*Math.PI)*g.fh*.42};follow()});ck();
+    hp.current={x:to,y:to,a:0};follow();place();setPose('stand');setRot(0);
   }
   // one step up: it flies to its place, and he hops on it. Nothing is counted aloud
   async function up(N,i,ck){
@@ -481,10 +483,11 @@ function App(){
     await flyTile(i,f,ck);await hopTo(f-1,f,CFG.HOP,ck);sfx.hop(f);
     await sleep(fast.current?0:130);ck();
   }
-  async function climbSteps(N,n,ck){for(let i=0;i<n;i++)await up(N,i,ck)}
-  // back down: the steps return to the alien
-  async function down(N,f,ck){
-    for(let x=f;x>N;x--){await hopTo(x,x-1,300,ck);sfx.down(x-1);setSlabs(l=>l.filter(v=>v!==x));setUsed(x-1-N);await sleep(60);ck()}
+  // n floors up: a tile for each of the first k; a wrong answer can take him higher, the floors appear without tiles
+  async function climbSteps(N,n,k,ck){for(let i=0;i<n;i++){if(i<k)await up(N,i,ck);else{const f=N+i+1;setSlabs(l=>[...l,f]);setPopF(f);sfx.build();await hopTo(f-1,f,CFG.HOP,ck);sfx.hop(f);await sleep(fast.current?0:130);ck()}}}
+  // back down: the floors go, the tiles return to the alien
+  async function down(N,f,k,ck){
+    for(let x=f;x>N;x--){await hopTo(x,x-1,300,ck);sfx.down(x-1);setSlabs(l=>l.filter(v=>v!==x));setUsed(Math.min(k,x-1-N));await sleep(60);ck()}
   }
   // the water covers what was climbed, and the camera goes up
   async function rise(to,ck){
@@ -502,7 +505,7 @@ function App(){
   async function explain(ck){
     const [N,k]=CFG.DEMO,nap=async ms=>{await sleep(fast.current?0:ms);ck()};
     setDemo(true);setTower(N,0);setEx({N,k,ans:N+k,opts:[]});setStage('explain');setWorldOn(true);sfx.thud();
-    await say('עכשיו בואו נתנסה במפתח המדרגות.');ck();
+    await say('עכשיו בואו נתנסה במפתח המדרגות. משתמשים בו כשרוצים להוסיף מספר קטן: לרוב 1, 2 או 3.');ck();
     setPeek(true);sfx.gem();
     await say('למעלה מחכים לנו שלושה יהלומים. כדי להגיע אליהם, נבנה קומות.');setPeek(false);ck();
     setLitP(N);sfx.lit();
@@ -531,9 +534,10 @@ function App(){
     let wrongs=0,support=t.mode==='feet',first=true;
     const ok=v=>{const r=v===ans;stats.current.answers++;KP.answer(r);log('ANSWER',{q:N+'+'+k,chosen:v,off:v-ans,correct:r,mode:support?'feet':t.mode});if(r)stats.current.correct++;else{stats.current.wrong++;wrongs++}setChosen(v);return r};
     for(;;){
+      let v;
       if(support){
         if(early.current!=null){early.current=null;fast.current=false}   // help comes now: the press made meanwhile is dropped
-        /* the feet count: every press is one step */
+        /* the feet count: every press is one floor */
         setCover(c=>c?'away':c);
         say(first?fresh:'בואו נבנה אותן ביחד. לחצו, ונעלה קומה ועוד קומה.');
         taps.current=0;
@@ -544,42 +548,36 @@ function App(){
           await up(N,i,ck);
         }
         setPlates([{f:N}]);
-        for(let n=0;;n++){
-          say(n?'לאיזו קומה הגענו?':j===0||!first?`בנינו ${k===1?'קומה אחת':'את כל הקומות'}. לאיזו קומה הגענו?`:'לאיזו קומה הגענו?');
-          const v=await ask('answer');ck();hush();
-          if(ok(v))break;
-          // look again: from where we started, the steps that were built light up one by one, without numbers
-          setStage('recover');setBad(true);setMood('unhappy');setExpr('sad');sfx.buzz();
-          const line=say(`בואו נסתכל שוב: התחלנו בקומה ${N}, ועלינו ${stepsWord(k)}.`);
-          setLitP(N);await nap(1500);setLitP(null);
-          for(let i=1;i<=k;i++){setFlash(N+i);sfx.hop(N+i);await nap(800)}
-          setFlash(null);await line;ck();setChosen(null);setBad(false);setMood('calm');setExpr('happy');
-        }
-        break;
+        say(j===0||!first?`בנינו ${k===1?'קומה אחת':'את כל הקומות'}. לאיזו קומה הגענו?`:'לאיזו קומה הגענו?');first=false;
+        v=await ask('answer');ck();hush();
+        if(ok(v))break;
+        // the mistake is shown from where we started: back down, then up to the floor he said
+        setStage('recover');setBad(true);sfx.buzz();
+        await down(N,ans,k,ck);
+      }else{
+        /* think first, then climb and see */
+        say(first?fresh:`ננסה שוב: אנחנו בקומה ${N}, ו${andSteps(k)}. לאיזו קומה נגיע?`);first=false;
+        v=await ask('answer');ck();hush();
+        const right=ok(v);
+        setStage('climb');setLit(null);
+        if(cover0(t)){setCover('away');await nap(600)}
+        say(v===N?`נשארים בקומה ${N}!`:`מטפסים לקומה ${v}!`);await nap(650);
+        if(right){await climbSteps(N,k,k,ck);break}
       }
-      /* think first, then climb and see */
-      say(first?fresh:`ננסה שוב: אנחנו בקומה ${N}, ו${andSteps(k)}. לאיזו קומה נגיע?`);first=false;
-      const v=await ask('answer');ck();hush();
-      const right=ok(v);
-      setStage('climb');setLit(null);
-      if(cover0(t)){setCover('away');await nap(600)}
-      const n=Math.max(0,Math.min(k,v-N));
-      say(v===N?`נשארים בקומה ${N}!`:`מטפסים לקומה ${v}!`);await nap(650);
-      if(n)await climbSteps(N,n,ck);else await hopTo(N,N,500,ck);
-      if(right)break;
-      setMood('unhappy');setExpr('sad');setBad(true);sfx.buzz();setStage('recover');
-      const rest=k-n;
-      if(rest>0){                                    // a step is left in the air
-        if(n)setPlates([{f:N},{f:N+n,c:'bad'}]);
-        setLeft(true);
-        await say(n===0?`נשארנו במקום, ויש לנו ${andSteps(k)}.`:rest===1?'נשארה לנו עוד קומה! את הקומה שעמדנו עליה לא סופרים.':`נשארו לנו ${andSteps(rest)}!`);ck();
-      }else{                                         // no more steps, and he is not there
-        setOh(true);
-        await say(`נגמרו הקומות, ועוד לא הגענו לקומה ${v}.`);ck();
-      }
-      setOh(false);setLeft(false);setPlates([{f:N}]);setBad(false);setChosen(null);
-      if(n){say('חוזרים ומנסים שוב.');await down(N,N+n,ck)}
-      setMood('calm');setExpr('happy');
+      /* wrong: he climbs to the floor that was said — another number of floors — and its number is shown (red) */
+      setStage('recover');setBad(true);
+      const n=v-N;
+      if(n>0)await climbSteps(N,n,k,ck);else await hopTo(N,N,500,ck);
+      setMood('unhappy');setExpr('sad');sfx.buzz();
+      if(n>0)setPlates([{f:N},{f:v,c:'bad'}]);
+      if(n<k)setLeft(true);
+      await say(n<=0?`נשארנו בקומה ${N}. צריך לטפס ${stepsWord(k)}.`
+        :n<k?`טיפסנו רק ${stepsWord(n)}, והגענו לקומה ${v}.${n===k-1?' את הקומה שעמדנו בה לא סופרים.':''} צריך לטפס ${stepsWord(k)}.`
+        :`טיפסנו ${stepsWord(n)}, והגענו לקומה ${v}. זה יותר מדי: צריך לטפס ${stepsWord(k)}.`);ck();
+      setLeft(false);
+      say('חוזרים ומנסים שוב.');
+      if(n>0)await down(N,v,k,ck);
+      setPlates([{f:N}]);setBad(false);setChosen(null);setMood('calm');setExpr('happy');setUsed(0);
       if(wrongs>=CFG.SUPPORT_AFTER)support=true;
       await nap(300);
     }
@@ -658,6 +656,7 @@ function App(){
   function build(){if(stageRef.current!=='build'||!ex)return;audio();if(taps.current>=ex.k)return;sfx.tap();taps.current++;hush();setHand(null);const r=wait.current;wait.current=null;if(r)r()}
   function choose(v){const st=stageRef.current;if(st==='answer'&&wait.current){audio();sfx.tap();answered(v)}else if(st==='recover'&&early.current==null){audio();sfx.tap();setChosen(v);rush(v)}}
   function skipIntro(){fast.current=true;hush()}
+  if(/[?&]debug=1/.test(location.search))window.__stairs={ex,stage,used,stats:stats.current,end:endRef.current};   // for tests
   // 3 seconds without a press → a hand
   const handT=useRef(0);
   function armHand(k){clearTimeout(handT.current);handT.current=setTimeout(()=>{if(stageRef.current==='build'&&taps.current===0)setHand(k)},3000)}
