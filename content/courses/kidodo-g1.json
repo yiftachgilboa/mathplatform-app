@@ -369,7 +369,8 @@
       "tint": "#DFF6EE", "deep": "#23866E", "icon": "M4 20V6 M8 20V6 M4 10h4 M4 14h4 M8 6c5 0 7 4 9 8s2 6 4 6",
       "stages": {
         "video": { "src": "lessons/10/explain.mp4", "poster": "lessons/10/explain.webp" },
-        "interactive": { "page": "/practices/slide.html" }
+        "interactive": { "page": "/practices/slide.html" },
+        "practice": { "gameId": "portals", "href": "/practices/portals.html" }
       }
     }
   ]

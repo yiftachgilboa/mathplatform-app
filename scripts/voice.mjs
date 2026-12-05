@@ -92,6 +92,7 @@ function templateSentences() {
 const PIECE_SETS = [
   { file: 'climb.html', fns: ['instruction'], sentences: c => range(1, 14).flatMap(N => range(1, 3).map(k => c.instruction({ N, k }))) },
   { file: 'descend.html', fns: ['floorsTxt', 'instruction'], sentences: c => range(1, 19).flatMap(N => range(1, 3).map(k => c.instruction({ N, k }))) },
+  { file: 'portals.html', fns: ['floorsTxt', 'instruction'], sentences: c => range(11, 18).flatMap(N => range(N - 9, 9).map(k => c.instruction({ N, k }))) },
   { file: 'bridge10.html', fns: [], sentences: () => {
     const names = ['בור עם מים', 'בור עם אש', 'בור עם קוצים', 'ביצה', 'בור עם מפלצת'], out = []
     for (const g of range(5, 10)) {

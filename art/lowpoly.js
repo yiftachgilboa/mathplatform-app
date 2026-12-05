@@ -2442,6 +2442,124 @@
     return [c((x - r.left - r.width / 2) / 110), c((y - r.top - r.height * .4) / 100)];
   }
 
+  // ---------- space (the slide game ״מגלשת הפורטלים״, 5.12.2026 — new, waiting for approval) ----------
+  // a night of deep navy and violet; the islands are moon rock (lilac grey dust on dark stone). The game tints the ground
+  // with the colour of the last portal (LP.dye of a mix), so these are only the starting ones.
+  themes.space = {
+    sky: ['#05071c', '#161040', '#36195a'], fog: '#241c4a', sun: '#ffe9a8', glow: '#8a6cff', shadow: '#05040f',
+    mat: Object.assign({}, themes.day.mat, {
+      grass: M(['#4c4766', '#6f6a8c', '#9a95b6', '#cdc8e2'], .08), grassSide: M(['#36324e', '#4f4a6c', '#6c6790'], .05),
+      earth: M(['#14112a', '#221e40', '#353058', '#4f4876'], .07), stone: M(['#1e1b36', '#332f52', '#514c76', '#7d78a2', '#b2aed0'], .07),
+      mountain: M(['#1a1638', '#2a2552', '#423b70', '#655d94'], .05), cloud: M(['#2a2050', '#3c2f6c', '#57478c', '#7a68ae'], .03),
+      crystal: M(['#0e3a5e', '#1a6ea0', '#3fb0e0', '#b8ecff'], .05),
+    }),
+  };
+  charMat.ufoSkin = M(['#1d5418', '#3a8a20', '#68be36', '#b2ec68'], .07);   // toxic lime: not the narrator alien's teal green
+  charMat.ufoBelly = M(['#6a7610', '#a0b028', '#d0dc58', '#f0f6a6'], .05);
+  charMat.ufoHull = M(['#3a3f52', '#6a7288', '#a4acc0', '#e2e6f0'], .04);
+
+  // the alien monster in its flying saucer: the spider's big head (three eyes, angry brows, fangs) in toxic green, sunk in a
+  // metal saucer instead of the spider legs; two little arms hold the rim, antennae with glowing tips, lights blink around the
+  // rim (t). roar 0..1 opens the fangs. It only hovers (no beam). obj.face style 'spider'.
+  make.ufo = function (o) {
+    const S = o.size || 100, seed = o.seed || 1, t = o.t || 0, rand = rng(seed * 103), d = clampD(o.detail == null ? 1 : o.detail);
+    const skin = mat.ufoSkin, roar = o.roar || 0, meshes = [], bob = Math.sin(t * 2.1) * .025 * S, tilt = Math.sin(t * 1.3) * .03 * S;
+    const zs = S * .2 + bob, R = S * .52;
+    // the saucer: a flat lens, a raised deck on it, and a gold collar that hides the bottom of the head
+    meshes.push(icosphere(d, mat.ufoHull, seed * 103 + 1).scale(R, R * .86, S * .085).move(0, 0, zs));
+    const deck = icosphere(0, mat.ufoHull, seed * 103 + 2).scale(R * .62, R * .54, S * .07).move(0, 0, zs + S * .05); deck.bias = S * .02; meshes.push(deck);
+    const hr = S * .24, hc = [tilt * .4, 0, zs + S * .1 + hr * .78];
+    const head = icosphere(d, skin, seed * 103 + 3).jitter(.05, rand).scale(hr * 1.06, hr * .95, hr).move(hc[0], hc[1], hc[2]);
+    head.patch = { mat: mat.ufoBelly, dir: [0, -.25, -1], th: .74 }; meshes.push(head);
+    const collar = noCaps(cylinder(9, 1, mat.gold, seed * 103 + 4)).scale(hr * .98, hr * .86, S * .07).move(0, 0, zs + S * .07); collar.bias = S * .6; meshes.push(collar);
+    // lights around the rim: they blink one after the other
+    for (let i = 0; i < 9; i++) {
+      const a = Math.PI * (1.08 + i * .105), on = Math.floor(t * 5 + i) % 3 === 0;
+      const l = icosphere(0, on ? mat.lampLight : mat.iron, seed * 103 + 10 + i).scale(S * .034).move(Math.cos(a) * R * .9, Math.sin(a) * R * .78, zs + S * .01);
+      l.bias = S * .7; meshes.push(l);
+    }
+    // little arms: from the sides of the head down to the front of the rim, the hands grip it
+    [-1, 1].forEach((sx, i) => {
+      const sh = [hc[0] + sx * hr * .82, hc[1] - hr * .2, hc[2] - hr * .35], hand = [sx * S * .26, -R * .62, zs + S * .07 + Math.sin(t * 3 + i) * .01 * S];
+      const a = limb(sh, hand, S * .038, S * .03, skin, seed * 103 + 30 + i, 5); a.bias = S * .65;
+      const h = icosphere(0, skin, seed * 103 + 32 + i).scale(S * .045).move(hand[0], hand[1], hand[2]); h.bias = S * .66;
+      meshes.push(a, h);
+      // antennae with glowing tips
+      const wig = Math.sin(t * 3.2 + i * 1.7) * .035 * S, tip = [hc[0] + sx * S * .2 + wig, S * .03, hc[2] + hr + S * .2];
+      meshes.push(limb([hc[0] + sx * hr * .35, 0, hc[2] + hr * .8], tip, S * .018, S * .01, skin, seed * 103 + 34 + i, 4));
+      const b = icosphere(0, mat.lampLight, seed * 103 + 36 + i).scale(S * .042).move(tip[0], tip[1], tip[2]); b.bias = S * .02; meshes.push(b);
+    });
+    // fangs below the face
+    [-1, 1].forEach((sx, i) => {
+      const f = limb([hc[0] + sx * .07 * S, hc[1] - hr * .78, hc[2] - .1 * S], [hc[0] + sx * (.05 + roar * .06) * S, hc[1] - hr * .95, hc[2] - .22 * S], .036 * S, .006 * S, mat.horn, seed * 103 + 40 + i, 5);
+      f.bias = S * .08; meshes.push(f);
+    });
+    const obj = place(meshes, Object.assign({ rot: 0 }, o), S * .5, { ordered: 'depth' });
+    const r = o.rot || 0, C = Math.cos(r), Sn = Math.sin(r), W = p => [obj.x + p[0] * C - p[1] * Sn, obj.y + p[0] * Sn + p[1] * C, obj.z + p[2]];
+    obj.face = { c: W(hc), r: hr * 1.06, k: [.95 / 1.06, 1, 1 / 1.06], f: [Sn, -C, 0], u: [C, Sn, 0], style: 'spider', roar,
+      gaze: o.gaze, blink: o.blink, brows: o.brows };
+    return obj;
+  };
+
+  // pieces of satellites thrown on the moon ground. kind 0: a broken solar panel half sunk in the dust; 1: a fallen dish on its
+  // stem; 2: a gold foil body with one bent wing and an antenna. Small things: they stand in front of the characters.
+  make.satellite = function (o) {
+    const S = o.size || 60, seed = o.seed || 1, rand = rng(seed * 107), kind = o.kind == null ? Math.floor(rand() * 3) : o.kind, meshes = [];
+    if (kind === 0) {
+      const p = box(S * .95, S * .5, S * .05, mat.glass, seed * 107 + 1, .02).rotY(.42).move(0, 0, S * .08); meshes.push(p);
+      [-.3, 0, .3].forEach((k, i) => meshes.push(box(S * .04, S * .52, S * .06, mat.metal, seed * 107 + 2 + i, .02).rotY(.42).move(k * S * .95 * Math.cos(.42), 0, S * .085 + k * S * .95 * Math.sin(.42))));
+      meshes.push(limb([-S * .5, 0, S * -.05], [-S * .62, -S * .05, S * .2], S * .03, S * .02, mat.metal, seed * 107 + 6, 4));
+    } else if (kind === 1) {
+      meshes.push(limb([0, 0, 0], [S * .05, 0, S * .32], S * .05, S * .035, mat.metal, seed * 107 + 1, 5));
+      const dish = cone(9, mat.ballWhite, seed * 107 + 2, rand, .72).scale(S * .36, S * .36, S * .2).rotY(Math.PI).rotY(-.9).move(S * .1, 0, S * .52);
+      meshes.push(dish, limb([S * .1, 0, S * .5], [S * .3, -S * .04, S * .62], S * .015, S * .01, mat.metal, seed * 107 + 3, 4));
+    } else {
+      meshes.push(box(S * .36, S * .34, S * .34, mat.gold, seed * 107 + 1, .1));
+      meshes.push(box(S * .62, S * .26, S * .035, mat.glass, seed * 107 + 2, .02).rotY(-.55).move(S * .42, 0, S * .32));
+      meshes.push(limb([-S * .1, 0, S * .34], [-S * .2, -S * .03, S * .64], S * .018, S * .01, mat.metal, seed * 107 + 3, 4));
+      meshes.push(icosphere(0, mat.lampLight, seed * 107 + 4).scale(S * .04).move(-S * .2, -S * .03, S * .66));
+    }
+    return place(meshes, Object.assign({ rot: (rand() - .5) * 1.2 }, o), S * .4, { ordered: 'depth' });
+  };
+
+  // the space backdrop: LP.useTheme('space') first. A deep sky with two soft nebulae, many stars (some in <g class="twinkle">,
+  // four-point sparkles in <g class="spark">), a big faceted ringed planet, a small moon, far drifting asteroids, and meteors in
+  // <g class="meteor"> (the page animates them across, from top right to bottom left). Markup for viewBox 0 0 1200 800 (slice).
+  // The middle third (x 380–820) stays quiet: nothing big stands behind the game there.
+  scenes.space = function (o) {
+    o = o || {}; const T = theme, W = 1200, id = o.id || 'spc', rand = rng(o.seed || 17);
+    let svg = `<defs><linearGradient id="${id}sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.sky[0]}"/><stop offset=".6" stop-color="${T.sky[1]}"/><stop offset="1" stop-color="${T.sky[2]}"/></linearGradient>
+      <radialGradient id="${id}n1"><stop offset="0" stop-color="#9a5cff" stop-opacity=".5"/><stop offset=".5" stop-color="#6a3cd0" stop-opacity=".18"/><stop offset="1" stop-color="#6a3cd0" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}n2"><stop offset="0" stop-color="#2ec4ff" stop-opacity=".38"/><stop offset=".5" stop-color="#1a7ad0" stop-opacity=".12"/><stop offset="1" stop-color="#1a7ad0" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}n3"><stop offset="0" stop-color="#ff5ca8" stop-opacity=".3"/><stop offset="1" stop-color="#ff5ca8" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}tail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#9fd8ff" stop-opacity="0"/></linearGradient></defs>
+      <rect width="${W}" height="800" fill="url(#${id}sky)"/>
+      <ellipse class="nebula" cx="260" cy="300" rx="420" ry="260" fill="url(#${id}n1)"/><ellipse class="nebula" style="animation-delay:-4s" cx="980" cy="560" rx="380" ry="240" fill="url(#${id}n2)"/>
+      <ellipse class="nebula" style="animation-delay:-8s" cx="640" cy="120" rx="300" ry="150" fill="url(#${id}n3)"/>`;
+    for (let i = 0; i < 110; i++) {
+      const x = rand() * W, y = rand() * 800, r = .7 + rand() * 1.6, op = (.3 + rand() * .6).toFixed(2), c = ['#fff', '#fff', '#cfe6ff', '#ffe7c4'][Math.floor(rand() * 4)];
+      const dot = `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${c}" opacity="${op}"/>`;
+      svg += i % 4 === 0 ? `<g class="twinkle" style="animation-duration:${(1.4 + rand() * 2.4).toFixed(1)}s;animation-delay:${(-rand() * 3).toFixed(1)}s">${dot}</g>` : dot;
+    }
+    for (let i = 0; i < 14; i++) {   // four-point sparkles
+      const x = rand() * W, y = rand() * 760, s = 5 + rand() * 7, c = ['#fff', '#bfe8ff', '#ffd6f2'][i % 3];
+      svg += `<g class="spark" style="animation-duration:${(2.2 + rand() * 2.5).toFixed(1)}s;animation-delay:${(-rand() * 4).toFixed(1)}s"><polygon points="${x},${(y - s).toFixed(1)} ${(x + s * .22).toFixed(1)},${(y - s * .22).toFixed(1)} ${(x + s).toFixed(1)},${y} ${(x + s * .22).toFixed(1)},${(y + s * .22).toFixed(1)} ${x},${(y + s).toFixed(1)} ${(x - s * .22).toFixed(1)},${(y + s * .22).toFixed(1)} ${(x - s).toFixed(1)},${y} ${(x - s * .22).toFixed(1)},${(y - s * .22).toFixed(1)}" fill="${c}"/></g>`;
+    }
+    // the ringed planet (right) and a small moon (left), faceted; the ring's back half behind the planet, its front half over it
+    const px = 1010, py = 190, pr = 92, ring = (half) => `<path d="M${px - pr * 1.9},${py + 8} A${pr * 1.9},${pr * .42} -12 0 ${half} ${px + pr * 1.9},${py - 8}" fill="none" stroke="#f2c28a" stroke-width="10" stroke-linecap="round" opacity=".75"/><path d="M${px - pr * 1.62},${py + 7} A${pr * 1.62},${pr * .34} -12 0 ${half} ${px + pr * 1.62},${py - 7}" fill="none" stroke="#c98a5c" stroke-width="6" opacity=".6"/>`;
+    svg += ring(1) + draw({ meshes: [icosphere(1, M(['#5a2c5e', '#9a4a72', '#d27a7e', '#f6b894'], .05), 21).scale(pr)] }, camera({ a: .2, ox: px, oy: py + pr })) + ring(0);
+    svg += draw({ meshes: [icosphere(1, M(['#5e5a7a', '#8c88a8', '#bdb9d6', '#e8e6f4'], .05), 23).jitter(.05, rand).scale(34)] }, camera({ a: .2, ox: 170, oy: 150 }));
+    // far asteroids, faded, drifting slowly (class "drift")
+    [[90, 520, 34, 1], [300, 690, 22, 2], [880, 700, 28, 3], [1150, 470, 40, 4], [1080, 760, 18, 5], [40, 330, 20, 6]].forEach(([x, y, s, k]) => {
+      svg += `<g class="drift" style="animation-duration:${14 + k * 3}s;animation-delay:${-k * 2}s">${draw(make.rock({ size: s, seed: k * 13, detail: 0, fog: .45, mat: mat.stone }), camera({ a: .3, ox: x, oy: y }))}</g>`;
+    });
+    // meteors: a faceted head and a fading tail; the page moves each one across (CSS)
+    [[1260, 60, 8, 7], [1000, -40, 6, 11], [1320, 260, 7, 13]].forEach(([x, y, s, dur], i) => {
+      svg += `<g class="meteor" style="animation-duration:${dur}s;animation-delay:${-(i * 3.7).toFixed(1)}s"><g transform="translate(${x},${y}) rotate(-30)"><polygon points="0,${-s * .5} ${s * 22},${-s * .12} ${s * 22},${s * .12} 0,${s * .5}" fill="url(#${id}tail)"/>${draw(make.rock({ size: s * 2, seed: 30 + i, detail: 0, mat: M(['#7a3a1a', '#d46a2a', '#ffb060', '#fff2c0'], .04) }), camera({ a: .3, ox: 0, oy: s * .8 }))}</g></g>`;
+    });
+    return svg;
+  };
+
   const LP = { mind, perform, lookAt, hero, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
   root.LP = LP;
   useTheme('day');
