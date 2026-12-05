@@ -200,6 +200,9 @@
       if (cur !== u) return
       cur = null
       if (u.voice || hebrewVoice()) {
+        // a woman's line (Jessica) and the device has only a man's Hebrew voice (Windows: Asaf): higher, so the voice
+        // does not jump between a woman and a man until the sentence is recorded (Yiftach, 5.12.2026)
+        if ((u.pitch == null ? 1 : u.pitch) >= .95 && !(u.voice && /hila|female|carmit/i.test(u.voice.name))) u.pitch = Math.max(u.pitch || 1, 1.5)
         u.addEventListener('end', next); u.addEventListener('error', next)
         try { real.speak(u); return } catch (e) {}
       }

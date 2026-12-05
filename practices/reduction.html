@@ -516,8 +516,8 @@ function App(){
 
   /* ---------- geometry ---------- */
   const W=size.w, H=size.h, land=W>H*1.25, stH=Math.max(24,Math.round(H*.085)), yb=H-stH;
-  const bw=Math.round(Math.min(W-24,620,land?W*.56:W-24)), ef=Math.round(Math.min(68,bw/7.4,H*.11)), paperH=Math.round(ef*1.55);
-  const polS=Math.round(Math.max(18,Math.min(40,(bw-40)/6,ef*.75))), bh=11+paperH+10+polS+12;
+  const bw=Math.round(Math.min(W-24,744,land?W*.64:W-24)), ef=Math.round(Math.min(82,bw/6.8,H*.132)), paperH=Math.round(ef*1.55);   // the board +20% (Yiftach, 5.12.2026)
+  const polS=Math.round(Math.max(18,Math.min(48,(bw-40)/6,ef*.75))), bh=11+paperH+10+polS+12;
   const bx=Math.round(land?Math.max(160,W*.5-bw/2+W*.06):(W-bw)/2), by=land?14:62;
   const top=by+bh+8, bottom=yb+stH*.35;
   const dh=Math.round(Math.max(90,Math.min(bottom-top,H*.62,340))), dw=dh*DET_AR, detX=Math.round(Math.max(4,W*(land?.06:.015))), detY=bottom-dh;

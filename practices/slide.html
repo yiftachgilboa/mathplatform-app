@@ -154,6 +154,16 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .plate::after{content:'';position:absolute;left:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right-color:rgba(20,52,70,.72)}
 .plate.q::after,.plate.ten::after{border-right-color:#fff}
 .plate.ans::after{border-right-color:var(--gold)}
+.plate.start{background:rgba(20,52,70,.42)}.plate.start::after{border-right-color:rgba(20,52,70,.42)}
+.split .pp.q{color:#9aa3ad}
+/* help for ״how much is left?״: the cubes of the second number in a row, cut into the part to 10 and what is left */
+.cubes{position:absolute;display:flex;align-items:flex-start;direction:ltr;z-index:14;pointer-events:none;animation:plateIn .4s cubic-bezier(.3,1.7,.5,1) both}
+.cubes .cb{position:relative;box-sizing:border-box;border-radius:4px;background:#f2c27a;border:2px solid rgba(0,0,0,.18);transition:margin .45s cubic-bezier(.3,1.5,.5,1),background .3s}
+.cubes .cb.one{background:#FF9a45}.cubes .cb.two{background:#6E98FF}
+.cubes .lab{position:absolute;top:100%;margin-top:4px;font-weight:700;text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.knife{position:absolute;height:4px;border-radius:2px;background:#fff;box-shadow:0 0 10px #fff,0 0 3px #9ad;pointer-events:none;z-index:30}
+.knife.v{width:4px;height:auto;transform-origin:50% 0;animation:knifeV .38s cubic-bezier(.5,0,.2,1) both}
+@keyframes knifeV{0%{transform:scaleY(0);opacity:1}70%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
 @keyframes plateIn{from{transform:scale(.2);opacity:0}}
 .slab{position:absolute}
 .dhand{position:absolute;left:0;top:0;z-index:70;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.4))}
@@ -197,13 +207,12 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* an exercise: a number 11–18 minus a single number that passes below 10 (16 − 9). The ones digit (6) decides the
    decomposition: 9 = 6 + 3. Slide 6 floors to 10, then slide the 3 that is left — and you land on the twin of 3, 7.
-   The wrong answers are the real mistakes: to 10 — the twin of the ones digit, one more / less; what is left — the whole
-   second number, the twin; the floor — what is left itself (3), one floor too high (counting the floor you stand on), going up (13). */
+   The answers are three consecutive numbers (Yiftach); each wrong one gets its own sentence. */
 function makeEx(a,b){
   const u=a-10, r=b-u, ans=10-r;
-  const uniq=(right,list)=>[right].concat(list.filter((v,i,s)=>v>=1&&v<=19&&v!==right&&s.indexOf(v)===i)).slice(0,3).sort((x,y)=>x-y);
-  return {a,b,A:String(a),B:String(b),u,r,ans,
-    toTen:uniq(u,[10-u,u+1,u-1]), left:uniq(r,[b,10-r,r+1,r-1]), floor:uniq(ans,[r,ans+1,10+r,ans-1]), twin:uniq(ans,[r,ans+1,ans-1])};
+  // three consecutive numbers around the right one, the right one in a random place (Yiftach)
+  const run=right=>{const lo=Math.max(1,right-Math.floor(Math.random()*3));return [lo,lo+1,lo+2]};
+  return {a,b,A:String(a),B:String(b),u,r,ans,toTen:run(u),left:run(r),floor:run(ans),twin:run(ans)};
 }
 /* five exercises: different pairs, a different ones digit where it can be, from a short second slide to a long one */
 function makeList(first){
@@ -519,7 +528,7 @@ function App(){
   const [slot,setSlot]=useState({v:'?',c:''});
   const [opts,setOpts]=useState([]), [fallen,setFallen]=useState([]), [falling,setFalling]=useState(null), [pressed,setPressed]=useState(null), [good,setGood]=useState(null);
   const [expr,setExpr]=useState('happy'), [mood,setMood]=useState('calm');
-  const [heroF,setHeroF]=useState(null), [pose,setPose]=useState('stand'), [bands,setBands]=useState([]), [plates,setPlates]=useState([]);
+  const [heroF,setHeroF]=useState(null), [pose,setPose]=useState('stand'), [bands,setBands]=useState([]), [plates,setPlates]=useState([]), [cubes,setCubes]=useState(null);
   const [found,setFound]=useState(0), [home,setHome]=useState([]), [stamp,setStamp]=useState(false);
   const [sound,setSound]=useState(true), [mus,setMus]=useState(true);
   const [endStage,setEndStageS]=useState(null), endRef=useRef(null), setEndStage=v=>{endRef.current=v;setEndStageS(v)};
@@ -537,8 +546,8 @@ function App(){
   // the tower stands on the right; the hero stands in front of it on its floor, the slide is a chute on the tower face,
   // and the floor plate beside the tower; the clue board on top (phone) or on the left (wide); the detective on the left
   const W=size.w, H=size.h, stH=Math.max(24,Math.round(H*.085)), yb=H-stH, sink=Math.round(stH*.3), bottom=yb+sink;
-  const pbw=Math.round(Math.min(W-24,520)), pef=Math.round(Math.min(56,pbw/7.4,H*.085));
-  const boardH=(bw,ef)=>{const ph=Math.round(ef*2.35), ps=Math.round(Math.max(18,Math.min(40,(bw-40)/6,ef*.75)));return {paperH:ph,polS:ps,bh:11+ph+10+ps+12}};
+  const pbw=Math.round(Math.min(W-24,624)), pef=Math.round(Math.min(67,pbw/6.2,H*.102));   // the board +20% (Yiftach, 5.12.2026)
+  const boardH=(bw,ef)=>{const ph=Math.round(ef*2.35), ps=Math.round(Math.max(18,Math.min(48,(bw-40)/6,ef*.75)));return {paperH:ph,polS:ps,bh:11+ph+10+ps+12}};
   const uOf=top=>(bottom-top)/(CFG.TOP+3);
   const land=W>H*1.25||(W>=400&&uOf(62+boardH(pbw,pef).bh+10)<14);
   const zTop=land?12:62+boardH(pbw,pef).bh+10;
@@ -551,9 +560,9 @@ function App(){
   const bandW=Math.round(Math.max(16,Math.min(34,u*1.15))), bandX=Math.round(Math.min(tx+TW-bandW-2,heroCX+hw/2+3));
   const leftR=plateX-8;
   let bw,bx,by;
-  if(land){const avail=leftR-22;bw=Math.round(Math.max(160,Math.min(560,avail)));bx=Math.round(10+Math.max(0,(avail-bw)/2));by=bx<170?64:14}
+  if(land){const avail=leftR-22;bw=Math.round(Math.max(160,Math.min(672,avail)));bx=Math.round(10+Math.max(0,(avail-bw)/2));by=bx<170?64:14}
   else{bw=pbw;bx=Math.round((W-bw)/2);by=62}
-  const ef=land?Math.round(Math.min(58,bw/7.4,H*.095)):pef, {paperH,polS,bh}=boardH(bw,ef);
+  const ef=land?Math.round(Math.min(70,bw/6.2,H*.114)):pef, {paperH,polS,bh}=boardH(bw,ef);
   const detTop=by+bh+8, detX=Math.round(Math.max(4,W*(land?.03:.015)));
   const dh=Math.round(Math.max(80,Math.min(bottom-detTop,H*.62,340,(leftR-10-detX)/DET_AR))), dw=dh*DET_AR, detY=bottom-dh;
   const gapL=detX+dw, gapR=plateX+nw;
@@ -651,9 +660,11 @@ function App(){
   const answered=v=>{const r=wait.current;wait.current=null;if(r)r(v)};
   const narr=useRef(null);
 
+  // after both slides: where we started, 10, and where we landed (Yiftach: the start floor stays)
+  const endPlates=e=>[{f:e.a,v:e.a,k:'start'},{f:10,v:10,k:'ten'},{f:e.ans,v:e.ans,k:'ans'}];
   function resetEx(e){
     setE(e);setSplit(0);setSlot({v:'?',c:''});setOpts([]);setFallen([]);setFalling(null);setPressed(null);setGood(null);fallenRef.current=new Set();
-    setStamp(false);setExpr('happy');setMood('calm');setTarget(null);setBands([]);setPlates([]);setHeroF(null);setPose('stand');
+    setStamp(false);setExpr('happy');setMood('calm');setTarget(null);setBands([]);setPlates([]);setHeroF(null);setPose('stand');setCubes(null);
     rightRef.current=null;
   }
   /* one question: options to press, what she says meanwhile (a press stops it), the answer; wrong answers fall.
@@ -689,16 +700,16 @@ function App(){
     setTarget({keys:['a1','p0']});sfx.lamp();
     if(full){await say(`ספרת האחדות, ${e.u}, קובעת איך מפרקים את ה־${e.b}.`);chk()}
     setTarget({keys:['b0','p0','p1']});sfx.lamp();
-    await say(full?`${e.b} זה ${e.u} ו־${e.r}.`:`בקיצור: ${e.b} זה ${e.u} ו־${e.r}.`);chk();
+    await say(full?`הפירוק של ${e.b} זה ${e.u} ו־${e.r}.`:`בקיצור: הפירוק של ${e.b} זה ${e.u} ו־${e.r}.`);chk();
     setTarget({keys:['p1','slot']});sfx.lamp();
     if(!ask){await say(full?`והתאום של ${e.r} הוא התשובה: ${e.ans}.`:`התאום של ${e.r} הוא ${e.ans}.`);chk();return}
     // the child's turn in the shortcut: the answer is hidden again, and the twin of what is left fills it
-    setSlot({v:'?',c:'ask'});setPlates([]);setStage('ask');
+    setSlot({v:'?',c:'ask'});setPlates(ps=>ps.filter(p=>p.k!=='ans'));
     await step('twin',e.twin,e.ans,chk,async(v,on)=>{
       await say(whyTwin(e,v));if(!on())return;
       if(help())await say(`${e.r} ועוד כמה זה עשר?`);
     },tries=>[full||tries?`התאום של ${e.r} הוא התשובה. מה התאום של ${e.r}?`:`מה התאום של ${e.r}?`]);
-    setOpts([]);setSlot({v:e.ans,c:'done'});setPlates([{f:e.ans,v:e.ans,k:'ans'}]);setStage('solved');sfx.ding();
+    setOpts([]);setSlot({v:e.ans,c:'done'});setPlates(endPlates(e));setStage('solved');sfx.ding();
     await say(pick(['נכון!','יפה!','בדיוק!'])+` ${e.ans} הוא התאום של ${e.r}, וזה הפתרון.`);chk();
   }
 
@@ -716,13 +727,13 @@ function App(){
       setTarget({keys:['a1']});sfx.lamp();
       await say(`מ־${e.a} עד עשר זה ${floorsHe(e.u)}. בדיוק ספרת האחדות.`);chk();
       setTarget(null);setStage('explain');await slide('one',e.a,10,nap);setStage('explain');chk();
-      setPlates([{f:10,v:10,k:'cur'}]);setSplit(1);sfx.pop();
+      setPlates([{f:e.a,v:e.a,k:'start'},{f:10,v:10,k:'cur'}]);setSplit(1);sfx.pop();
       await say(`צריך לרדת ${e.b}. גלשנו ${e.u}.`);chk();
       setSplit(2);sfx.pop();
       await say(`אז נשאר לגלוש עוד ${e.r}.`);chk();
       await say(`גולשים פעם שנייה, ${floorsHe(e.r)} מעשר.`);chk();
       await slide('two',10,e.ans,nap);setStage('explain');chk();
-      setPlates([{f:e.ans,v:e.ans,k:'ans'}]);setSlot({v:e.ans,c:'done'});sfx.ding();
+      setPlates(endPlates(e));setSlot({v:e.ans,c:'done'});sfx.ding();
       await say(`הגענו לקומה ${e.ans}. ו־${e.ans} הוא התאום של ${e.r}!`);chk();
       await recap(e,true,chk);
       await say('עכשיו תורכם. כל תרגיל שנפתור יגלה לנו של מי עקבה בחול.');chk();
@@ -742,23 +753,28 @@ function App(){
       await say(last?'תרגיל אחרון.':i===0&&withIntro?'עכשיו תורכם. תרגיל ראשון.':'תרגיל הבא.');ck();
       setShown(true);setHeroF(e.a);setPlates([{f:e.a,v:e.a,k:'cur'}]);sfx.tap();await nap(350);
       // 1. the floors: how many floors to 10? The ״10״ is beside its floor from the start (Yiftach); help: the light on the ones digit
-      setPlates([{f:e.a,v:e.a,k:'cur'},{f:10,v:10,k:'ten'}]);
+      setPlates([{f:e.a,v:e.a,k:'cur'},{f:10,v:10,k:'ten'}]);setTarget({keys:['a1']});sfx.lamp();   // the flashlight on the ones digit (Yiftach)
       await step('ten',e.toTen,e.u,ck,async(v,on)=>{
-        if(help()){setTarget({keys:['a1']});sfx.lamp()}
         await say(whyTen(e,v));if(!on())return;
         if(help())await say(`תסתכלו על ספרת האחדות של ${e.a}.`);
       },tries=>[early||tries?`אנחנו בקומה ${e.a}. כמה קומות גולשים עד קומה עשר?`:'כמה קומות עד עשר?']);
       setTarget(null);setOpts([]);
       await say(pick(['נכון!','יפה!','בדיוק!'])+` גולשים ${floorsHe(e.u)} עד עשר.`);ck();
       await slide('one',e.a,10,nap);
-      setPlates([{f:10,v:10,k:'cur'}]);setSplit(1);sfx.pop();
+      setPlates([{f:e.a,v:e.a,k:'start'},{f:10,v:10,k:'cur'}]);setSplit(1);sfx.pop();
       // 2. the decomposition: how much is left to slide?
+      setTarget({keys:['p1']});sfx.lamp();
       await step('left',e.left,e.r,ck,async(v,on)=>{
+        if(help()){
+          setCubes({cut:false});await sleep(450);if(!on())return;
+          setCubes({cut:false,knife:performance.now()});sfx.chop();await sleep(380);if(!on())return;
+          setCubes({cut:true});sfx.pop();
+        }
         await say(whyLeft(e,v));if(!on())return;
         if(help())await say(`${e.u} ועוד כמה זה ${e.b}?`);
       },tries=>[early||tries?`צריך לרדת ${floorsHe(e.b)}. גלשנו ${e.u}. כמה עוד נשאר לגלוש?`:'כמה עוד נשאר?']);
-      setOpts([]);setSplit(2);sfx.pop();
-      await say(pick(['נכון!','יפה!','מעולה!'])+` ${e.b} זה ${e.u} ו־${e.r}.`);ck();
+      setOpts([]);setSplit(2);setTarget(null);setCubes(c=>c&&{cut:true});sfx.pop();
+      await say(pick(['נכון!','יפה!','מעולה!'])+` הפירוק של ${e.b} זה ${e.u} ו־${e.r}.`);ck();
       // 3. the second slide: which floor will we reach? (help: the light on what is left — its twin)
       await step('floor',e.floor,e.ans,ck,async(v,on)=>{
         if(help()){setTarget({keys:['p1']});sfx.lamp()}
@@ -767,7 +783,7 @@ function App(){
       },tries=>[early||tries?`מעשר גולשים עוד ${floorsHe(e.r)}. לאיזו קומה נגיע?`:'לאיזו קומה נגיע?']);
       setTarget(null);setOpts([]);
       await slide('two',10,e.ans,nap);
-      setPlates([{f:e.ans,v:e.ans,k:'ans'}]);setSlot({v:e.ans,c:'done'});
+      setPlates(endPlates(e));setSlot({v:e.ans,c:'done'});
       setStage('solved');setExpr('joy');setMood('happy');sfx.tada();
       log('EX',{n:i+1,ex:`${e.a}-${e.b}`,ans:e.ans,wrong:stats.current.wrong});
       await say(pick(['נכון!','יפה!','מעולה!'])+` הגענו לקומה ${e.ans}.`);ck();
@@ -865,7 +881,7 @@ function App(){
               {split>0&&<span className="split">
                 <svg width={spW} height={spH} viewBox={`0 0 ${spW} ${spH}`}><path d={`M${spW/2} 0 L${spW*.18} ${spH} M${spW/2} 0 L${spW*.82} ${spH}`} stroke="#8a7a5a" strokeWidth={Math.max(2,ef*.05)} strokeLinecap="round" fill="none"/></svg>
                 <span ref={el=>{digRefs.current.p0=el}} className={'pp one on'+(litSet.has('p0')?' lit':'')}>{E.u}</span>
-                <span key={split>1?'r':'w'} ref={el=>{digRefs.current.p1=el}} className={'pp two'+(split>1?' on':' wait')+(litSet.has('p1')?' lit':'')}>{E.r}</span>
+                <span key={split>1?'r':'w'} ref={el=>{digRefs.current.p1=el}} className={'pp two'+(split>1?' on':litSet.has('p1')?' q':' wait')+(litSet.has('p1')?' lit':'')}>{split>1?E.r:'?'}</span>
               </span>}</span>
             <span className="s">=</span>
             <span key={slot.c+slot.v} ref={el=>{digRefs.current.slot=el}} className={'slot '+slot.c+(litSet.has('slot')?' lit':'')} style={{minWidth:'1.3em'}}>{slot.v}</span></div>
@@ -880,6 +896,11 @@ function App(){
         {/* the slide: a chute on the tower face for each slide, with its number of floors */}
         {bands.map(b=>{const top=Y(b.from)+2, h=Math.max(bandW,(b.from-b.to)*u);return <div key={b.k} className={'band '+b.k} style={{left:bandX,top:top-bandW/2,width:bandW,height:h+bandW/2,fontSize:Math.round(Math.min(bandW*.72,Math.max(12,u*.9)))}}>
           {b.done&&<span style={{marginTop:bandW/2}}>{b.n}</span>}</div>})}
+        {cubes&&E&&(()=>{const cs=Math.round(Math.max(14,Math.min(34,(leftR-detX-16)/(E.b+.8)))), gap=cubes.cut?Math.round(cs*.7):0, wAll=E.b*cs+gap, x0=Math.round(detX+(leftR-detX-wAll)/2), y0=detTop+6, lab={fontSize:Math.round(cs*.8)};
+          return <><div className="cubes" style={{left:x0,top:y0,height:cs}}>
+            {Array.from({length:E.b},(_,i)=><div key={i} className={'cb'+(cubes.cut?(i<E.u?' one':' two'):'')} style={{width:cs,height:cs,marginLeft:cubes.cut&&i===E.u?gap:0}}>
+              {cubes.cut&&(i===Math.floor((E.u-1)/2)||i===E.u+Math.floor((E.r-1)/2))&&<span className="lab" style={{...lab,left:(i<E.u?(E.u%2?0:cs/2):(E.r%2?0:cs/2)),width:cs}}>{i<E.u?E.u:E.r}</span>}</div>)}</div>
+            {cubes.knife&&<div key={cubes.knife} className="knife v" style={{left:x0+E.u*cs-2,top:y0-cs*.45,height:cs*1.9}}/>}</>})()}
         {plateTops(plates).map(([p,top])=><div key={p.k+p.f} className={'plate '+p.k} style={{left:plateX,top,width:nw,height:ph,fontSize:Math.round(ph*.62)}}>{p.v}</div>)}
         {heroF!=null&&<div ref={heroRef} className="herot" style={{transform:`translate(${(heroCX-hw/2).toFixed(1)}px,${(Y(heroF)-hs+2).toFixed(1)}px)`}}><Hero s={hs} input={heroInput}/></div>}
         {beam&&<svg className="beam">

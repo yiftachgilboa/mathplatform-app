@@ -543,8 +543,8 @@ function App(){
   // the tower stands on the right; beside it the floor plates, and the two columns of cubes (the thief next to the plates);
   // the clue board on top (phone) or on the left (wide); the detective on the left, on the ground
   const W=size.w, H=size.h, stH=Math.max(24,Math.round(H*.085)), yb=H-stH, sink=Math.round(stH*.3), bottom=yb+sink;
-  const pbw=Math.round(Math.min(W-24,520)), pef=Math.round(Math.min(60,pbw/7.4,H*.1));
-  const boardH=(bw,ef)=>{const ph=Math.round(ef*1.55), ps=Math.round(Math.max(18,Math.min(40,(bw-40)/6,ef*.75)));return {paperH:ph,polS:ps,bh:11+ph+10+ps+12}};
+  const pbw=Math.round(Math.min(W-24,624)), pef=Math.round(Math.min(72,pbw/6.2,H*.12));   // the board +20% (Yiftach, 5.12.2026)
+  const boardH=(bw,ef)=>{const ph=Math.round(ef*1.55), ps=Math.round(Math.max(18,Math.min(48,(bw-40)/6,ef*.75)));return {paperH:ph,polS:ps,bh:11+ph+10+ps+12}};
   const uOf=top=>(bottom-top)/(CFG.TOP+2);
   // the board beside the tower when the screen is wide, or when it is low and the cubes would be too small under the board
   const land=W>H*1.25||(W>=400&&uOf(62+boardH(pbw,pef).bh+10)<14);
@@ -557,9 +557,9 @@ function App(){
   const tx=Math.round(W-8-over-TW), plateX=tx-6-nw, bigX=plateX-9-D-CW, smallX=bigX-gapS-CW;
   const X={big:bigX,small:smallX};
   let bw,bx,by;
-  if(land){const avail=smallX-22;bw=Math.round(Math.max(160,Math.min(560,avail)));bx=Math.round(10+Math.max(0,(avail-bw)/2));by=bx<170?64:14}
+  if(land){const avail=smallX-22;bw=Math.round(Math.max(160,Math.min(672,avail)));bx=Math.round(10+Math.max(0,(avail-bw)/2));by=bx<170?64:14}
   else{bw=pbw;bx=Math.round((W-bw)/2);by=62}
-  const ef=land?Math.round(Math.min(64,bw/7.4,H*.11)):pef, {paperH,polS,bh}=boardH(bw,ef);
+  const ef=land?Math.round(Math.min(77,bw/6.2,H*.132)):pef, {paperH,polS,bh}=boardH(bw,ef);
   const detTop=by+bh+8, detX=Math.round(Math.max(4,W*(land?.03:.015)));
   const dh=Math.round(Math.max(80,Math.min(bottom-detTop,H*.62,340,(smallX-10-detX)/DET_AR))), dw=dh*DET_AR, detY=bottom-dh;
   const chW=Math.round(Math.max(48,Math.min(150,dh*.6,plateX+nw-smallX))), chH=chW*CHEST_VB[3]/CHEST_VB[2], chX=Math.round((smallX+plateX+nw)/2-chW/2);
