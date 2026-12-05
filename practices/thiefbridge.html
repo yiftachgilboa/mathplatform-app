@@ -137,8 +137,7 @@ header{display:flex;justify-content:center;align-items:center;flex:none;margin-i
 .pk.dragging{cursor:grabbing;z-index:40}
 .pk.home{transition:left .3s cubic-bezier(.3,1.3,.5,1),top .3s cubic-bezier(.3,1.3,.5,1)}
 .plank{position:relative;display:flex;height:var(--T);direction:ltr;border-radius:calc(var(--T)*.17);overflow:visible}
-.seg{position:relative;height:100%;background:var(--m);transition:width .6s cubic-bezier(.3,1.3,.5,1);
-  background-image:repeating-linear-gradient(90deg,transparent 0 calc(var(--U) - 2px),rgba(255,255,255,.38) calc(var(--U) - 2px) var(--U))}   /* a line on every unit: the small cubes stay visible (for cutting) */
+.seg{position:relative;height:100%;background:var(--m);transition:width .6s cubic-bezier(.3,1.3,.5,1)}
 .seg:first-of-type{border-radius:calc(var(--T)*.17) 0 0 calc(var(--T)*.17)}.seg:last-of-type{border-radius:0 calc(var(--T)*.17) calc(var(--T)*.17) 0}.seg:only-of-type{border-radius:calc(var(--T)*.17)}
 .seg+.seg{box-shadow:inset 3px 0 0 #fff}
 .pnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18);pointer-events:none}
@@ -276,7 +275,9 @@ function genRound(i){
 function makePlanks(i,gap){
   // no number twice unless the sum needs it (2+2 for 4 is fine; 1, 1, 3 is not): the extra plank differs from both
   // two numbers 2–9 that pass 10 together (9 + 7 for 16): the bigger one is the thief. The extra plank differs from both
-  const a=rand(Math.max(2,gap-9),Math.min(9,gap-2)), b=gap-a;let c,g=0;do{c=rand(2,9);g++}while((c===a||c===b)&&g<50);
+  // the extra plank is always one next to a plank of the pair (9 + 7 and 8): harder to tell which two make it
+  const a=rand(Math.max(2,gap-9),Math.min(9,gap-2)), b=gap-a;
+  const near=shuffle([a-1,a+1,b-1,b+1].filter(v=>v>=2&&v<=9&&v!==a&&v!==b)), c=near[0]??rand(2,9);
   const ids=shuffle([0,1,2]), tag=Math.random().toString(36).slice(2,6);
   const planks=(i===0?[a,b]:[a,b,c]).map((n,k)=>({id:`r${i}-${k}-${tag}`,segs:[{n,c:ids[k]}],key:k<2}));   // first scene: just the two that make it
   return shuffle(planks);
