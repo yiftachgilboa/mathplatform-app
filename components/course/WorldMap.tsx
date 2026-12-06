@@ -96,7 +96,7 @@ const Node = memo(function Node({ i, state }: { i: number; state: 'done' | 'cur'
  * המפה של הילד: דרך שנבנית קדימה. כל תחנה שייכת לעולם (שיעור) שהיה כשהדמות הגיעה אליה; התחנות שלפניה — לעולם הנוכחי.
  * steps גדל ← הדמות הולכת לתחנה הבאה והמצלמה יורדת איתה; תחנה חדשה צצה מהערפל למטה.
  */
-export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, paused = false, startLabel, onStart, hand = false }: {
+export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, paused = false, startLabel, onStart, hand = false, onArrive }: {
   steps: number
   /** השיעור של כל תחנה שכבר עברנו (worlds[steps] = התחנה הנוכחית) */
   worlds: string[]
@@ -113,6 +113,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   onStart?: () => void
   /** אצבע שמראה ללחוץ על התחנה הנוכחית */
   hand?: boolean
+  /** הדמות סיימה ללכת לתחנה החדשה */
+  onArrive?: () => void
 }) {
   const LP = useArt()
   const boxRef = useRef<HTMLDivElement>(null)
@@ -173,7 +175,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   const cam = useRef<number | null>(null)
   const lookRef = useRef(look)
   const cheerRef = useRef(!!cheer)
-  useEffect(() => { lookRef.current = look; cheerRef.current = !!cheer })
+  const arriveRef = useRef(onArrive)
+  useEffect(() => { lookRef.current = look; cheerRef.current = !!cheer; arriveRef.current = onArrive })
 
   useEffect(() => {
     if (!LP || !heroRef.current || !svgRef.current || paused) return
@@ -189,6 +192,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     const t0 = performance.now()
     let raf = 0, last = 0, from = pos.current, walkStart = 0, wave = 0
     const target = steps
+    if (still && from < target) setTimeout(() => arriveRef.current?.(), 0)
     if (from > target || still) from = target          // איפוס / בלי תנועה: קפיצה
     if (from < target) walkStart = t0 + 350
     const dur = Math.min(4, target - from) * 1300
@@ -201,7 +205,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
         const e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
         u = from + (target - from) * e
         if (k > 0 && k < 1) pose = 'walk'
-        if (k >= 1) { from = target; wave = now }
+        if (k >= 1) { from = target; wave = now; arriveRef.current?.() }
       }
       if (cheerRef.current) { pose = 'cheer'; expression = 'joy' }
       else if (wave && now - wave < 1800) { pose = 'wave'; expression = 'joy' }

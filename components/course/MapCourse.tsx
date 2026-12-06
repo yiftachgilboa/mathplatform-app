@@ -51,6 +51,24 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }, [])
   useEffect(() => { if (test) try { localStorage.setItem(stateKey, JSON.stringify(state)) } catch { /* */ } }, [test, stateKey, state])
 
+  // ---- הלוח מימין: אחרי מבחן הוא מתחלף רק כשהדמות הגיעה לעולם החדש (מתקפל למעלה, יד מכניסה את החדש) ----
+  const [shownId, setShownId] = useState(lesson.id)
+  const [swap, setSwap] = useState<'fold' | 'in' | null>(null)
+  const swapPending = useRef(false)
+  const lessonIdRef = useRef(lesson.id)
+  useEffect(() => { lessonIdRef.current = lesson.id })
+  useEffect(() => {   // טעינה / איפוס / רענון מהשרת: בלי אנימציה
+    if (!swapPending.current && !swap && shownId !== lesson.id) setShownId(lesson.id)
+  }, [lesson.id, shownId, swap])
+  function swapPanel() {
+    if (!swapPending.current) return
+    swapPending.current = false
+    if (lessonIdRef.current === shownId) return
+    setSwap('fold')
+    setTimeout(() => { setShownId(lessonIdRef.current); setSwap('in') }, 600)
+    setTimeout(() => setSwap(null), 600 + 1300)
+  }
+
   const stages = pathStages(lesson)
   const rec = recommend(lesson, done, map?.last ?? null)
   const [pick, setPick] = useState<number | null>(null)     // הורה / ילד גדול הזיז את החץ
@@ -171,6 +189,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     const success = act.stage === TEST ? !!passedTest : ok.current
     const engaged = success || forceStep || performance.now() - act.started > 3000   // יציאה מיידית — לא צעד
     let mastered = state.mastered
+    if (act.stage === TEST && success) swapPending.current = true
     if (act.stage === TEST && success && !mastered.includes(act.lessonId)) {
       mastered = [...mastered, act.lessonId]
       setState(prev => ({ ...prev, mastered }))
@@ -204,6 +223,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       setState(prev => ({ ...prev, mastered }))
       const next = course.lessons[currentLessonIndex(course, { ...state, mastered })]
       setMap(m => m && { ...m, worlds: [...m.worlds.slice(0, m.steps), next.id], last: null })
+      swapPending.current = true
+      setTimeout(swapPanel, 400)   // בלי הליכה — מחליפים מיד
       return
     }
     const on = !done.includes(stage)
@@ -219,6 +240,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     setState({ done: {}, mastered: [], accuracy: {}, testScore: {} })
     setMap({ steps: 0, worlds: [course.lessons[0].id], last: null })
     setPick(null)
+    swapPending.current = false
+    setShownId(course.lessons[0].id)
   }
 
   // ---- הדמות בפינה ----
@@ -228,6 +251,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }
 
   const lessonNo = course.lessons.findIndex(l => l.id === lesson.id) + 1
+  const panelLesson = course.lessons.find(l => l.id === shownId) ?? lesson
   const actLesson = act ? course.lessons.find(l => l.id === act.lessonId)! : null
   const worldLesson = worldDone ? course.lessons.find(l => l.id === worldDone) : null
 
@@ -238,17 +262,32 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       <div className="c-wrap m-wrap">
         <div className="c-side">
           {heroProps && <HeroCard {...heroProps} />}
-          <LessonPath title={fill(mui.key, { key: lesson.key })} number={fill(mui.lesson, { n: lessonNo })} stages={stages}
-            labels={mui.stages} done={done} arrow={arrow} progress={progress} progressLabel={mui.progress}
-            tint={lesson.tint} deep={lesson.deep} onPick={s => !act && setPick(s)} onToggle={s => !act && toggleDone(s)} />
+          <div className="m-panel" data-swap={swap ?? undefined}>
+            {panelLesson.id === lesson.id ? (
+              <LessonPath key={lesson.id} title={fill(mui.key, { key: lesson.key })} number={fill(mui.lesson, { n: lessonNo })} stages={stages}
+                labels={mui.stages} done={done} arrow={arrow} progress={progress} progressLabel={mui.progress}
+                tint={lesson.tint} deep={lesson.deep} onPick={s => !act && !swap && setPick(s)} onToggle={s => !act && !swap && toggleDone(s)} />
+            ) : (   // השיעור שהסתיים, עד שהדמות מגיעה לעולם החדש
+              <LessonPath key={panelLesson.id} title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })}
+                stages={pathStages(panelLesson)} labels={mui.stages} done={[...(state.done[panelLesson.id] ?? []), TEST]} arrow={TEST} progress={1}
+                progressLabel={mui.progress} tint={panelLesson.tint} deep={panelLesson.deep} onPick={() => {}} />
+            )}
+            {swap === 'in' && (
+              <div className="m-push" aria-hidden>
+                <svg viewBox="0 0 64 42"><g transform="rotate(-90 20 20)">{HAND}</g></svg>
+              </div>
+            )}
+          </div>
         </div>
         <main className="c-main">
           <section className="c-stage m-stage">
             {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act}
-              startLabel={mui.start} onStart={act || worldDone ? undefined : start} hand={!act && !worldDone && (!learned || idleHand)} />}
+              onArrive={swapPanel} startLabel={mui.start} onStart={act || worldDone ? undefined : start} hand={!act && !worldDone && (!learned || idleHand)} />}
             {act && actLesson ? (
               <div className="m-act panel-in">
-                <button type="button" className="press m-back" onClick={() => finish()}>{mui.back}</button>
+                <button type="button" className="press m-back" onClick={() => finish()} aria-label={mui.back}>
+                  <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
+                </button>
                 {act.stage === 1 && (
                   <VideoStage lessonId={actLesson.id} src={mediaUrl(actLesson.stages.video?.src)} poster={mediaUrl(actLesson.stages.video?.poster)} tint={actLesson.tint}
                     playLabel={ui.playVideo} startLabel={ui.letsStart} soonLabel={ui.comingSoon} paused={shopOpen} autoStart
@@ -285,3 +324,14 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     </>
   )
 }
+
+/** יד מצביעה (כמו במפה), מסובבת — דוחפת את השיעור החדש פנימה */
+const HAND = (
+  <>
+    <polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8" /><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A" />
+    <polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A" /><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585" />
+    <polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8" /><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A" />
+    <polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8" />
+    <polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0" /><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2" />
+  </>
+)

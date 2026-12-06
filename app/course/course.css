@@ -345,8 +345,18 @@
   background:#fff;font-size:24px;font-weight:500;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 .m-act{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:var(--surface)}
 .m-act > .box,.m-act > div:not(.m-back){flex:1 1 auto;min-height:0}
-.m-back{position:absolute;top:12px;right:12px;z-index:6;min-height:44px;padding:0 18px;border-radius:999px;border:0;
-  background:rgba(255,255,255,.92);font-size:17px;font-weight:500;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.m-back{position:absolute;top:12px;right:12px;z-index:6;width:48px;height:48px;padding:0;border-radius:50%;border:0;
+  display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.m-back svg{width:22px;height:22px}
+/* הלוח מימין מתחלף: הישן מתקפל למעלה, יד מכניסה את החדש מימין */
+.m-panel{position:relative;perspective:900px;overflow-x:clip}
+.m-panel[data-swap=fold] .m-lesson{transform-origin:50% 0;animation:mFold .6s cubic-bezier(.5,0,.75,0) forwards}
+@keyframes mFold{0%{transform:none}25%{transform:translateY(4px)}100%{transform:rotateX(90deg);opacity:0}}
+.m-panel[data-swap=in] .m-lesson{animation:mIn 1.3s cubic-bezier(.25,.9,.3,1) both}
+@keyframes mIn{0%{transform:translateX(115%)}55%{transform:translateX(-4%)}75%{transform:translateX(1%)}100%{transform:none}}
+.m-push{position:absolute;inset:0;pointer-events:none;z-index:2;animation:mPush 1.3s cubic-bezier(.25,.9,.3,1) both}
+.m-push svg{position:absolute;top:38%;right:4px;width:64px;height:42px}
+@keyframes mPush{0%{transform:translateX(115%)}55%{transform:translateX(-4%)}75%{transform:translateX(1%);opacity:1}100%{transform:translateX(14%);opacity:0}}
 .m-test{flex-direction:column;gap:18px;text-align:center;padding:24px}
 .m-test-title{margin:0;font-size:44px;font-weight:500}
 .m-test-sub{margin:0;font-size:18px;color:var(--ink-soft)}
@@ -389,4 +399,4 @@
 .m-hand{pointer-events:none}
 .m-hand-bob{animation:mHand 1s ease-in-out infinite}
 @keyframes mHand{0%,100%{transform:translateY(12px)}45%{transform:translateY(0) scale(.92)}}
-@media (prefers-reduced-motion:reduce){ .m-pop,.m-ring,.m-hand-bob{animation:none} }
+@media (prefers-reduced-motion:reduce){ .m-pop,.m-ring,.m-hand-bob,.m-panel .m-lesson{animation:none!important} .m-push{display:none} }
