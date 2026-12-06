@@ -372,7 +372,6 @@
 .m-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .m-step{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0;border:0;background:none;
   font-size:18px;color:var(--ink-soft);text-align:right;cursor:pointer}
-.m-step:hover span:not(.m-arrow){text-decoration:underline;text-decoration-color:rgba(0,0,0,.2);text-underline-offset:4px}
 .m-step:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:8px}
 .m-arrow{width:18px;flex:none;color:var(--deep);font-size:15px;opacity:0;transition:opacity .25s}
 .m-step[data-cur] .m-arrow{opacity:1}

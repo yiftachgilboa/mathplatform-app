@@ -7,9 +7,11 @@ import LessonArt from './LessonArt'
  * שלב 1 — סרטון הסבר. מסך פתיחה: איור לפי השיעור, ״בואו נתחיל״ וכפתור Play (המשולש פועם לאט).
  * הסרטון נטען רק בלחיצה. ✓ בצפייה ב-90%.
  */
-export default function VideoStage({ lessonId, src, poster, tint, playLabel, startLabel, soonLabel, paused = false, autoStart = false, onRunning, onEnded, onComplete }: {
+export default function VideoStage({ lessonId, src, poster, tint, playLabel, startLabel, soonLabel, paused = false, autoStart = false, resumeKey, onRunning, onEnded, onComplete }: {
   /** מתחיל מיד, בלי מסך הפתיחה (עמוד הילד) */
   autoStart?: boolean
+  /** שומר במכשיר איפה הסרטון נעצר וממשיך משם בפעם הבאה (עמוד הילד) */
+  resumeKey?: string
   lessonId: string; src?: string; poster?: string; tint: string; playLabel: string; startLabel: string; soonLabel: string; paused?: boolean; onComplete: () => void
   onRunning?: (running: boolean) => void; onEnded?: () => void
 }) {
@@ -26,9 +28,14 @@ export default function VideoStage({ lessonId, src, poster, tint, playLabel, sta
         <video ref={videoRef} src={src} poster={poster} autoPlay controls playsInline
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }}
           onError={() => { setFailed(true); setPlaying(false); onRunning?.(false) }}
-          onPlay={() => onRunning?.(true)} onPause={() => onRunning?.(false)} onEnded={() => onEnded?.()}
+          onPlay={() => onRunning?.(true)} onPause={() => onRunning?.(false)} onEnded={() => { if (resumeKey) try { localStorage.removeItem(resumeKey) } catch { /* */ } onEnded?.() }}
+          onLoadedMetadata={e => {
+            const at = resumeKey ? videoAt(resumeKey) : 0
+            if (at > 2 && at < e.currentTarget.duration - 3) e.currentTarget.currentTime = at - 1
+          }}
           onTimeUpdate={e => {
             const v = e.currentTarget
+            if (resumeKey && v.duration) try { localStorage.setItem(resumeKey, JSON.stringify({ t: v.currentTime, d: v.duration })) } catch { /* */ }
             if (!sent.current && v.duration && v.currentTime / v.duration >= 0.9) { sent.current = true; onComplete() }
           }} />
       </div>
@@ -50,4 +57,10 @@ export default function VideoStage({ lessonId, src, poster, tint, playLabel, sta
       )}
     </div>
   )
+}
+
+/** איפה הסרטון נעצר: שניות, ואחוז מהסרטון (לבר) */
+export function videoAt(key: string): number { return videoPos(key)?.t ?? 0 }
+export function videoPos(key: string): { t: number; d: number } | null {
+  try { const v = JSON.parse(localStorage.getItem(key) ?? 'null'); return v && v.d ? v : null } catch { return null }
 }

@@ -16,12 +16,14 @@ type GameWindow = Window & { KidodoPause?: { pause: () => void; play: () => void
  * משחק SDK ישן (/games) לא יודע להיטען קפוא: הוא נטען רק ב-Play, ומקבל את אותו קובץ עצירה.
  * ההתנסות מדברת עם העמוד דרך postMessage (kidodo-practice.js): complete / next / exit.
  */
-export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, paused = false, autoPlay = false, onRunning, onComplete, onNext }: {
+export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, paused = false, autoPlay = false, onRunning, onComplete, onNext, onAnswer }: {
   /** מתחיל מיד, בלי מסך Play (הלחיצה שפתחה את השלב היא ההתחלה — עמוד הילד) */
   autoPlay?: boolean
   src: string; enlargeLabel: string; shrinkLabel?: string; startLabel: string; tint?: string; paused?: boolean; onComplete: () => void; onNext: () => void
   /** המשחק רץ / נעצר. נקרא לפני שהמשחק מתחיל לדבר */
   onRunning?: (running: boolean) => void
+  /** כל תשובה במשחק (לבר של השלב) */
+  onAnswer?: (correct: boolean) => void
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -132,12 +134,14 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   // הודעות מההתנסות
   const onCompleteRef = useRef(onComplete)
   const onNextRef = useRef(onNext)
-  useEffect(() => { onCompleteRef.current = onComplete; onNextRef.current = onNext })
+  const onAnswerRef = useRef(onAnswer)
+  useEffect(() => { onCompleteRef.current = onComplete; onNextRef.current = onNext; onAnswerRef.current = onAnswer })
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return
       const a = (e.data as { kidodo?: string } | null)?.kidodo
-      if (a === 'complete') onCompleteRef.current()
+      if (a === 'answer') onAnswerRef.current?.(!!(e.data as { correct?: boolean }).correct)
+      else if (a === 'complete') onCompleteRef.current()
       else if (a === 'next') { shrink(); onNextRef.current() }
       else if (a === 'exit') shrink()
       else if (a === 'corner') setCorner(true)

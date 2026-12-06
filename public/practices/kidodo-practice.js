@@ -758,7 +758,10 @@
     platform: !!platformGame,
     embedded: embedded,
     ctx: ctx,
-    answer: function (correct) { post('/api/course/answer', { correct: !!correct }) },
+    answer: function (correct) {
+      post('/api/course/answer', { correct: !!correct })
+      if (embedded) try { window.parent.postMessage({ kidodo: 'answer', correct: !!correct }, location.origin) } catch (e) {}
+    },
     complete: function (extra) {
       if (extra && extra.coins != null && isFinite(extra.coins)) collected = Math.max(0, Math.min(100, Math.round(extra.coins)))
       var r = platformGame ? platformOver(extra) : post('/api/course/progress', extra)

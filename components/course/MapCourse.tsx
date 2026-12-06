@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fill, mediaUrl, type Course } from '@/lib/course/content'
-import { currentLessonIndex, type CourseState } from '@/lib/course/progress'
+import { currentLessonIndex, windowAccuracy, type CourseState } from '@/lib/course/progress'
 import { clearMap, loadMap, pathStages, recommend, saveMap, TEST, type MapSave } from '@/lib/course/path'
 import { practiceUrl, prefetch, PRACTICE_ASSETS, warmSpeech } from '@/lib/course/practice'
 import { GIFT_BOX, SHOP, boxPrice, rollItem, type ShopState } from '@/lib/shop/config'
@@ -10,7 +10,7 @@ import CourseHeader from './CourseHeader'
 import { HeroCard, HeroStrip, flyCoins, useHeroPose } from './HeroCard'
 import { useIdleAct } from './Hero'
 import Shop from './Shop'
-import VideoStage from './VideoStage'
+import VideoStage, { videoPos } from './VideoStage'
 import PracticeStage from './PracticeStage'
 import WorldMap from './WorldMap'
 import LessonPath from './LessonPath'
@@ -73,8 +73,25 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const rec = recommend(lesson, done, map?.last ?? null)
   const [pick, setPick] = useState<number | null>(null)     // הורה / ילד גדול הזיז את החץ
   const arrow = pick != null && stages.includes(pick) ? pick : rec
-  const doneCount = stages.filter(s => s !== TEST && done.includes(s)).length
-  const progress = (doneCount + (state.mastered.includes(lesson.id) ? 1 : 0)) / stages.length
+  // הבר של כל שלב: סרטון — כמה נצפה; התנסות ותרגול — הדיוק (90% = בר מלא); מבחן — הציון
+  const goal = course.mastery.practice.accuracy
+  const videoKey = (id: string) => `kidodo-video-pos:${childId}:${id}`
+  const [videoFrac, setVideoFrac] = useState(0)
+  function stageBar(s: number): number {
+    if (s === 1) return done.includes(1) ? 1 : videoFrac
+    if (s === TEST) return state.mastered.includes(lesson.id) ? 1 : Math.min(1, (state.testScore[lesson.id] ?? 0) / (goal * 100))
+    const acc = state.stageAccuracy?.[lesson.id]?.[s]
+    return acc != null ? Math.min(1, acc / goal) : done.includes(s) ? 1 : 0
+  }
+  const progress = stageBar(arrow)
+  // תשובות מהמשחק שפתוח: הבר זז מיד (השרת מתעדכן ברענון)
+  const answers = useRef<Record<string, boolean[]>>({})
+  function onAnswer(lessonId: string, stage: number, correct: boolean) {
+    const k = lessonId + ':' + stage
+    const list = answers.current[k] = [correct, ...(answers.current[k] ?? [])]
+    const acc = windowAccuracy(list, course.mastery.practice.window)
+    setState(prev => ({ ...prev, stageAccuracy: { ...prev.stageAccuracy, [lessonId]: { ...prev.stageAccuracy?.[lessonId], [stage]: acc } } }))
+  }
 
   // ---- ארנק, דמות וחנות ----
   const [shop, setShop] = useState<ShopState | null>(initialShop)
@@ -184,10 +201,11 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }
 
   /** סוף פעילות: הדמות צועדת, החץ חוזר למה שהמערכת בוחרת. עבר מבחן ← העולם הושלם */
-  function finish(passedTest?: boolean, forceStep = false) {
+  function finish(passedTest?: boolean) {
     if (!act) return
     const success = act.stage === TEST ? !!passedTest : ok.current
-    const engaged = success || forceStep || performance.now() - act.started > 3000   // יציאה מיידית — לא צעד
+    // יצא באמצע ← נשארים באותה תחנה, כדי שיבין שצריך לסיים. מבחן (עבר או לא) = צעד
+    const engaged = success || act.stage === TEST
     let mastered = state.mastered
     if (act.stage === TEST && success) swapPending.current = true
     if (act.stage === TEST && success && !mastered.includes(act.lessonId)) {
@@ -216,6 +234,13 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }
 
   /** לבדיקה: דאבל־קליק על שלב בלוח מסמן שהוא נעשה, ועוד דאבל־קליק מחזיר. מבחן = השיעור הושג ועוברים לעולם הבא (חזרה — ״איפוס״) */
+  useEffect(() => {
+    if (act) return
+    const v = videoPos(videoKey(lesson.id))
+    setVideoFrac(v ? Math.min(1, v.t / v.d) : 0)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- videoKey נגזר מ-childId
+  }, [act, lesson.id, childId])
+
   function toggleDone(stage: number) {
     setPick(null)
     if (stage === TEST) {
@@ -230,8 +255,11 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     const on = !done.includes(stage)
     setState(prev => {
       const d = prev.done[lesson.id] ?? []
-      return { ...prev, done: { ...prev.done, [lesson.id]: on ? [...d, stage] : d.filter(x => x !== stage) } }
+      const acc = stage === 2 || stage === 3 ? { stageAccuracy: { ...prev.stageAccuracy, [lesson.id]: { ...prev.stageAccuracy?.[lesson.id], [stage]: on ? 1 : null } } } : {}
+      return { ...prev, ...acc, done: { ...prev.done, [lesson.id]: on ? [...d, stage] : d.filter(x => x !== stage) } }
     })
+    if (stage === 1 && !on) try { localStorage.removeItem(videoKey(lesson.id)) } catch { /* */ }
+    if (!on) answers.current[lesson.id + ':' + stage] = []
     setMap(m => m && { ...m, last: null })
   }
 
@@ -290,12 +318,12 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                 </button>
                 {act.stage === 1 && (
                   <VideoStage lessonId={actLesson.id} src={mediaUrl(actLesson.stages.video?.src)} poster={mediaUrl(actLesson.stages.video?.poster)} tint={actLesson.tint}
-                    playLabel={ui.playVideo} startLabel={ui.letsStart} soonLabel={ui.comingSoon} paused={shopOpen} autoStart
+                    playLabel={ui.playVideo} startLabel={ui.letsStart} soonLabel={ui.comingSoon} paused={shopOpen} autoStart resumeKey={videoKey(actLesson.id)}
                     onComplete={() => succeed(1)} onEnded={() => { succeed(1); setTimeout(() => finish(), 900) }} />
                 )}
                 {(act.stage === 2 || act.stage === 3) && srcOf(act.stage) && (
                   <PracticeStage key={act.lessonId + act.stage} src={srcOf(act.stage)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
-                    tint={actLesson.tint} paused={shopOpen} autoPlay onComplete={() => succeed(act.stage)} onNext={() => { succeed(act.stage); finish() }} />
+                    tint={actLesson.tint} paused={shopOpen} autoPlay onAnswer={c => onAnswer(act.lessonId, act.stage, c)} onComplete={() => succeed(act.stage)} onNext={() => { succeed(act.stage); finish() }} />
                 )}
                 {act.stage === TEST && (
                   <div className="box m-test" style={{ background: actLesson.tint }}>
@@ -314,7 +342,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
             <div className="m-tools">
               <span>עמוד בדיקה — המפה נשמרת במכשיר בלבד</span>
               {act && act.stage !== TEST && <button type="button" onClick={() => { succeed(act.stage); finish() }}>השלב הצליח</button>}
-              {act && act.stage !== TEST && <button type="button" onClick={() => finish(undefined, true)}>השלב לא נגמר</button>}
+              {act && act.stage !== TEST && <button type="button" onClick={() => finish()}>השלב לא נגמר</button>}
               {!act && <button type="button" onClick={resetTest}>איפוס</button>}
             </div>
           )}

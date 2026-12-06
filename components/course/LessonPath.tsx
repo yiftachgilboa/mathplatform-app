@@ -30,10 +30,10 @@ export default function LessonPath({ title, number, stages, labels, done, arrow,
             <button type="button" className="m-step" data-cur={s === arrow || undefined} data-done={done.includes(s) || undefined}
               aria-current={s === arrow ? 'step' : undefined} onClick={() => onPick(s)} onDoubleClick={() => onToggle?.(s)}>
               <span className="m-arrow" aria-hidden>◀</span>
-              <span>{labels[s]}</span>
               {done.includes(s) && (
                 <svg className="m-check" viewBox="0 0 20 20" aria-hidden><circle cx="10" cy="10" r="10" fill="#58C9AD" /><path d="M5.5 10.3l3 3 6-6.3" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
               )}
+              <span>{labels[s]}</span>
             </button>
             {s === arrow && (
               <div className="m-bar" role="progressbar" aria-label={progressLabel} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>

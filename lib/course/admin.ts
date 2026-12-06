@@ -85,13 +85,16 @@ export async function practiceAnswers(childId: string, courseId: string, lessonI
 export async function loadCourseState(childId: string, courseId: string, course: Course): Promise<CourseState> {
   const db = adminClient()
   const win = course.mastery.practice.window
-  const [{ data: prog }, { data: mast }, { data: ans }] = await Promise.all([
+  const [{ data: prog }, { data: mast }, { data: ans }, { data: ans2 }] = await Promise.all([
     db.from('course_progress').select('lesson_id, stage, completed_at, score')
       .eq('child_id', childId).eq('course_id', courseId),
     db.from('course_mastery').select('lesson_id')
       .eq('child_id', childId).eq('course_id', courseId),
     db.from('course_answers').select('lesson_id, correct')
       .eq('child_id', childId).eq('course_id', courseId).eq('stage', PRACTICE_STAGE)
+      .order('created_at', { ascending: false }).limit(win * course.lessons.length),
+    db.from('course_answers').select('lesson_id, correct')
+      .eq('child_id', childId).eq('course_id', courseId).eq('stage', 2)
       .order('created_at', { ascending: false }).limit(win * course.lessons.length),
   ])
 
@@ -103,6 +106,10 @@ export async function loadCourseState(childId: string, courseId: string, course:
   const byLesson: Record<string, boolean[]> = {}
   for (const a of ans ?? []) (byLesson[a.lesson_id] ??= []).push(a.correct)
   for (const [id, list] of Object.entries(byLesson)) state.accuracy[id] = windowAccuracy(list, win)
+  const by2: Record<string, boolean[]> = {}
+  for (const a of ans2 ?? []) (by2[a.lesson_id] ??= []).push(a.correct)
+  state.stageAccuracy = {}
+  for (const l of course.lessons) state.stageAccuracy[l.id] = { 2: windowAccuracy(by2[l.id] ?? [], win), 3: state.accuracy[l.id] ?? null }
   return state
 }
 
