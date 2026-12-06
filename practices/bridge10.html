@@ -417,18 +417,22 @@ let LOOK=(window.KidodoPractice&&window.KidodoPractice.look&&window.KidodoPracti
 const heroObj=(pose,t,rot,expression)=>LP.hero(LOOK,{size:100,pose,t,rot,expression});
 function useLook(){const [v,setV]=useState(0);useEffect(()=>{const K=window.KidodoPractice;if(K&&K.onLook)K.onLook(l=>{LOOK=l;setV(n=>n+1)})},[]);return v}
 const HERO_VB=lpBox(['stand','walk'].flatMap(p=>[0,.17,.33,.5].flatMap(t=>[HERO_ROT,-HERO_ROT].map(rot=>LP.hero({},{pose:p,t,rot})))),A_OBJ,.02,0);   // the bare hero: a hat may stick out above (overflow is visible)
-const IDLE_ACTS=[{pose:'wave',expr:'happy',ms:2200},{expr:'joy',ms:1600},{expr:'surprised',ms:1400},{expr:'sad',ms:1300},{pose:'wave',expr:'joy',ms:2000}];
-function Hero({s,walking,cheer,scared,win}){
-  const busy=win||scared||walking||cheer, lookV=useLook();
-  // waiting at the bridge: faces the camera, and now and then waves or makes a face (one still frame between acts)
-  const [act,setAct]=useState(null);
-  useEffect(()=>{if(busy){setAct(null);return}let tm;
-    const next=()=>{tm=setTimeout(()=>{const a=IDLE_ACTS[Math.floor(Math.random()*IDLE_ACTS.length)];setAct(a);tm=setTimeout(()=>{setAct(null);next()},a.ms)},2500+Math.random()*3500)};
-    next();return()=>clearTimeout(tm)},[busy]);
-  const pose=win?'cheer':scared?'scared':walking?'walk':cheer?'cheer':(act&&act.pose)||'stand';
-  const expr=busy?undefined:(act?act.expr:'happy'), rot=win||!busy?0:scared?-HERO_ROT:HERO_ROT;
-  // still pose = one frame; moving = 20 fps. win (the chest is open): faces the camera, waves both arms (and the wrapper jumps)
-  return <LPLive vb={HERO_VB} width={s*.75} height={s} dep={pose+'|'+expr+'|'+rot+'|'+lookV} run={pose!=='stand'} fps={20} build={t=>heroObj(pose,t,rot,expr)}/>;
+/* a living character: eyes, brows, blinks, faces and small acts all come from the art library (LP.mind / LP.perform) */
+function Actor({vb,w,h,make,input,acts,turn,rest}){
+  const ref=useRef(null), live=useRef({}); live.current={make,input};
+  useEffect(()=>LP.perform(ref.current,{a:A_OBJ,fps:18,mind:LP.mind({acts,turn,rest}),make:p=>live.current.make(p),input:()=>live.current.input(ref.current)}),[]);
+  return <svg ref={ref} viewBox={vb.join(' ')} width={w} height={h} preserveAspectRatio="xMidYMax meet" style={{display:'block',overflow:'visible'}}/>;
+}
+// waiting at the bridge: faces the camera, looks around (the planks, the alien, us), and now and then waves or makes a face
+const HERO_ACTS=[{pose:'wave',expression:'happy',ms:2200},{expression:'joy',ms:1600},{expression:'surprised',ms:1400},{expression:'sad',ms:1300},{pose:'wave',expression:'joy',ms:2000}];
+function Hero({s,walking,cheer,scared,win,lookAt}){
+  const lookV=useLook(), st=useRef({}); st.current={walking,cheer,scared,win,lookAt};
+  return <Actor vb={HERO_VB} w={s*.75} h={s} acts={HERO_ACTS} turn={.3}
+    make={({pose,t,rot,expression,gaze,blink,talk,brows})=>LP.hero(LOOK,{size:100,pose,t,rot,expression,gaze,blink,talk,brows})}
+    input={el=>{const p=st.current, busy=p.win||p.scared||p.walking||p.cheer;
+      const pose=p.win?'cheer':p.scared?'scared':p.walking?'walk':p.cheer?'cheer':'stand';
+      const rot=p.win||!busy?0:p.scared?-HERO_ROT:HERO_ROT;
+      return {pose,rot,expression:p.scared?'surprised':busy?undefined:'happy',look:p.lookAt?p.lookAt(el):null,idle:!busy,mood:p.scared?'worried':'happy',redraw:lookV}}}/>;
 }
 
 /* treasure chest (library chest). The lid opens with a little overshoot */
@@ -674,8 +678,8 @@ function App(){
   const dragRef=useRef(null), strokeRef=useRef(null), zTop=useRef(10), idN=useRef(0);
   // what the child already knows (remembered on this device, per child): join, drag (a bridge), cut, chest
   const LKEY='kidodo-bridge-learned-'+((KP.ctx&&KP.ctx.childId)||'anon');
-  const learned=useRef((()=>{try{return JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){return {}}})()), teachTimer=useRef(null);
-  const learn=(...ks)=>{ks.forEach(k=>learned.current[k]=true);try{localStorage.setItem(LKEY,JSON.stringify(learned.current))}catch(e){}};
+  const learned=useRef((KP.learnedMap?KP.learnedMap('bridge',LKEY):{})), teachTimer=useRef(null);
+  const learn=(...ks)=>{ks.forEach(k=>learned.current[k]=true)};   // per child, through KP.learnedMap (kidodo-practice.js)
 
   useEffect(()=>{const el=boardRef.current;if(!el)return;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});m();
     if(typeof ResizeObserver==='undefined'){window.addEventListener('resize',m);return()=>window.removeEventListener('resize',m)}
@@ -819,6 +823,17 @@ function App(){
   }
 
   /* ---------- pointer: drag a plank, or swipe on the board to cut ---------- */
+  /* where the hero looks (the eyes and the body follow): the chaser when it is close, the alien while it talks,
+     the chest at the end; waiting — the planks, then us, in turn */
+  const alienRef=useRef(null);
+  const heroLook=el=>{const at=(r,fy=.5)=>{const b=r&&r.getBoundingClientRect();return b&&b.width?LP.lookAt(el,b.left+b.width/2,b.top+b.height*fy):null};
+    if(scaredRef.current)return at(monRef.current,.45);
+    if(hero.win)return null;
+    if(endStageRef.current==='chest')return at(bigChestRef.current)||at(chestRef.current);
+    if(talking)return at(alienRef.current);
+    if(hero.walk)return null;
+    const c=performance.now()%5600, b=boardRef.current&&boardRef.current.getBoundingClientRect();
+    return c<2600&&b?LP.lookAt(el,b.left+b.width*.5,b.top+b.height*.72):null};
   const boardXY=e=>{const b=boardRef.current.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};
   function overRiver(px,py,w,pointerY){
     const {groundY,Lx,U,T}=R.current.geo, g=R.current.round.gap;
@@ -1081,7 +1096,7 @@ function App(){
 
   const Talk=(
     <div className="talk">
-      <div className="spawn hov" data-hop=""><Alien s={72} talking={!!talking}/></div>
+      <div className="spawn hov" data-hop="" ref={alienRef}><Alien s={72} talking={!!talking}/></div>
       <div className="bubble" aria-live="polite" style={{visibility:caption?'visible':'hidden'}}><div className="txt" key={capN}>{caption||'…'}</div></div>
     </div>);
 
@@ -1121,7 +1136,7 @@ function App(){
       </div>
       <div className="hero hov" data-hop="" ref={heroRef} style={{left:heroX,top:groundY+FEET-hs,width:hw,height:hs,opacity:hero.vis?1:0,transition:walkDur?`left ${walkDur}s linear`:'none'}}>
         <div className={'in'+(hero.vis?' show':'')} key={hero.vis?'v':'h'}>
-          <div className={hero.win?'winhop':''}><Hero s={hs} walking={hero.walk} cheer={hero.cheer} scared={scared} win={hero.win}/></div></div></div>
+          <div className={hero.win?'winhop':''}><Hero s={hs} walking={hero.walk} cheer={hero.cheer} scared={scared} win={hero.win} lookAt={heroLook}/></div></div></div>
       {screen==='play'&&<div ref={monRef} className="monster hov" data-hop="" style={{left:0,top:groundY+FEET-mh,width:mw,height:mh}}><Monster w={mw} h={mh} st={monArt}/></div>}
       {/* front layer: the small things on the land, in front of the hero (depth while walking) */}
       <div className="world front" style={{left:0,top:0,width:worldW,height:H,transform:`translateX(${-offset}px)`,transition:walkDur?`transform ${walkDur}s linear`:'none'}}>

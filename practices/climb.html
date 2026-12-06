@@ -406,6 +406,7 @@ function TapHand({x,y}){
 }
 
 /* ---------- app ---------- */
+const CHEST_LEGACY=()=>'kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon');   // the hand on the chest: once per child, shared by these games
 function App(){
   const [q,setQ]=useState(null);                   // the current question {N,k,ans,opts}
   const [cur,setCur]=useState(1);                  // the floor the hero stands on
@@ -621,14 +622,14 @@ function App(){
     say('שלושה יהלומים!',{voice:false});
     [523,659,784,1047,1319].forEach((f,j)=>tone(f,.25,'triangle',.12,undefined,j*.12));
     setEndStage('chest');
-    const learned=(()=>{try{return localStorage.getItem('kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon'))}catch(e){return null}})();
+    const learned=KP.learnedMap?KP.learnedMap('chest',CHEST_LEGACY()).done:false;
     setTimeout(()=>{if(endStageRef.current==='chest'&&!learned)setChestHand(true)},1400);
     setTimeout(()=>{if(endStageRef.current==='chest')setChestHand(true)},4400);   // 3 seconds without a tap → the hand
     log('GAME_OVER',{won:true,answers:g.stats.answers,correct:g.stats.correct,wrong:g.stats.wrong,waterHits:g.stats.waterHits,finalT:+g.T.toFixed(1)});
   }
   function tapChest(){
     if(endStageRef.current!=='chest')return;
-    try{localStorage.setItem('kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon'),'1')}catch(e){}
+    if(KP.learnedMap)KP.learnedMap('chest').done=true;
     audio();setChestHand(false);setCaption('');setEndStage('coins');setLidOpen(true);sfx.jackpot();
     const t0=performance.now(), el=chestRef.current;
     const iv=setInterval(()=>{coinBurst(el,9);if(Math.random()<.5)sfx.coin();if(performance.now()-t0>3000)clearInterval(iv)},200);

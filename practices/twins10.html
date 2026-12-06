@@ -429,8 +429,8 @@ function HandDemo({pts,cell,v}){
 /* ---------- app ---------- */
 function App(){
   const LKEY='kidodo-twins-learned-'+((KP.ctx&&KP.ctx.childId)||'anon');
-  const learned=useRef((()=>{try{return JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){return {}}})());
-  const learn=(...ks)=>{ks.forEach(k=>learned.current[k]=true);try{localStorage.setItem(LKEY,JSON.stringify(learned.current))}catch(e){}};
+  const learned=useRef((KP.learnedMap?KP.learnedMap('twins',LKEY):{}));
+  const learn=(...ks)=>{ks.forEach(k=>learned.current[k]=true)};   // per child, through KP.learnedMap (kidodo-practice.js)
 
   const [screen,setScreen]=useState('play');
   const [rounds,setRounds]=useState([]);           // [{tut, h, n}]

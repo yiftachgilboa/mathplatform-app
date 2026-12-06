@@ -2446,6 +2446,7 @@
   }
   // where to look, from the middle of an element to a point on the screen (client coordinates) → [x, y] in -1..1
   function lookAt(el, x, y) {
+    if (!el) return null      // the character is gone (unmounted): nowhere to look
     const r = el.getBoundingClientRect(), c = n => Math.max(-1, Math.min(1, n));
     return [c((x - r.left - r.width / 2) / 110), c((y - r.top - r.height * .4) / 100)];
   }

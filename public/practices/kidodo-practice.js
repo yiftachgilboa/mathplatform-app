@@ -778,5 +778,16 @@
     // the tutorial is taught once per child, in every game: learned('pop') → the child already went through it (no reading, no hands)
     learned: function (game) { try { return localStorage.getItem('kidodo-learned-' + game + '-' + ((ctx && ctx.childId) || 'anon')) === '1' } catch (e) { return false } },
     learn: function (game) { try { localStorage.setItem('kidodo-learned-' + game + '-' + ((ctx && ctx.childId) || 'anon'), '1') } catch (e) {} },
+    // several steps of one game's tutorial (join, drag, chest…): learnedMap('bridge').drag → learned('bridge:drag'); setting it to true learns it.
+    // legacy: the key a game used before (an object of steps, or '1' = step 'done'); it is moved over once and removed
+    learnedMap: function (game, legacy) {
+      var api = this
+      if (legacy) try { var old = localStorage.getItem(legacy); if (old != null) { var o = old === '1' ? { done: 1 } : JSON.parse(old) || {}; Object.keys(o).forEach(function (k) { if (o[k]) api.learn(game + ':' + k) }); localStorage.removeItem(legacy) } } catch (e) {}
+      var mem = {}
+      return new Proxy(mem, {
+        get: function (_, k) { return typeof k === 'string' && (mem[k] || api.learned(game + ':' + k)) },
+        set: function (_, k, v) { mem[k] = !!v; if (v) api.learn(game + ':' + k); return true }
+      })
+    },
   }
 })()
