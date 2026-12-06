@@ -96,7 +96,7 @@ const Node = memo(function Node({ i, state }: { i: number; state: 'done' | 'cur'
  * המפה של הילד: דרך שנבנית קדימה. כל תחנה שייכת לעולם (שיעור) שהיה כשהדמות הגיעה אליה; התחנות שלפניה — לעולם הנוכחי.
  * steps גדל ← הדמות הולכת לתחנה הבאה והמצלמה יורדת איתה; תחנה חדשה צצה מהערפל למטה.
  */
-export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, paused = false }: {
+export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, paused = false, startLabel, onStart, hand = false }: {
   steps: number
   /** השיעור של כל תחנה שכבר עברנו (worlds[steps] = התחנה הנוכחית) */
   worlds: string[]
@@ -108,6 +108,11 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   label: string
   /** פעילות פתוחה מעל המפה: בלי לולאת ציור */
   paused?: boolean
+  /** לחיצה על התחנה הנוכחית (או על הדמות) = מתחילים את השלב */
+  startLabel: string
+  onStart?: () => void
+  /** אצבע שמראה ללחוץ על התחנה הנוכחית */
+  hand?: boolean
 }) {
   const LP = useArt()
   const boxRef = useRef<HTMLDivElement>(null)
@@ -216,7 +221,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
 
   const fogY = py(hi) + GAP * .15
   return (
-    <div ref={boxRef} className="m-map" role="img" aria-label={label}>
+    <div ref={boxRef} className="m-map" aria-label={label}>
       <svg ref={svgRef} viewBox={`0 ${py(steps) - H * .34} ${W} ${H}`} preserveAspectRatio="xMidYMin slice" aria-hidden>
         <defs>
           <linearGradient id="m-fog" x1="0" y1="0" x2="0" y2="1">
@@ -246,6 +251,25 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
         ))}
 
         <svg ref={heroRef} overflow="visible" />
+        {onStart && (
+          <g className="m-hit" role="button" tabIndex={0} aria-label={startLabel} onClick={onStart}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onStart() } }}>
+            <ellipse cx={px(steps)} cy={py(steps) - 34} rx={62} ry={66} fill="transparent" />
+          </g>
+        )}
+        {hand && onStart && (
+          <g className="m-hand" transform={`translate(${px(steps) + 18} ${py(steps) + 14})`} aria-hidden>
+            <g className="m-hand-bob">
+              <g transform="scale(1.25) translate(-14 0)">
+                <polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8" /><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A" />
+                <polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A" /><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585" />
+                <polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8" /><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A" />
+                <polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8" />
+                <polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0" /><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2" />
+              </g>
+            </g>
+          </g>
+        )}
         <rect x={-10} y={fogY} width={W + 20} height={GAP * 2.2} fill="url(#m-fog)" />
         <rect x={-10} y={fogY + GAP * 2.2 - 1} width={W + 20} height={4000} fill="#FFFEFA" />
       </svg>

@@ -7,11 +7,13 @@ import LessonArt from './LessonArt'
  * שלב 1 — סרטון הסבר. מסך פתיחה: איור לפי השיעור, ״בואו נתחיל״ וכפתור Play (המשולש פועם לאט).
  * הסרטון נטען רק בלחיצה. ✓ בצפייה ב-90%.
  */
-export default function VideoStage({ lessonId, src, poster, tint, playLabel, startLabel, soonLabel, paused = false, onRunning, onEnded, onComplete }: {
+export default function VideoStage({ lessonId, src, poster, tint, playLabel, startLabel, soonLabel, paused = false, autoStart = false, onRunning, onEnded, onComplete }: {
+  /** מתחיל מיד, בלי מסך הפתיחה (עמוד הילד) */
+  autoStart?: boolean
   lessonId: string; src?: string; poster?: string; tint: string; playLabel: string; startLabel: string; soonLabel: string; paused?: boolean; onComplete: () => void
   onRunning?: (running: boolean) => void; onEnded?: () => void
 }) {
-  const [playing, setPlaying] = useState(false)
+  const [playing, setPlaying] = useState(autoStart && !!src)
   const [failed, setFailed] = useState(!src)
   const sent = useRef(false)
   const videoRef = useRef<HTMLVideoElement>(null)

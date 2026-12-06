@@ -16,7 +16,9 @@ type GameWindow = Window & { KidodoPause?: { pause: () => void; play: () => void
  * משחק SDK ישן (/games) לא יודע להיטען קפוא: הוא נטען רק ב-Play, ומקבל את אותו קובץ עצירה.
  * ההתנסות מדברת עם העמוד דרך postMessage (kidodo-practice.js): complete / next / exit.
  */
-export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, paused = false, onRunning, onComplete, onNext }: {
+export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, paused = false, autoPlay = false, onRunning, onComplete, onNext }: {
+  /** מתחיל מיד, בלי מסך Play (הלחיצה שפתחה את השלב היא ההתחלה — עמוד הילד) */
+  autoPlay?: boolean
   src: string; enlargeLabel: string; shrinkLabel?: string; startLabel: string; tint?: string; paused?: boolean; onComplete: () => void; onNext: () => void
   /** המשחק רץ / נעצר. נקרא לפני שהמשחק מתחיל לדבר */
   onRunning?: (running: boolean) => void
@@ -26,10 +28,10 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const [big, setBig] = useState(false)
   const [corner, setCorner] = useState(false)   // the game asked for our button in its top-left slot
-  const [running, setRunning] = useState(false)  // the child tapped Play
-  const [started, setStarted] = useState(false)  // ...at least once
+  const [running, setRunning] = useState(autoPlay)  // the child tapped Play
+  const [started, setStarted] = useState(autoPlay)  // ...at least once
   const ownsPause = src.startsWith('/practices/')
-  const runningRef = useRef(false)
+  const runningRef = useRef(autoPlay)
 
   // ---- עצירה והמשך ----
   const game = () => frameRef.current?.contentWindow as GameWindow | null | undefined
@@ -42,6 +44,8 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
 
   const onRunningRef = useRef(onRunning)
   useEffect(() => { onRunningRef.current = onRunning })
+  // autoPlay: המשחק מתחיל כשה-iframe נטען (onLoad ← sync)
+  useEffect(() => { if (autoPlay) onRunningRef.current?.(true) }, [autoPlay])
 
   function play() {
     onRunningRef.current?.(true)

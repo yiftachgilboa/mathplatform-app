@@ -14,7 +14,6 @@ import VideoStage from './VideoStage'
 import PracticeStage from './PracticeStage'
 import WorldMap from './WorldMap'
 import LessonPath from './LessonPath'
-import { PlayIcon } from './art'
 
 type Activity = { lessonId: string; stage: number; started: number }
 
@@ -56,8 +55,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const rec = recommend(lesson, done, map?.last ?? null)
   const [pick, setPick] = useState<number | null>(null)     // הורה / ילד גדול הזיז את החץ
   const arrow = pick != null && stages.includes(pick) ? pick : rec
-  const learned = stages.filter(s => s !== TEST && done.includes(s)).length
-  const progress = (learned + (state.mastered.includes(lesson.id) ? 1 : 0)) / stages.length
+  const doneCount = stages.filter(s => s !== TEST && done.includes(s)).length
+  const progress = (doneCount + (state.mastered.includes(lesson.id) ? 1 : 0)) / stages.length
 
   // ---- ארנק, דמות וחנות ----
   const [shop, setShop] = useState<ShopState | null>(initialShop)
@@ -131,8 +130,23 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrow, lesson.id])
 
+  // ---- האצבע על התחנה: עד הלחיצה הראשונה (פעם אחת לכל ילד), אחר כך רק אחרי 15 שניות בלי לחיצה ----
+  const learnedKey = `kidodo-map-learned:${childId}`
+  const [learned, setLearned] = useState(true)
+  useEffect(() => { try { setLearned(localStorage.getItem(learnedKey) === '1') } catch { /* */ } }, [learnedKey])
+  const [idleHand, setIdleHand] = useState(false)
+  useEffect(() => {
+    setIdleHand(false)
+    if (act || worldDone) return
+    let t = setTimeout(() => setIdleHand(true), 15000)
+    const touch = () => { clearTimeout(t); setIdleHand(false); t = setTimeout(() => setIdleHand(true), 15000) }
+    window.addEventListener('pointerdown', touch)
+    return () => { clearTimeout(t); window.removeEventListener('pointerdown', touch) }
+  }, [act, worldDone, map?.steps])
+
   function start() {
     if (arrow === 2 || arrow === 3) warmSpeech()   // רק בלחיצה הדפדפן מרשה קול
+    if (!learned) { setLearned(true); try { localStorage.setItem(learnedKey, '1') } catch { /* */ } }
     ok.current = false
     setAct({ lessonId: lesson.id, stage: arrow, started: performance.now() })
   }
@@ -182,6 +196,24 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     } else if (success) setHappy(n => n + 1)
   }
 
+  /** לבדיקה: דאבל־קליק על שלב בלוח מסמן שהוא נעשה, ועוד דאבל־קליק מחזיר. מבחן = השיעור הושג ועוברים לעולם הבא (חזרה — ״איפוס״) */
+  function toggleDone(stage: number) {
+    setPick(null)
+    if (stage === TEST) {
+      const mastered = [...state.mastered, lesson.id]
+      setState(prev => ({ ...prev, mastered }))
+      const next = course.lessons[currentLessonIndex(course, { ...state, mastered })]
+      setMap(m => m && { ...m, worlds: [...m.worlds.slice(0, m.steps), next.id], last: null })
+      return
+    }
+    const on = !done.includes(stage)
+    setState(prev => {
+      const d = prev.done[lesson.id] ?? []
+      return { ...prev, done: { ...prev.done, [lesson.id]: on ? [...d, stage] : d.filter(x => x !== stage) } }
+    })
+    setMap(m => m && { ...m, last: null })
+  }
+
   function resetTest() {
     clearMap(course.courseId, childId)
     setState({ done: {}, mastered: [], accuracy: {}, testScore: {} })
@@ -208,22 +240,23 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
           {heroProps && <HeroCard {...heroProps} />}
           <LessonPath title={fill(mui.key, { key: lesson.key })} number={fill(mui.lesson, { n: lessonNo })} stages={stages}
             labels={mui.stages} done={done} arrow={arrow} progress={progress} progressLabel={mui.progress}
-            tint={lesson.tint} deep={lesson.deep} onPick={s => !act && setPick(s)} />
+            tint={lesson.tint} deep={lesson.deep} onPick={s => !act && setPick(s)} onToggle={s => !act && toggleDone(s)} />
         </div>
         <main className="c-main">
           <section className="c-stage m-stage">
-            {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act} />}
+            {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act}
+              startLabel={mui.start} onStart={act || worldDone ? undefined : start} hand={!act && !worldDone && (!learned || idleHand)} />}
             {act && actLesson ? (
               <div className="m-act panel-in">
                 <button type="button" className="press m-back" onClick={() => finish()}>{mui.back}</button>
                 {act.stage === 1 && (
                   <VideoStage lessonId={actLesson.id} src={mediaUrl(actLesson.stages.video?.src)} poster={mediaUrl(actLesson.stages.video?.poster)} tint={actLesson.tint}
-                    playLabel={ui.playVideo} startLabel={ui.letsStart} soonLabel={ui.comingSoon} paused={shopOpen}
+                    playLabel={ui.playVideo} startLabel={ui.letsStart} soonLabel={ui.comingSoon} paused={shopOpen} autoStart
                     onComplete={() => succeed(1)} onEnded={() => { succeed(1); setTimeout(() => finish(), 900) }} />
                 )}
                 {(act.stage === 2 || act.stage === 3) && srcOf(act.stage) && (
                   <PracticeStage key={act.lessonId + act.stage} src={srcOf(act.stage)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
-                    tint={actLesson.tint} paused={shopOpen} onComplete={() => succeed(act.stage)} onNext={() => { succeed(act.stage); finish() }} />
+                    tint={actLesson.tint} paused={shopOpen} autoPlay onComplete={() => succeed(act.stage)} onNext={() => { succeed(act.stage); finish() }} />
                 )}
                 {act.stage === TEST && (
                   <div className="box m-test" style={{ background: actLesson.tint }}>
@@ -234,12 +267,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                   </div>
                 )}
               </div>
-            ) : worldLesson ? (
+            ) : worldLesson && (
               <p className="m-world pop">{fill(mui.worldDone, { key: worldLesson.key })}</p>
-            ) : (
-              <button type="button" className="press c-primary m-start" onClick={start} disabled={!map}>
-                <span className="breathe"><PlayIcon color="#fff" /></span>{mui.start}
-              </button>
             )}
           </section>
           {test && (
