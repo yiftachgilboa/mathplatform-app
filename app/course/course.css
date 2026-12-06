@@ -393,6 +393,10 @@
   .m-start{font-size:calc(30*var(--u));min-height:max(56px,calc(72*var(--u)))}
 }
 .m-step{user-select:none}
+/* שיעור קודם / הבא: טקסט שקט, לא כפתור */
+.m-nav{display:flex;flex-direction:column;align-items:flex-start;margin-top:14px;padding-top:10px;border-top:1px solid rgba(0,0,0,.07)}
+.m-nav button{min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:15px;color:var(--ink-soft);cursor:pointer}
+.m-nav button:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
 .m-hit{cursor:pointer;outline:none}
 .m-hit:focus-visible ellipse{stroke:var(--primary);stroke-width:4}
 .m-hand{pointer-events:none}

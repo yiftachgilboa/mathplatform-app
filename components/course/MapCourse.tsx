@@ -32,7 +32,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
 }) {
   const ui = course.ui, mui = ui.map
   const [state, setState] = useState(initialState)
-  const lessonIdx = currentLessonIndex(course, state)
+  // שיעור קודם / הבא (הורה, תמיכה, ילד גדול): בחירה ידנית עד שהשיעור הבא מושג
+  const [lessonPick, setLessonPick] = useState<number | null>(null)
+  const lessonIdx = lessonPick ?? currentLessonIndex(course, state)
   const lesson = course.lessons[lessonIdx]
   const done = useMemo(() => state.done[lesson.id] ?? [], [state.done, lesson.id])
 
@@ -227,6 +229,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     setPick(null)
     setAct(null)
     if (act.stage !== TEST) refresh()
+    if (success && (act.stage === 2 || act.stage === 3)) setShopOpen(true)   // סיום התנסות / תרגול ← ישר לחנות (הדמות צועדת כשחוזרים)
+    if (success && act.stage === TEST) setLessonPick(null)
     if (success && act.stage === TEST) {
       setWorldDone(act.lessonId); setCheer(true)
       setTimeout(() => { setWorldDone(null); setCheer(false) }, 3200)
@@ -268,6 +272,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     setState({ done: {}, mastered: [], accuracy: {}, testScore: {} })
     setMap({ steps: 0, worlds: [course.lessons[0].id], last: null })
     setPick(null)
+    setLessonPick(null)
     swapPending.current = false
     setShownId(course.lessons[0].id)
   }
@@ -294,7 +299,10 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
             {panelLesson.id === lesson.id ? (
               <LessonPath key={lesson.id} title={fill(mui.key, { key: lesson.key })} number={fill(mui.lesson, { n: lessonNo })} stages={stages}
                 labels={mui.stages} done={done} arrow={arrow} progress={progress} progressLabel={mui.progress}
-                tint={lesson.tint} deep={lesson.deep} onPick={s => !act && !swap && setPick(s)} onToggle={s => !act && !swap && toggleDone(s)} />
+                tint={lesson.tint} deep={lesson.deep} onPick={s => !act && !swap && setPick(s)} onToggle={s => !act && !swap && toggleDone(s)}
+                nav={{ prevLabel: mui.prevLesson, nextLabel: mui.nextLesson,
+                  onPrev: lessonIdx > 0 && !act ? () => { setPick(null); setLessonPick(lessonIdx - 1) } : undefined,
+                  onNext: lessonIdx < course.lessons.length - 1 && !act ? () => { setPick(null); setLessonPick(lessonIdx + 1) } : undefined }} />
             ) : (   // השיעור שהסתיים, עד שהדמות מגיעה לעולם החדש
               <LessonPath key={panelLesson.id} title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })}
                 stages={pathStages(panelLesson)} labels={mui.stages} done={[...(state.done[panelLesson.id] ?? []), TEST]} arrow={TEST} progress={1}
@@ -309,7 +317,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
         </div>
         <main className="c-main">
           <section className="c-stage m-stage">
-            {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act}
+            {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act || shopOpen}
+              onNext={test && !act && !worldDone ? () => setMap(m => m && { ...m, steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], last: null }) : undefined}
               onArrive={swapPanel} startLabel={mui.start} onStart={act || worldDone ? undefined : start} hand={!act && !worldDone && (!learned || idleHand)} />}
             {act && actLesson ? (
               <div className="m-act panel-in">

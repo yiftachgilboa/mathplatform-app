@@ -4,7 +4,7 @@
  * עמוד הילד — לוח השיעור (מתחת לדמות): שם המפתח ומספר השיעור (לא כפתור), רשימת השלבים ובר.
  * החץ מסמן את מה שיתחיל ב״התחל״. לחיצה על שלב מזיזה את החץ — בשביל הורה / ילד גדול, ולכן זה לא נראה כמו כפתור.
  */
-export default function LessonPath({ title, number, stages, labels, done, arrow, progress, progressLabel, tint, deep, onPick, onToggle }: {
+export default function LessonPath({ title, number, stages, labels, done, arrow, progress, progressLabel, tint, deep, onPick, onToggle, nav }: {
   title: string
   number: string
   stages: number[]
@@ -19,6 +19,8 @@ export default function LessonPath({ title, number, stages, labels, done, arrow,
   onPick: (stage: number) => void
   /** לבדיקה: דאבל־קליק מסמן שהשלב נעשה / מחזיר */
   onToggle?: (stage: number) => void
+  /** שיעור קודם / הבא — טקסט שקט מתחת לשלבים */
+  nav?: { prevLabel: string; nextLabel: string; onPrev?: () => void; onNext?: () => void }
 }) {
   return (
     <section className="m-lesson" style={{ '--tint': tint, '--deep': deep } as React.CSSProperties}>
@@ -43,6 +45,12 @@ export default function LessonPath({ title, number, stages, labels, done, arrow,
           </li>
         ))}
       </ul>
+      {nav && (nav.onPrev || nav.onNext) && (
+        <div className="m-nav">
+          {nav.onPrev && <button type="button" onClick={nav.onPrev}>{nav.prevLabel}</button>}
+          {nav.onNext && <button type="button" onClick={nav.onNext}>{nav.nextLabel}</button>}
+        </div>
+      )}
     </section>
   )
 }

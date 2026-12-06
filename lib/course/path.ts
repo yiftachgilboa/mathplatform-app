@@ -43,19 +43,21 @@ export type World = {
   biome: string
   /** מבנה שמופיע לאורך הדרך (LP.make), עם האפשרויות שלו */
   landmark: [string, Record<string, unknown>]
+  /** חיות שמסתובבות בעולם: critter:<kind> | bird | hedgehog | spider | alien */
+  animals: string[]
 }
 
 const WORLDS: Record<string, World> = {
-  'lesson-03': { theme: 'day', biome: 'meadow', landmark: ['house', { roof: 'red' }] },               // מדרגות: האחו של המטפסים
-  'lesson-04': { theme: 'noir', biome: 'meadow', landmark: ['officeTower', { mat: 'towerBlue', windows: 'windowLight', top: 'antenna' }] }, // מעלית: עיר לילה
-  'lesson-01': { theme: 'day', biome: 'hills', landmark: ['tower', { roof: 'blue' }] },                // פירוק: הגבעות של הגשר
-  'lesson-02': { theme: 'day', biome: 'forest', landmark: ['stumpHouse', {}] },                       // השלמה: היער של החיות
-  'lesson-05': { theme: 'desert', biome: 'desert', landmark: ['stepTemple', {}] },                    // הקטנה: מדבר ביום
-  'lesson-07': { theme: 'spider', biome: 'webwood', landmark: ['mushroomHouse', {}] },                // ירידה: עולם העכבישים
-  'lesson-06': { theme: 'day', biome: 'meadow', landmark: ['palm', {}] },                              // היפוך: חוף הפיראטים
-  'lesson-08': { theme: 'ice', biome: 'ice', landmark: ['igloo', {}] },                                // הדבקה: עולם השלג
-  'lesson-09': { theme: 'sunset', biome: 'rocky', landmark: ['ruin', {}] },                            // גנב: סלעים בשקיעה
-  'lesson-10': { theme: 'space', biome: 'crystal', landmark: ['dome', {}] },                           // מגלשה: החלל
+  'lesson-03': { theme: 'day', biome: 'meadow', landmark: ['house', { roof: 'red' }], animals: ['critter:rabbit', 'critter:fox', 'bird'] },               // מדרגות: האחו של המטפסים
+  'lesson-04': { theme: 'noir', biome: 'meadow', landmark: ['officeTower', { mat: 'towerBlue', windows: 'windowLight', top: 'antenna' }], animals: ['bird', 'hedgehog'] }, // מעלית: עיר לילה
+  'lesson-01': { theme: 'day', biome: 'hills', landmark: ['tower', { roof: 'blue' }], animals: ['critter:bear', 'critter:rabbit'] },                // פירוק: הגבעות של הגשר
+  'lesson-02': { theme: 'day', biome: 'forest', landmark: ['stumpHouse', {}], animals: ['critter:fox', 'critter:bear', 'hedgehog'] },                       // השלמה: היער של החיות
+  'lesson-05': { theme: 'desert', biome: 'desert', landmark: ['stepTemple', {}], animals: ['bird', 'critter:fox'] },                    // הקטנה: מדבר ביום
+  'lesson-07': { theme: 'spider', biome: 'webwood', landmark: ['mushroomHouse', {}], animals: ['spider'] },                // ירידה: עולם העכבישים
+  'lesson-06': { theme: 'day', biome: 'meadow', landmark: ['palm', {}], animals: ['bird', 'critter:rabbit'] },                              // היפוך: חוף הפיראטים
+  'lesson-08': { theme: 'ice', biome: 'ice', landmark: ['igloo', {}], animals: ['critter:bear', 'bird'] },                                // הדבקה: עולם השלג
+  'lesson-09': { theme: 'sunset', biome: 'rocky', landmark: ['ruin', {}], animals: ['critter:fox', 'bird'] },                            // גנב: סלעים בשקיעה
+  'lesson-10': { theme: 'space', biome: 'crystal', landmark: ['dome', {}], animals: ['alien'] },                           // מגלשה: החלל
 }
 
 export function worldOf(lessonId: string): World {
