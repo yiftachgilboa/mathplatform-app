@@ -2342,7 +2342,7 @@
   // → { top, lip, side (ready for make.ground), decor: [{ size, tall, make(o) }] }
   function biome(name) {
     const b = biomes[name] || biomes.meadow, g = { name, top: matOf(b.top), lip: matOf(b.lip), side: matOf(b.side) };
-    g.decor = b.decor.map(([mk, opt, size, tall], i) => ({ id: name + i, size, tall: !!tall, web: !!opt.web,
+    g.decor = b.decor.map(([mk, opt, size, tall], i) => ({ id: name + i, mk, size, tall: !!tall, web: !!opt.web,
       make: o => make[mk](Object.assign({}, opt, opt.mat ? { mat: matOf(opt.mat) } : null, o)) }));
     return g;
   }

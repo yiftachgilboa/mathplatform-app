@@ -89,8 +89,7 @@ function featureAt(j: number): Feat | null {
     if (rx < 40) return null
     return { kind, x: edge + open * (rx + 18 + r(4) * Math.max(0, span - rx * 2 - 40)), y, rx, ry: rx * .42, side: open }
   }
-  if (span < 150) return null
-  return { kind, x: edge + open * (68 + r(4) * Math.min(40, span - 150)), y: py(j) + 12, rx: 58, ry: 28, side: open }
+  return { kind, x: edge + open * 150, y: py(j) + 12, rx: 150, ry: 45, side: open }
 }
 /** האם עצם (המלבן שלו על המסך, הרגליים ב-baseY) מסתיר חלק מהשביל שמאחוריו */
 function coversRoad(b: Box, baseY: number, pad: number) {
@@ -105,8 +104,26 @@ function shadowCam(cam: any) {
   return { ...cam, L: [a * k / n, b * k / n, c / n] }
 }
 type Box = { x0: number; y0: number; x1: number; y1: number }
-type Item = { y: number; svg: string; box: Box }
-type Seg = { flat: string; shadow: string; items: Item[] }
+/** big: האובייקט הגדול של הקטע (הר, מבנה) — גבוה מספיק כדי להיראות גם מקטעים שבערפל */
+type Item = { y: number; svg: string; box: Box; shadow: string; big?: boolean }
+type Seg = { flat: string; items: Item[] }
+
+// ---------- קנה מידה: גובה יעד ביחידות המפה לכל סוג עצם (הדמות ≈ 39) ----------
+// עץ ≈ פי 2 מהדמות, בית ≈ פי 2.5 מעץ, גורד שחקים ≈ פי 2 מבית, הרים — ענקיים. הגודל נמדד מהציור עצמו.
+const TREE = 85
+const TALL_H: Record<string, number> = { tree: TREE, pine: TREE * 1.05, cactus: TREE * .62, palm: TREE * 1.15 }
+const LANDMARK_H: Record<string, number> = {
+  house: TREE * 2.5, stumpHouse: TREE * 2.3, mushroomHouse: TREE * 2.3, igloo: TREE * 1.7, ruin: TREE * 2.4,
+  stepTemple: TREE * 2.6, dome: TREE * 2.6, tower: TREE * 3.4, officeTower: TREE * 5, palm: TREE * 1.3,
+}
+const LANDMARK_W = 300     // רוחב מקסימלי למבנה רחב (מקדש, איגלו)
+const unit = new Map<string, { h: number; w: number }>()
+/** הגובה והרוחב של עצם בגודל 100 (נמדד פעם אחת לכל סוג) */
+function unitOf(LP: any, key: string, mk: () => any) {
+  let u = unit.get(key)
+  if (!u) { const b = LP.bounds(LP.facets(mk(), LP.camera({ a: TILT }))); u = { h: b.h || 100, w: b.w || 100 }; unit.set(key, u) }
+  return u
+}
 
 
 /**
@@ -118,13 +135,21 @@ const SP = 34
 function segmentOf(LP: any, i: number, lessonId: string): Seg {
   const w = worldOf(lessonId), rand = LP.rng(i * 31 + 7)
   theme(LP, w.theme)
-  const b = LP.biome(w.biome), tall = b.decor.filter((d: any) => d.tall), small = b.decor.filter((d: any) => !d.tall)
+  // גזעים כרותים שייכים ליער ולגבעות, לא למדבר
+  const fits = (d: any) => d.mk !== 'log' || w.biome === 'forest' || w.biome === 'hills'
+  const b = LP.biome(w.biome), tall = b.decor.filter((d: any) => d.tall && fits(d)), small = b.decor.filter((d: any) => !d.tall && fits(d))
+  // גודל לעץ/קקטוס לפי גובה היעד שלו (k = גיוון), ולשאר לפי הטבלה של הביומה
+  const tallSize = (t: any, k: number) => {
+    const target = TALL_H[t.mk]
+    if (!target) return t.size * 54 * k
+    return 100 * target * k / unitOf(LP, t.id, () => t.make({ size: 100, seed: 3 })).h
+  }
   const th = FOREST_TH[w.biome] ?? .52
   const stony = w.biome === 'desert' || w.biome === 'rocky' ? LP.mat.sandstone : undefined
   const rocky = stony ?? (w.biome === 'hills' ? LP.mat.sandstone : undefined)
   const pick = (list: any[]) => list[Math.floor(rand() * list.length)]
-  const raw: { x: number; y: number; obj: any }[] = []
-  let flat = '', shadow = ''
+  const raw: { x: number; y: number; obj: any; big?: boolean }[] = []
+  let flat = ''
   const y0 = py(i - .5), y1 = py(i + .5)
   const feats = [featureAt(i - 1), featureAt(i), featureAt(i + 1)]
   const blocked = (x: number, y: number, pad: number) => feats.some(f => insideFeat(f, x, y, pad))
@@ -134,12 +159,12 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
   const f = feats[1]
   if (f?.kind === 'mountain') {
     // רכס סלעים רחב ונמוך יחסית; זז החוצה עד שאינו מסתיר את השביל שמאחוריו
-    const n = 3 + Math.floor(rand() * 2), h = 120 + rand() * 60
-    const ridge = LP.make.ridge({ width: Math.max(150, f.rx * 1.4), h, count: n, seed: i + 3, snow: w.biome === 'ice' ? .55 : false, mat: rocky ?? LP.mat.stone })
+    const n = 3 + Math.floor(rand() * 2), h = TREE * 4.5 + rand() * TREE * 1.8   // הרים: הרבה מעל כל בית ועץ
+    const ridge = LP.make.ridge({ width: Math.max(320, f.rx * 2.4), h, count: n, seed: i + 3, snow: w.biome === 'ice' || w.biome === 'hills' ? .55 : false, mat: rocky ?? LP.mat.stone })
     const bb = LP.bounds(LP.facets(ridge, LP.camera({ a: TILT, ox: 0, oy: 0 })))
     let x = f.x
-    for (let k = 0; k < 30 && coversRoad({ x0: x + bb.x, x1: x + bb.x + bb.w, y0: f.y + bb.y, y1: f.y + bb.y + bb.h }, f.y, 10); k++) x += f.side * 8
-    raw.push({ x, y: f.y, obj: ridge })
+    for (let k = 0; k < 60 && coversRoad({ x0: x + bb.x, x1: x + bb.x + bb.w, y0: f.y + bb.y, y1: f.y + bb.y + bb.h }, f.y, 10); k++) x += f.side * 8
+    raw.push({ x, y: f.y, obj: ridge, big: true })
     // סלעים קטנים ועצים לרגלי ההר
     for (let k = 0; k < 4; k++) { const xx = x - f.side * (bb.w * .25 + rand() * bb.w * .2), yy = f.y + 14 + rand() * 30; if (Math.abs(xx - roadX(yy)) > CLEAR + 12) raw.push({ x: xx, y: yy, obj: LP.make.rock({ size: 14 + rand() * 24, h: .6 + rand() * .5, seed: seed(), mat: rocky ?? LP.mat.stone }) }) }
   } else if (f?.kind === 'lake') {
@@ -153,7 +178,14 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
     }
   } else if (f?.kind === 'landmark') {
     const [mk, opt] = w.landmark
-    raw.push({ x: f.x, y: f.y, obj: LP.make[mk]({ size: mk === 'palm' ? 110 : 78, seed: i + 1, ...opt }) })
+    const u = unitOf(LP, 'lm:' + mk + JSON.stringify(opt), () => LP.make[mk]({ size: 100, seed: 3, ...opt }))
+    const size = 100 * Math.min((LANDMARK_H[mk] ?? TREE * 2.5) / u.h, mk === 'tower' || mk === 'officeTower' ? Infinity : LANDMARK_W / u.w)
+    const obj = LP.make[mk]({ size, seed: i + 1, ...opt })
+    const bb = LP.bounds(LP.facets(obj, LP.camera({ a: TILT, ox: 0, oy: 0 })))
+    // מתחיל ליד השביל וזז החוצה עד שאינו מסתיר אותו (גם קצת מחוץ למפה)
+    let x = roadX(f.y) + f.side * (CLEAR + bb.w / 2 + 6)
+    for (let k = 0; k < 60 && coversRoad({ x0: x + bb.x, x1: x + bb.x + bb.w, y0: f.y + bb.y, y1: f.y + bb.y + bb.h }, f.y, 8); k++) x += f.side * 8
+    raw.push({ x, y: f.y, obj, big: true })
   }
 
   // פיזור: כל נקודת רשת שייכת לקטע שה-y שלה נופל בו
@@ -169,8 +201,8 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
         if (!inner && small.length && d > CLEAR + 6 && r < .7 && !blocked(x, y, 4)) { const s = pick(small); raw.push({ x, y, obj: s.make({ size: s.size * 62, seed: seed() }) }) }
         continue
       }
-      const t = pick(tall), k = inner ? .7 + Math.min(.25, (fo - th) * 1.5) + rand() * .14 : .55 + rand() * .14
-      raw.push({ x, y, obj: t.make({ size: t.size * 54 * k, seed: seed() }) })
+      const t = pick(tall), k = inner ? .82 + Math.min(.12, fo - th) + rand() * .12 : .7 + rand() * .12
+      raw.push({ x, y, obj: t.make({ size: tallSize(t, k), seed: seed() }) })
       continue
     }
     const ro = rockAt(x, y)
@@ -181,7 +213,7 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
     }
     // פתוח: פרחים/שיחים בקבוצות קטנות, ובודדים מעט
     if (d < CLEAR + 4 || blocked(x, y, 4)) continue
-    if (r > .93 && tall.length && d > CLEAR + 14) { const t = pick(tall); raw.push({ x, y, obj: t.make({ size: t.size * 54 * (.6 + rand() * .25), seed: seed() }) }); continue }   // עץ בודד בשטח פתוח
+    if (r > .93 && tall.length && d > CLEAR + 14) { const t = pick(tall); raw.push({ x, y, obj: t.make({ size: tallSize(t, .7 + rand() * .25), seed: seed() }) }); continue }   // עץ בודד בשטח פתוח
     if (!small.length) continue
     const clump = noise(x / 36, y / 36, 3) > .7
     if (r < (clump ? .7 : .025)) {
@@ -196,11 +228,10 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
     const list = LP.facets(it.obj, cam)
     const bb = LP.bounds(list), box = { x0: bb.x, y0: bb.y, x1: bb.x + bb.w, y1: bb.y + bb.h }
     if (coversRoad(box, it.y, 4)) continue      // שום דבר לא עומד לפני השביל ומסתיר אותו (ואת הדמות שהולכת עליו)
-    items.push({ y: it.y, svg: LP.polys(list), box })
-    shadow += LP.castShadow(it.obj, shadowCam(cam))        // צל מוטל על הקרקע, לכיוון האור
+    items.push({ y: it.y, svg: LP.polys(list), box, shadow: LP.castShadow(it.obj, shadowCam(cam)), big: it.big })   // צל מוטל על הקרקע, לכיוון האור
   }
   theme(LP, 'day')
-  return { flat, shadow, items }
+  return { flat, items }
 }
 
 /** כתמי אדמה בהירים (מראה low poly לאדמה) */
@@ -275,6 +306,36 @@ function spriteEl(root: HTMLElement, w: number, h: number, s: number, moving: bo
 
 const overlap = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
 
+/**
+ * האצבע שמראה איפה ללחוץ: יד low poly מהספרייה (שרוול, חפת, אגרוף, אצבע מורה ואגודל), באותה תאורה של הדמות.
+ * נבנית פעם אחת.
+ */
+let HAND: { svg: string; vb: string; w: number; h: number } | null = null
+function handArt(LP: any) {
+  if (HAND) return HAND
+  const skin = LP.mat.skin
+  const sleeve = LP.material(['#24448f', '#2d57c2', '#3d6fe0', '#6f97f2'], .04)
+  const cuff = LP.material(['#c3c8d2', '#dde1e8', '#f1f3f6', '#ffffff'], .03)
+  const ball = (r: number[], at: number[], m: any, seed: number) => LP.icosphere(1, m, seed).scale(r[0], r[1], r[2]).move(at[0], at[1], at[2])
+  const meshes = [
+    LP.limb([0, 0, -2], [0, 0, 12], 8.6, 8.2, sleeve, 3, 8),
+    LP.limb([0, 0, 11], [0, 0, 16], 9.2, 9.2, cuff, 4, 8),
+    ball([9.5, 7.5, 9], [0, 0, 23], skin, 5),                        // כף היד
+    // שלוש האצבעות המקופלות — בצד אחד, מדורגות (הקמיצה והזרת נמוכות יותר)
+    ball([2.7, 2.6, 2.6], [.8, -6.4, 25], skin, 11),
+    ball([2.6, 2.5, 2.5], [4.6, -6, 23], skin, 12),
+    ball([2.3, 2.2, 2.2], [7.6, -5.2, 21], skin, 13),
+    LP.limb([-8.5, -2.5, 19], [-2.5, -7.6, 21.5], 3.1, 2.7, skin, 9, 6),  // אגודל: חוצה מלפנים מתחת לאצבעות
+    // האצבע המורה: בצד האגודל, ישרה למעלה
+    LP.limb([-5.2, -2.6, 27], [-5.6, -3.4, 47], 3.3, 2.9, skin, 6, 6),
+    ball([2.9, 2.9, 3.1], [-5.6, -3.4, 47], skin, 7),
+  ]
+  const list = LP.facets({ meshes, ordered: false }, LP.camera({ a: TILT }))
+  const b = LP.bounds(list)
+  HAND = { svg: LP.polys(list), vb: `${b.x - 2} ${b.y - 2} ${b.w + 4} ${b.h + 4}`, w: b.w + 4, h: b.h + 4 }
+  return HAND
+}
+
 /** תחנה: משטח בצורת אליפסה (נראה כמו אבן שטוחה), עם המספר */
 function nodeSvg(i: number, state: 'done' | 'cur' | 'next'): string {
   const x = px(i), y = py(i)
@@ -332,8 +393,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
 
   const worldFor = (st: number) => (i: number) => (i < worlds.length && i <= st ? worlds[i] : lessonId)
   const worldAt = worldFor(steps)
-  const { lo, hi, fogY, Y0, Y1, LH } = geom(steps, H)
-  const range = Array.from({ length: hi - lo + 1 }, (_, k) => lo + k)
+  const { hi, fogY, Y0, Y1, LH } = geom(steps, H)
   const vb = `0 ${Y0} ${W} ${LH}`
 
   // ---- אדמה וקישוטים (נבנים פעם אחת לכל תחנה ועולם) ----
@@ -346,15 +406,26 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     return c
   }
   const segOf = (i: number, id: string): Seg => {
-    if (!LP) return { flat: '', shadow: '', items: [] }
+    if (!LP) return { flat: '', items: [] }
     const k = i + ':' + id
     let s = cache.current.get(k)
-    if (s == null) { s = segmentOf(LP, i, id); cache.current.set(k, s) }
+    if (s == null) {
+      s = segmentOf(LP, i, id); cache.current.set(k, s)
+      // זיכרון: שומרים רק את הקטעים האחרונים (אחרי הרבה תחנות האתר קרס)
+      if (cache.current.size > 24) cache.current.delete(cache.current.keys().next().value!)
+    }
     return s
   }
-  const segs = useMemo(() => range.map(i => ({ i, id: worldAt(i), ...segOf(i, worldAt(i)) })),
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- segOf / worldAt נגזרים מאלה
-  [LP, lo, hi, steps, lessonId, worlds])
+  /** הקטעים סביב תחנה st: מה שבנוי, ומהקטעים שבערפל — רק האובייקטים הגדולים (הם גבוהים ונראים מעל הערפל) */
+  const itemsOf = (st: number) => {
+    const g = geom(st, H), wAt = worldFor(st), out: Item[] = []
+    for (let i = g.lo; i <= g.hi + 3; i++) for (const it of segOf(i, wAt(i)).items) if (i <= g.hi || it.big) out.push(it)
+    return out.sort((a, c) => a.y - c.y)
+  }
+  const worldsKey = worlds.join(',')
+  const items = useMemo(() => itemsOf(steps),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- itemsOf נגזר מאלה
+  [LP, steps, lessonId, worldsKey, H])
 
 
   // ---- המצלמה: transform על השכבות ----
@@ -413,14 +484,14 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     if (still && from < target) setTimeout(() => arriveRef.current?.(), 0)
     if (from > target || still) from = target          // איפוס / בלי תנועה: קפיצה
     if (from < target) walkStart = t0 + 40
-    const dur = Math.min(4, target - from) * 1300
+    const dur = Math.min(4, target - from) * 1950        // הליכה נינוחה — שהילד ייהנה ממנה
 
     // העצמים שעומדים באזור של הדמות או של חיה: עותק שלהם בשכבה החיה, ממוין לפי עומק
     const heroArea: (Box & { foot: number })[] = []
     for (let u = Math.min(from, target) - .1; u <= target + .1; u += .08) heroArea.push({ x0: px(u) - hw / 2, x1: px(u) + hw / 2, y0: py(u) - HERO_H + 6, y1: py(u) + 6, foot: py(u) })
     const areas = heroArea
     const actors: Actor[] = [{ key: py(from), el: hero }]
-    for (const s of segs) for (const it of s.items) {
+    for (const it of items) {
       if (!areas.some(a => it.y > a.foot && overlap(a, it.box))) continue   // רק מה שיכול לעמוד לפני הדמות/החיה
       const bx = it.box, el = spriteEl(live, bx.x1 - bx.x0 + 4, bx.y1 - bx.y0 + 4, sc, false)
       el.setAttribute('viewBox', `${bx.x0 - 2} ${bx.y0 - 2} ${bx.x1 - bx.x0 + 4} ${bx.y1 - bx.y0 + 4}`)
@@ -472,8 +543,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     sort()
     raf = requestAnimationFrame(frame)
     return () => { cancelAnimationFrame(raf); live.replaceChildren() }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- worlds / lessonId / segs: נבנים מחדש עם הצעד
-  }, [LP, steps, H, paused, segs, scale])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- worlds / lessonId / items: נבנים מחדש עם הצעד
+  }, [LP, steps, H, paused, items, scale])
 
   // ---- הכנה מראש בזמן מת: הקטע הבא של המפה ופריימי ההליכה, כדי שהצעד הבא לא ייתקע ----
   useEffect(() => {
@@ -482,7 +553,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
       ? (window as any).requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 600) as unknown as number
     const cancel = (h: number) => 'cancelIdleCallback' in window ? (window as any).cancelIdleCallback(h) : clearTimeout(h)
     const lk = JSON.stringify(look)
-    const jobs: (() => void)[] = [() => segOf(hi + 1, worldAt(hi + 1))]
+    // הקטעים שהצעד הבא צריך (גם הגדולים שבערפל) ופריימי ההליכה
+    const jobs: (() => void)[] = [1, 2, 3, 4].map(d => () => segOf(hi + d, worldAt(hi + d)))
     const rots = new Set<number>()
     for (let u = steps; u <= steps + 1; u += .05) rots.add(walkRot(u))
     for (const rot of rots) for (let fk = 0; fk < STEP_FRAMES; fk++) jobs.push(() => frameOf(LP, lk + 'walk' + fk + 'happy' + rot, () => LP.hero(look, { size: 100, pose: 'walk', t: fk / STEP_FRAMES / 1.5, rot, expression: 'happy' })))
@@ -491,14 +563,13 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     h = idle(next)
     return () => cancel(h)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- segOf / worldAt נגזרים מאלה
-  }, [LP, hi, steps, paused, look, lessonId, worlds])
+  }, [LP, hi, steps, paused, look, lessonId, worldsKey])
 
   // ---- השכבה הקבועה: תמונה אחת על canvas לכל צעד ----
   // כשהשכבה הייתה svg בדף (~10 אלף אלמנטים) הדפדפן עבד עליה גם בלי תנועה, והכול נתקע.
   // הציור לוקח רגע, אז את התמונה של הצעד הבא מציירים מראש בזמן מת, והחלפה היא רק החלפת אלמנט (בלי ריצוד).
   const layerOf = (st: number) => {
     const g = geom(st, H), wAt = worldFor(st), q = (n: number) => +n.toFixed(1)
-    const segsSt = Array.from({ length: g.hi - g.lo + 1 }, (_, k) => { const i = g.lo + k; return segOf(i, wAt(i)) })
     const bands: { y: number; h: number; fill: string; i: number; id: string }[] = []
     for (let i = Math.max(0, g.lo - 1); i <= g.hi + 3; i++) {
       const id = wAt(i)
@@ -507,21 +578,19 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     const pts: string[] = []
     for (let u = Math.max(-3, g.lo - 1); u <= g.hi + .7; u += .05) pts.push(px(u).toFixed(1) + ',' + py(u).toFixed(1))
     const road = pts.join(' ')
-    let out = '<defs>'
-    bands.forEach((b, k) => { if (k > 0 && bands[k - 1].id !== b.id) out += `<linearGradient id="m-join${b.i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bands[k - 1].fill}"/><stop offset="1" stop-color="${b.fill}"/></linearGradient>` })
-    out += '</defs>'
-    for (const b of bands) out += `<rect x="-10" y="${q(b.y)}" width="${W + 20}" height="${q(b.h)}" fill="${b.fill}"/>`
-    bands.forEach((b, k) => { if (k > 0 && bands[k - 1].id !== b.id) out += `<rect x="-10" y="${q(b.y - GAP * .6)}" width="${W + 20}" height="${GAP * 1.2}" fill="url(#m-join${b.i})"/>` })
-    for (const b of bands) out += patches(b.i, colorOf(b.id))
-    for (const sg of segsSt) out += sg.flat
+    let ground = '<defs>'
+    bands.forEach((b, k) => { if (k > 0 && bands[k - 1].id !== b.id) ground += `<linearGradient id="m-join${b.i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bands[k - 1].fill}"/><stop offset="1" stop-color="${b.fill}"/></linearGradient>` })
+    ground += '</defs>'
+    for (const b of bands) ground += `<rect x="-10" y="${q(b.y)}" width="${W + 20}" height="${q(b.h)}" fill="${b.fill}"/>`
+    bands.forEach((b, k) => { if (k > 0 && bands[k - 1].id !== b.id) ground += `<rect x="-10" y="${q(b.y - GAP * .6)}" width="${W + 20}" height="${GAP * 1.2}" fill="url(#m-join${b.i})"/>` })
+    for (const b of bands) ground += patches(b.i, colorOf(b.id))
+    for (let i = g.lo; i <= g.hi; i++) ground += segOf(i, wAt(i)).flat
     const line = (extra: string) => `<polyline points="${road}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`
-    out += line(`stroke="#000" stroke-opacity=".07" stroke-width="${ROAD_W + 4}" transform="translate(0 3)"`)
-    out += line(`stroke="#e6d9b2" stroke-width="${ROAD_W + 3}"`) + line(`stroke="#fbf3da" stroke-width="${ROAD_W - 3}"`)
-    for (let i = g.lo; i <= g.hi; i++) out += nodeSvg(i, i < st ? 'done' : i === st ? 'cur' : 'next')
-    // הצללים: קבוצה אחת עם שקיפות, כך שצללים חופפים לא מתכהים זה על זה
-    out += `<g fill="#1d2a10" opacity=".26">${segsSt.map(sg => sg.shadow).join('')}</g>`
-    for (const sg of segsSt) for (const it of sg.items) out += it.svg
-    return { ...g, markup: out }
+    ground += line(`stroke="#000" stroke-opacity=".07" stroke-width="${ROAD_W + 4}" transform="translate(0 3)"`)
+    ground += line(`stroke="#e6d9b2" stroke-width="${ROAD_W + 3}"`) + line(`stroke="#fbf3da" stroke-width="${ROAD_W - 3}"`)
+    for (let i = g.lo; i <= g.hi; i++) ground += nodeSvg(i, i < st ? 'done' : i === st ? 'cur' : 'next')
+    const its = itemsOf(st)
+    return { ...g, ground, shadows: its.map(it => it.shadow).join(''), items: its }
   }
   // מפתח לתמונה: התחנה, העולמות שבה וגודל החלון (העולם של תחנה עתידית = השיעור הנוכחי, כך שהמפתח שהוכן מראש מתאים)
   const picKey = (st: number) => {
@@ -531,10 +600,10 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   }
 
   type Pic = { key: string; st: number; cv: HTMLCanvasElement; y0: number; lh: number }
-  const pics = useRef(new Map<string, Promise<Pic>>())
   const ready = useRef(new Map<string, Pic>())
   const shown = useRef<Pic | null>(null)
   const staticRef = useRef<HTMLDivElement>(null)
+  const [loaded, setLoaded] = useState(false)
   const now = useRef({ Y0, scale })
   const place = () => {
     const p = shown.current
@@ -545,68 +614,101 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   useLayoutEffect(() => { now.current = { Y0, scale }; place() })
   const show = (p: Pic) => {
     if (shown.current === p) return
+    const first = !shown.current
     shown.current = p
     place()                                   // קודם המיקום, ואז ההחלפה — באותה משימה, בלי פריים באמצע
+    if (first) { p.cv.style.opacity = '0'; p.cv.style.transition = 'opacity .7s ease' }
     staticRef.current?.replaceChildren(p.cv)
+    if (first) { void p.cv.offsetWidth; p.cv.style.opacity = '1'; setLoaded(true) }   // כניסה ראשונה: פייד רך
   }
-  const picOf = (st: number): Promise<Pic> => {
-    const key = picKey(st)
-    let pr = pics.current.get(key)
-    if (pr) return pr
+  const free = (p: Pic) => { p.cv.width = p.cv.height = 0 }
+  // זיכרון: כל תמונה ~10–30MB; שומרים רק את המוצגת ואת המפתחות שביקשו
+  const keepOnly = (keys: string[]) => {
+    for (const [k, p] of ready.current) if (!keys.includes(k) && p !== shown.current) { free(p); ready.current.delete(k) }
+  }
+
+  /**
+   * מצייר את השכבה של תחנה st בחתיכות קטנות (אדמה, צללים, ועצמים בקבוצות), כל אחת במשימה משלה — כך הדף לא קופא.
+   * calm: בזמן מת (requestIdleCallback). מחזיר null אם בוטל באמצע.
+   */
+  const paintLayer = async (st: number, dead: () => boolean, calm: boolean): Promise<Pic | null> => {
     const L = layerOf(st)
-    // חדות: לפי צפיפות המסך, אבל לא יותר מ-8 מגה־פיקסל לשכבה
     let dpr = Math.min(2, window.devicePixelRatio || 1)
     const cssW = W * scale, cssH = L.LH * scale
-    if (cssW * cssH * dpr * dpr > 8e6) dpr = Math.sqrt(8e6 / (cssW * cssH))
-    const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr)
-    const url = URL.createObjectURL(new Blob([`<svg xmlns="${NS}" width="${pw}" height="${ph}" viewBox="0 ${L.Y0} ${W} ${L.LH}" preserveAspectRatio="none">${L.markup}</svg>`], { type: 'image/svg+xml' }))
-    const img = new Image()
-    img.src = url
-    pr = img.decode().then(() => {
-      const cv = document.createElement('canvas')
-      cv.className = 'm-static'
-      cv.width = pw; cv.height = ph
-      cv.getContext('2d')?.drawImage(img, 0, 0, pw, ph)
-      const p = { key, st, cv, y0: L.Y0, lh: L.LH }
-      ready.current.set(key, p)
-      return p
-    }).finally(() => URL.revokeObjectURL(url))
-    pr.catch(() => pics.current.delete(key))
-    pics.current.set(key, pr)
-    return pr
-  }
-  // שומרים רק את מה שמוצג ואת הצעד הבא; השאר משתחרר מהזיכרון
-  const prune = (keep: string[]) => {
-    for (const k of [...pics.current.keys()]) if (!keep.includes(k)) {
-      const p = ready.current.get(k)
-      if (p && p !== shown.current) { p.cv.width = p.cv.height = 0; ready.current.delete(k) }
-      if (p !== shown.current) pics.current.delete(k)
+    if (cssW * cssH * dpr * dpr > 6e6) dpr = Math.sqrt(6e6 / (cssW * cssH))
+    const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr), k = pw / W
+    const cv = document.createElement('canvas')
+    cv.className = 'm-static'
+    cv.width = pw; cv.height = ph
+    const ctx = cv.getContext('2d')!
+    const full = { x0: -10, y0: L.Y0, x1: W + 10, y1: L.Y1 }
+    const chunks: { m: string; b: Box; alpha?: number }[] = [{ m: L.ground, b: full }, { m: L.shadows, b: full, alpha: .26 }]
+    // עצמים: קבוצות לפי מספר פוליגונים, בסדר העומק (הקבוצה הבאה מצוירת מעל הקודמת — כמו בשכבה אחת)
+    let cur: { m: string; b: Box } | null = null, n = 0
+    for (const it of L.items) {
+      if (it.box.y1 < L.Y0 || it.box.y0 > L.Y1) continue
+      if (!cur || n > 700) { cur = { m: '', b: { ...it.box } }; chunks.push(cur); n = 0 }
+      cur.m += it.svg; n += it.svg.length / 60
+      cur.b = { x0: Math.min(cur.b.x0, it.box.x0), y0: Math.min(cur.b.y0, it.box.y0), x1: Math.max(cur.b.x1, it.box.x1), y1: Math.max(cur.b.y1, it.box.y1) }
     }
+    const pause = () => new Promise<void>(res => calm && 'requestIdleCallback' in window
+      ? (window as any).requestIdleCallback(() => res(), { timeout: 1500 }) : setTimeout(res, 0))
+    for (const c of chunks) {
+      await pause()
+      if (dead()) { free({ cv } as Pic); return null }
+      const b = { x0: Math.max(c.b.x0, -10), y0: Math.max(c.b.y0, L.Y0), x1: Math.min(c.b.x1, W + 10), y1: Math.min(c.b.y1, L.Y1) }
+      const bw = Math.ceil((b.x1 - b.x0) * k), bh = Math.ceil((b.y1 - b.y0) * k)
+      if (bw < 1 || bh < 1 || !c.m) continue
+      const url = URL.createObjectURL(new Blob([`<svg xmlns="${NS}" width="${bw}" height="${bh}" viewBox="${b.x0} ${b.y0} ${b.x1 - b.x0} ${b.y1 - b.y0}" preserveAspectRatio="none">${c.m}</svg>`], { type: 'image/svg+xml' }))
+      try {
+        const img = new Image()
+        img.src = url
+        await img.decode()
+        if (dead()) { free({ cv } as Pic); return null }
+        ctx.globalAlpha = c.alpha ?? 1
+        ctx.drawImage(img, b.x0 * k, (b.y0 - L.Y0) * k, bw, bh)
+      } catch { /* חתיכה שלא נטענה — מדלגים */ } finally { URL.revokeObjectURL(url) }
+    }
+    return { key: picKey(st), st, cv, y0: L.Y0, lh: L.LH }
   }
 
   useEffect(() => {
     if (!LP) return
-    let dead = false, timer = 0, idleH = 0
+    let dead = false, timer = 0
+    const isDead = () => dead
     const key = picKey(steps)
     const ahead = () => {
-      // הצעד הבא: מציירים מראש כשהדמות כבר עומדת (אחרי ההליכה והנפנוף), בזמן מת
+      // הצעד הבא: בזמן מת, אחרי שההליכה נגמרה, בחתיכות קטנות
       timer = window.setTimeout(() => {
-        const run = () => { if (!dead) picOf(steps + 1).then(() => prune([key, picKey(steps + 1)])).catch(() => {}) }
-        idleH = 'requestIdleCallback' in window ? (window as any).requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 0) as unknown as number
-      }, 3200)
+        const k2 = picKey(steps + 1)
+        if (ready.current.has(k2)) return
+        paintLayer(steps + 1, isDead, true).then(p => {
+          if (!p) return
+          if (dead) { free(p); return }
+          ready.current.set(k2, p); keepOnly([key, k2])
+        })
+      }, 2600)
     }
-    const go = () => picOf(steps).then(p => { if (dead) return; show(p); prune([key]); ahead() }).catch(() => {})
+    const go = (calm: boolean) => paintLayer(steps, isDead, calm).then(p => {
+      if (!p) return
+      if (dead) { free(p); return }
+      ready.current.set(key, p); show(p); keepOnly([key]); ahead()
+    })
     const have = ready.current.get(key)
-    if (have) { show(have); ahead() }
+    if (have) { show(have); keepOnly([key]); ahead() }
     // רק גודל החלון השתנה (זום): התמונה הקיימת נמתחת מיד, והציור החדש אחרי שהזום נרגע
-    else if (shown.current?.st === steps) timer = window.setTimeout(go, 350)
-    else go()
-    return () => {
-      dead = true; clearTimeout(timer)
-      if (idleH && 'cancelIdleCallback' in window) (window as any).cancelIdleCallback(idleH)
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- picOf / picKey נגזרים מאלה
-  }, [LP, steps, size.w, size.h, lessonId, worlds])
+    else if (shown.current?.st === steps) timer = window.setTimeout(() => go(true), 350)
+    // לחיצות מהירות: מחכים רגע, כדי לא לצייר כל תחנה בדרך
+    else if (shown.current) timer = window.setTimeout(() => go(false), 150)
+    else go(false)
+    return () => { dead = true; clearTimeout(timer) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- paintLayer / picKey נגזרים מאלה
+  }, [LP, steps, size.w, size.h, lessonId, worldsKey])
+  // יציאה מהעמוד: משחררים את כל התמונות
+  useEffect(() => {
+    const all = ready.current
+    return () => { for (const p of all.values()) p.cv.width = p.cv.height = 0; all.clear() }
+  }, [])
 
   const layer = { viewBox: vb, preserveAspectRatio: 'none' as const, 'aria-hidden': true }
   return (
@@ -641,18 +743,22 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
           )}
         </svg>
         {/* האצבע: אלמנט קטן משלו מעל השכבות, כדי שהתנועה שלה לא תצייר מחדש את השכבה העליונה */}
-        {hand && onStart && (
-          <svg className="m-hand m-hand-bob" viewBox="-14 -2 36 72" aria-hidden
-            style={{ position: 'absolute', inset: 'auto', left: (px(steps) - 4) * scale, top: (py(steps) + 6 - Y0) * scale, width: 36 * scale, height: 72 * scale, zIndex: 3 }}>
-            <g transform="scale(.9) translate(-14 0)">
-              <polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8" /><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A" />
-              <polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A" /><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585" />
-              <polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8" /><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A" />
-              <polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8" />
-              <polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0" /><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2" />
-            </g>
+        {/* כניסה ראשונה: עד שהנוף מצויר — עיגול טעינה סביב הדמות (הדמות כבר שם), ואז הנוף נכנס בפייד */}
+        {!loaded && (
+          <svg className="m-spin" viewBox="-40 -40 80 80" aria-hidden
+            style={{ position: 'absolute', inset: 'auto', left: (px(steps) - 40) * scale, top: (py(steps) - 22 - 40 - Y0) * scale, width: 80 * scale, height: 80 * scale, zIndex: 3 }}>
+            <circle r="34" fill="none" stroke="#000" strokeOpacity=".08" strokeWidth="5" />
+            <circle r="34" fill="none" stroke="#5aaed6" strokeWidth="5" strokeLinecap="round" strokeDasharray="60 154" />
           </svg>
         )}
+        {/* האצבע: low poly כמו הדמות; אלמנט קטן משלו מעל השכבות, כדי שהתנועה שלה לא תצייר מחדש שכבה גדולה */}
+        {hand && onStart && LP && (() => {
+          const h = handArt(LP), s2 = 62 / h.h
+          return (
+            <svg className="m-hand m-hand-bob" viewBox={h.vb} aria-hidden dangerouslySetInnerHTML={{ __html: h.svg }}
+              style={{ position: 'absolute', inset: 'auto', left: (px(steps) + 4 - h.w * s2 * .45) * scale, top: (py(steps) + 10 - Y0) * scale, width: h.w * s2 * scale, height: 62 * scale, zIndex: 3 }} />
+          )
+        })()}
       </div>
     </div>
   )
