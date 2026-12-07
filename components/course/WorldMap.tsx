@@ -1,5 +1,5 @@
 'use client'
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Look } from '@/lib/shop/config'
 import { worldOf } from '@/lib/course/path'
 import { useArt } from './LowPoly'
@@ -261,27 +261,21 @@ function spriteEl(root: HTMLElement, w: number, h: number, s: number, moving: bo
 const overlap = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
 
 /** תחנה: משטח בצורת אליפסה (נראה כמו אבן שטוחה), עם המספר */
-const Node = memo(function Node({ i, state }: { i: number; state: 'done' | 'cur' | 'next' }) {
+function nodeSvg(i: number, state: 'done' | 'cur' | 'next'): string {
   const x = px(i), y = py(i)
   const fill = state === 'done' ? '#6cc3a0' : state === 'cur' ? '#9ad8f2' : '#fbf7ea'
   const rim = state === 'done' ? '#3f9a78' : state === 'cur' ? '#5aaed6' : '#ddd3b6'
-  return (
-    <g className="m-pop" style={{ transformOrigin: `${x}px ${y}px` }}>
-      <ellipse cx={x} cy={y + 6} rx={27} ry={12} fill="#000" opacity=".1" />
-      <ellipse cx={x} cy={y + 3.5} rx={25} ry={11} fill={rim} />
-      <ellipse cx={x} cy={y} rx={25} ry={11} fill={fill} />
-      {state !== 'cur' && <text x={x} y={y + 5} textAnchor="middle" fontSize={14} fontWeight={500} fill={state === 'done' ? '#fff' : '#9a9178'}>{i + 1}</text>}
-    </g>
-  )
-})
+  return `<ellipse cx="${x}" cy="${y + 6}" rx="27" ry="12" fill="#000" opacity=".1"/><ellipse cx="${x}" cy="${y + 3.5}" rx="25" ry="11" fill="${rim}"/><ellipse cx="${x}" cy="${y}" rx="25" ry="11" fill="${fill}"/>`
+    + (state !== 'cur' ? `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="500" font-family="Rubik, Arial, sans-serif" fill="${state === 'done' ? '#fff' : '#9a9178'}">${i + 1}</text>` : '')
+}
 
 /**
  * המפה של הילד: שביל שנבנה קדימה. כל תחנה שייכת לעולם (שיעור) שהיה כשהדמות הגיעה אליה; התחנות שלפניה — לעולם הנוכחי.
  * steps גדל ← הדמות הולכת לתחנה הבאה והמצלמה יורדת איתה; תחנה חדשה צצה מהערפל למטה.
  *
- * ביצועים: שלוש שכבות svg נפרדות (כל אחת שכבת קומפוזיציה משלה) — קבועה (אדמה, שביל, עצמים), חיה (הדמות, החיות,
- * והעצמים שעומדים לפניהן, מצוירים שוב), ועליונה (ערפל, יד, אזורי לחיצה). המצלמה זזה ב-transform של CSS, כך שהשכבה
- * הקבועה (אלפי פוליגונים) לא מצוירת מחדש אף פעם בזמן תנועה.
+ * ביצועים: שלוש שכבות — קבועה (אדמה, שביל, עצמים: תמונה אחת על canvas, מצוירת פעם אחת לכל צעד, אחרי ההליכה),
+ * חיה (הדמות והעצמים שעומדים לפניה, svg קטנים) ועליונה (ערפל, אזורי לחיצה). המצלמה זזה ב-transform של CSS.
+ * אסור להחזיר את השכבה הקבועה ל-svg בדף: ~10 אלף אלמנטים תקעו את הדף גם בלי תנועה.
  */
 export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, paused = false, startLabel, onStart, hand = false, onArrive, onNext }: {
   steps: number
@@ -500,34 +494,69 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- segOf / worldAt נגזרים מאלה
   }, [LP, hi, paused, look, lessonId, worlds])
 
+  // ---- השכבה הקבועה כמחרוזת svg אחת, שמצוירת פעם אחת לכל צעד על canvas ----
+  // כשהשכבה הייתה svg בדף (~10 אלף אלמנטים, פי 4 מגובה החלון) הדפדפן עבד עליה גם בלי תנועה, והכול נתקע.
+  const markup = useMemo(() => {
+    if (!LP) return ''
+    const q = (n: number) => +n.toFixed(1)
+    let out = '<defs>'
+    bands.forEach((b, k) => { if (k > 0 && bands[k - 1].id !== b.id) out += `<linearGradient id="m-join${b.i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bands[k - 1].fill}"/><stop offset="1" stop-color="${b.fill}"/></linearGradient>` })
+    out += '</defs>'
+    for (const b of bands) out += `<rect x="-10" y="${q(b.y)}" width="${W + 20}" height="${q(b.h)}" fill="${b.fill}"/>`
+    bands.forEach((b, k) => { if (k > 0 && bands[k - 1].id !== b.id) out += `<rect x="-10" y="${q(b.y - GAP * .6)}" width="${W + 20}" height="${GAP * 1.2}" fill="url(#m-join${b.i})"/>` })
+    for (const b of bands) out += patches(b.i, colorOf(b.id))
+    for (const sg of segs) out += sg.flat
+    const line = (extra: string) => `<polyline points="${road}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`
+    out += line(`stroke="#000" stroke-opacity=".07" stroke-width="${ROAD_W + 4}" transform="translate(0 3)"`)
+    out += line(`stroke="#e6d9b2" stroke-width="${ROAD_W + 3}"`) + line(`stroke="#fbf3da" stroke-width="${ROAD_W - 3}"`)
+    for (const i of range) out += nodeSvg(i, i < steps ? 'done' : i === steps ? 'cur' : 'next')
+    // הצללים: קבוצה אחת עם שקיפות, כך שצללים חופפים לא מתכהים זה על זה
+    out += `<g fill="#1d2a10" opacity=".26">${segs.map(sg => sg.shadow).join('')}</g>`
+    for (const sg of segs) for (const it of sg.items) out += it.svg
+    return out
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- colorOf / range נגזרים מאלה
+  }, [LP, segs, bands, road, steps])
+
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [drawn, setDrawn] = useState<{ y0: number; lh: number } | null>(null)
+  const drawnSteps = useRef<number | null>(null)
+  useEffect(() => {
+    const cv = canvasRef.current
+    if (!markup || !cv) return
+    let dead = false
+    // חדות: לפי צפיפות המסך, אבל לא יותר מ-12 מגה־פיקסל לשכבה
+    let dpr = Math.min(2, window.devicePixelRatio || 1)
+    const cssW = W * scale, cssH = LH * scale
+    if (cssW * cssH * dpr * dpr > 12e6) dpr = Math.sqrt(12e6 / (cssW * cssH))
+    const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr)
+    const svg = `<svg xmlns="${NS}" width="${pw}" height="${ph}" viewBox="0 ${Y0} ${W} ${LH}" preserveAspectRatio="none">${markup}</svg>`
+    // הציור עצמו לוקח רגע (מאות מילישניות בטלפון): בצעד קדימה מחכים שההליכה תיגמר — התחנה החדשה עוד בערפל,
+    // והתמונה הקודמת נשארת במקומה בעולם עד אז
+    const wait = drawnSteps.current != null && steps > drawnSteps.current ? 2000 : 0
+    let url = ''
+    const timer = setTimeout(() => {
+      url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+      const img = new Image()
+      img.src = url
+      img.decode().then(() => {
+        if (dead) return
+        cv.width = pw; cv.height = ph
+        cv.getContext('2d')?.drawImage(img, 0, 0, pw, ph)
+        drawnSteps.current = steps
+        setDrawn({ y0: Y0, lh: LH })
+      }).catch(() => { /* תמונה שלא נטענה: נשארת הקודמת */ }).finally(() => URL.revokeObjectURL(url))
+    }, wait)
+    return () => { dead = true; clearTimeout(timer) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- steps נכלל ב-markup
+  }, [markup, Y0, LH, scale])
+
   const layer = { viewBox: vb, preserveAspectRatio: 'none' as const, 'aria-hidden': true }
   return (
     <div ref={boxRef} className="m-map" aria-label={label}>
       <div ref={worldRef} className="m-layers" style={{ height: LH * scale }}>
-        {/* קבועה: אדמה, שביל, תחנות, עצמים */}
-        <svg {...layer}>
-          <defs>
-            {bands.map((b, k) => k > 0 && bands[k - 1].id !== b.id && (
-              <linearGradient key={'g' + b.i} id={'m-join' + b.i} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor={bands[k - 1].fill} />
-                <stop offset="1" stopColor={b.fill} />
-              </linearGradient>
-            ))}
-          </defs>
-          {bands.map(b => <rect key={'b' + b.i + b.id} x={-10} y={b.y} width={W + 20} height={b.h} fill={b.fill} />)}
-          {bands.map((b, k) => k > 0 && bands[k - 1].id !== b.id && <rect key={'j' + b.i} x={-10} y={b.y - GAP * .6} width={W + 20} height={GAP * 1.2} fill={`url(#m-join${b.i})`} />)}
-          {LP && bands.map(b => <g key={'p' + b.i + b.id} dangerouslySetInnerHTML={{ __html: patches(b.i, colorOf(b.id)) }} />)}
-          {segs.map(s => s.flat && <g key={'w' + s.i + s.id} dangerouslySetInnerHTML={{ __html: s.flat }} />)}
-
-          <polyline points={road} fill="none" stroke="#000" strokeOpacity=".07" strokeWidth={ROAD_W + 4} strokeLinecap="round" strokeLinejoin="round" transform="translate(0 3)" />
-          <polyline points={road} fill="none" stroke="#e6d9b2" strokeWidth={ROAD_W + 3} strokeLinecap="round" strokeLinejoin="round" />
-          <polyline points={road} fill="none" stroke="#fbf3da" strokeWidth={ROAD_W - 3} strokeLinecap="round" strokeLinejoin="round" />
-
-          {range.map(i => <Node key={i} i={i} state={i < steps ? 'done' : i === steps ? 'cur' : 'next'} />)}
-          {/* הצללים: קבוצה אחת עם שקיפות, כך שצללים חופפים לא מתכהים זה על זה */}
-          <g fill="#1d2a10" opacity=".26">{segs.map(s => <g key={'h' + s.i + s.id} className={s.i === hi ? 'm-pop' : undefined} style={{ transformOrigin: `${W / 2}px ${py(s.i)}px` }} dangerouslySetInnerHTML={{ __html: s.shadow }} />)}</g>
-          {segs.map(s => <g key={'s' + s.i + s.id} className={s.i === hi ? 'm-pop' : undefined} style={{ transformOrigin: `${W / 2}px ${py(s.i)}px` }} dangerouslySetInnerHTML={{ __html: s.items.map(it => it.svg).join('') }} />)}
-        </svg>
+        {/* קבועה: אדמה, שביל, תחנות, עצמים — תמונה אחת על canvas (לא אלפי אלמנטים בדף) */}
+        <canvas ref={canvasRef} className="m-static" aria-hidden
+          style={drawn ? { top: (drawn.y0 - Y0) * scale, height: drawn.lh * scale } : { display: 'none' }} />
         {/* חיה: הטבעת, הדמות, החיות והעצמים שלפניהן */}
         <div ref={liveRef} className="m-live" />
         {/* עליונה: ערפל, אצבע, אזורי לחיצה */}
