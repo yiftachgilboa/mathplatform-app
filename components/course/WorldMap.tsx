@@ -317,36 +317,6 @@ function spriteEl(root: HTMLElement, w: number, h: number, s: number, moving: bo
 
 const overlap = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
 
-/**
- * האצבע שמראה איפה ללחוץ: יד low poly מהספרייה (שרוול, חפת, אגרוף, אצבע מורה ואגודל), באותה תאורה של הדמות.
- * נבנית פעם אחת.
- */
-let HAND: { svg: string; vb: string; w: number; h: number } | null = null
-function handArt(LP: any) {
-  if (HAND) return HAND
-  const skin = LP.mat.skin
-  const sleeve = LP.material(['#24448f', '#2d57c2', '#3d6fe0', '#6f97f2'], .04)
-  const cuff = LP.material(['#c3c8d2', '#dde1e8', '#f1f3f6', '#ffffff'], .03)
-  const ball = (r: number[], at: number[], m: any, seed: number) => LP.icosphere(1, m, seed).scale(r[0], r[1], r[2]).move(at[0], at[1], at[2])
-  const meshes = [
-    LP.limb([0, 0, -2], [0, 0, 12], 8.6, 8.2, sleeve, 3, 8),
-    LP.limb([0, 0, 11], [0, 0, 16], 9.2, 9.2, cuff, 4, 8),
-    ball([9.5, 7.5, 9], [0, 0, 23], skin, 5),                        // כף היד
-    // שלוש האצבעות המקופלות — בצד אחד, מדורגות (הקמיצה והזרת נמוכות יותר)
-    ball([2.7, 2.6, 2.6], [.8, -6.4, 25], skin, 11),
-    ball([2.6, 2.5, 2.5], [4.6, -6, 23], skin, 12),
-    ball([2.3, 2.2, 2.2], [7.6, -5.2, 21], skin, 13),
-    LP.limb([-8.5, -2.5, 19], [-2.5, -7.6, 21.5], 3.1, 2.7, skin, 9, 6),  // אגודל: חוצה מלפנים מתחת לאצבעות
-    // האצבע המורה: בצד האגודל, ישרה למעלה
-    LP.limb([-5.2, -2.6, 27], [-5.6, -3.4, 47], 3.3, 2.9, skin, 6, 6),
-    ball([2.9, 2.9, 3.1], [-5.6, -3.4, 47], skin, 7),
-  ]
-  const list = LP.facets({ meshes, ordered: false }, LP.camera({ a: TILT }))
-  const b = LP.bounds(list)
-  HAND = { svg: LP.polys(list), vb: `${b.x - 2} ${b.y - 2} ${b.w + 4} ${b.h + 4}`, w: b.w + 4, h: b.h + 4 }
-  return HAND
-}
-
 /** תחנה: משטח בצורת אליפסה (נראה כמו אבן שטוחה), עם המספר */
 function nodeSvg(i: number, state: 'done' | 'cur' | 'next'): string {
   const x = px(i), y = py(i)
@@ -786,12 +756,12 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
             <circle r="34" fill="none" stroke="#5aaed6" strokeWidth="5" strokeLinecap="round" strokeDasharray="60 154" />
           </svg>
         )}
-        {/* האצבע: low poly כמו הדמות; אלמנט קטן משלו מעל השכבות, כדי שהתנועה שלה לא תצייר מחדש שכבה גדולה */}
+        {/* האצבע: היד של המשחקים; אלמנט קטן משלו מעל השכבות, כדי שהתנועה שלה לא תצייר מחדש שכבה גדולה */}
         {hand && onStart && LP && (() => {
-          const h = handArt(LP), s2 = 62 / h.h
+          const h = LP.flat.hand() // היד של כל המשחקים (הספרייה); קצה האצבע על התחנה
           return (
-            <svg className="m-hand m-hand-bob" viewBox={h.vb} aria-hidden dangerouslySetInnerHTML={{ __html: h.svg }}
-              style={{ position: 'absolute', inset: 'auto', left: (px(steps) + 4 - h.w * s2 * .45) * scale, top: (py(steps) + 10 - Y0) * scale, width: h.w * s2 * scale, height: 62 * scale, zIndex: 3 }} />
+            <svg className="m-hand m-hand-bob" viewBox={`0 0 ${h.w} ${h.h}`} aria-hidden dangerouslySetInnerHTML={{ __html: h.inner }}
+              style={{ position: 'absolute', inset: 'auto', left: (px(steps) - h.tip[0]) * scale, top: (py(steps) + 8 - Y0) * scale, width: h.w * scale, height: h.h * scale, zIndex: 3, filter: 'drop-shadow(0 4px 4px rgba(0,0,0,.4))' }} />
           )
         })()}
       </div>

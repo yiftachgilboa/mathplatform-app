@@ -2107,6 +2107,16 @@
       el += `<rect x="0" y="2" width="${w}" height="3" rx="1.5" fill="${rail}"/>`;
       return { svg: `<svg width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" style="display:block;overflow:visible">${el}</svg>`, w, h: H, deckY };
     },
+    // the pointing hand (approved — the hand of all the games): a flat tapping hand, index finger up, blue sleeve.
+    // → { svg, w: 44, h: 62, tip: [14, 0] } — tip = the fingertip, place it on what to press
+    hand() {
+      const el = '<polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8"/><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A"/>'
+        + '<polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A"/><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585"/>'
+        + '<polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8"/><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A"/>'
+        + '<polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8"/>'
+        + '<polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0"/><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2"/>';
+      return { svg: `<svg width="44" height="62" viewBox="0 0 44 62" style="display:block">${el}</svg>`, inner: el, w: 44, h: 62, tip: [14, 0] };
+    },
   };
 
   // ---------- the detective's tower (elevator game) ----------
