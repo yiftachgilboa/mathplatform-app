@@ -15,6 +15,7 @@ export const AHEAD = 2   // השחקן לא עובר מהר בין תחנות: �
 const px = (u: number) => W / 2 + 140 * Math.sin(u * .9 + .6)
 const py = (u: number) => TOP + u * GAP
 const roadX = (y: number) => px((y - TOP) / GAP)
+const PHONE_SPAN = 2.3  // בטלפון: כמה מרווחי תחנות נכנסים לגובה החלון
 const HERO_H = 46      // גובה הדמות במפה (עץ ≈ פי 2–3 ממנה)
 const TILT = .3
 const ROAD_W = 22      // שביל עדין
@@ -388,8 +389,13 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const H = W * size.h / size.w   // גובה החלון ביחידות svg
-  const scale = size.w / W
+  // טלפון (חלון צר): זום פנימה — רואים את התחנה של הדמות, את הבאה וקצת מעל ומתחת; המצלמה עוקבת גם לרוחב
+  const phone = size.w < 560
+  const scale = phone ? Math.max(size.w / W, size.h / (GAP * PHONE_SPAN)) : size.w / W
+  const H = size.h / scale        // גובה החלון ביחידות svg
+  const VW = Math.min(W, size.w / scale)   // רוחב החלון ביחידות svg
+  /** מרכז המצלמה לרוחב כשהדמות ב-u */
+  const camXOf = (u: number) => Math.max(VW / 2, Math.min(W - VW / 2, px(u)))
 
   const worldFor = (st: number) => (i: number) => (i < worlds.length && i <= st ? worlds[i] : lessonId)
   const worldAt = worldFor(steps)
@@ -431,17 +437,20 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   // ---- המצלמה: transform על השכבות ----
   const pos = useRef(steps)          // איפה הדמות עכשיו (u)
   const cam = useRef<number | null>(null)
-  const geo = useRef({ Y0, scale })
+  const camX = useRef<number | null>(null)
+  const geo = useRef({ Y0, scale, VW })
   const lastT = useRef('')
   const applyCam = () => {
     const el = worldRef.current
     if (!el || cam.current == null) return
-    const tr = `translate3d(0,${((geo.current.Y0 - cam.current) * geo.current.scale).toFixed(2)}px,0)`
+    const g = geo.current, cx = camX.current ?? W / 2
+    const tr = `translate3d(${(-(cx - g.VW / 2) * g.scale).toFixed(2)}px,${((g.Y0 - cam.current) * g.scale).toFixed(2)}px,0)`
     if (tr !== lastT.current) { el.style.transform = tr; lastT.current = tr }
   }
   useLayoutEffect(() => {
-    geo.current = { Y0, scale }
+    geo.current = { Y0, scale, VW }
     if (cam.current == null) cam.current = py(steps) - H * .34
+    camX.current = camX.current == null ? camXOf(pos.current) : Math.max(VW / 2, Math.min(W - VW / 2, camX.current))
     applyCam()
   })
 
@@ -526,6 +535,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
       // המצלמה: הדמות בשליש העליון (השביל שלפניה — למטה)
       const goal = y - H * .34
       cam.current = cam.current == null || still ? goal : Math.abs(goal - cam.current) < .05 ? goal : cam.current + (goal - cam.current) * .12
+      const gx = camXOf(u)
+      camX.current = camX.current == null || still ? gx : Math.abs(gx - camX.current) < .05 ? gx : camX.current + (gx - camX.current) * .12
       applyCam()
       if (now - last > 45) {
         last = now
@@ -544,7 +555,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     raf = requestAnimationFrame(frame)
     return () => { cancelAnimationFrame(raf); live.replaceChildren() }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- worlds / lessonId / items: נבנים מחדש עם הצעד
-  }, [LP, steps, H, paused, items, scale])
+  }, [LP, steps, H, paused, items, scale, VW])
 
   // ---- הכנה מראש בזמן מת: הקטע הבא של המפה ופריימי ההליכה, כדי שהצעד הבא לא ייתקע ----
   useEffect(() => {
@@ -599,7 +610,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     return `${st}|${ids.join(',')}|${Math.round(size.w)}x${Math.round(size.h)}`
   }
 
-  type Pic = { key: string; st: number; cv: HTMLCanvasElement; y0: number; lh: number }
+  type Pic = { key: string; st: number; cv: HTMLCanvasElement; y0: number; lh: number; x0: number; xw: number }
   const ready = useRef(new Map<string, Pic>())
   const shown = useRef<Pic | null>(null)
   const staticRef = useRef<HTMLDivElement>(null)
@@ -609,6 +620,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     const p = shown.current
     if (!p) return
     p.cv.style.top = ((p.y0 - now.current.Y0) * now.current.scale).toFixed(1) + 'px'
+    p.cv.style.left = (p.x0 * now.current.scale).toFixed(1) + 'px'
+    p.cv.style.width = (p.xw * now.current.scale).toFixed(1) + 'px'
     p.cv.style.height = (p.lh * now.current.scale).toFixed(1) + 'px'
   }
   useLayoutEffect(() => { now.current = { Y0, scale }; place() })
@@ -633,15 +646,20 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
    */
   const paintLayer = async (st: number, dead: () => boolean, calm: boolean): Promise<Pic | null> => {
     const L = layerOf(st)
-    let dpr = Math.min(2, window.devicePixelRatio || 1)
-    const cssW = W * scale, cssH = L.LH * scale
-    if (cssW * cssH * dpr * dpr > 6e6) dpr = Math.sqrt(6e6 / (cssW * cssH))
-    const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr), k = pw / W
+    // לרוחב: רק מה שהמצלמה יכולה לראות בהליכה אל התחנה (בטלפון — רצועה צרה; במחשב — הכול)
+    let lx = W, rx = 0
+    for (let u = st - 1; u <= st + .001; u += .1) { const c = camXOf(u); lx = Math.min(lx, c); rx = Math.max(rx, c) }
+    const X0 = Math.max(-10, lx - VW / 2 - 20), X1 = Math.min(W + 10, rx + VW / 2 + 20)
+    // בטלפון תמונה קלה יותר
+    let dpr = Math.min(phone ? 1.5 : 2, window.devicePixelRatio || 1)
+    const cssW = (X1 - X0) * scale, cssH = L.LH * scale, budget = phone ? 3e6 : 6e6
+    if (cssW * cssH * dpr * dpr > budget) dpr = Math.sqrt(budget / (cssW * cssH))
+    const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr), k = pw / (X1 - X0)
     const cv = document.createElement('canvas')
     cv.className = 'm-static'
     cv.width = pw; cv.height = ph
     const ctx = cv.getContext('2d')!
-    const full = { x0: -10, y0: L.Y0, x1: W + 10, y1: L.Y1 }
+    const full = { x0: X0, y0: L.Y0, x1: X1, y1: L.Y1 }
     const chunks: { m: string; b: Box; alpha?: number }[] = [{ m: L.ground, b: full }, { m: L.shadows, b: full, alpha: .26 }]
     // עצמים: קבוצות לפי מספר פוליגונים, בסדר העומק (הקבוצה הבאה מצוירת מעל הקודמת — כמו בשכבה אחת)
     let cur: { m: string; b: Box } | null = null, n = 0
@@ -656,7 +674,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     for (const c of chunks) {
       await pause()
       if (dead()) { free({ cv } as Pic); return null }
-      const b = { x0: Math.max(c.b.x0, -10), y0: Math.max(c.b.y0, L.Y0), x1: Math.min(c.b.x1, W + 10), y1: Math.min(c.b.y1, L.Y1) }
+      const b = { x0: Math.max(c.b.x0, X0), y0: Math.max(c.b.y0, L.Y0), x1: Math.min(c.b.x1, X1), y1: Math.min(c.b.y1, L.Y1) }
       const bw = Math.ceil((b.x1 - b.x0) * k), bh = Math.ceil((b.y1 - b.y0) * k)
       if (bw < 1 || bh < 1 || !c.m) continue
       const url = URL.createObjectURL(new Blob([`<svg xmlns="${NS}" width="${bw}" height="${bh}" viewBox="${b.x0} ${b.y0} ${b.x1 - b.x0} ${b.y1 - b.y0}" preserveAspectRatio="none">${c.m}</svg>`], { type: 'image/svg+xml' }))
@@ -666,10 +684,10 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
         await img.decode()
         if (dead()) { free({ cv } as Pic); return null }
         ctx.globalAlpha = c.alpha ?? 1
-        ctx.drawImage(img, b.x0 * k, (b.y0 - L.Y0) * k, bw, bh)
+        ctx.drawImage(img, (b.x0 - X0) * k, (b.y0 - L.Y0) * k, bw, bh)
       } catch { /* חתיכה שלא נטענה — מדלגים */ } finally { URL.revokeObjectURL(url) }
     }
-    return { key: picKey(st), st, cv, y0: L.Y0, lh: L.LH }
+    return { key: picKey(st), st, cv, y0: L.Y0, lh: L.LH, x0: X0, xw: X1 - X0 }
   }
 
   useEffect(() => {
@@ -713,7 +731,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   const layer = { viewBox: vb, preserveAspectRatio: 'none' as const, 'aria-hidden': true }
   return (
     <div ref={boxRef} className="m-map" aria-label={label}>
-      <div ref={worldRef} className="m-layers" style={{ height: LH * scale }}>
+      <div ref={worldRef} className="m-layers" style={{ height: LH * scale, width: W * scale }}>
         {/* קבועה: אדמה, שביל, תחנות, עצמים — תמונה אחת על canvas (לא אלפי אלמנטים בדף) */}
         <div ref={staticRef} aria-hidden />
         {/* חיה: הטבעת, הדמות, החיות והעצמים שלפניהן */}
