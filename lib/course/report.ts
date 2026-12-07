@@ -11,13 +11,17 @@ export type LessonReport = {
   status: 'done' | 'active' | 'none'
   /** השלבים שיש בשיעור, ואיזה הושלם */
   stages: { stage: number; done: boolean }[]
-  /** דיוק בחלון התרגול (0–100), או null */
-  practice: number | null
+  /** תרגילים שנפתרו (תשובות נכונות, כל השלבים) */
+  solved: number
+  /** אחוז תשובות נכונות במפגש התרגול האחרון (תרגול, ואם אין — התנסות), או null */
+  lastPct: number | null
   test: number | null
-  answers: number
   lastAt: string | null
 }
 export type ParentReport = {
+  /** זמן לימוד מההתחלה, בדקות (הערכה מזמני התשובות + סרטונים שנצפו) */
+  minutes: number
+  solved: number
   days: DayActivity[]
   lessons: LessonReport[]
   currentLessonId: string | null
@@ -33,6 +37,24 @@ const DAYS = 14
 const TZ = 'Asia/Jerusalem'
 const HELP_MIN_ANSWERS = 10
 const HELP_BELOW = 70
+/** מרווח בין תשובות שעדיין נחשב לימוד רצוף; מעליו — מפגש חדש */
+const SESSION_GAP = 10 * 6e4
+/** זמן שמוסיפים לתשובה הראשונה במפגש (קריאת ההוראה, הסבר) */
+const SESSION_START = 1
+/** אורך משוער של סרטון הסבר, בדקות */
+const VIDEO_MIN = 1.5
+
+/** אחוז נכונות במפגש האחרון של שלב (תשובות בהפרש של פחות מ-SESSION_GAP) */
+function lastSessionPct(list: AnswerRow[]): number | null {
+  if (!list.length) return null
+  const sorted = [...list].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const sess = [sorted[0]]
+  for (let i = 1; i < sorted.length; i++) {
+    if (Date.parse(sorted[i - 1].created_at) - Date.parse(sorted[i].created_at) > SESSION_GAP) break
+    sess.push(sorted[i])
+  }
+  return Math.round((sess.filter(a => a.correct).length / sess.length) * 100)
+}
 
 /** YYYY-MM-DD לפי שעון ישראל */
 export function dayKey(d: Date): string {
@@ -46,12 +68,14 @@ export function buildReport(course: Course, state: CourseState, answers: AnswerR
   const byDay = new Map(days.map(d => [d.date, d]))
 
   const count: Record<string, number> = {}
+  const solved: Record<string, number> = {}
   const last: Record<string, string> = {}
   const practiceCount: Record<string, number> = {}
   const bump = (id: string, at: string) => { if (!last[id] || at > last[id]) last[id] = at }
 
   for (const a of answers) {
     count[a.lesson_id] = (count[a.lesson_id] ?? 0) + 1
+    if (a.correct) solved[a.lesson_id] = (solved[a.lesson_id] ?? 0) + 1
     if (a.stage === PRACTICE_STAGE) practiceCount[a.lesson_id] = (practiceCount[a.lesson_id] ?? 0) + 1
     bump(a.lesson_id, a.created_at)
     const d = byDay.get(dayKey(new Date(a.created_at)))
@@ -63,14 +87,15 @@ export function buildReport(course: Course, state: CourseState, answers: AnswerR
   const lessons: LessonReport[] = course.lessons.map(l => {
     const done = state.done[l.id] ?? []
     const achieved = isAchieved(course, state, l.id)
-    const acc = state.accuracy[l.id]
+    const mine = answers.filter(a => a.lesson_id === l.id)
+    const p3 = mine.filter(a => a.stage === PRACTICE_STAGE)
     return {
       id: l.id,
       status: achieved ? 'done' : done.length || count[l.id] ? 'active' : 'none',
       stages: availableStages(l).map(s => ({ stage: s, done: done.includes(s) })),
-      practice: acc == null ? null : Math.round(acc * 100),
+      solved: solved[l.id] ?? 0,
+      lastPct: lastSessionPct(p3.length ? p3 : mine.filter(a => a.stage === 2)),
       test: state.testScore[l.id] ?? null,
-      answers: count[l.id] ?? 0,
       lastAt: last[l.id] ?? null,
     }
   })
@@ -86,10 +111,22 @@ export function buildReport(course: Course, state: CourseState, answers: AnswerR
   const correct14 = days.reduce((s, d) => s + d.correct, 0)
 
   const help = lessons
-    .filter(l => l.status !== 'done' && (practiceCount[l.id] ?? 0) >= HELP_MIN_ANSWERS && l.practice != null && l.practice < HELP_BELOW)
+    .filter(l => l.status !== 'done' && (practiceCount[l.id] ?? 0) >= HELP_MIN_ANSWERS && (state.accuracy[l.id] ?? 1) * 100 < HELP_BELOW)
     .map(l => ({ id: l.id, pct: meterValue(state, l.id) }))
 
+  // זמן לימוד: רצפי תשובות + סרטונים שנצפו עד הסוף
+  const times = answers.map(a => Date.parse(a.created_at)).sort((a, b) => a - b)
+  let ms = 0, starts = 0
+  for (let i = 0; i < times.length; i++) {
+    const gap = i ? times[i] - times[i - 1] : Infinity
+    if (gap <= SESSION_GAP) ms += gap; else starts++
+  }
+  const videos = Object.values(state.done).filter(st => st.includes(1)).length
+  const minutes = Math.round(ms / 6e4 + starts * SESSION_START + videos * VIDEO_MIN)
+
   return {
+    minutes,
+    solved: Object.values(solved).reduce((a, b) => a + b, 0),
     days, lessons,
     currentLessonId: cur?.id ?? null,
     nextStage,

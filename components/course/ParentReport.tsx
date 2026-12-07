@@ -1,7 +1,6 @@
 'use client'
-import { useState } from 'react'
 import { fill, type Course } from '@/lib/course/content'
-import type { ParentReport as Report, DayActivity } from '@/lib/course/report'
+import type { ParentReport as Report } from '@/lib/course/report'
 
 type Kid = { id: string; name: string }
 
@@ -19,49 +18,12 @@ function LessonIcon({ path, tint, deep, size = 44 }: { path: string; tint: strin
   )
 }
 
-/** עמודה לכל יום: גובה = מספר התשובות. סדרה אחת, בלי מקרא; הפרטים בריחוף ובטבלה לקוראי מסך. */
-function Activity({ days, ui }: { days: DayActivity[]; ui: Course['ui']['parent'] }) {
-  const [hover, setHover] = useState<number | null>(null)
-  const max = Math.max(...days.map(d => d.total), 1)
-  const W = 28, GAP = 8, H = 120
-  const width = days.length * (W + GAP) - GAP
-  const tip = (d: DayActivity) => fill(ui.activityTip, {
-    date: dateOf(d.date).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' }),
-    total: d.total, correct: d.correct,
-  })
-  const empty = days.every(d => d.total === 0)
-  return (
-    <section className="pr-card">
-      <h2 className="pr-h2">{ui.activity}</h2>
-      {empty ? <p className="pr-muted">{ui.activityEmpty}</p> : (
-        <div className="pr-chart">
-          <p className="pr-tip" aria-hidden>{hover != null ? tip(days[hover]) : ' '}</p>
-          <svg viewBox={`0 0 ${width} ${H + 24}`} width="100%" role="img" aria-label={ui.activity} style={{ direction: 'ltr', maxWidth: 560 }}>
-            <text x={0} y={10} textAnchor="start" className="pr-axis">{max}</text>
-            <line x1={0} x2={width} y1={H} y2={H} stroke="var(--line-2)" />
-            {days.map((d, i) => {
-              const x = (days.length - 1 - i) * (W + GAP) // מימין לשמאל: היום משמאל
-              const h = d.total ? Math.max(4, (d.total / max) * (H - 18)) : 0
-              const dim = hover != null && hover !== i
-              return (
-                <g key={d.date} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} onClick={() => setHover(i)}>
-                  <rect x={x - GAP / 2} y={0} width={W + GAP} height={H + 24} fill="transparent" />
-                  {h > 0 && <path d={`M${x},${H} v${-(h - 4)} q0,-4 4,-4 h${W - 8} q4,0 4,4 v${h - 4} z`}
-                    fill="var(--primary)" opacity={dim ? 0.35 : 1} />}
-                  <text x={x + W / 2} y={H + 18} textAnchor="middle" className="pr-axis">
-                    {dateOf(d.date).toLocaleDateString('he-IL', { weekday: 'narrow' })}
-                  </text>
-                </g>
-              )
-            })}
-          </svg>
-          <table className="sr-only">
-            <tbody>{days.map(d => <tr key={d.date}><td>{tip(d)}</td></tr>)}</tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  )
+/** זמן בדקות ← טקסט */
+function duration(min: number, ui: Course['ui']['parent']) {
+  const h = Math.floor(min / 60), m = min % 60
+  if (h === 0) return fill(ui.minutes, { m })
+  if (h === 1) return fill(ui.hour1, { m })
+  return fill(ui.hours, { h, m })
 }
 
 export default function ParentReport({ course, report, childName, kids, childId, childHref, basePath, sample }: {
@@ -101,18 +63,23 @@ export default function ParentReport({ course, report, childName, kids, childId,
 
       <h1 className="pr-name">{childName}</h1>
 
+      <section className="pr-time">
+        <span className="pr-lbl">{ui.time}</span>
+        <span className="pr-big pr-pos">{duration(report.minutes, ui)}</span>
+      </section>
+
       <section className="pr-tiles">
         <div className="pr-tile">
-          <span className="pr-num">{fill(ui.achievedOf, { n: report.achieved, total: course.lessons.length })}</span>
+          <span className="pr-num pr-pos">{report.solved}</span>
+          <span className="pr-lbl">{ui.solved}</span>
+        </div>
+        <div className="pr-tile">
+          <span className="pr-num"><b className="pr-pos">{report.achieved}</b> {fill(ui.achievedOf, { n: '', total: course.lessons.length }).trim()}</span>
           <span className="pr-lbl">{ui.achieved}</span>
         </div>
         <div className="pr-tile">
-          <span className="pr-num">{fill(ui.activeDaysOf, { n: report.activeDays7 })}</span>
+          <span className="pr-num"><b className="pr-pos">{report.activeDays7}</b> {fill(ui.activeDaysOf, { n: '' }).trim()}</span>
           <span className="pr-lbl">{ui.activeDays}</span>
-        </div>
-        <div className="pr-tile">
-          <span className="pr-num">{report.accuracy14 == null ? ui.noData : `${report.accuracy14}%`}</span>
-          <span className="pr-lbl">{ui.accuracy}</span>
         </div>
       </section>
 
@@ -122,7 +89,7 @@ export default function ParentReport({ course, report, childName, kids, childId,
           <div className="pr-cur">
             <LessonIcon path={cur.icon} tint={cur.tint} deep={cur.deep} size={56} />
             <div>
-              <p className="pr-key">{fill(course.ui.lessonTitle, { key: cur.key })} · {fill(course.ui.lessonNumber, { n: curIdx + 1 })}</p>
+              <p className="pr-key">{fill(course.ui.lessonNumber, { n: curIdx + 1 })}</p>
               <p className="pr-muted">{cur.tagline}</p>
               {report.nextStage && <p className="pr-next">{fill(ui.nextStage, { stage: ui.stages[String(report.nextStage) as keyof typeof ui.stages] })}</p>}
             </div>
@@ -137,15 +104,13 @@ export default function ParentReport({ course, report, childName, kids, childId,
               return (
                 <p key={h.id} className="pr-help-row">
                   <LessonIcon path={l.icon} tint={l.tint} deep={l.deep} size={32} />
-                  <span><b>{fill(course.ui.lessonTitle, { key: l.key })}:</b> {fill(ui.helpLine, { pct: h.pct })}</span>
+                  <span><b>{fill(course.ui.lessonNumber, { n: course.lessons.indexOf(l) + 1 })}:</b> {ui.helpLine}</span>
                 </p>
               )
             })}
           </div>
         )}
       </section>
-
-      <Activity days={report.days} ui={ui} />
 
       <section className="pr-card">
         <h2 className="pr-h2">{ui.lessons}</h2>
@@ -157,12 +122,7 @@ export default function ParentReport({ course, report, childName, kids, childId,
                 <LessonIcon path={l.icon} tint={l.tint} deep={l.deep} />
                 <div className="pr-row-main">
                   <p className="pr-row-head">
-                    <span className="pr-key">{fill(course.ui.lessonTitle, { key: l.key })}</span>
-                    <span className="pr-n">{fill(course.ui.lessonNumber, { n: i + 1 })}</span>
-                    <span className="pr-status" data-state={r.status}>
-                      {r.status === 'done' && <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
-                      {ui.status[r.status]}
-                    </span>
+                    <span className="pr-key">{fill(course.ui.lessonNumber, { n: i + 1 })}</span>
                   </p>
                   <p className="pr-stages">
                     {r.stages.map(s => (
@@ -172,11 +132,11 @@ export default function ParentReport({ course, report, childName, kids, childId,
                       </span>
                     ))}
                   </p>
-                  {r.status !== 'none' && (
+                  {(r.solved > 0 || r.test != null || r.lastAt) && (
                     <dl className="pr-facts">
-                      {r.practice != null && <div><dt>{ui.practiceAcc}</dt><dd>{r.practice}%</dd></div>}
-                      {r.test != null && <div><dt>{ui.testScore}</dt><dd>{r.test}%</dd></div>}
-                      {r.answers > 0 && <div><dd>{fill(ui.answers, { n: r.answers })}</dd></div>}
+                      {r.solved > 0 && <div><dd className="pr-pos">{r.solved}</dd><dt>{ui.lessonSolved}</dt></div>}
+                      {r.lastPct != null && <div><dd className={r.lastPct >= 70 ? 'pr-pos' : undefined}>{r.lastPct}%</dd><dt>{ui.lastPct}</dt></div>}
+                      {r.test != null && <div><dt>{ui.testScore}</dt><dd className={r.test >= 70 ? 'pr-pos' : undefined}>{r.test}%</dd></div>}
                       {r.lastAt && <div><dt>{ui.lastAt}</dt><dd>{short(r.lastAt)}</dd></div>}
                     </dl>
                   )}
