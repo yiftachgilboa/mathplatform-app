@@ -46,5 +46,5 @@ export async function POST(req: Request) {
     .insert({ parent_id: user.id, child_id: childId, course_id: courseId, avatar })
   if (error) return NextResponse.json({ error: error.message }, { status: error.code === '23505' ? 409 : 500 })
 
-  return NextResponse.json({ href: `/course/${courseId}/${course.lessons[0].id}?child=${childId}` })
+  return NextResponse.json({ href: `/course/${courseId}/map?child=${childId}` })
 }

@@ -1,16 +1,13 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { getCourse, avatarImg } from '@/lib/course/content'
-import { currentUser, purchasedCourses, enrollments, loadCourseState, ensureEnrollment, CHILD_COOKIE } from '@/lib/course/admin'
-import { currentLessonIndex } from '@/lib/course/progress'
+import { currentUser, purchasedCourses, enrollments, ensureEnrollment, CHILD_COOKIE } from '@/lib/course/admin'
 import MyCoursesClient, { type CourseCard } from './MyCoursesClient'
 
 /** כתובת השיעור הנוכחי של ילד בקורס */
+// המסך המרכזי של הקורס הוא המפה (עמוד השיעור הישן נשאר בכתובת שלו)
 async function lessonHref(courseId: string, childId: string) {
-  const course = getCourse(courseId)!
-  const state = await loadCourseState(childId, courseId, course)
-  const lesson = course.lessons[currentLessonIndex(course, state)]
-  return `/course/${courseId}/${lesson.id}?child=${childId}`
+  return `/course/${courseId}/map?child=${childId}`
 }
 
 export default async function CoursePage({ searchParams }: { searchParams: Promise<{ child?: string }> }) {

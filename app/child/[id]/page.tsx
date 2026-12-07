@@ -5,8 +5,6 @@ import { createClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import ChildDashboardClient from './ChildDashboardClient'
 import { getCourse } from '@/lib/course/content'
-import { loadCourseState } from '@/lib/course/admin'
-import { currentLessonIndex } from '@/lib/course/progress'
 import { coursePlatformGames } from '@/lib/course/platformGames'
 
 export default async function ChildDashboardPage({
@@ -102,13 +100,7 @@ export default async function ChildDashboardPage({
     .maybeSingle()
   const course = enrollment ? getCourse(enrollment.course_id) : undefined
   if (course) {
-    try {
-      const state = await loadCourseState(id, course.courseId, course)
-      const lesson = course.lessons[currentLessonIndex(course, state)]
-      courseHref = `/course/${course.courseId}/${lesson.id}?child=${id}`
-    } catch {
-      courseHref = '/course'
-    }
+    courseHref = `/course/${course.courseId}/map?child=${id}`
   }
   // תמיד יש מעבר לקורס — גם לילד שעוד לא רשום (שם הוא מגיע לכניסה / ״אין גישה״)
   const enrolled = !!courseHref

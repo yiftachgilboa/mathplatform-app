@@ -156,3 +156,17 @@ export async function loadParentReport(childId: string, courseId: string, course
   ])
   return buildReport(course, state, (ans ?? []) as AnswerRow[], (prog ?? []) as ProgressRow[])
 }
+
+/** המפה של הילד בקורס (עמוד הילד). null אם אין עדיין, או שהעמודה לא קיימת (מיגרציה 20261207 לא הורצה). */
+export async function loadMapSave(childId: string, courseId: string): Promise<unknown> {
+  try {
+    const { data, error } = await adminClient()
+      .from('course_enrollments')
+      .select('map')
+      .eq('child_id', childId)
+      .eq('course_id', courseId)
+      .maybeSingle()
+    if (error) return null
+    return (data as { map?: unknown } | null)?.map ?? null
+  } catch { return null }
+}

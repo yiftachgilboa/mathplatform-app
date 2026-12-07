@@ -21,13 +21,15 @@ type Activity = { lessonId: string; stage: number; started: number }
  * עמוד הילד: מפה + ״התחל״. המערכת בוחרת מה עושים (סרטון / התנסות / תרגול / מבחן), הילד רק מתחיל,
  * ובסוף כל פעילות הדמות צועדת תחנה במפה. test = עמוד בדיקה בלי כניסה: הכול בזיכרון הדף ובמכשיר, בלי שרת.
  */
-export default function MapCourse({ course, childId, childName, avatar, initialState, initialShop, test = false }: {
+export default function MapCourse({ course, childId, childName, avatar, initialState, initialShop, initialMap = null, test = false }: {
   course: Course
   childId: string
   childName: string
   avatar: string
   initialState: CourseState
   initialShop: ShopState | null
+  /** המפה מהשרת (לכל ילד) — null: אין עדיין / העמודה עוד לא קיימת */
+  initialMap?: MapSave | null
   test?: boolean
 }) {
   const ui = course.ui, mui = ui.map
@@ -38,12 +40,31 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const lesson = course.lessons[lessonIdx]
   const done = useMemo(() => state.done[lesson.id] ?? [], [state.done, lesson.id])
 
-  // ---- המפה (במכשיר) ----
+  // ---- המפה: נשמרת בשרת לכל ילד (וגם במכשיר, כגיבוי ולעמוד הבדיקה) ----
   const [map, setMap] = useState<MapSave | null>(null)
-  useEffect(() => { setMap(loadMap(course.courseId, childId, lesson.id)) },
+  const mapSynced = useRef('')   // מה שהשרת כבר יודע
+  useEffect(() => {
+    const local = loadMap(course.courseId, childId, lesson.id)
+    // השרת קובע; אם במכשיר יש יותר צעדים (נשמר לפני שהיה שרת / השמירה נכשלה) — לוקחים אותו ומעדכנים את השרת
+    const pick = !test && initialMap && initialMap.steps >= local.steps ? initialMap : local
+    if (!test && initialMap) mapSynced.current = JSON.stringify(initialMap)
+    setMap(pick)
+  },
   // eslint-disable-next-line react-hooks/exhaustive-deps -- רק בכניסה
   [])
-  useEffect(() => { if (map) saveMap(course.courseId, childId, map) }, [map, course.courseId, childId])
+  useEffect(() => {
+    if (!map) return
+    saveMap(course.courseId, childId, map)
+    if (test) return
+    const body = JSON.stringify(map)
+    if (body === mapSynced.current) return
+    const t = setTimeout(() => {
+      fetch('/api/course/map', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ childId, courseId: course.courseId, map }) })
+        .then(r => r.json()).then(o => { if (o?.ok) mapSynced.current = body }).catch(() => { /* יישמר בצעד הבא */ })
+    }, 400)
+    return () => clearTimeout(t)
+  }, [map, course.courseId, childId, test])
   // עמוד הבדיקה: גם ההתקדמות נשמרת במכשיר (אין שרת), כדי שרענון לא יחזיר להתחלה
   const stateKey = `kidodo-map-state:${course.courseId}:${childId}`
   useEffect(() => {
@@ -269,6 +290,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
 
   function resetTest() {
     clearMap(course.courseId, childId)
+    if (!test) fetch('/api/course/map', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ childId, courseId: course.courseId, map: null }) }).catch(() => { /* */ })
     setState({ done: {}, mastered: [], accuracy: {}, testScore: {} })
     setMap({ steps: 0, worlds: [course.lessons[0].id], last: null })
     setPick(null)
