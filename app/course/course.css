@@ -338,8 +338,8 @@
 .m-top .m-hit{pointer-events:all}
 .m-pop{animation:mPop .55s cubic-bezier(.2,.9,.3,1.25) both}
 @keyframes mPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-.m-ring{animation:mRing 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes mRing{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:.35;transform:scale(1.12)}}
+.m-ring{animation:mRing 1.8s ease-in-out infinite;will-change:scale,opacity}
+@keyframes mRing{0%,100%{opacity:.9;scale:1}50%{opacity:.35;scale:1.12}}
 .m-start{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:12px;
   min-height:64px;padding:0 34px 0 28px;border-radius:999px;font-size:26px;font-weight:500;box-shadow:0 8px 22px rgba(23,111,190,.35)}
 .m-start:hover{transform:translateX(-50%) translateY(-2px)}
@@ -404,6 +404,6 @@
 .m-hit{cursor:pointer;outline:none}
 .m-hit:focus-visible ellipse{stroke:var(--primary);stroke-width:4}
 .m-hand{pointer-events:none}
-.m-hand-bob{animation:mHand 1s ease-in-out infinite}
+.m-hand-bob{animation:mHand 1s ease-in-out infinite;will-change:transform;transform-origin:50% 0}
 @keyframes mHand{0%,100%{transform:translateY(12px)}45%{transform:translateY(0) scale(.92)}}
 @media (prefers-reduced-motion:reduce){ .m-pop,.m-ring,.m-hand-bob,.m-panel .m-lesson{animation:none!important} .m-push{display:none} }

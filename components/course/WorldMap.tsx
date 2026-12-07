@@ -89,22 +89,15 @@ function coversRoad(b: Box, baseY: number, pad: number) {
 }
 const insideFeat = (f: Feat | null, x: number, y: number, pad = 0) => !!f && ((x - f.x) / (f.rx + pad)) ** 2 + ((y - f.y) / (f.ry + pad * .5)) ** 2 < 1
 
+/** אור גבוה יותר לצל בלבד: צל קצר שנופל קצת הצידה ואחורה (באור של הספרייה הצל ארוך פי שלושה מהעצם) */
+function shadowCam(cam: any) {
+  const [a, b, c] = cam.L, k = .45, n = Math.hypot(a * k, b * k, c)
+  return { ...cam, L: [a * k / n, b * k / n, c / n] }
+}
 type Box = { x0: number; y0: number; x1: number; y1: number }
 type Item = { y: number; svg: string; box: Box }
-type Seg = { flat: string; items: Item[] }
+type Seg = { flat: string; shadow: string; items: Item[] }
 
-/** האם בנקודה יש מקום פנוי (לא שביל, לא יער, לא אובייקט גדול) — בשביל החיות */
-function openAt(x: number, y: number, th: number) {
-  if (x < 20 || x > W - 20 || Math.abs(x - roadX(y)) < CLEAR + 16) return false
-  const j = Math.round((y - TOP) / GAP)
-  for (let k = j - 1; k <= j + 2; k++) {
-    const f = featureAt(k)
-    if (insideFeat(f, x, y, 14)) return false
-    // לא מתחת להר (שם הוא היה צריך להצטייר שוב מעל החיה): כל המלבן שלו על המסך
-    if (f?.kind === 'mountain' && Math.abs(x - f.x) < f.rx * 1.6 + 40 && y > f.y - 240 && y < f.y + 6) return false
-  }
-  return forestAt(x, y) < th - .03
-}
 
 /**
  * הקישוטים של קטע אחד (מחצי תחנה לפני ועד חצי אחרי). פיזור על רשת עם רעש, לפי שדות רציפים:
@@ -121,7 +114,7 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
   const rocky = stony ?? (w.biome === 'hills' ? LP.mat.sandstone : undefined)
   const pick = (list: any[]) => list[Math.floor(rand() * list.length)]
   const raw: { x: number; y: number; obj: any }[] = []
-  let flat = ''
+  let flat = '', shadow = ''
   const y0 = py(i - .5), y1 = py(i + .5)
   const feats = [featureAt(i - 1), featureAt(i), featureAt(i + 1)]
   const blocked = (x: number, y: number, pad: number) => feats.some(f => insideFeat(f, x, y, pad))
@@ -189,13 +182,15 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
 
   const items: Item[] = []
   for (const it of raw.sort((a, c) => a.y - c.y)) {
-    const list = LP.facets(it.obj, LP.camera({ a: TILT, ox: it.x, oy: it.y }))
+    const cam = LP.camera({ a: TILT, ox: it.x, oy: it.y })
+    const list = LP.facets(it.obj, cam)
     const bb = LP.bounds(list), box = { x0: bb.x, y0: bb.y, x1: bb.x + bb.w, y1: bb.y + bb.h }
     if (coversRoad(box, it.y, 4)) continue      // שום דבר לא עומד לפני השביל ומסתיר אותו (ואת הדמות שהולכת עליו)
     items.push({ y: it.y, svg: LP.polys(list), box })
+    shadow += LP.castShadow(it.obj, shadowCam(cam))        // צל מוטל על הקרקע, לכיוון האור
   }
   theme(LP, 'day')
-  return { flat, items }
+  return { flat, shadow, items }
 }
 
 /** כתמי אדמה בהירים (מראה low poly לאדמה) */
@@ -211,61 +206,31 @@ function patches(i: number, c: Colors): string {
   return out
 }
 
-// ---------- חיות: לכל אחת מסלול מתוכנן בשטח פתוח (לפעמים לאורך קצה היער), קצב משתנה, עצירות ----------
-/** גובה על המסך (יחידות svg) לכל סוג; הדמות 46 */
-const ANIMAL_H: Record<string, number> = { 'critter:fox': 30, 'critter:bear': 36, 'critter:rabbit': 30, bird: 20, hedgehog: 28, spider: 30, alien: 34 }
-/** מהירות בסיס (יחידות לשנייה) */
-const ANIMAL_V: Record<string, number> = { 'critter:fox': 22, 'critter:bear': 11, 'critter:rabbit': 26, bird: 16, hedgehog: 8, spider: 10, alien: 13 }
-const MAX_ROT = 1.45
-function animalObj(LP: any, spec: string, o: any) {
-  if (spec.startsWith('critter:')) return LP.make.critter({ kind: spec.slice(8), ...o })
-  if (spec === 'hedgehog' || spec === 'alien') return LP.make[spec]({ ...o, rot: o.rot * .7 })
-  return LP.make[spec](o)
-}
-type Route = { spec: string; theme: string; pts: { x: number; y: number }[]; seed: number }
-/** המסלולים של החיות בקטעים שליד הדמות: נקודות בשטח פתוח, וכל קו ביניהן עובר רק בשטח פתוח */
-function routesNear(steps: number, worldAt: (i: number) => string): Route[] {
-  const out: Route[] = []
-  for (let i = Math.max(0, steps - 2); i <= steps + 3; i++) {
-    const w = worldOf(worldAt(i)), th = FOREST_TH[w.biome] ?? .52
-    if (!w.animals.length || hash(i, 5) < .2) continue
-    let s = i * 977 + 13
-    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647)
-    // בית: נקודה פתוחה בקטע
-    let home: { x: number; y: number } | null = null
-    for (let k = 0; k < 30 && !home; k++) { const x = 30 + r() * (W - 60), y = py(i) + (r() - .5) * GAP * .8; if (openAt(x, y, th)) home = { x, y } }
-    if (!home) continue
-    const pts = [home]
-    const lineOpen = (a: { x: number; y: number }, c: { x: number; y: number }) => { const n = Math.ceil(Math.hypot(c.x - a.x, c.y - a.y) / 8); for (let k = 1; k <= n; k++) if (!openAt(a.x + (c.x - a.x) * k / n, a.y + (c.y - a.y) * k / n, th + .04)) return false; return true }
-    for (let k = 0; k < 40 && pts.length < 5; k++) {
-      const last = pts[pts.length - 1], a = r() * 6.283, len = 30 + r() * 70
-      const c = { x: last.x + Math.cos(a) * len, y: last.y + Math.sin(a) * len * .45 }
-      if (Math.abs(c.y - home.y) < 60 && openAt(c.x, c.y, th + .04) && lineOpen(last, c)) pts.push(c)
-    }
-    if (pts.length < 3 || !lineOpen(pts[pts.length - 1], home)) { if (pts.length < 2) continue }
-    out.push({ spec: w.animals[Math.floor(hash(i, 9) * w.animals.length)], theme: w.theme, pts, seed: i })
-  }
-  return out
-}
-
 /**
  * דמות מונפשת עם מטמון פריימים: כל צירוף (כיוון, תנוחה, שלב בצעד) נבנה פעם אחת, ואחר כך רק מחליפים נקודות בפוליגונים.
  * בניית הגוף התלת־ממדי בכל פריים הייתה רוב העומס של המפה.
  */
 type Frame = { pts: string[]; fill: string[]; face: string }
+// המטמון משותף לכל הצעדים: בלעדיו כל צעד בנה מחדש את כל פריימי ההליכה (קפיצה בקצב בתחילת כל הליכה)
+const FRAMES = new Map<string, Frame>()
+function frameOf(LP: any, key: string, make: () => any): Frame {
+  let f = FRAMES.get(key)
+  if (!f) {
+    const cam = LP.camera({ a: TILT }), o = make(), list = LP.facets(o, cam)
+    f = { pts: list.map((p: any) => p.pts.map((q: number[]) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')), fill: list.map((p: any) => p.fill), face: o.face ? LP.face(o, cam) : '' }
+    if (key[0] === 'x') return f            // פריים חי (נפנוף, חגיגה) — לא נשמר
+    if (FRAMES.size > 400) FRAMES.clear()
+    FRAMES.set(key, f)
+  }
+  return f
+}
 function sprite(LP: any, el: SVGSVGElement) {
   const g = document.createElementNS(NS, 'g'), fg = document.createElementNS(NS, 'g')
   el.replaceChildren(g, fg)
-  const cam = LP.camera({ a: TILT }), pool: SVGPolygonElement[] = [], cache = new Map<string, Frame>()
+  const pool: SVGPolygonElement[] = []
   let cur: Frame | null = null
   return (key: string, make: () => any) => {
-    let f = cache.get(key)
-    if (!f) {
-      const o = make(), list = LP.facets(o, cam)
-      f = { pts: list.map((p: any) => p.pts.map((q: number[]) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')), fill: list.map((p: any) => p.fill), face: o.face ? LP.face(o, cam) : '' }
-      if (cache.size > 400) cache.clear()
-      cache.set(key, f)
-    }
+    const f = frameOf(LP, key, make)
     if (f === cur) return
     cur = f
     for (let i = 0; i < Math.max(f.pts.length, pool.length); i++) {
@@ -277,9 +242,8 @@ function sprite(LP: any, el: SVGSVGElement) {
     if (fg.innerHTML !== f.face) fg.innerHTML = f.face
   }
 }
-/** כמה פריימים בצעד, ואורך הצעד (בשניות של t) לכל סוג */
+/** כמה פריימים בצעד של הדמות */
 const STEP_FRAMES = 10
-const stepLen = (spec: string) => spec.startsWith('critter:') ? 1 / 1.3 : spec === 'hedgehog' ? 1 / 1.5 : 1
 
 /** הסדר בשכבה החיה: עצם עם y (רגליים) ואלמנט */
 type Actor = { key: number; el: Element }
@@ -292,75 +256,6 @@ function spriteEl(root: HTMLElement, w: number, h: number, s: number, moving: bo
   el.style.cssText = `position:absolute;left:0;top:0;width:${(w * s).toFixed(1)}px;height:${(h * s).toFixed(1)}px;overflow:visible${moving ? ';will-change:transform' : ''}`
   root.appendChild(el)
   return el
-}
-function makeHerd(LP: any, root: HTMLElement, routes: Route[], s: number, put: Put) {
-  type A = Route & { x: number; y: number; leg: number; dir: 1 | -1; v: number; vGoal: number; vAt: number; rest: number; rot: number; phase: number; el: SVGSVGElement; paint: ReturnType<typeof sprite>; w: number; h: number; base: number }
-  const herd: A[] = routes.map(rt => {
-    theme(LP, rt.theme)
-    const cam = LP.camera({ a: TILT })
-    const bs = [-MAX_ROT, -.7, 0, .7, MAX_ROT].map(rot => LP.bounds(LP.facets(animalObj(LP, rt.spec, { size: 100, rot, seed: rt.seed }), cam)))
-    theme(LP, 'day')
-    const x0 = Math.min(...bs.map(b => b.x)), x1 = Math.max(...bs.map(b => b.x + b.w)), y0 = Math.min(...bs.map(b => b.y)), y1 = Math.max(...bs.map(b => b.y + b.h))
-    const half = Math.max(-x0, x1), vh = y1 - y0 + 6
-    const h = ANIMAL_H[rt.spec] ?? 30, wpx = h * half * 2 / vh
-    const el = spriteEl(root, wpx, h, s, true)
-    el.setAttribute('viewBox', `${-half} ${y0 - 3} ${half * 2} ${vh}`)
-    const start = Math.floor(hash(rt.seed, 17) * rt.pts.length)
-    return { ...rt, x: rt.pts[start].x, y: rt.pts[start].y, leg: start, dir: 1, v: 0, vGoal: 0, vAt: 0, rest: 0, rot: hash(rt.seed, 3) < .5 ? 1 : -1, phase: 0, el, paint: sprite(LP, el), w: wpx, h: h * (vh - 3) / vh, base: ANIMAL_V[rt.spec] ?? 14 }
-  })
-  /** האזור שכל חיה מסתובבת בו (בשביל העצמים שמצוירים מעליה) */
-  const areas = herd.map(a => {
-    const xs = a.pts.map(p => p.x), ys = a.pts.map(p => p.y)
-    return { x0: Math.min(...xs) - a.w / 2 - 4, x1: Math.max(...xs) + a.w / 2 + 4, y0: Math.min(...ys) - a.h - 4, y1: Math.max(...ys) + 2, foot: Math.min(...ys) }
-  })
-  const actors: Actor[] = herd.map(a => ({ key: a.y, el: a.el }))
-  return {
-    areas, actors,
-    step(now: number, dt: number, view: [number, number]) {
-      herd.forEach((a, k) => {
-        // תנועה: מאיצים ומאטים, הקצב משתנה מדי פעם, ובנקודות לפעמים עוצרים להסתכל מסביב
-        if (now > a.rest) {
-          const n = a.pts.length
-          let next = (a.leg + a.dir + n) % n
-          const tgt = a.pts[next], dx = tgt.x - a.x, dy = tgt.y - a.y, dist = Math.hypot(dx, dy)
-          if (now > a.vAt) { a.vGoal = a.base * (.45 + Math.random() * .9); a.vAt = now + 900 + Math.random() * 1800 }
-          const brake = Math.sqrt(2 * a.base * 1.2 * dist)
-          const goal = Math.min(a.vGoal, brake)
-          a.v += Math.sign(goal - a.v) * Math.min(Math.abs(goal - a.v), a.base * 1.6 * dt)
-          if (dist < 1.5) {
-            a.leg = next
-            if (Math.random() < .55) { a.rest = now + 700 + Math.random() * 3200; a.v = 0 }
-            if (Math.random() < .2) a.dir = (a.dir === 1 ? -1 : 1)   // לפעמים חוזרים באותה דרך
-            next = (a.leg + a.dir + n) % n
-          } else {
-            const m = Math.min(dist, Math.max(a.v, 2) * dt)
-            a.x += dx / dist * m; a.y += dy / dist * m
-            // הכיוון: לצד שאליו הולכים, ופנים קצת אלינו כשיורדים
-            const want = Math.sign(dx || a.rot) * Math.min(MAX_ROT, Math.max(.35, Math.atan2(Math.abs(dx), dy)))
-            a.rot += (want - a.rot) * Math.min(1, dt * 6)
-          }
-        } else {
-          a.v = 0
-          // בזמן מנוחה: מסתכלים לרגע אלינו וחוזרים
-          const look = Math.sin(now / 900 + a.seed) > .6 ? .3 * Math.sign(a.rot) : Math.sign(a.rot) * MAX_ROT
-          a.rot += (look - a.rot) * Math.min(1, dt * 3)
-        }
-        a.phase += a.v * dt * .09
-        actors[k].key = a.y
-        if (a.y < view[0] || a.y - a.h > view[1]) return      // מחוץ למסך: רק זז
-        put(a.el, a.x - a.w / 2, a.y - a.h)
-        const walk = a.v > 1.5, L = stepLen(a.spec)
-        const rq = Math.round(a.rot / .15) * .15
-        const fk = walk ? Math.floor((a.phase / L % 1) * STEP_FRAMES) : -1
-        a.paint(rq.toFixed(2) + '|' + fk, () => {
-          theme(LP, a.theme)
-          const o = animalObj(LP, a.spec, { size: 100, seed: a.seed, rot: rq, pose: walk ? 'walk' : 'stand', t: walk ? fk / STEP_FRAMES * L : 0 })
-          theme(LP, 'day')
-          return o
-        })
-      })
-    },
-  }
 }
 
 const overlap = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
@@ -445,7 +340,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     return c
   }
   const segOf = (i: number, id: string): Seg => {
-    if (!LP) return { flat: '', items: [] }
+    if (!LP) return { flat: '', shadow: '', items: [] }
     const k = i + ':' + id
     let s = cache.current.get(k)
     if (s == null) { s = segmentOf(LP, i, id); cache.current.set(k, s) }
@@ -460,7 +355,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     const out: { y: number; h: number; fill: string; i: number; id: string }[] = []
     for (let i = Math.max(0, lo - 3); i <= hi + 3; i++) {
       const id = worldAt(i)
-      out.push({ i, id, y: i === 0 ? -2000 : py(i - .5), h: i === 0 ? 2000 + py(.5) : GAP + 1, fill: colorOf(id).base })
+      out.push({ i, id, y: i === 0 ? -2000 : py(i - .5) - 3, h: i === 0 ? 2003 + py(.5) : GAP + 6, fill: colorOf(id).base })
     }
     return out
   // eslint-disable-next-line react-hooks/exhaustive-deps -- worldAt / colorOf נגזרים מאלה
@@ -505,8 +400,10 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     // הטבעת סביב התחנה הנוכחית — תמיד מתחת לכל השאר
     const ringEl = spriteEl(live, 72, 34, sc, false)
     ringEl.setAttribute('viewBox', '-36 -17 72 34'); ringEl.style.zIndex = '0'
-    ringEl.innerHTML = '<ellipse class="m-ring" cx="0" cy="0" rx="32" ry="14" fill="none" stroke="#fff" stroke-width="3"/>'
-    put(ringEl, px(steps) - 36, py(steps) - 17)
+    // הפעימה על האלמנט עצמו (scale/opacity): הכרטיס הגרפי מזיז אותה בלי לצייר מחדש
+    ringEl.innerHTML = '<ellipse cx="0" cy="0" rx="32" ry="14" fill="none" stroke="#fff" stroke-width="3"/>'
+    ringEl.classList.add('m-ring')
+    ringEl.style.left = ((px(steps) - 36) * sc).toFixed(1) + 'px'; ringEl.style.top = ((py(steps) - 17 - Y) * sc).toFixed(1) + 'px'   // בלי transform: ה-scale של הפעימה היה מכפיל אותו
 
     const b = LP.bounds(LP.facets(LP.hero({}, { size: 100, pose: 'stand', t: 0 }), LP.camera({ a: TILT })))
     const hvb = [b.x - 14, b.y - 16, b.w + 28, b.h + 20]
@@ -514,9 +411,12 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     const hero = spriteEl(live, hw, HERO_H, sc, true)
     hero.setAttribute('viewBox', hvb.map(n => n.toFixed(1)).join(' '))
     const paint = sprite(LP, hero)
+    // הצל של הדמות: אלמנט משלו מתחתיה, זז איתה
+    const heroShadow = spriteEl(live, hw, HERO_H, sc, true)
+    heroShadow.setAttribute('viewBox', hero.getAttribute('viewBox')!); heroShadow.style.zIndex = '1'
+    heroShadow.innerHTML = `<g fill="#1d2a10" opacity=".26">${LP.castShadow(LP.hero(lookRef.current, { size: 100, pose: 'stand', t: 0 }), shadowCam(LP.camera({ a: TILT })))}</g>`
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    const herd = makeHerd(LP, live, still ? [] : routesNear(steps, i => (i < worlds.length && i <= steps ? worlds[i] : lessonId)), sc, put)
 
     const t0 = performance.now()
     let raf = 0, last = 0, from = pos.current, walkStart = 0, wave = 0
@@ -529,8 +429,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     // העצמים שעומדים באזור של הדמות או של חיה: עותק שלהם בשכבה החיה, ממוין לפי עומק
     const heroArea: (Box & { foot: number })[] = []
     for (let u = Math.min(from, target) - .1; u <= target + .1; u += .08) heroArea.push({ x0: px(u) - hw / 2, x1: px(u) + hw / 2, y0: py(u) - HERO_H + 6, y1: py(u) + 6, foot: py(u) })
-    const areas = [...heroArea, ...herd.areas]
-    const actors: Actor[] = [{ key: py(from), el: hero }, ...herd.actors]
+    const areas = heroArea
+    const actors: Actor[] = [{ key: py(from), el: hero }]
     for (const s of segs) for (const it of s.items) {
       if (!areas.some(a => it.y > a.foot && overlap(a, it.box))) continue   // רק מה שיכול לעמוד לפני הדמות/החיה
       const bx = it.box, el = spriteEl(live, bx.x1 - bx.x0 + 4, bx.y1 - bx.y0 + 4, sc, false)
@@ -561,21 +461,19 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
       else if (wave && now - wave < 1800) { pose = 'wave'; expression = 'joy' }
       pos.current = u
       const x = px(u), y = py(u)
-      put(hero, x - hw / 2, y - HERO_H + 6)
+      put(hero, x - hw / 2, y - HERO_H + 6); put(heroShadow, x - hw / 2, y - HERO_H + 6)
       actors[0].key = y + 4
       // המצלמה: הדמות בשליש העליון (השביל שלפניה — למטה)
       const goal = y - H * .34
       cam.current = cam.current == null || still ? goal : Math.abs(goal - cam.current) < .05 ? goal : cam.current + (goal - cam.current) * .12
       applyCam()
       if (now - last > 45) {
-        const dt = Math.min(.2, (now - last) / 1000)
         last = now
         // הליכה ועמידה מהמטמון (שלב בצעד / בנשימה); נפנוף וחגיגה — חיים, הם קצרים
         const lk = JSON.stringify(lookRef.current)
         const live = pose !== 'walk' && pose !== 'stand'
         const fk = pose === 'walk' ? Math.floor(((t / (1 / 1.5)) % 1) * STEP_FRAMES) : pose === 'stand' ? Math.floor(((t * 2.2 / 6.283) % 1) * 6) : t.toFixed(2)
         paint(live ? 'x' + now : lk + pose + fk + expression, () => LP.hero(lookRef.current, { size: 100, pose, t: pose === 'walk' ? +fk / STEP_FRAMES / 1.5 : pose === 'stand' ? +fk / 6 * 6.283 / 2.2 : t, rot: 0, expression }))
-        herd.step(now, dt, [cam.current ?? 0, (cam.current ?? 0) + H])
         sort()
       }
       raf = requestAnimationFrame(frame)
@@ -585,6 +483,22 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     return () => { cancelAnimationFrame(raf); live.replaceChildren() }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- worlds / lessonId / segs: נבנים מחדש עם הצעד
   }, [LP, steps, H, paused, segs, scale])
+
+  // ---- הכנה מראש בזמן מת: הקטע הבא של המפה ופריימי ההליכה, כדי שהצעד הבא לא ייתקע ----
+  useEffect(() => {
+    if (!LP || paused) return
+    const idle = (fn: () => void) => 'requestIdleCallback' in window
+      ? (window as any).requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 600) as unknown as number
+    const cancel = (h: number) => 'cancelIdleCallback' in window ? (window as any).cancelIdleCallback(h) : clearTimeout(h)
+    const lk = JSON.stringify(look)
+    const jobs: (() => void)[] = [() => segOf(hi + 1, worldAt(hi + 1))]
+    for (let fk = 0; fk < STEP_FRAMES; fk++) jobs.push(() => frameOf(LP, lk + 'walk' + fk + 'happy', () => LP.hero(look, { size: 100, pose: 'walk', t: fk / STEP_FRAMES / 1.5, rot: 0, expression: 'happy' })))
+    let h = 0
+    const next = () => { const job = jobs.shift(); if (!job) return; job(); h = idle(next) }
+    h = idle(next)
+    return () => cancel(h)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- segOf / worldAt נגזרים מאלה
+  }, [LP, hi, paused, look, lessonId, worlds])
 
   const layer = { viewBox: vb, preserveAspectRatio: 'none' as const, 'aria-hidden': true }
   return (
@@ -610,6 +524,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
           <polyline points={road} fill="none" stroke="#fbf3da" strokeWidth={ROAD_W - 3} strokeLinecap="round" strokeLinejoin="round" />
 
           {range.map(i => <Node key={i} i={i} state={i < steps ? 'done' : i === steps ? 'cur' : 'next'} />)}
+          {/* הצללים: קבוצה אחת עם שקיפות, כך שצללים חופפים לא מתכהים זה על זה */}
+          <g fill="#1d2a10" opacity=".26">{segs.map(s => <g key={'h' + s.i + s.id} className={s.i === hi ? 'm-pop' : undefined} style={{ transformOrigin: `${W / 2}px ${py(s.i)}px` }} dangerouslySetInnerHTML={{ __html: s.shadow }} />)}</g>
           {segs.map(s => <g key={'s' + s.i + s.id} className={s.i === hi ? 'm-pop' : undefined} style={{ transformOrigin: `${W / 2}px ${py(s.i)}px` }} dangerouslySetInnerHTML={{ __html: s.items.map(it => it.svg).join('') }} />)}
         </svg>
         {/* חיה: הטבעת, הדמות, החיות והעצמים שלפניהן */}
@@ -625,19 +541,6 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
           </defs>
           <rect x={-10} y={fogY} width={W + 20} height={GAP * 2.2} fill="url(#m-fog)" />
           <rect x={-10} y={fogY + GAP * 2.2 - 1} width={W + 20} height={Y1 - fogY} fill="#FFFEFA" />
-          {hand && onStart && (
-            <g className="m-hand" transform={`translate(${px(steps) + 10} ${py(steps) + 8})`}>
-              <g className="m-hand-bob">
-                <g transform="scale(.9) translate(-14 0)">
-                  <polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8" /><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A" />
-                  <polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A" /><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585" />
-                  <polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8" /><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A" />
-                  <polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8" />
-                  <polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0" /><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2" />
-                </g>
-              </g>
-            </g>
-          )}
           {onStart && (
             <g className="m-hit" role="button" tabIndex={0} aria-label={startLabel} onClick={onStart}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onStart() } }}>
@@ -651,6 +554,19 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
             </g>
           )}
         </svg>
+        {/* האצבע: אלמנט קטן משלו מעל השכבות, כדי שהתנועה שלה לא תצייר מחדש את השכבה העליונה */}
+        {hand && onStart && (
+          <svg className="m-hand m-hand-bob" viewBox="-14 -2 36 72" aria-hidden
+            style={{ position: 'absolute', inset: 'auto', left: (px(steps) - 4) * scale, top: (py(steps) + 6 - Y0) * scale, width: 36 * scale, height: 72 * scale, zIndex: 3 }}>
+            <g transform="scale(.9) translate(-14 0)">
+              <polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8" /><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A" />
+              <polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A" /><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585" />
+              <polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8" /><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A" />
+              <polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8" />
+              <polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0" /><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2" />
+            </g>
+          </svg>
+        )}
       </div>
     </div>
   )

@@ -74,7 +74,8 @@ export function LiveHero({ look, act, talking = false, calm = false, className }
         return
       }
       const gaze = [0, 0], target = [0, 0]
-      let lastMove = 0, box = el.getBoundingClientRect(), boxAt = 0, last = 0
+      // המיקום נמדד רק כשצריך (תנועת עכבר אחרי שינוי גודל/גלילה): מדידה קבועה כל חצי שנייה אילצה חישוב פריסה של כל הדף
+      let lastMove = 0, box = el.getBoundingClientRect(), stale = false, last = 0, wide = box.width > 0
       let shown: Act | null = null, t0 = 0, obj: any = null, rot = 0, drawn = '', blinkAt = performance.now() + 2000
 
       const frame = (now: number) => {
@@ -100,6 +101,7 @@ export function LiveHero({ look, act, talking = false, calm = false, className }
       }
 
       const onMove = (e: PointerEvent) => {
+        if (stale) { stale = false; box = el.getBoundingClientRect() }
         if (!box.width) return
         lastMove = performance.now()
         const clamp = (n: number) => Math.max(-1, Math.min(1, n))
@@ -108,13 +110,20 @@ export function LiveHero({ look, act, talking = false, calm = false, className }
       }
       window.addEventListener('pointermove', onMove, { passive: true })
       window.addEventListener('pointerdown', onMove, { passive: true })
-      off = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerdown', onMove) }
+      const mark = () => { stale = true }
+      const ro = new ResizeObserver(([e]) => { wide = e.contentRect.width > 0; stale = true })
+      ro.observe(el)
+      window.addEventListener('scroll', mark, { passive: true, capture: true })
+      window.addEventListener('resize', mark)
+      off = () => {
+        window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerdown', onMove)
+        window.removeEventListener('scroll', mark, { capture: true }); window.removeEventListener('resize', mark); ro.disconnect()
+      }
       const loop = (now: number) => {
         raf = requestAnimationFrame(loop)
         if (now - last < 48) return
         last = now
-        if (now - boxAt > 500) { boxAt = now; box = el.getBoundingClientRect() }
-        if (box.width) frame(now)      // העותק המוסתר (טלפון / מחשב) לא מצויר
+        if (wide) frame(now)      // העותק המוסתר (טלפון / מחשב) לא מצויר
       }
       raf = requestAnimationFrame(loop)
     }).catch(() => { /* ראו useArt */ })
