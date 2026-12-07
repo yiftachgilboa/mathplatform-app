@@ -45,3 +45,31 @@ export async function DELETE(req: Request) {
   if (err) return NextResponse.json({ error: err.message }, { status: 500 })
   return NextResponse.json({ ok: true })
 }
+
+/**
+ * זמני, לבדיקות (דאבל־קליק על שלב במפה): PUT { childId, courseId, lessonId, stage, on }
+ * on=true — השלב מסומן שנעשה; on=false — הסימון והתשובות של השלב נמחקים. stage=5 (מבחן) — השיעור הושג.
+ * בלי מטבעות. להסיר לפני השקה, יחד עם הדאבל־קליק.
+ */
+export async function PUT(req: Request) {
+  const b = await req.json().catch(() => ({}))
+  const auth = await authorizeChild(String(b.childId ?? ''), String(b.courseId ?? ''))
+  const stage = Number(b.stage)
+  if (!auth || !validLesson(auth.course, b.lessonId) || !(stage >= 1 && stage <= 5)) {
+    return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  }
+  const db = adminClient()
+  const where = { child_id: b.childId, course_id: auth.course.courseId, lesson_id: b.lessonId }
+  let error
+  if (stage === 5) {
+    ({ error } = await db.from('course_mastery').upsert({ ...where, via: 'test' }, { onConflict: 'child_id,course_id,lesson_id', ignoreDuplicates: true }))
+  } else if (b.on) {
+    const now = new Date().toISOString();
+    ({ error } = await db.from('course_progress').upsert({ ...where, stage, completed_at: now, updated_at: now }, { onConflict: 'child_id,course_id,lesson_id,stage' }))
+  } else {
+    const res = await Promise.all(['course_progress', 'course_answers'].map(t => db.from(t).delete().match({ ...where, stage })))
+    error = res.find(r => r.error)?.error
+  }
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ ok: true })
+}

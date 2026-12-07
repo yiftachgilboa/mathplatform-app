@@ -268,8 +268,14 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
 
   function toggleDone(stage: number) {
     setPick(null)
+    // נשמר בשרת, כדי שרענון / כניסה ממכשיר אחר יזכרו את הסימון (כמו סיום אמיתי)
+    const save = (on: boolean) => {
+      if (!test) fetch('/api/course/progress', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ childId, courseId: course.courseId, lessonId: lesson.id, stage, on }) }).catch(() => { /* */ })
+    }
     if (stage === TEST) {
       const mastered = [...state.mastered, lesson.id]
+      save(true)
       setState(prev => ({ ...prev, mastered }))
       const next = course.lessons[currentLessonIndex(course, { ...state, mastered })]
       setMap(m => m && { ...m, worlds: [...m.worlds.slice(0, m.steps), next.id], last: null })
@@ -278,6 +284,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       return
     }
     const on = !done.includes(stage)
+    save(on)
     setState(prev => {
       const d = prev.done[lesson.id] ?? []
       const acc = stage === 2 || stage === 3 ? { stageAccuracy: { ...prev.stageAccuracy, [lesson.id]: { ...prev.stageAccuracy?.[lesson.id], [stage]: on ? 1 : null } } } : {}
