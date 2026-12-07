@@ -1,9 +1,11 @@
 import SignOutIconButton from './SignOutIconButton'
 
 /** כותרת: לוגו ימין · ברכה במרכז · מעבר לאפליקציה + יציאה שמאל. strip = הדמות, המטבעות והחנות (בטלפון, במקום הלוגו והברכה) */
-export default function CourseHeader({ hello, avatar, avatarLabel, logoutLabel, platformHref, platformLabel, strip }: {
+export default function CourseHeader({ hello, avatar, avatarLabel, logoutLabel, platformHref, platformLabel, strip, parentHref, parentLabel }: {
   hello: string; avatar: string; avatarLabel: string; logoutLabel: string
   platformHref: string; platformLabel: string; strip?: React.ReactNode
+  /** קישור שקט לדוח ההורה */
+  parentHref?: string; parentLabel?: string
 }) {
   return (
     <header className="c-header" data-strip={!!strip || undefined}>
@@ -20,6 +22,7 @@ export default function CourseHeader({ hello, avatar, avatarLabel, logoutLabel, 
         <span className="hello">{hello}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
+        {parentHref && <a href={parentHref} className="c-parent">{parentLabel}</a>}
         {/* מעבר לאפליקציה (אותו חשבון, בלי כניסה נוספת) */}
         <a href={platformHref} aria-label={platformLabel} title={platformLabel} className="press c-light"
           style={{ flex: 'none', width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

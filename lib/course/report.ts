@@ -1,0 +1,101 @@
+// דוח הורה: חישוב טהור מהתשובות וההתקדמות (משמש את השרת ואת עמוד הבדיקה).
+import { availableStages, type Course } from './content'
+import { isAchieved, currentLessonIndex, meterValue, PRACTICE_STAGE, type CourseState } from './progress'
+
+export type AnswerRow = { lesson_id: string; stage: number; correct: boolean; created_at: string }
+export type ProgressRow = { lesson_id: string; updated_at: string }
+
+export type DayActivity = { date: string; total: number; correct: number }
+export type LessonReport = {
+  id: string
+  status: 'done' | 'active' | 'none'
+  /** השלבים שיש בשיעור, ואיזה הושלם */
+  stages: { stage: number; done: boolean }[]
+  /** דיוק בחלון התרגול (0–100), או null */
+  practice: number | null
+  test: number | null
+  answers: number
+  lastAt: string | null
+}
+export type ParentReport = {
+  days: DayActivity[]
+  lessons: LessonReport[]
+  currentLessonId: string | null
+  nextStage: number | null
+  achieved: number
+  activeDays7: number
+  accuracy14: number | null
+  /** שיעורים שלא הושגו, עם מספיק תשובות בתרגול ודיוק נמוך */
+  help: { id: string; pct: number }[]
+}
+
+const DAYS = 14
+const TZ = 'Asia/Jerusalem'
+const HELP_MIN_ANSWERS = 10
+const HELP_BELOW = 70
+
+/** YYYY-MM-DD לפי שעון ישראל */
+export function dayKey(d: Date): string {
+  return d.toLocaleDateString('en-CA', { timeZone: TZ })
+}
+
+export function buildReport(course: Course, state: CourseState, answers: AnswerRow[], progress: ProgressRow[], now = new Date()): ParentReport {
+  // 14 ימים, הישן ראשון
+  const days: DayActivity[] = []
+  for (let i = DAYS - 1; i >= 0; i--) days.push({ date: dayKey(new Date(now.getTime() - i * 864e5)), total: 0, correct: 0 })
+  const byDay = new Map(days.map(d => [d.date, d]))
+
+  const count: Record<string, number> = {}
+  const last: Record<string, string> = {}
+  const practiceCount: Record<string, number> = {}
+  const bump = (id: string, at: string) => { if (!last[id] || at > last[id]) last[id] = at }
+
+  for (const a of answers) {
+    count[a.lesson_id] = (count[a.lesson_id] ?? 0) + 1
+    if (a.stage === PRACTICE_STAGE) practiceCount[a.lesson_id] = (practiceCount[a.lesson_id] ?? 0) + 1
+    bump(a.lesson_id, a.created_at)
+    const d = byDay.get(dayKey(new Date(a.created_at)))
+    if (d) { d.total++; if (a.correct) d.correct++ }
+  }
+  const seen = new Set<string>()
+  for (const p of progress) { bump(p.lesson_id, p.updated_at); seen.add(dayKey(new Date(p.updated_at))) }
+
+  const lessons: LessonReport[] = course.lessons.map(l => {
+    const done = state.done[l.id] ?? []
+    const achieved = isAchieved(course, state, l.id)
+    const acc = state.accuracy[l.id]
+    return {
+      id: l.id,
+      status: achieved ? 'done' : done.length || count[l.id] ? 'active' : 'none',
+      stages: availableStages(l).map(s => ({ stage: s, done: done.includes(s) })),
+      practice: acc == null ? null : Math.round(acc * 100),
+      test: state.testScore[l.id] ?? null,
+      answers: count[l.id] ?? 0,
+      lastAt: last[l.id] ?? null,
+    }
+  })
+
+  const achievedCount = lessons.filter(l => l.status === 'done').length
+  const allDone = achievedCount === lessons.length
+  const cur = allDone ? null : course.lessons[currentLessonIndex(course, state)]
+  const curRep = cur ? lessons.find(l => l.id === cur.id)! : null
+  const nextStage = curRep?.stages.find(s => !s.done && s.stage !== 4)?.stage ?? null // העשרה לא במסלול
+
+  const recent = days.slice(-7)
+  const total14 = days.reduce((s, d) => s + d.total, 0)
+  const correct14 = days.reduce((s, d) => s + d.correct, 0)
+
+  const help = lessons
+    .filter(l => l.status !== 'done' && (practiceCount[l.id] ?? 0) >= HELP_MIN_ANSWERS && l.practice != null && l.practice < HELP_BELOW)
+    .map(l => ({ id: l.id, pct: meterValue(state, l.id) }))
+
+  return {
+    days, lessons,
+    currentLessonId: cur?.id ?? null,
+    nextStage,
+    achieved: achievedCount,
+    activeDays7: recent.filter(d => d.total > 0 || seen.has(d.date)).length,
+    accuracy14: total14 ? Math.round((correct14 / total14) * 100) : null,
+    help,
+  }
+}

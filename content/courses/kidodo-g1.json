@@ -267,7 +267,44 @@
     "noAccess": "הקורס עוד לא פתוח בחשבון הזה",
     "noAccessLink": "לעמוד הקורס",
     "noAccessUrl": "https://kidodo.vercel.app",
-    "allEnrolled": "כל הקורסים כבר משויכים"
+    "allEnrolled": "כל הקורסים כבר משויכים",
+    "parent": {
+      "title": "דוח הורה",
+      "link": "מסך הורה",
+      "toChild": "לעמוד של {name}",
+      "achieved": "שיעורים שהושלמו",
+      "achievedOf": "{n} מתוך {total}",
+      "activeDays": "ימי לימוד בשבוע האחרון",
+      "activeDaysOf": "{n} מתוך 7",
+      "accuracy": "תשובות נכונות, 14 ימים",
+      "noData": "אין עדיין",
+      "now": "עכשיו לומדים",
+      "nextStage": "השלב הבא: {stage}",
+      "allDone": "כל השיעורים הושלמו",
+      "help": "כדאי לתרגל יחד",
+      "helpLine": "{pct}% תשובות נכונות בתרגול. אפשר לשבת יחד על משחק התרגול.",
+      "activity": "תשובות בכל יום, 14 הימים האחרונים",
+      "activityTip": "{date}: {total} תשובות, {correct} נכונות",
+      "activityEmpty": "עוד לא היו תשובות בימים האלה",
+      "lessons": "השיעורים",
+      "status": {
+        "done": "הושלם",
+        "active": "בתהליך",
+        "none": "עוד לא התחיל"
+      },
+      "practiceAcc": "דיוק בתרגול",
+      "testScore": "מבחן",
+      "lastAt": "פעילות אחרונה",
+      "answers": "{n} תשובות",
+      "stages": {
+        "1": "סרטון",
+        "2": "התנסות",
+        "3": "תרגול",
+        "4": "העשרה",
+        "5": "מבחן"
+      },
+      "sample": "נתוני דוגמה (לבדיקה)"
+    }
   },
   "courseId": "kidodo-g1",
   "courseTitle": "מפתחות החשבון — כיתה א׳",

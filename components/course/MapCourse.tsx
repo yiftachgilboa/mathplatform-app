@@ -291,7 +291,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   return (
     <>
       <CourseHeader hello={fill(ui.welcome, { name: childName })} avatar={avatar} avatarLabel={ui.yourAvatar} logoutLabel={ui.logout}
-        platformHref={`/child/${childId}`} platformLabel={ui.toPlatform} strip={heroProps && <HeroStrip {...heroProps} />} />
+        platformHref={`/child/${childId}`} platformLabel={ui.toPlatform}
+        parentHref={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`} parentLabel={ui.parent.link} strip={heroProps && <HeroStrip {...heroProps} />} />
       <div className="c-wrap m-wrap">
         <div className="c-side">
           {heroProps && <HeroCard {...heroProps} />}
@@ -347,6 +348,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
               <p className="m-world pop">{fill(mui.worldDone, { key: worldLesson.key })}</p>
             )}
           </section>
+          <a className="m-parent" href={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`}>{ui.parent.link}</a>
           {test && (
             <div className="m-tools">
               <span>עמוד בדיקה — המפה נשמרת במכשיר בלבד</span>
