@@ -23,6 +23,7 @@ export default function LessonPath({ title, number, stages, labels, done, arrow,
   nav?: { prevLabel: string; nextLabel: string; onPrev?: () => void; onNext?: () => void }
 }) {
   return (
+    <>
     <section className="m-lesson" style={{ '--tint': tint, '--deep': deep } as React.CSSProperties}>
       <p className="m-key">{title}</p>
       <p className="m-num">{number}</p>
@@ -45,12 +46,14 @@ export default function LessonPath({ title, number, stages, labels, done, arrow,
           </li>
         ))}
       </ul>
-      {nav && (nav.onPrev || nav.onNext) && (
-        <div className="m-nav">
-          {nav.onPrev && <button type="button" onClick={nav.onPrev}>{nav.prevLabel}</button>}
-          {nav.onNext && <button type="button" onClick={nav.onNext}>{nav.nextLabel}</button>}
-        </div>
-      )}
     </section>
+    {/* מחוץ לכרטיס, על הלבן: משולש כמו החץ של השלב, כלפי מעלה (קודם) / מטה (הבא) */}
+    {nav && (nav.onPrev || nav.onNext) && (
+      <div className="m-nav" style={{ '--deep': deep } as React.CSSProperties}>
+        {nav.onPrev && <button type="button" onClick={nav.onPrev}><span className="m-tri" aria-hidden>▲</span>{nav.prevLabel}</button>}
+        {nav.onNext && <button type="button" onClick={nav.onNext}><span className="m-tri" aria-hidden>▼</span>{nav.nextLabel}</button>}
+      </div>
+    )}
+    </>
   )
 }
