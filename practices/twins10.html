@@ -431,6 +431,11 @@ function App(){
   const LKEY='kidodo-twins-learned-'+((KP.ctx&&KP.ctx.childId)||'anon');
   const learned=useRef((KP.learnedMap?KP.learnedMap('twins',LKEY):{}));
   const learn=(...ks)=>{ks.forEach(k=>learned.current[k]=true)};   // per child, through KP.learnedMap (kidodo-practice.js)
+  // the child's pace (seconds per pair) is a number, not a tutorial step: KP.learnedMap keeps only true/false (a pace stored
+  // there came back as `true` = a monster in ~1 s per pair, caught again and again after the first board). Its own key, on this device
+  const PKEY='kidodo-twins-pace-'+((KP.ctx&&KP.ctx.childId)||'anon');
+  const paceTot=()=>{try{const o=JSON.parse(localStorage.getItem(PKEY));return o&&o.t>0&&o.p>0?o:null}catch(e){return null}};
+  const paceNow=()=>{const o=paceTot();return o?Math.max(2,Math.min(60,o.t/o.p)):null};
 
   const [screen,setScreen]=useState('play');
   const [rounds,setRounds]=useState([]);           // [{tut, h, n}]
@@ -609,7 +614,7 @@ function App(){
     }
     // the monster's time = the child's own pace (seconds per pair) + 20%, for the pairs on this board.
     // No pace yet (the first board ever): it waits until the child finds two pairs (see popPairs)
-    const m=mon.current, realI=i-(R.current.rounds[0].tut?1:0), pace=learned.current.pace;
+    const m=mon.current, realI=i-(R.current.rounds[0].tut?1:0), pace=paceNow();
     r.t0=performance.now();r.finds=[];r.pairs=list.length/2;
     m.dur=pace?pace*1.2*r.pairs:Infinity;
     m.elapsed=0;m.retreat=false;m.active=true;m.nextGrowl=performance.now()+6000;
@@ -729,8 +734,9 @@ function App(){
       m.active=false;m.retreat=false;m.elapsed=0}
     if(r.tut)learn('tut');
     else{   // the overall pace: all the time on boards / all their pairs (remembered on this device, per child)
-      const L=learned.current,t=(performance.now()-r.t0)/1000;L.tot={t:((L.tot&&L.tot.t)||0)+t,p:((L.tot&&L.tot.p)||0)+r.pairs};
-      L.pace=Math.max(2,Math.min(60,L.tot.t/L.tot.p));learn();log('pace',{board:Math.round(t),pace:+L.pace.toFixed(1)})}
+      const o=paceTot()||{t:0,p:0},t=(performance.now()-r.t0)/1000;
+      try{localStorage.setItem(PKEY,JSON.stringify({t:o.t+t,p:o.p+r.pairs}))}catch(e){}
+      log('pace',{board:Math.round(t),pace:+(paceNow()||0).toFixed(1)})}
     sfx.win();setProgress(i+1);
     (async()=>{
       setHero(h=>({...h,cheer:true}));
