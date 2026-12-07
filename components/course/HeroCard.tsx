@@ -59,10 +59,10 @@ function ShopButton({ onClick, call }: { onClick: () => void; call?: boolean }) 
 }
 
 /** טלפון: אותו דבר בשורת הכותרת */
-export function HeroStrip({ shop, act, talking, calm, onShop, onHero, bubble, call }: HeroProps) {
+export function HeroStrip({ shop, act, talking, calm, onShop, onHero, bubble, call, noHero }: HeroProps & { noHero?: boolean }) {
   return (
     <div className="c-herostrip">
-      <button type="button" className="press c-herobtn" onClick={onHero} aria-label={SHOP_UI.myHero}><LiveHero look={shop.look} act={act} talking={talking} calm={calm} className="c-hero" /></button>
+      {!noHero && <button type="button" className="press c-herobtn" onClick={onHero} aria-label={SHOP_UI.myHero}><LiveHero look={shop.look} act={act} talking={talking} calm={calm} className="c-hero" /></button>}
       {bubble}
       <CoinPill coins={shop.coins} id="c-coins-phone" />
       <ShopButton onClick={onShop} call={call} />

@@ -1,4 +1,5 @@
 'use client'
+import { tone } from '@/lib/shop/client'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Look } from '@/lib/shop/config'
 import { worldOf } from '@/lib/course/path'
@@ -16,11 +17,20 @@ const px = (u: number) => W / 2 + 140 * Math.sin(u * .9 + .6)
 const py = (u: number) => TOP + u * GAP
 const roadX = (y: number) => px((y - TOP) / GAP)
 const PHONE_SPAN = 2.3  // בטלפון: כמה מרווחי תחנות נכנסים לגובה החלון
-const HERO_H = 46      // גובה הדמות במפה (עץ ≈ פי 2–3 ממנה)
+const HERO_H = 46      // גובה הדמות במפה (עץ ≈ פי 2–3 ממנה); בטלפון פי 2 (heroH)
+const WALK_MS = 3900   // הליכה לתחנה — לאט, שהילד ייהנה ממנה
+const LEG_HZ = 1.1     // מחזורי צעדים בשנייה (שני צעדים בכל מחזור)
 const TILT = .3
 const ROAD_W = 22      // שביל עדין
 const CLEAR = ROAD_W / 2 + 5
 const NS = 'http://www.w3.org/2000/svg'
+
+/** דריכה על שביל עפר: חבטה נמוכה ורכה + רחש קצר (בכל צעד מעט אחרת) */
+function footstep(n: number) {
+  const k = n % 2 ? 1 : .88
+  tone(95 * k + Math.random() * 12, .09, 'sine', .07)
+  tone(420 * k + Math.random() * 60, .035, 'triangle', .012, .005)
+}
 
 /**
  * מה בונים סביב תחנה st (ביחידות svg): מלמעלה — מה שהמצלמה רואה כשהדמות עוד בתחנה הקודמת (תחילת ההליכה),
@@ -476,12 +486,13 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
 
     const b = LP.bounds(LP.facets(LP.hero({}, { size: 100, pose: 'stand', t: 0 }), LP.camera({ a: TILT })))
     const hvb = [b.x - 14, b.y - 16, b.w + 28, b.h + 20]
-    const hw = HERO_H * hvb[2] / hvb[3]
-    const hero = spriteEl(live, hw, HERO_H, sc, true)
+    const HH = phone ? HERO_H * 2 : HERO_H
+    const hw = HH * hvb[2] / hvb[3]
+    const hero = spriteEl(live, hw, HH, sc, true)
     hero.setAttribute('viewBox', hvb.map(n => n.toFixed(1)).join(' '))
     const paint = sprite(LP, hero)
     // הצל של הדמות: אלמנט משלו מתחתיה, זז איתה
-    const heroShadow = spriteEl(live, hw, HERO_H, sc, true)
+    const heroShadow = spriteEl(live, hw, HH, sc, true)
     heroShadow.setAttribute('viewBox', hero.getAttribute('viewBox')!); heroShadow.style.zIndex = '1'
     heroShadow.innerHTML = `<g fill="#1d2a10" opacity=".26">${LP.castShadow(LP.hero(lookRef.current, { size: 100, pose: 'stand', t: 0 }), shadowCam(LP.camera({ a: TILT })))}</g>`
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -493,11 +504,12 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     if (still && from < target) setTimeout(() => arriveRef.current?.(), 0)
     if (from > target || still) from = target          // איפוס / בלי תנועה: קפיצה
     if (from < target) walkStart = t0 + 40
-    const dur = Math.min(4, target - from) * 1950        // הליכה נינוחה — שהילד ייהנה ממנה
+    const dur = Math.min(4, target - from) * WALK_MS
+    let stepN = -1
 
     // העצמים שעומדים באזור של הדמות או של חיה: עותק שלהם בשכבה החיה, ממוין לפי עומק
     const heroArea: (Box & { foot: number })[] = []
-    for (let u = Math.min(from, target) - .1; u <= target + .1; u += .08) heroArea.push({ x0: px(u) - hw / 2, x1: px(u) + hw / 2, y0: py(u) - HERO_H + 6, y1: py(u) + 6, foot: py(u) })
+    for (let u = Math.min(from, target) - .1; u <= target + .1; u += .08) heroArea.push({ x0: px(u) - hw / 2, x1: px(u) + hw / 2, y0: py(u) - HH + 6, y1: py(u) + 6, foot: py(u) })
     const areas = heroArea
     const actors: Actor[] = [{ key: py(from), el: hero }]
     for (const it of items) {
@@ -530,7 +542,12 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
       else if (wave && now - wave < 1800) { pose = 'wave'; expression = 'joy' }
       pos.current = u
       const x = px(u), y = py(u)
-      put(hero, x - hw / 2, y - HERO_H + 6); put(heroShadow, x - hw / 2, y - HERO_H + 6)
+      put(hero, x - hw / 2, y - HH + 6); put(heroShadow, x - hw / 2, y - HH + 6)
+      // צעדים על השביל: צליל רך בכל דריכה
+      if (pose === 'walk') {
+        const n = Math.floor(t * LEG_HZ * 2)
+        if (n !== stepN) { if (stepN >= 0) footstep(n); stepN = n }
+      } else stepN = -1
       actors[0].key = y + 4
       // המצלמה: הדמות בשליש העליון (השביל שלפניה — למטה)
       const goal = y - H * .34
@@ -543,7 +560,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
         // הליכה ועמידה מהמטמון (שלב בצעד / בנשימה); נפנוף וחגיגה — חיים, הם קצרים
         const lk = JSON.stringify(lookRef.current)
         const live = pose !== 'walk' && pose !== 'stand'
-        const fk = pose === 'walk' ? Math.floor(((t / (1 / 1.5)) % 1) * STEP_FRAMES) : pose === 'stand' ? Math.floor(((t * 2.2 / 6.283) % 1) * 6) : t.toFixed(2)
+        const fk = pose === 'walk' ? Math.floor(((t * LEG_HZ) % 1) * STEP_FRAMES) : pose === 'stand' ? Math.floor(((t * 2.2 / 6.283) % 1) * 6) : t.toFixed(2)
         // בהליכה הדמות פונה לכיוון השביל (שלושה רבעים): מלפנים תנועת הרגליים כמעט לא נראית, והיא נראית מחליקה
         const rot = pose === 'walk' ? walkRot(u) : 0
         paint(live ? 'x' + now : lk + pose + fk + expression + rot, () => LP.hero(lookRef.current, { size: 100, pose, t: pose === 'walk' ? +fk / STEP_FRAMES / 1.5 : pose === 'stand' ? +fk / 6 * 6.283 / 2.2 : t, rot, expression }))
@@ -555,7 +572,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     raf = requestAnimationFrame(frame)
     return () => { cancelAnimationFrame(raf); live.replaceChildren() }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- worlds / lessonId / items: נבנים מחדש עם הצעד
-  }, [LP, steps, H, paused, items, scale, VW])
+  }, [LP, steps, H, paused, items, scale, VW, phone])
 
   // ---- הכנה מראש בזמן מת: הקטע הבא של המפה ופריימי ההליכה, כדי שהצעד הבא לא ייתקע ----
   useEffect(() => {
@@ -649,7 +666,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     // לרוחב: רק מה שהמצלמה יכולה לראות בהליכה אל התחנה (בטלפון — רצועה צרה; במחשב — הכול)
     let lx = W, rx = 0
     for (let u = st - 1; u <= st + .001; u += .1) { const c = camXOf(u); lx = Math.min(lx, c); rx = Math.max(rx, c) }
-    const X0 = Math.max(-10, lx - VW / 2 - 20), X1 = Math.min(W + 10, rx + VW / 2 + 20)
+    const X0 = Math.max(-10, lx - VW / 2 - 60), X1 = Math.min(W + 10, rx + VW / 2 + 60)
     // בטלפון תמונה קלה יותר
     let dpr = Math.min(phone ? 1.5 : 2, window.devicePixelRatio || 1)
     const cssW = (X1 - X0) * scale, cssH = L.LH * scale, budget = phone ? 3e6 : 6e6

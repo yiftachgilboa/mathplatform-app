@@ -14,6 +14,7 @@ import VideoStage, { videoPos } from './VideoStage'
 import PracticeStage from './PracticeStage'
 import WorldMap from './WorldMap'
 import LessonPath from './LessonPath'
+import LessonMini from './LessonMini'
 
 type Activity = { lessonId: string; stage: number; started: number }
 
@@ -203,6 +204,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }, [act, worldDone, map?.steps])
 
   function start() {
+    tapStation()
     if (arrow === 2 || arrow === 3) warmSpeech()   // רק בלחיצה הדפדפן מרשה קול
     if (!learned) { setLearned(true); try { localStorage.setItem(learnedKey, '1') } catch { /* */ } }
     ok.current = false
@@ -314,6 +316,16 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }
 
   const lessonNo = course.lessons.findIndex(l => l.id === lesson.id) + 1
+  // שיעור / שלב קודם והבא (חיצים, גרירה בכרטיסים)
+  const lessonNav = {
+    onPrev: lessonIdx > 0 && !act && !swap ? () => { tapStage(); setPick(null); setLessonPick(lessonIdx - 1) } : undefined,
+    onNext: lessonIdx < course.lessons.length - 1 && !act && !swap ? () => { tapStage(); setPick(null); setLessonPick(lessonIdx + 1) } : undefined,
+  }
+  const si = stages.indexOf(arrow)
+  const stageNav = {
+    onPrev: si > 0 && !act && !swap ? () => { tapStage(); setPick(stages[si - 1]) } : undefined,
+    onNext: si >= 0 && si < stages.length - 1 && !act && !swap ? () => { tapStage(); setPick(stages[si + 1]) } : undefined,
+  }
   const panelLesson = course.lessons.find(l => l.id === shownId) ?? lesson
   const actLesson = act ? course.lessons.find(l => l.id === act.lessonId)! : null
   const worldLesson = worldDone ? course.lessons.find(l => l.id === worldDone) : null
@@ -322,7 +334,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     <>
       <CourseHeader hello={fill(ui.welcome, { name: childName })} avatar={avatar} avatarLabel={ui.yourAvatar} logoutLabel={ui.logout}
         platformHref={`/child/${childId}`} platformLabel={ui.toPlatform}
-        parentHref={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`} parentLabel={ui.parent.link} strip={heroProps && <HeroStrip {...heroProps} />} />
+        parentHref={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`} parentLabel={ui.parent.link} parentButton strip={heroProps && <HeroStrip {...heroProps} noHero />} />
       <div className="c-wrap m-wrap">
         <div className="c-side">
           {heroProps && <HeroCard {...heroProps} />}
@@ -330,10 +342,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
             {panelLesson.id === lesson.id ? (
               <LessonPath key={lesson.id} title={fill(mui.key, { key: lesson.key })} number={fill(mui.lesson, { n: lessonNo })} stages={stages}
                 labels={mui.stages} done={done} arrow={arrow} progress={progress} progressLabel={mui.progress}
-                tint={lesson.tint} deep={lesson.deep} onPick={s => !act && !swap && setPick(s)} onToggle={s => !act && !swap && toggleDone(s)}
-                nav={{ prevLabel: mui.prevLesson, nextLabel: mui.nextLesson,
-                  onPrev: lessonIdx > 0 && !act ? () => { setPick(null); setLessonPick(lessonIdx - 1) } : undefined,
-                  onNext: lessonIdx < course.lessons.length - 1 && !act ? () => { setPick(null); setLessonPick(lessonIdx + 1) } : undefined }} />
+                tint={lesson.tint} deep={lesson.deep} onPick={s => { if (!act && !swap) { tapStage(); setPick(s) } }} onToggle={s => !act && !swap && toggleDone(s)}
+                nav={{ prevLabel: mui.prevLesson, nextLabel: mui.nextLesson, ...lessonNav }} stageSwipe={stageNav} />
             ) : (   // השיעור שהסתיים, עד שהדמות מגיעה לעולם החדש
               <LessonPath key={panelLesson.id} title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })}
                 stages={pathStages(panelLesson)} labels={mui.stages} done={[...(state.done[panelLesson.id] ?? []), TEST]} arrow={TEST} progress={1}
@@ -347,9 +357,13 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
           </div>
         </div>
         <main className="c-main">
+          {/* טלפון: הכרטיס המצומצם מעל המפה (המלא נשאר למטה) */}
+          <LessonMini number={fill(mui.lesson, { n: lessonNo })} title={fill(mui.key, { key: lesson.key })} stageLabel={(mui.stages as Record<string, string>)[arrow]}
+            done={done.includes(arrow)} progress={progress} progressLabel={mui.progress} tint={lesson.tint} deep={lesson.deep}
+            lesson={lessonNav} stage={stageNav} />
           <section className="c-stage m-stage">
             {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act || shopOpen}
-              onNext={!act && !worldDone && !swap ? () => setMap(m => m && { ...m, steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], last: null }) : undefined}
+              onNext={!act && !worldDone && !swap ? () => { tapStation(); setMap(m => m && { ...m, steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], last: null }) } : undefined}
               onArrive={swapPanel} startLabel={mui.start} onStart={act || worldDone ? undefined : start} hand={!act && !worldDone && (!learned || idleHand)} />}
             {act && actLesson ? (
               <div className="m-act panel-in">
@@ -378,7 +392,6 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
               <p className="m-world pop">{fill(mui.worldDone, { key: worldLesson.key })}</p>
             )}
           </section>
-          <a className="m-parent" href={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`}>{ui.parent.link}</a>
           {test && (
             <div className="m-tools">
               <span>עמוד בדיקה — המפה נשמרת במכשיר בלבד</span>
@@ -393,6 +406,10 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     </>
   )
 }
+
+/** צלילים: לחיצה על תחנה (שני צלילים עולים) ועל שלב / שיעור (נקישה רכה) */
+function tapStation() { tone(660, .1, 'triangle', .06); tone(990, .14, 'triangle', .05, .07) }
+function tapStage() { tone(560, .06, 'triangle', .05) }
 
 /** יד מצביעה (כמו במפה), מסובבת — דוחפת את השיעור החדש פנימה */
 const HAND = (

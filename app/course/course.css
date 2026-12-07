@@ -483,3 +483,17 @@
   .pr-num.pr-pos,.pr-num .pr-pos{font-size:24px}
   .pr-num{font-size:20px;flex:none}
 }
+
+/* עמוד הילד: מסך הורה ככפתור ברור */
+.c-parentbtn{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--ink)!important;text-decoration:none;white-space:nowrap;flex:none}
+/* טלפון: כרטיס השיעור המצומצם מעל המפה */
+.m-mini{display:none}
+@media (max-width:699px){
+  .m-mini{display:block;background:var(--tint);border-radius:18px;padding:8px 16px;margin:0 0 10px;overflow:hidden}
+  .m-mini-row{margin:0;min-height:36px;display:flex;align-items:center;gap:6px;font-size:16px;user-select:none;cursor:grab}
+  .m-mini-row b{font-weight:500}
+  .m-mini-stage .m-arrow{opacity:1;color:var(--deep)}
+  .m-mini-stage .m-check{width:18px;height:18px;flex:none}
+  .m-mini-name{font-weight:500;flex:none}
+  .m-mini-stage .m-bar{flex:1;max-width:140px;margin:0 6px}
+}

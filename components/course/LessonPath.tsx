@@ -1,10 +1,11 @@
 'use client'
+import { useSwipe } from './useSwipe'
 
 /**
  * עמוד הילד — לוח השיעור (מתחת לדמות): שם המפתח ומספר השיעור (לא כפתור), רשימת השלבים ובר.
  * החץ מסמן את מה שיתחיל ב״התחל״. לחיצה על שלב מזיזה את החץ — בשביל הורה / ילד גדול, ולכן זה לא נראה כמו כפתור.
  */
-export default function LessonPath({ title, number, stages, labels, done, arrow, progress, progressLabel, tint, deep, onPick, onToggle, nav }: {
+export default function LessonPath({ title, number, stages, labels, done, arrow, progress, progressLabel, tint, deep, onPick, onToggle, nav, stageSwipe }: {
   title: string
   number: string
   stages: number[]
@@ -21,13 +22,18 @@ export default function LessonPath({ title, number, stages, labels, done, arrow,
   onToggle?: (stage: number) => void
   /** שיעור קודם / הבא — טקסט שקט מתחת לשלבים */
   nav?: { prevLabel: string; nextLabel: string; onPrev?: () => void; onNext?: () => void }
+  /** גרירה לרוחב על רשימת השלבים: שלב קודם / הבא */
+  stageSwipe?: { onPrev?: () => void; onNext?: () => void }
 }) {
+  const sl = useSwipe(nav?.onPrev, nav?.onNext), ss = useSwipe(stageSwipe?.onPrev, stageSwipe?.onNext)
   return (
     <>
     <section className="m-lesson" style={{ '--tint': tint, '--deep': deep } as React.CSSProperties}>
-      <p className="m-key">{title}</p>
-      <p className="m-num">{number}</p>
-      <ul className="m-steps">
+      <div {...sl}>
+        <p className="m-key">{title}</p>
+        <p className="m-num">{number}</p>
+      </div>
+      <ul className="m-steps" {...ss}>
         {stages.map(s => (
           <li key={s}>
             <button type="button" className="m-step" data-cur={s === arrow || undefined} data-done={done.includes(s) || undefined}
