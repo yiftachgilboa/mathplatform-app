@@ -1002,6 +1002,8 @@
         sideL: .55 + 1.0 * hit * (1 - rest), armL: .7 * hit * (1 - rest), elbowL: .4, sideR: .35 + .4 * back, armR: -.6 * hit * (1 - rest) - .2 * back, elbowR: .5,
         bob: -.02 * lean + .01 * hit };
     },
+    // the same kick with the left foot (the body mirrored: every L joint takes the R value and back)
+    kickL: (t, o) => { const k = poses.kick(t, o), m = {}; Object.keys(k).forEach(n => { m[/L$/.test(n) ? n.slice(0, -1) + 'R' : /R$/.test(n) ? n.slice(0, -1) + 'L' : n] = k[n]; }); return m; },
     // a goalkeeper waiting: knees bent, feet apart, the arms out and forward, a small bounce
     ready: t => {
       const b = Math.abs(Math.sin(t * 5.5));
@@ -1012,7 +1014,7 @@
     dive: t => ({ sideL: 2.95, sideR: 2.95, armL: .05, armR: .05, elbowL: 0, elbowR: 0, legL: -.15, legR: .2, kneeL: .35, kneeR: .15,
       legSideL: .12, legSideR: .2, bob: .01 * Math.sin(t * 9) }),
   };
-  const poseExpression = { run: 'happy', kick: 'happy', ready: 'happy', dive: 'surprised', slide: 'joy', stand: 'happy', walk: 'happy', jump: 'joy', cheer: 'joy', scared: 'scared', wave: 'happy', think: 'puzzled' };
+  const poseExpression = { run: 'happy', kick: 'happy', kickL: 'happy', ready: 'happy', dive: 'surprised', slide: 'joy', stand: 'happy', walk: 'happy', jump: 'joy', cheer: 'joy', scared: 'scared', wave: 'happy', think: 'puzzled' };
 
   // direction of a limb: down, swung forward by `fwd`, raised outward by `side` (sign = which side)
   function limbEnd(j, fwd, side, sign, L) {
@@ -2450,7 +2452,7 @@
   // draws a living character into an <svg> and keeps it alive (a fixed pool of polygons; a resting body is not redrawn, only its
   // face). o: make(p) → object, mind, input() → the mind's input (+ anything make needs; a number in `redraw` forces a new body),
   // a = camera tilt, fps, talkBody: the body moves with the words (a moustache). → stop()
-  const MOVING = { run: 1, kick: 1, ready: 1, dive: 1, slide: 1, walk: 1, jump: 1, cheer: 1, scared: 1, wave: 1, think: 1 };
+  const MOVING = { run: 1, kick: 1, kickL: 1, ready: 1, dive: 1, slide: 1, walk: 1, jump: 1, cheer: 1, scared: 1, wave: 1, think: 1 };
   function perform(el, o) {
     const NS = 'http://www.w3.org/2000/svg', D = el.ownerDocument, cam = camera({ a: o.a == null ? .3 : o.a }), g = D.createElementNS(NS, 'g'), fg = D.createElementNS(NS, 'g'), og = D.createElementNS(NS, 'g'), pool = [], opool = [];
     el.replaceChildren(g, fg, og); // og: meshes marked .overFace (pirate hats), over the face layer
