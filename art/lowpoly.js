@@ -984,8 +984,35 @@
         elbowL: .5, elbowR: .5, bob: -.13 };
     },
     wave: t => ({ sideR: 2.1, armR: .2, elbowR: .1, elbowSideR: .75 + .4 * Math.sin(t * 8), armL: .05, elbowL: .25, bob: .004 * Math.sin(t * 2.2) }),
+    // ---- the penalty test (8.12.2026 — new, waiting for approval) ----
+    // running: a walk with longer strides, faster, the arms swing high
+    run: t => {
+      const p = t * Math.PI * 2 * 2.4, s = Math.sin(p), c = Math.cos(p);
+      return { legL: .85 * s, legR: -.85 * s, kneeL: 1.05 * Math.max(0, c), kneeR: 1.05 * Math.max(0, -c),
+        armL: -.85 * s, armR: .85 * s, elbowL: .9, elbowR: .9, bob: .03 * Math.abs(Math.sin(p)) };
+    },
+    // a kick with the right foot, t from 0: wind up (the leg back, the knee bent) → strike (the leg swings far forward) → follow through.
+    // The contact is at t ≈ .3 s (LP.KICK_AT)
+    kick: t => {
+      const e = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), sm = q => q * q * (3 - 2 * q);
+      const back = sm(e(0, .2)), hit = sm(e(.2, .34)), rest = sm(e(.6, .9));
+      const legR = (-.95 * back + 2.45 * hit) * (1 - rest), kneeR = (1.45 * back - 1.35 * hit) * (1 - rest);
+      const lean = back - hit * .4;
+      return { legR, kneeR: Math.max(0, kneeR), legL: .12 * hit, kneeL: .25 + .2 * back, legSideR: .1,
+        sideL: .55 + 1.0 * hit * (1 - rest), armL: .7 * hit * (1 - rest), elbowL: .4, sideR: .35 + .4 * back, armR: -.6 * hit * (1 - rest) - .2 * back, elbowR: .5,
+        bob: -.02 * lean + .01 * hit };
+    },
+    // a goalkeeper waiting: knees bent, feet apart, the arms out and forward, a small bounce
+    ready: t => {
+      const b = Math.abs(Math.sin(t * 5.5));
+      return { legL: .3, legR: .3, kneeL: .62, kneeR: .62, legSideL: .32, legSideR: .32, armL: .75, armR: .75, sideL: .95, sideR: .95,
+        elbowL: .55, elbowR: .55, elbowSideL: .2, elbowSideR: .2, bob: -.05 + .012 * b };
+    },
+    // diving (the game turns the whole body on its side): the arms stretched over the head, the legs straight behind
+    dive: t => ({ sideL: 2.95, sideR: 2.95, armL: .05, armR: .05, elbowL: 0, elbowR: 0, legL: -.15, legR: .2, kneeL: .35, kneeR: .15,
+      legSideL: .12, legSideR: .2, bob: .01 * Math.sin(t * 9) }),
   };
-  const poseExpression = { slide: 'joy', stand: 'happy', walk: 'happy', jump: 'joy', cheer: 'joy', scared: 'scared', wave: 'happy', think: 'puzzled' };
+  const poseExpression = { run: 'happy', kick: 'happy', ready: 'happy', dive: 'surprised', slide: 'joy', stand: 'happy', walk: 'happy', jump: 'joy', cheer: 'joy', scared: 'scared', wave: 'happy', think: 'puzzled' };
 
   // direction of a limb: down, swung forward by `fwd`, raised outward by `side` (sign = which side)
   function limbEnd(j, fwd, side, sign, L) {
@@ -2423,7 +2450,7 @@
   // draws a living character into an <svg> and keeps it alive (a fixed pool of polygons; a resting body is not redrawn, only its
   // face). o: make(p) → object, mind, input() → the mind's input (+ anything make needs; a number in `redraw` forces a new body),
   // a = camera tilt, fps, talkBody: the body moves with the words (a moustache). → stop()
-  const MOVING = { slide: 1, walk: 1, jump: 1, cheer: 1, scared: 1, wave: 1, think: 1 };
+  const MOVING = { run: 1, kick: 1, ready: 1, dive: 1, slide: 1, walk: 1, jump: 1, cheer: 1, scared: 1, wave: 1, think: 1 };
   function perform(el, o) {
     const NS = 'http://www.w3.org/2000/svg', D = el.ownerDocument, cam = camera({ a: o.a == null ? .3 : o.a }), g = D.createElementNS(NS, 'g'), fg = D.createElementNS(NS, 'g'), og = D.createElementNS(NS, 'g'), pool = [], opool = [];
     el.replaceChildren(g, fg, og); // og: meshes marked .overFace (pirate hats), over the face layer
@@ -2579,7 +2606,22 @@
     return svg;
   };
 
-  const LP = { mind, perform, lookAt, hero, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
+  // ---------- the penalty test (8.12.2026 — new, waiting for approval) ----------
+  Object.assign(make, {
+    // a soccer ball: white faceted sphere, a black pentagon around each of the 12 corners (as the dome's ball).
+    // o.spin = [a, b]: rolled around the screen axis and around the vertical axis (a flying ball turns)
+    soccerBall(o) {
+      const S = o.size || 40, R = S / 2, sp = o.spin || [0, 0];
+      const b = icosphere(2, o.mat || mat.ballWhite, (o.seed || 1) * 171);
+      b.f.forEach(f => { if (f[0] < 12 || f[1] < 12 || f[2] < 12) f[3] = mat.dark; });
+      b.rotZ(.35 + sp[1]).rotY(.2 + sp[0]).scale(R).move(0, 0, R);
+      b.center = [0, 0, R];
+      return place([b], Object.assign({ rot: 0 }, o), R * .9);
+    },
+  });
+
+  const KICK_AT = .3;
+  const LP = { KICK_AT, mind, perform, lookAt, hero, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
   root.LP = LP;
   useTheme('day');
 })(typeof window !== 'undefined' ? window : globalThis);
