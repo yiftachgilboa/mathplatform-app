@@ -91,7 +91,7 @@ const G=13, GW=3.66, GH=2.44, PR=.09, KZ=G-.4, BZ=5, F=640, GRAV=9.8;
    hero right of the right ball), the hero waits further back at the side, then runs forward to the ball. fit() takes the one that shows everything bigger */
 const LAYOUTS=[{BX:[-1.05,0,1.05],PX:-2.2,PZ:5.45,rv:.32},{BX:[-1.05,-.25,.55],PX:-1.95,PZ:7.4,rv:.38,narrow:1}];
 let BX=LAYOUTS[0].BX, PX=LAYOUTS[0].PX, PZ=LAYOUTS[0].PZ, NARROW=0;
-const KICK_DX=.34, KICK_DZ=-.38;   // where the hero stands to kick: right of the ball, closer to the camera (the left foot reaches it)
+const KICK_DX=-.2, KICK_DZ=-.38, LANE=.85;   // kick spot: a little left of the ball (right foot), closer to the camera; LANE: the run in front of the balls   // where the hero stands to kick: right of the ball, closer to the camera (the left foot reaches it)
 let RV0=.32;   // the ball's radius at the spot (a tall phone: bigger, the goal limits the width there anyway)
 const rv=Z=>.22+(RV0-.22)*Math.max(0,Math.min(1,(G-Z)/(G-BZ)));      // the ball: bigger near the camera (room for the number), real-ish at the goal
 const KEEP_H=1.75, HERO_H=1.35;
@@ -106,7 +106,7 @@ function fit(){
   let best=null;
   LAYOUTS.forEach(lay=>{
     const bx=lay.BX,need=[[-GW-.2,3.45,KZ],[GW+.2,3.45,KZ],[-GW-.2,GH+.1,G],[GW+.2,GH+.1,G],[bx[0]-lay.rv-.08,0,BZ],[bx[2]+lay.rv+.08,0,BZ],[bx[2]+lay.rv,2*lay.rv+.06,BZ],[0,-.06,BZ-.25],
-      [lay.PX-.55,0,lay.PZ],[lay.PX-.55,HERO_H+.1,lay.PZ],[bx[2]+KICK_DX+.6,0,BZ+KICK_DZ],[bx[2]+KICK_DX+.6,HERO_H+.1,BZ+KICK_DZ]]
+      [lay.PX-.55,0,lay.PZ],[lay.PX-.55,HERO_H+.1,lay.PZ],[bx[2]+.4,0,BZ+KICK_DZ],[bx[2]+.4,HERO_H+.1,BZ+KICK_DZ]]
       .concat(lay.narrow?[]:[[lay.PX-.5,0,BZ+KICK_DZ],[lay.PX-.5,HERO_H+.1,BZ+KICK_DZ]]);
     for(let ch=1.2;ch<=2.61;ch+=.1){
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
@@ -176,7 +176,7 @@ function placeShadow(e,X,Y,Z,k=1){const [x,y]=P(X,0,Z),r=S(rv(Z),Z),h=Math.max(0
 
 /* ---------- the characters (living, the library's mind) ---------- */
 const CAM=LP.camera({a:.3});
-const keeperMake=o=>LP.make.buddy(Object.assign({outfit:'kid',size:100,shirt:LP.dye('#9fd23c'),pants:LP.dye('#2d3a4b'),shoe:LP.dye('#33373b'),hair:LP.dye('#2a2420'),browColor:'#1d1a17'},o));
+const keeperMake=o=>LP.make.buddy(Object.assign({outfit:'kid',size:100,shirt:LP.dye('#9fd23c'),pants:LP.dye('#2d3a4b'),shoe:LP.dye('#33373b'),hair:LP.dye('#2a2420'),browColor:'#1d1a17',gloves:true},o));
 const hBox=o=>LP.bounds(LP.facets(o,CAM)).h;
 const KEEP_UNITS=hBox(keeperMake({pose:'stand'})), HERO_UNITS=hBox(LP.hero(LOOK,{pose:'stand'}));
 const K={x:0,y:KEEP_H*.5,th:0,lift:0,pose:'holdBoth',expr:null,mood:'calm',look:null,mode:'idle',target:0,nextStep:0,hands:null,walkPh:0};
@@ -184,13 +184,13 @@ const H={x:PX,z:PZ,pose:'stand',rot:.6,idle:true,expr:null,look:null};
 const SIGN={mode:'over',dx:0,dy:0,rot:0,op:0,text:''};
 LP.perform($('kBody'),{a:.3,fps:24,mind:LP.mind({acts:[{expression:'joy',ms:1200},{expression:'surprised',ms:1000},{expression:'puzzled',ms:1300}],turn:.25}),
   make:p=>{const o=keeperMake(p);if(o.hands){const f=q=>LP.project(q,CAM);K.hands={L:f(o.hands.L),R:f(o.hands.R)}}return o},
-  input:()=>({pose:K.pose,expression:K.expr,mood:K.mood,look:K.look,idle:K.mode==='idle',rot:0})});
+  input:()=>({pose:K.pose,expression:K.expr,mood:K.mood,look:K.look,idle:K.mode==='idle',rot:K.rot||0})});
 LP.perform($('pBody'),{a:.3,fps:30,mind:LP.mind({turn:.3}),make:p=>LP.hero(LOOK,p),
   input:()=>({pose:H.pose,expression:H.expr,look:H.look,idle:H.idle,rot:H.rot})});
 
 /* the sign the keeper holds: a placard over the head on wooden sticks (two hands, or one hand to the side) */
 function drawSign(){
-  $('sign').innerHTML=`<g id="signIn"><g id="sticks"></g><rect x="-66" y="-66" width="132" height="66" rx="8" fill="#a8703f"/><rect x="-60" y="-60" width="120" height="54" rx="5" fill="#fffaf0"/>
+  $('sign').innerHTML=`<g id="signIn" opacity="0"><g id="sticks"></g><rect x="-66" y="-66" width="132" height="66" rx="8" fill="#a8703f"/><rect x="-60" y="-60" width="120" height="54" rx="5" fill="#fffaf0"/>
     <text x="0" y="-21" text-anchor="middle" font-size="34" font-weight="500" fill="#33373b" font-family="Rubik,sans-serif" direction="ltr">${SIGN.text}</text></g>`;
   SIGN.geo=null;
 }
@@ -218,10 +218,11 @@ const sideIn=q=>1-Math.pow(1-Math.max(0,q),2);       // fast at the take-off, sl
 function keeperAt(t,p){
   if(!p||t<p.t0)return {x:p?p.x0:0,y:C0,th:0};
   const q=Math.min(1,(t-p.t0)/p.dur);
-  let x=p.x0+p.D*sideIn((q-.08)/.92),th=p.th*easeOut(Math.min(1,q/.45)),y=C0+(p.y1-C0)*easeOut(q)+(p.th?.22*Math.sin(Math.PI*q):0);
-  if(t>p.t0+p.dur&&p.th){                             // landing: falls to the grass, keeps sliding a bit, ends lying
-    const u=Math.min(1,(t-p.t0-p.dur)/.38),yg=.32+.55*Math.abs(Math.cos(p.th));
-    y=p.y1+(Math.min(p.y1,yg)-p.y1)*u*u;x+=Math.sign(p.D||p.th)*.22*sideIn(u);th=p.th+(Math.sign(p.th)*1.45-p.th)*easeOut(u)*.6;
+  let x=p.x0+p.D*sideIn(q),th=p.th*easeOut(Math.min(1,q/.4)),y=C0+(p.y1-C0)*easeOut(q);   // sideways, never up
+  if(t>p.t0+p.dur&&p.th){                             // touches the grass and slides on: a third of the dive more, slowing to a stop
+    const u=(t-p.t0-p.dur),f=Math.min(1,u/.2),yg=.3+.5*Math.abs(Math.cos(p.th));
+    y=p.y1+(Math.min(p.y1,yg)-p.y1)*f*f;th=p.th+(Math.sign(p.th)*1.5-p.th)*easeOut(f)*.7;
+    x+=p.D/3*sideIn(Math.min(1,u/.75));
   }
   return {x,y,th};
 }
@@ -281,7 +282,7 @@ const ZONES={
     barR:()=>({tx:U(1.2,3.3),ty:GH+U(.03,.22),keep:'any',want:'bar'}),
     corner:s=>({tx:s*(GW+U(-.05,.12)),ty:GH+U(0,.15),keep:'any',want:'frame'}),
     save:s=>({tx:s*U(.9,2.1),ty:U(.3,1.2),keep:'to',want:'keeper'}),
-    saveHigh:s=>({tx:s*U(.9,2.2),ty:U(1.3,2.1),keep:'to',want:'keeper'}),
+    saveHigh:s=>({tx:s*U(.9,2),ty:U(1.25,1.6),keep:'to',want:'keeper'}),
     saveLow:()=>({tx:U(-.5,.5),ty:U(.3,.7),keep:'to',want:'keeper'}),   // low in the middle: the legs stop it
     wide:s=>({tx:s*U(4.1,5),ty:U(.3,1.8),keep:'any',want:'out'}),
     over:()=>({tx:U(-3,3),ty:U(2.95,3.7),keep:'any',want:'out'}),
@@ -289,14 +290,18 @@ const ZONES={
 };
 const SIDED={saveHigh:0,save:0,lowCorner:1,midSide:1,topCorner:1,postIn:1,postOutLow:1,postOutHigh:1,corner:1,wide:1};
 function keeperPlan(kind,tx,ty,T,x0,sk){
-  const ta=T*(KZ-BZ)/(G-BZ),dur=.55;
-  if(kind==='to'){                                     // a save: at the ball's arrival the hands are where the ball is
-    const qa=.72,th=sk*(1.42-.62*Math.max(0,Math.min(1,ty/2.1))),cx=tx-.85*Math.sin(th),cy=Math.max(.42,ty-.85*Math.cos(th));
-    let D=(cx-x0)/sideIn((qa-.08)/.92);if(D*sk<.25)D=sk*.25;
-    const y1=C0+(cy-C0-.22*Math.sin(Math.PI*qa))/easeOut(qa);
-    return {x0,th,D,y1:Math.max(.3,y1),t0:ta-qa*dur,dur};
+  const ta=T*(KZ-BZ)/(G-BZ),t0=U(0,.05);             // the dive starts at the kick (a tiny reaction)
+  if(kind==='to'){                                     // a save: when the ball arrives the hands are where the ball is
+    const qa=.8,dur=(ta-t0)/qa;
+    let th=sk*(1.42-.62*Math.max(0,Math.min(1,ty/2.1)));
+    if(ty-.85*Math.cos(th)>C0)th=sk*Math.acos(Math.min(1,(ty-C0)/.85));   // the centre never above standing height
+    const cx=tx-.85*Math.sin(th),cy=Math.min(C0,Math.max(.4,ty-.85*Math.cos(th)));
+    let D=(cx-x0)/sideIn(qa);if(D*sk<.25)D=sk*.25;
+    const y1=Math.max(.3,Math.min(C0,C0+(cy-C0)/easeOut(qa)));
+    return {x0,th,D,y1,t0,dur};
   }
-  return {x0,th:sk*U(.95,1.45),D:sk*U(.9,1.7),y1:U(.45,1.05),t0:ta-dur*U(.45,.85),dur};
+  const dur=Math.max(.45,ta*U(.8,1.15));
+  return {x0,th:sk*U(.95,1.45),D:sk*U(.9,1.6),y1:U(.45,.8),t0,dur};
 }
 let used=new Set();
 function planShot(ok,bx){
@@ -348,7 +353,9 @@ async function setup(){
   K.th=0;K.y=C0;K.lift=0;K.pose='walk';
   SIGN.text=`${q.n} + ${q.k}`;SIGN.mode=idx%2?'side':'over';SIGN.op=0;drawSign();
   tween(380,t=>{answerBalls.forEach((b,j)=>b.in=easeOut(Math.max(0,Math.min(1,t*1.3-j*.15))))}).then(()=>answerBalls.forEach(b=>b.in=1));
-  const kx0=K.x;await tween(Math.min(700,Math.abs(kx0)*500+150),q=>{K.x=kx0*(1-easeIO(q))});
+  const kx0=K.x;
+  if(Math.abs(kx0)>.08){K.rot=kx0>0?-Math.PI/2:Math.PI/2;await sleep(150);await tween(Math.abs(kx0)/.95*1000,q=>{K.x=kx0*(1-q)});K.rot=0;await sleep(150)}   // walks in profile to the middle, unhurried
+  else await tween(200,q=>{K.x=kx0*(1-q)});
   K.pose=SIGN.mode==='over'?'holdBoth':'hold';K.mode='idle';K.nextStep=performance.now()+1500;
   await sleep(120);
   SIGN.op=1;SIGN.rot=0;SIGN.dx=0;SIGN.dy=-420;
@@ -372,7 +379,7 @@ async function choose(b){
   const tx=b.X+KICK_DX,tz=BZ+KICK_DZ;
   H.idle=false;H.expr=null;
   await runPath(route(tx,tz));
-  H.rot=Math.PI+.35;H.pose='stand';await sleep(160);   // turned to the goal, a little toward the ball on the left
+  H.rot=Math.PI-.2;H.pose='stand';await sleep(160);   // turned to the goal, a little toward the ball on the right
   H.pose='kickL';await sleep(LP.KICK_AT*1000);
   answerBalls.filter(o=>o!==b).forEach(o=>{o.el.remove();o.sh.remove()});
   answerBalls=[];flyEl=b.el;flyShadow=b.sh;
@@ -389,9 +396,11 @@ async function choose(b){
 /* the hero's run: in front of the balls (closer to the camera) — on a wide screen first a step forward from the side;
    upright phone: straight from behind (passes between the balls) */
 function route(tx,tz,back){
-  const via=[PX,BZ+KICK_DZ];
-  if(NARROW)return [[tx,tz]];
-  return back?[via,[tx,tz]]:[via,[tx,tz]];
+  // never through a ball: first along a lane in front of the balls (closer to the camera), then a step in to the spot.
+  // Upright phone: the hero waits behind the balls, so he goes round the left ball (may leave the screen for a moment)
+  const lz=BZ-LANE,side=Math.min(PX,BX[0]-.8);
+  const there=[[side,PZ],[side,lz],[tx,lz],[tx,tz]];
+  return back?[[tx,lz],[side,lz],[side,PZ],[PX,PZ]]:there;
 }
 async function runPath(pts){
   for(const [tx,tz] of pts){const d=Math.hypot(tx-H.x,tz-H.z);if(d<.05)continue;
@@ -428,7 +437,7 @@ function frame(now){
     const pl=flight.sim.plan,k=keeperAt(t,pl);K.x=k.x;K.y=k.y;K.th=k.th;K.lift=0;
     if(t>pl.t0&&pl.th!==0&&K.pose!=='dive')K.pose='dive';
     const n=flight.sim.ev.net;if(n&&t>n.t){const age=t-n.t;drawNet({X:n.X,Y:n.Y,a:Math.min(.6,n.v*.05)*Math.exp(-age*4)});if(age>1.2){flight.sim.ev.net=null;drawNet(null)}}
-    if(t>fr[fr.length-1][0]+.5){const d=flight.done;flight=null;d()}
+    if(t>Math.max(fr[fr.length-1][0],pl.t0+pl.dur+.8)+.5){const d=flight.done;flight=null;d()}
   }
   {const [x,y]=P(K.x,K.y+K.lift,KZ),s=S(KEEP_H,KZ)/KEEP_UNITS;$('kWrap').setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(K.th*57.3).toFixed(1)}) scale(${s.toFixed(4)}) translate(0 ${(KEEP_UNITS/2).toFixed(1)})`);   // turns round the centre of the body
     const tg=fl?P(fl[1],fl[2],fl[3]):pointer;K.look=tg?lookFrom(x,y-S(.5,KZ),tg[0],tg[1]):null}

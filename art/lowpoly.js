@@ -1250,7 +1250,7 @@
     const skin = o.skin || mat.skin, shirt = o.shirt || mat.shirt, pants = o.pants || mat.pants, robe = o.robe || mat.robe;
     const hog = outfit === 'hedgehog';
     const base = outfit === 'kid' ? skin : outfit === 'wizard' ? robe : det ? skin : hog ? (o.mat || mat.hedgeBody) : (o.mat || mat.buddy);
-    const legM = outfit === 'kid' ? pants : det ? felt : base, sleeveM = outfit === 'kid' ? shirt : det ? coat : base, handM = outfit && !hog ? skin : base;
+    const legM = outfit === 'kid' ? pants : det ? felt : base, sleeveM = outfit === 'kid' ? shirt : det ? coat : base, handM = o.gloves ? mat.white : outfit && !hog ? skin : base;   // gloves: a goalkeeper's white gloves (8.12.2026 — new, waiting for approval)
     const meshes = [], handAt = {};
     const chain = (g, parts) => parts.forEach((m, i) => { m.group = g; m.order = i; meshes.push(m); });
     const ball = (p, r, m, sd) => icosphere(0, m, sd).scale(r).move(p[0], p[1], p[2]);
@@ -1300,7 +1300,7 @@
       const sh = [s * rx * .9, 0, zc - rz * .2];
       const el = limbEnd(sh, P['arm' + k], P['side' + k] + .35, s, .1 * H);
       const wr = limbEnd(el, P['arm' + k] + P['elbow' + k], P['side' + k] + .35 + (P['elbowSide' + k] || 0), s, .09 * H);
-      const hd = norm(sub(wr, el)), hand = icosphere(0, handM, seed * 37 + 14 + s).scale(.055 * H).move(wr[0] + hd[0] * .02 * H, wr[1] + hd[1] * .02 * H, wr[2] + hd[2] * .02 * H);
+      const hd = norm(sub(wr, el)), hand = icosphere(0, handM, seed * 37 + 14 + s).scale((o.gloves ? .074 : .055) * H).move(wr[0] + hd[0] * .02 * H, wr[1] + hd[1] * .02 * H, wr[2] + hd[2] * .02 * H);
       handAt[k] = [wr[0] + hd[0] * .02 * H, wr[1] + hd[1] * .02 * H, wr[2] + hd[2] * .02 * H];
       // sleeve, forearm, covers; then a held object over the elbow (it folds forward); the hand last, gripping it
       const parts = [limb(sh, el, .05 * H, .045 * H, sleeveM, seed * 37 + 20 + s), limb(el, wr, .04 * H, .036 * H, outfit === 'kid' ? skin : sleeveM, seed * 37 + 22 + s),
