@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<!-- generated from practices/penalty.html by scripts/build-practices.mjs — edit the source, not this file -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kidodo · מבחן הפנדלים</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="/practices/kidodo-practice.js"></script>
+<style>
+/* מבחן הפנדלים — דגם ראשון: רק מיקום (בלי ארט ובלי תנועת דמויות).
+   5 בעיטות, תרגיל לכל בעיטה, 3 תשובות עוקבות; נכון = גול, טעות = לשוער / לקורה והחוצה. 4 נכונות = עוברים. */
+:root{--ink:#33373b;--kblue:#176fbe;--ok:#1FA36A;--bad:#EF5C55}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(#8fd3f4 0 46%,#5cb85c 46% 100%)}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;user-select:none;-webkit-user-select:none}
+/* top: the 5 kicks (in place of the bar on the way to the chest) */
+header{position:relative;z-index:2;flex:none;display:flex;justify-content:center;align-items:center;gap:8px;padding:12px 60px 4px;min-height:52px}
+.kick{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(0,0,0,.15)}
+.kick.now{background:#fff;border-color:var(--kblue);box-shadow:0 0 0 3px rgba(23,111,190,.25)}
+.kick.goal{background:var(--ok);border-color:var(--ok)}
+.kick.miss{background:var(--bad);border-color:var(--bad)}
+.side{position:absolute;left:10px;top:10px;z-index:5}
+.iconbtn{width:44px;height:44px;border-radius:50%;background:#F4F8FF;color:var(--kblue);font-size:20px;box-shadow:0 4px 0 rgba(23,111,190,.22)}
+/* the scene fills what is left; one coordinate box (the goal and the hero: x 90–510, y 0–520), its bottom on the answers, always whole on the screen */
+.scene{flex:1 1 auto;min-height:0;position:relative}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;direction:ltr}
+/* the answers: three consecutive numbers */
+.answers{position:relative;z-index:2;flex:none;display:flex;direction:ltr;justify-content:center;gap:14px;padding:6px 12px 14px}
+.ans{min-width:84px;height:68px;padding:0 12px;border-radius:16px;background:#fff;font-size:34px;font-weight:500;
+  box-shadow:0 6px 0 rgba(23,111,190,.3);transition:transform .12s,opacity .2s}
+.ans:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(23,111,190,.3)}
+.ans.right{background:var(--ok);color:#fff}
+.ans.wrong{background:var(--bad);color:#fff}
+.answers.off .ans{pointer-events:none}
+.answers.off .ans:not(.right):not(.wrong){opacity:.45}
+/* landscape phone: the answers go to the side, so the goal keeps its height */
+@media (max-height:480px) and (orientation:landscape){
+  .app{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto minmax(0,1fr)}
+  header{grid-column:1/-1;min-height:44px;padding-top:8px}
+  .answers{flex-direction:column;justify-content:center;padding:0 18px 0 10px}
+  .ans{height:60px}
+}
+@media (min-width:700px) and (min-height:560px){.ans{min-width:110px;height:80px;font-size:40px}.answers{gap:22px;padding-bottom:24px}}
+/* end */
+.end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,40,30,.45);z-index:10}
+.end.show{display:flex}
+.card{background:#fff;border-radius:22px;padding:22px 26px;text-align:center;min-width:260px;box-shadow:0 8px 0 rgba(0,0,0,.15)}
+.card h2{font-size:28px;font-weight:500;margin-bottom:6px}
+.card .score{font-size:20px;margin-bottom:12px}
+.card .row{display:flex;justify-content:center;gap:8px;margin-bottom:16px}
+.btns{display:flex;justify-content:center;gap:14px}
+.tile{width:64px;height:56px;border-radius:14px;color:#fff;font-size:26px;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.tile.go{background:var(--ok)}.tile.again{background:var(--kblue)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="side"><button class="iconbtn" id="exit" aria-label="יציאה">✕</button></div>
+  <header id="kicks" aria-label="בעיטות"></header>
+  <div class="scene">
+    <svg id="svg" viewBox="90 0 420 520" preserveAspectRatio="xMidYMax meet">
+      <!-- the stands behind the goal (only a band, for the place) -->
+      <rect x="-2000" y="40" width="4600" height="150" fill="#6d7f99" opacity=".35"/>
+      <!-- grass: from the goal line down, past the box edges on wide screens -->
+      <rect x="-2000" y="190" width="4600" height="2000" fill="#5cb85c"/>
+      <path d="M-2000 190H2600" stroke="#fff" stroke-width="3" opacity=".8"/>
+      <!-- the penalty box (perspective) and the spot -->
+      <path d="M40 190 L-60 330 H660 L560 190" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>
+      <path d="M150 190 L120 232 H480 L450 190" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>
+      <ellipse cx="300" cy="400" rx="7" ry="3" fill="#fff" opacity=".9"/>
+
+      <!-- the scoreboard over the goal: the exercise -->
+      <g id="board">
+        <rect x="200" y="0" width="200" height="56" rx="10" fill="#2b3340"/>
+        <text id="ex" x="300" y="40" text-anchor="middle" font-size="34" font-weight="500" fill="#fff" direction="ltr"></text>
+      </g>
+
+      <!-- the goal: posts 120..480, bar at 80, line at 190 (real proportions 7.32 × 2.44 ≈ 3:1) -->
+      <rect x="120" y="80" width="360" height="110" fill="#fff" opacity=".25"/>
+      <g stroke="#fff" stroke-width="1" opacity=".5">
+        <path d="M150 80V190M180 80V190M210 80V190M240 80V190M270 80V190M300 80V190M330 80V190M360 80V190M390 80V190M420 80V190M450 80V190"/>
+        <path d="M120 102H480M120 124H480M120 146H480M120 168H480"/>
+      </g>
+      <path d="M120 190V80H480V190" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
+
+      <!-- the keeper (placeholder) -->
+      <g id="keeper"><rect x="-24" y="-70" width="48" height="70" rx="12" fill="#f0a030"/><circle cy="-82" r="16" fill="#f0a030"/></g>
+
+      <!-- our hero, back to us (placeholder), and the ball on the spot -->
+      <g id="hero" transform="translate(225 470)"><rect x="-34" y="-110" width="68" height="110" rx="20" fill="#e2483d"/><circle cy="-128" r="28" fill="#6b4a2e"/></g>
+      <g id="ball" transform="translate(300 396)"><circle r="16" fill="#fff" stroke="#333" stroke-width="2"/><path d="M-6 -4 L0 -9 L6 -4 L4 4 H-4Z" fill="#333"/></g>
+    </svg>
+  </div>
+  <div class="answers" id="answers"></div>
+</div>
+<div class="end" id="end"><div class="card">
+  <h2 id="endTitle"></h2>
+  <div class="row" id="endKicks"></div>
+  <div class="score" id="endScore"></div>
+  <div class="btns">
+    <button class="tile again" id="again" aria-label="שוב">↻</button>
+    <button class="tile go" id="next" aria-label="המשך">←</button>
+  </div>
+</div></div>
+<script>const CFG={KICKS:5,PASS:4,STEP_WEIGHTS:{1:.15,2:.4,3:.45},START:[1,17],MAX:20,KICK_MS:650,AFTER_MS:900},KP=window.KidodoPractice||{answer(){},complete:()=>Promise.resolve(),next(){location.reload()},exit(){history.back()}},$=e=>document.getElementById(e),rand=(e,t)=>e+Math.floor(Math.random()*(t-e+1)),shuffle=e=>{e=e.slice();for(let t=e.length-1;t>0;t--){const n=rand(0,t);[e[t],e[n]]=[e[n],e[t]]}return e},pickK=()=>{let e=Math.random();for(const[t,n]of Object.entries(CFG.STEP_WEIGHTS))if((e-=n)<0)return+t;return 3},sleep=e=>new Promise(t=>setTimeout(t,e));function makeTest(){const e=shuffle([0,1,2,rand(0,2),rand(0,2)]),t=new Set,n=[];for(;n.length<CFG.KICKS;){const s=pickK(),o=rand(CFG.START[0],Math.min(CFG.START[1],CFG.MAX-s)),a=o+"+"+s;if(t.has(a))continue;t.add(a);const r=o+s,l=Math.max(1,r-e[n.length]);n.push({n:o,k:s,ans:r,opts:[l,l+1,l+2]})}return n}let test,i,results,busy;const KEEPER_HOME=[300,190];function place(e,t,n,s=1){e.setAttribute("transform",`translate(${t} ${n}) scale(${s})`)}function tween(e,t){return new Promise(n=>{const s=performance.now();(function o(a){const r=Math.min(1,(a-s)/e);t(r),r<1?requestAnimationFrame(o):n()})(s)})}const ease=e=>1-Math.pow(1-e,2);function drawKicks(){$("kicks").innerHTML=results.map((e,t)=>`<div class="kick ${e===!0?"goal":e===!1?"miss":t===i?"now":""}"></div>`).join("")+Array.from({length:CFG.KICKS-results.length},(e,t)=>`<div class="kick ${results.length+t===i?"now":""}"></div>`).join("")}function show(){const e=test[i];$("ex").textContent=`${e.n} + ${e.k}`,place($("ball"),300,396),place($("keeper"),...KEEPER_HOME);const t=$("answers");t.className="answers",t.innerHTML=e.opts.map(n=>`<button class="ans" data-v="${n}">${n}</button>`).join(""),drawKicks(),busy=!1}async function choose(e){if(busy)return;busy=!0;const t=test[i],n=+e.dataset.v,s=n===t.ans;e.classList.add(s?"right":"wrong"),$("answers").classList.add("off"),KP.answer(s),results.push(s),await kick(s),drawKicks(),await sleep(CFG.AFTER_MS),++i<CFG.KICKS?show():end()}async function kick(e){const t=Math.random()<.5?-1:1,n=$("ball"),s=$("keeper");let o,a;if(e){const c=300+t*rand(110,150),d=rand(105,170);o=[[c,d]],a=300-t*60}else{const c=rand(0,2);c===0?(o=[[300+t*20,150],[300+t*70,260]],a=300+t*20):c===1?(o=[[300+t*180,130],[300+t*260,40]],a=300-t*30):(o=[[300+t*rand(30,120),80],[300+t*rand(60,160),-10]],a=300+t*10)}let r=[300,396];const l=s.getAttribute("transform");for(let c=0;c<o.length;c++){const[d,u]=r,[h,k]=o[c],m=c===0?1:.55,w=.55;await tween(c===0?CFG.KICK_MS:CFG.KICK_MS*.7,p=>{const f=ease(p);place(n,d+(h-d)*f,u+(k-u)*f,m+(w-m)*f),c===0&&place(s,300+(a-300)*f,190)}),r=o[c]}}function end(){const e=results.filter(Boolean).length,t=e>=CFG.PASS;$("endTitle").textContent=t?"\u05E2\u05D1\u05E8\u05EA\u05DD \u05D0\u05EA \u05D4\u05DE\u05D1\u05D7\u05DF!":"\u05DB\u05DE\u05E2\u05D8! \u05E2\u05D5\u05D3 \u05E0\u05D9\u05E1\u05D9\u05D5\u05DF",$("endKicks").innerHTML=results.map(n=>`<div class="kick ${n?"goal":"miss"}"></div>`).join(""),$("endScore").textContent=`${e} \u05D2\u05D5\u05DC\u05D9\u05DD \u05DE\u05EA\u05D5\u05DA ${CFG.KICKS}`,$("next").style.display=t?"":"none",$("end").classList.add("show"),KP.complete({passed:t,correct:e,wrong:CFG.KICKS-e})}function start(){test=makeTest(),i=0,results=[],$("end").classList.remove("show"),show()}$("answers").addEventListener("click",e=>{const t=e.target.closest(".ans");t&&choose(t)}),$("again").onclick=start,$("next").onclick=()=>KP.next(),$("exit").onclick=()=>KP.exit(),KP.inCourse&&KP.claimCorner&&(KP.claimCorner(),$("exit").parentNode.style.display="none"),start();
+</script>
+</body>
+</html>
