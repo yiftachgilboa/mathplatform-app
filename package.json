@@ -10,7 +10,8 @@
     "sync-games": "dotenv -e .env.local -- tsx scripts/sync-games.ts",
     "sync-stories": "node scripts/sync-stories.js",
     "build-practices": "node scripts/build-practices.mjs",
-    "voice": "node --use-system-ca scripts/voice.mjs"
+    "voice": "node --use-system-ca scripts/voice.mjs",
+    "sfx": "node scripts/sfx.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.9.0",

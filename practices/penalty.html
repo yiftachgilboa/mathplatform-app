@@ -24,7 +24,8 @@ header{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:cente
 .kick.now{background:#fff;box-shadow:0 0 0 3px rgba(23,111,190,.35)}
 .kick.goal{background:var(--ok)}
 .kick.miss{background:var(--bad)}.kick.miss svg{opacity:.6}
-.side{position:fixed;left:10px;top:10px;z-index:4}
+.side{position:fixed;left:10px;top:10px;z-index:4}.side.r{left:auto;right:10px}
+.iconbtn svg{width:24px;height:24px;display:block;margin:auto}
 .iconbtn{width:44px;height:44px;border-radius:50%;background:#F4F8FF;color:var(--kblue);font-size:20px;box-shadow:0 4px 0 rgba(23,111,190,.22)}
 .ans{cursor:pointer}
 .ans .hop{transform-box:fill-box;transform-origin:50% 100%}
@@ -57,6 +58,7 @@ header{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:cente
   <g id="ballNear"></g>
 </svg>
 <div class="side"><button class="iconbtn" id="exit" aria-label="יציאה">✕</button></div>
+<div class="side r"><button class="iconbtn" id="snd" aria-label="צלילים"></button></div>
 <header id="kicks" aria-label="בעיטות"></header>
 <div class="end" id="end"><div class="card">
   <h2 id="endTitle"></h2>
@@ -210,6 +212,67 @@ function placeSign(){
   el.setAttribute('transform',`translate(${(g.x+SIGN.dx).toFixed(1)} ${(g.y+SIGN.dy).toFixed(1)}) rotate(${(g.r+SIGN.rot+wob).toFixed(1)})`);
 }
 
+
+/* ---------- sounds: made in code (Web Audio). A recorded file (sfx/penalty/<name>.mp3, e.g. from ElevenLabs) replaces
+   the code sound of the same name once its name is in RECORDED. The context sleeps with the course's pause by itself. ---------- */
+const SFX=(()=>{
+  const RECORDED=[];                                   // e.g. ['kick','post','cheer'] when the files exist
+  let ctx=null,out=null,nb=null,on=true,amb=null;const files={};
+  function init(){
+    if(window.KidodoMusic)KidodoMusic.play();
+    try{
+      if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();out=ctx.createGain();out.gain.value=on?1:0;out.connect(ctx.destination);
+        nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=nb.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=.97*b+.03*w;d[i]=w*.6+b*3}
+        RECORDED.forEach(n=>fetch(`sfx/penalty/${n}.mp3`).then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(bf=>{files[n]=bf}).catch(()=>{}));
+        ambient()}
+      if(ctx.state==='suspended')ctx.resume();
+    }catch(e){}
+  }
+  const T=()=>ctx.currentTime;
+  function env(g,t,a,peak,d){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+d)}
+  function noise(t,dur,{type='bandpass',f=1000,f2,q=1,vol=.5,a=.005}={}){
+    const src=ctx.createBufferSource();src.buffer=nb;src.loop=true;const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);fl.Q.value=q;
+    const g=ctx.createGain();env(g,t,a,vol,dur);src.connect(fl).connect(g).connect(out);src.start(t,Math.random());src.stop(t+a+dur+.05);return g}
+  function tone(t,f,dur,{f2,type='sine',vol=.4,a=.004}={}){
+    const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    const g=ctx.createGain();env(g,t,a,vol,dur);o.connect(g).connect(out);o.start(t);o.stop(t+a+dur+.05);return o}
+  // a crowd: many soft voices of filtered noise; shape = loudness over time
+  function crowd(t,dur,{f=900,f2,vol=.5,rise=.25}={}){
+    for(let i=0;i<4;i++){const src=ctx.createBufferSource();src.buffer=nb;src.loop=true;const fl=ctx.createBiquadFilter();fl.type='bandpass';
+      const c=f*(.7+.2*i);fl.frequency.setValueAtTime(c,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2*(.7+.2*i),t+dur);fl.Q.value=1.2;
+      const g=ctx.createGain(),lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=4+i*2.3;lg.gain.value=vol*.08;lfo.connect(lg).connect(g.gain);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*.25,t+rise);g.gain.setValueAtTime(vol*.25,t+dur*.45);g.gain.linearRampToValueAtTime(0,t+dur);
+      src.connect(fl).connect(g).connect(out);src.start(t,Math.random()*1.5);src.stop(t+dur+.1);lfo.start(t);lfo.stop(t+dur+.1)}}
+  function ambient(){                                  // the stadium murmurs all the time, quietly
+    const src=ctx.createBufferSource();src.buffer=nb;src.loop=true;const fl=ctx.createBiquadFilter();fl.type='bandpass';fl.frequency.value=650;fl.Q.value=.8;
+    const g=ctx.createGain();g.gain.value=.035;const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=.23;lg.gain.value=.012;lfo.connect(lg).connect(g.gain);
+    src.connect(fl).connect(g).connect(out);src.start();lfo.start();amb=g}
+  const SYN={
+    kick(){const t=T();tone(t,150,.14,{f2:45,vol:.9});noise(t,.06,{type:'lowpass',f:1800,vol:.5})},
+    post(){const t=T();[523,1377,2213,3120].forEach((f,i)=>tone(t,f,1.1-i*.2,{vol:.22/(i+1)*1.6,type:i?'sine':'triangle'}));noise(t,.04,{f:3000,vol:.4})},
+    net(){const t=T();noise(t,.42,{f:2600,f2:900,q:.7,vol:.32,a:.02})},
+    side(){const t=T();noise(t,.3,{f:1800,f2:700,q:.7,vol:.18,a:.02})},
+    save(){const t=T();tone(t,110,.12,{f2:60,vol:.7});noise(t,.09,{type:'lowpass',f:1200,vol:.55})},
+    bounce(o={}){const t=T(),v=Math.min(1,o.v||.6);tone(t,95,.1,{f2:55,vol:.35*v});noise(t,.05,{type:'lowpass',f:700,vol:.2*v})},
+    board(){const t=T();tone(t,180,.18,{f2:120,vol:.35,type:'triangle'});noise(t,.12,{type:'lowpass',f:900,vol:.3})},
+    whistle(){const t=T();const o=tone(t,2900,.38,{vol:.16,a:.02});const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=28;lg.gain.value=120;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+.45);tone(t,2930,.38,{vol:.08,a:.02,type:'triangle'})},
+    whoosh(){const t=T();noise(t,.35,{f:400,f2:1600,q:1.5,vol:.25,a:.08})},
+    land(){const t=T();tone(t,80,.18,{f2:45,vol:.55});noise(t,.3,{type:'lowpass',f:500,f2:200,vol:.35,a:.01})},
+    pop(o={}){const t=T();tone(t,420*(o.p||1),.09,{f2:760*(o.p||1),vol:.18})},
+    sign(){const t=T();noise(t,.25,{f:900,f2:300,q:2,vol:.18,a:.05});tone(t+.22,160,.1,{f2:90,vol:.3})},
+    step(){const t=T();noise(t,.05,{type:'lowpass',f:500,vol:.12})},
+    cheer(){const t=T();crowd(t,2.8,{f:900,f2:1300,vol:1.1,rise:.18});tone(t+.05,880,.25,{vol:.05})},
+    groan(){const t=T();crowd(t,1.9,{f:620,f2:300,vol:.85,rise:.35})},
+    win(){const t=T();crowd(t,3.5,{f:1000,f2:1400,vol:1.2,rise:.2});[523,659,784,1047].forEach((f,i)=>tone(t+i*.12,f,.35,{vol:.12,type:'triangle'}))},
+  };
+  function play(n,o){if(!ctx||!on)return;try{
+    if(files[n]){const s=ctx.createBufferSource();s.buffer=files[n];const g=ctx.createGain();g.gain.value=(o&&o.v)||1;s.connect(g).connect(out);s.start()}
+    else SYN[n]&&SYN[n](o)}catch(e){}}
+  function set(v){on=v;if(window.KidodoMusic)KidodoMusic.sound(v);if(out)out.gain.setTargetAtTime(v?1:0,ctx.currentTime,.05)}
+  return {init,play,set,get on(){return on}};
+})();
+const SPK=on=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M16 9l6 6M22 9l-6 6"/>'}</svg>`;
+
 /* ---------- the shot: a small 3D simulation (gravity, a curve, posts and bar as cylinders, the keeper, the net, the ground) ---------- */
 /* the keeper's dive: the centre of the body stays on the goal line. First the body turns to the side (fast), then it flies
    sideways and slows down (a jump to the side, not up), a small hop on the way; after it, it falls to the grass and slides a little.
@@ -353,13 +416,14 @@ async function setup(retry){
   if(K.th||Math.abs(K.y-C0)>.01){K.pose='stand';const th0=K.th,y0=K.y;await tween(420,q=>{const e=easeIO(q);K.th=th0*(1-e);K.y=y0+(C0-y0)*e})}   // gets up
   K.th=0;K.y=C0;K.lift=0;K.pose='walk';
   SIGN.text=`${q.n} + ${q.k}`;SIGN.mode=idx%2?'side':'over';SIGN.op=0;drawSign();
+  if(!retry){answerBalls.forEach((b,j)=>setTimeout(()=>SFX.play('pop',{p:1+j*.18}),j*90));}
   if(!retry)tween(380,t=>{answerBalls.forEach((b,j)=>b.in=easeOut(Math.max(0,Math.min(1,t*1.3-j*.15))))}).then(()=>answerBalls.forEach(b=>b.in=1));
   const kx0=K.x;
   if(Math.abs(kx0)>.08){K.rot=kx0>0?-Math.PI/2:Math.PI/2;await sleep(150);await tween(Math.abs(kx0)/.95*1000,q=>{K.x=kx0*(1-q)});K.rot=0;await sleep(150)}   // walks in profile to the middle, unhurried
   else await tween(200,q=>{K.x=kx0*(1-q)});
   K.pose=SIGN.mode==='over'?'holdBoth':'hold';K.mode='idle';K.nextStep=performance.now()+1500;
   await sleep(120);
-  SIGN.op=1;SIGN.rot=0;SIGN.dx=0;SIGN.dy=-420;
+  SIGN.op=1;SIGN.rot=0;SIGN.dx=0;SIGN.dy=-420;SFX.play('sign');
   await tween(520,q=>{SIGN.dy=-420*(1-backOut(q))});
   answerBalls.forEach(b=>b.el.classList.add('live'));
   busy=false;
@@ -373,7 +437,7 @@ async function choose(b){
   if(ok)answerBalls.filter(o=>o!==b).forEach(o=>tween(300,t=>{o.op=1-t}));
   // the keeper throws the sign away and gets ready in the middle
   K.mode='ready';const sx=sg();
-  tween(520,t=>{SIGN.dx=sx*260*t;SIGN.dy=-380*t+300*t*t;SIGN.rot=sx*260*t;SIGN.op=1-t*t}).then(()=>{SIGN.op=0});
+  SFX.play('whoosh');tween(520,t=>{SIGN.dx=sx*260*t;SIGN.dy=-380*t+300*t*t;SIGN.rot=sx*260*t;SIGN.op=1-t*t}).then(()=>{SIGN.op=0});
   setTimeout(()=>{K.pose='ready'},180);
   const kx0=K.x;tween(450,t=>{K.x=kx0*(1-easeIO(t))});
   const sim=planShot(ok,b.X);
@@ -381,12 +445,13 @@ async function choose(b){
   const tx=b.X+KICK_DX,tz=BZ+KICK_DZ;
   H.idle=false;H.expr=null;
   await runPath(route(tx,tz));
-  H.rot=Math.PI-.2;H.pose='stand';await sleep(160);   // turned to the goal, a little toward the ball on the right
+  H.rot=Math.PI-.2;H.pose='stand';SFX.play('whistle');await sleep(520);   // turned to the goal, a little toward the ball on the right
   H.pose='kickL';await sleep(LP.KICK_AT*1000);
   if(ok){answerBalls.filter(o=>o!==b).forEach(o=>{o.el.remove();o.sh.remove()});answerBalls=[]}
   else answerBalls=answerBalls.filter(o=>o!==b);
   flyEl=b.el;flyShadow=b.sh;
-  await new Promise(res=>{flight={sim,t0:performance.now(),done:res}});
+  SFX.play('kick');
+  await new Promise(res=>{flight={sim,t0:performance.now(),done:res,sfx:shotSounds(sim,ok)}});
   drawKicks();
   H.rot=0;H.pose=ok?'cheer':'think';H.expr=ok?'joy':'puzzled';
   K.mood=ok?'unhappy':'happy';K.expr=ok?'puzzled':'joy';
@@ -408,7 +473,22 @@ function route(tx,tz,back){
 async function runPath(pts){
   for(const [tx,tz] of pts){const d=Math.hypot(tx-H.x,tz-H.z);if(d<.05)continue;
     H.pose='run';H.rot=Math.atan2(tx-H.x,-(tz-H.z));const x0=H.x,z0=H.z;
-    await tween(Math.max(250,d/CFG.RUN_SPEED*1000),t=>{H.x=x0+(tx-x0)*t;H.z=z0+(tz-z0)*t})}
+    let st=0;await tween(Math.max(250,d/CFG.RUN_SPEED*1000),t=>{H.x=x0+(tx-x0)*t;H.z=z0+(tz-z0)*t;const n=performance.now();if(n-st>190){st=n;SFX.play('step')}})}
+}
+/* the shot's sounds on its own time line: what it hits, the keeper's dive and landing, the crowd */
+function shotSounds(sim,ok){
+  const e=sim.ev,pl=sim.plan,list=[],fr=sim.frames;
+  if(e.post!=null)list.push([e.post,'post']);if(e.bar!=null)list.push([e.bar,'post']);if(e.keeper!=null)list.push([e.keeper,'save']);
+  if(e.net)list.push([e.net.t,'net']);if(e.side!=null)list.push([e.side,'side']);if(e.roof!=null)list.push([e.roof,'side']);
+  if(pl&&pl.th){list.push([pl.t0+.02,'whoosh']);list.push([pl.t0+pl.dur,'land'])}
+  let last=null;for(let i=1;i<fr.length&&list.filter(x=>x[1]==='bounce').length<4;i++){   // the first bounces on the grass (and the boards)
+    const [t,,Y,Z]=fr[i],r=rv(Z),pY=fr[i-1][2],pr=rv(fr[i-1][3]);
+    if(Y<=r+.015&&pY>pr+.03){if(last==null||t-last>.15){list.push([t,'bounce',{v:Math.min(1,(pY-pr)*8+.25)}]);last=t}}
+    if(Math.abs(Z-(G+3.5-r))<.02&&Y<.8&&!list.some(x=>x[1]==='board'))list.push([t,'board'])}
+  let tz=null;for(const f of fr)if(f[3]>G){tz=f[0];break}
+  const decide=ok?(e.goal!=null?e.goal+.05:tz||.7):Math.min(...[e.post,e.bar,e.keeper,tz].filter(x=>x!=null),2)+.08;
+  list.push([decide,ok?'cheer':'groan']);
+  return list.sort((a,b)=>a[0]-b[0]);
 }
 function end(){
   const n=results.filter(Boolean).length,pass=n>=CFG.PASS;
@@ -416,7 +496,7 @@ function end(){
   $('endKicks').innerHTML=results.map(r=>`<div class="kick ${r?'goal':'miss'}">${MINI}</div>`).join('');
   $('endScore').textContent=`${n} גולים מתוך ${CFG.KICKS}`;
   $('next').style.display=pass?'':'none';
-  $('end').classList.add('show');
+  $('end').classList.add('show');SFX.play(pass?'win':'groan');
   KP.complete({passed:pass,correct:n,wrong:CFG.KICKS-n});
 }
 function start(){
@@ -438,6 +518,7 @@ function frame(now){
     const t=DBG.t!=null?DBG.t:(now-flight.t0)/1000,fr=flight.sim.frames,i=Math.min(fr.length-1,Math.floor(t*60)),a=fr[i],b=fr[Math.min(fr.length-1,i+1)],u=Math.max(0,Math.min(1,t*60-i));
     fl=a.map((v,j)=>v+(b[j]-v)*u);flyLast=fl;
     const pl=flight.sim.plan;
+    while(flight.sfx&&flight.sfx.length&&flight.sfx[0][0]<=t&&DBG.t==null){const [,n,o]=flight.sfx.shift();SFX.play(n,o)}
     if(!flight.told){const k=keeperAt(t,pl);K.x=k.x;K.y=k.y;K.th=k.th;K.lift=0;if(t>pl.t0&&pl.th!==0&&K.pose!=='dive')K.pose='dive'}
     const n=flight.sim.ev.net;if(n&&t>n.t){const age=t-n.t;drawNet({X:n.X,Y:n.Y,a:Math.min(.6,n.v*.05)*Math.exp(-age*4)});if(age>1.2){flight.sim.ev.net=null;drawNet(null)}}
     if(!flight.told&&t>Math.max(Math.min(fr[fr.length-1][0],2.2),pl.t0+pl.dur+1)+.4){flight.told=true;flight.done()}
@@ -455,11 +536,13 @@ function frame(now){
     if(flyEl.parentNode.id!==lay)$(lay).appendChild(flyEl);if(flyShadow.parentNode.id!==sl)$(sl).appendChild(flyShadow)}
 }
 
+$('snd').innerHTML=SPK(true);$('snd').onclick=()=>{SFX.init();SFX.set(!SFX.on);$('snd').innerHTML=SPK(SFX.on)};
+document.addEventListener('pointerdown',()=>SFX.init(),{capture:true});
 $('again').onclick=start;$('next').onclick=()=>KP.next();$('exit').onclick=()=>KP.exit();
 if(KP.inCourse&&KP.claimCorner){KP.claimCorner();$('exit').parentNode.style.display='none'}
 addEventListener('resize',fit);
 fit();start();requestAnimationFrame(frame);
-window.__pen={DBG,K,H,SIGN,planShot,simulate,ZONES,get flight(){return flight},get test(){return test},get idx(){return idx},get busy(){return busy},get balls(){return answerBalls}};
+window.__pen={SFX,shotSounds,DBG,K,H,SIGN,planShot,simulate,ZONES,get flight(){return flight},get test(){return test},get idx(){return idx},get busy(){return busy},get balls(){return answerBalls}};
 </script>
 </body>
 </html>
