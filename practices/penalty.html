@@ -216,8 +216,9 @@ function placeSign(){
 /* ---------- sounds: made in code (Web Audio). A recorded file (sfx/penalty/<name>.mp3, e.g. from ElevenLabs) replaces
    the code sound of the same name once its name is in RECORDED. The context sleeps with the course's pause by itself. ---------- */
 const SFX=(()=>{
-  const RECORDED=[];                                   // e.g. ['kick','post','cheer'] when the files exist
+  const RECORDED=['kick','post','net','save','bounce','whistle','cheer','groan','win'];                                   // e.g. ['kick','post','cheer'] when the files exist
   let ctx=null,out=null,nb=null,on=true,amb=null;const files={};
+  const GAIN={whistle:.35,groan:.45,cheer:.55,win:.75,net:.6,bounce:.6,post:.9,kick:.9,save:1};   // the recordings' loudness, evened out
   function init(){
     if(window.KidodoMusic)KidodoMusic.play();
     try{
@@ -266,7 +267,7 @@ const SFX=(()=>{
     win(){const t=T();crowd(t,3.5,{f:1000,f2:1400,vol:1.2,rise:.2});[523,659,784,1047].forEach((f,i)=>tone(t+i*.12,f,.35,{vol:.12,type:'triangle'}))},
   };
   function play(n,o){if(!ctx||!on)return;try{
-    if(files[n]){const s=ctx.createBufferSource();s.buffer=files[n];const g=ctx.createGain();g.gain.value=(o&&o.v)||1;s.connect(g).connect(out);s.start()}
+    if(files[n]){const s=ctx.createBufferSource();s.buffer=files[n];const g=ctx.createGain();g.gain.value=(GAIN[n]||1)*((o&&o.v)||1);s.connect(g).connect(out);s.start()}
     else SYN[n]&&SYN[n](o)}catch(e){}}
   function set(v){on=v;if(window.KidodoMusic)KidodoMusic.sound(v);if(out)out.gain.setTargetAtTime(v?1:0,ctx.currentTime,.05)}
   return {init,play,set,get on(){return on}};

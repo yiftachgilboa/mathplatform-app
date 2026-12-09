@@ -9,10 +9,10 @@ import path from 'node:path'
 
 const GAME = 'penalty'
 const SOUNDS = {
-  kick:    { text: 'a single soccer ball kick, sharp leather thump, close up, no crowd', dur: 0.8 },
+  kick:    { text: 'loud powerful soccer ball kick, strong punchy leather boot impact, close microphone, dry, no crowd', dur: 0.8 },
   post:    { text: 'a soccer ball hits a metal goal post, loud metallic clang ringing out, outdoors', dur: 1.5 },
   net:     { text: 'a soccer ball hits the goal net, soft swish of the net', dur: 1 },
-  save:    { text: 'goalkeeper gloves punch a soccer ball away, short padded thud', dur: 0.7 },
+  save:    { text: 'loud goalkeeper save, ball slaps hard into padded gloves, punchy thud, close microphone, no crowd', dur: 0.7 },
   bounce:  { text: 'a soccer ball bounces once on grass, soft thud', dur: 0.5 },
   whistle: { text: 'referee whistle, one short blast', dur: 0.8 },
   cheer:   { text: 'stadium crowd erupts cheering after a goal, excited, children friendly', dur: 3.5 },
