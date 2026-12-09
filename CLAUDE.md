@@ -87,6 +87,10 @@ mathplatform-app/
 - כל תמונות הרקע (דשבורד ומשחקים) — שמור ב-`public/art/games/`.
 - רקע מסך דשבורד — נקבע לפי `bg_image` של השיעור הנבחר (`/art/games/[bg_image]`). fallback: `/art/games/bg-magical-forest.jpg`. מעבר: fade 1.2s עם שתי שכבות מונחות. כרטיסיות וכרטיס הפתעה — glassmorphism שקוף.
 
+## עיצוב וטקסט של kidodo (קורס, מפה, דוח, חנות, משחקים והתנסויות)
+
+**skill `antislop`** (`.claude/skills/antislop/SKILL.md`): לפני עבודה — `design/README.md` (צבעים, פינות, צל, תנועה, רכיבים), `docs/voice.md` (איך כותבים לילד ולהורה), `art/README.md`, `practices/README.md`. לפני commit — `node scripts/antislop.mjs`. (לוח המתיקה הישן לא בתחום.)
+
 ---
 
 ## הוספת משחק חדש
