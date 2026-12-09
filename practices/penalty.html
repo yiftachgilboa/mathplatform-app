@@ -142,6 +142,7 @@ function fit(){
   const W=innerWidth,VH=innerHeight,top=56,bot=8,side=6;
   let best=null;
   LAYOUTS.forEach(lay=>{
+    if(lay.narrow&&W>VH*.9)return;   // the crowded phone layout only on an upright screen (a wide course window took it: huge balls over the hero)
     const bx=lay.BX,need=[[-GW-.2,3.45,KZ],[GW+.2,3.45,KZ],[-GW-.2,GH+.1,G],[GW+.2,GH+.1,G],[bx[0]-lay.rv-.08,0,BZ],[bx[2]+lay.rv+.08,0,BZ],[bx[2]+lay.rv,2*lay.rv+.06,BZ],[0,-.06,BZ-.25],
       [lay.PX-.55,0,lay.PZ],[lay.PX-.55,HERO_H+.1,lay.PZ],[bx[2]+.4,0,BZ+KICK_DZ],[bx[2]+.4,HERO_H+.1,BZ+KICK_DZ]]
       .concat(lay.narrow?[]:[[lay.PX-.5,0,BZ+KICK_DZ],[lay.PX-.5,HERO_H+.1,BZ+KICK_DZ]]);
