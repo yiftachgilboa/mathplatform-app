@@ -17,29 +17,60 @@ html,body{height:100%;overflow:hidden}
 body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;background:#9fdcf7}
 button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;direction:ltr;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-header{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none;z-index:3;direction:rtl}
-.kick{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.45)}
-.kick svg{width:26px;height:26px;display:block}
-.kick.wait svg{opacity:.35}
-.kick.now{background:#fff;box-shadow:0 0 0 3px rgba(23,111,190,.35)}
-.kick.goal{background:var(--ok)}
-.kick.miss{background:var(--bad)}.kick.miss svg{opacity:.6}
-.side{position:fixed;left:10px;top:10px;z-index:4}.side.r{left:auto;right:10px}
-.iconbtn svg{width:24px;height:24px;display:block;margin:auto}
-.iconbtn{width:44px;height:44px;border-radius:50%;background:#F4F8FF;color:var(--kblue);font-size:20px;box-shadow:0 4px 0 rgba(23,111,190,.22)}
+/* the buttons and the top bar, as in the other games: exit / sounds / music on the left, the balls of the test on a bar on the way to the treasure chest */
+.side{position:fixed;left:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center}
+.iconbtn svg{width:22px;height:22px;display:block}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kblue);background:#F4F8FF;box-shadow:0 4px 0 rgba(23,111,190,.22)}
+.top{position:fixed;left:0;right:0;top:0;max-width:960px;margin:0 auto;padding:10px 14px 0 66px;display:flex;align-items:flex-start;gap:10px;min-height:66px;z-index:8;pointer-events:none}
+header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin-top:8px;pointer-events:auto}
+.treasure{display:flex;align-items:center;gap:6px;padding:4px 0}
+.pbar{--g:24px;position:relative;width:150px;height:16px;border-radius:8px;background:rgba(23,111,190,.16)}
+.pfill{position:absolute;inset-inline-start:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(180deg,#FFD95A 0 50%,#FFC531 50%);transition:width .8s cubic-bezier(.3,1.4,.5,1)}
+.pgems{position:absolute;inset:0}
+.pgem{position:absolute;top:50%;width:var(--g);height:var(--g);margin-top:calc(var(--g) / -2);margin-inline-start:calc(var(--g) / -2);display:flex;align-items:center;justify-content:center;border-radius:50%}
+.pgem svg{width:100%;height:100%;display:block}
+.pgem.off svg{filter:grayscale(1) brightness(1.25) contrast(.7);opacity:.75}
+.pgem.miss{background:var(--bad);box-shadow:0 0 0 2px var(--bad)}.pgem.miss svg{filter:grayscale(1) brightness(1.1);opacity:.7;transform:scale(.86)}
+.pgem.pop svg{animation:mpop .5s}
+@keyframes mpop{40%{transform:scale(1.4)}}
+.chestTop{display:inline-flex;flex:none;line-height:0}
+.chestTop svg{display:block;overflow:visible}
+.chestTop.bump svg{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.25,.85)}60%{transform:scale(.9,1.15)}}
+@media(max-width:559px){.pbar{--g:20px;width:118px;height:12px}.treasure{gap:4px}}
+@media(min-width:700px){.treasure{gap:10px;padding:4px 14px}.pbar{--g:28px;width:190px;height:18px;border-radius:9px}}
 .ans{cursor:pointer}
 .ans .hop{transform-box:fill-box;transform-origin:50% 100%}
 @media (hover:hover){.ans.live:hover .hop{animation:hop .45s}}
 @keyframes hop{35%{transform:translateY(-14%) scale(1.04,.97)}70%{transform:translateY(0) scale(1.03,.96)}}
-.end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,40,30,.45);z-index:10}
-.end.show{display:flex}
-.card{background:#fff;border-radius:22px;padding:22px 26px;text-align:center;min-width:260px;box-shadow:0 8px 0 rgba(0,0,0,.15)}
-.card h2{font-size:28px;font-weight:500;margin-bottom:8px}
-.card .row{display:flex;justify-content:center;gap:6px;margin-bottom:10px;direction:rtl}
-.card .score{font-size:20px;margin-bottom:16px}
-.btns{display:flex;justify-content:center;gap:14px}
-.tile{width:64px;height:56px;border-radius:14px;color:#fff;font-size:26px;box-shadow:0 5px 0 rgba(0,0,0,.2)}
-.tile.go{background:var(--ok)}.tile.again{background:var(--kblue)}
+/* the treasure chest: drops into the field at the end of the test, calls until the child taps it */
+.wchest{position:fixed;left:0;top:0;background:none;padding:0;line-height:0;z-index:6;filter:drop-shadow(0 6px 0 rgba(20,60,20,.25));animation:chestDrop .6s cubic-bezier(.3,1.5,.5,1) both}
+.wchest[hidden]{display:none}
+.wchest svg{display:block;overflow:visible}
+@keyframes chestDrop{from{transform:translateY(-260px)}}
+.wchest.idle svg{animation:chestCall 1.6s ease-in-out infinite}
+@keyframes chestCall{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-5deg) scale(1.04)}80%{transform:rotate(5deg) scale(1.04)}90%{transform:rotate(-3deg)}}
+.hand{position:fixed;left:0;top:0;z-index:200;pointer-events:none;opacity:0;filter:drop-shadow(0 4px 4px rgba(20,10,40,.4))}
+.coinp{position:fixed;left:0;top:0;pointer-events:none;z-index:1001;will-change:transform,opacity;line-height:0}
+@media(prefers-reduced-motion:reduce){.wchest.idle svg{animation:none}}
+/* end screen (same as the other games) */
+.center{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:max(70px,13dvh);gap:16px;text-align:center;z-index:80}
+.center[hidden]{display:none}
+.endscreen{background:rgba(255,255,255,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.stars{display:flex;gap:14px;align-items:flex-end}
+.star{width:min(26vw,120px);aspect-ratio:100/96;animation:starIn .55s cubic-bezier(.3,1.6,.5,1) both}
+.star:nth-child(2){width:min(32vw,150px)}
+@keyframes starIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
+.rise{animation:rise .5s ease-out both}
+@keyframes rise{from{transform:translateY(24px);opacity:0}}
+.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
+.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
+.endbtn{width:92px;height:92px;display:flex;align-items:center;justify-content:center;background:none center/100% 100% no-repeat;filter:drop-shadow(0 6px 0 rgba(20,10,40,.28));transition:transform .12s}
+.endbtn svg{width:40px;height:40px}
+.endbtn:active{transform:scale(.93)}
+.endbtn:disabled{opacity:.6}
+.endbtn.next{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%2372c09a%22 stroke=%22%2372c09a%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%235db78c%22 stroke=%22%235db78c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23288c5c%22 stroke=%22%23288c5c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%23257f53%22 stroke=%22%23257f53%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%2322774e%22 stroke=%22%2322774e%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%232c9965%22 stroke=%22%232c9965%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%234cb080%22 stroke=%22%234cb080%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%2361b98f%22 stroke=%22%2361b98f%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%232fa36b%22/%3E%3C/svg%3E")}
+.endbtn.again{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%237b9dea%22 stroke=%22%237b9dea%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%23688fe7%22 stroke=%22%23688fe7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23345fc1%22 stroke=%22%23345fc1%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%233057af%22 stroke=%22%233057af%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%232d51a4%22 stroke=%22%232d51a4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%233968d3%22 stroke=%22%233968d3%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%235883e4%22 stroke=%22%235883e4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%236c92e7%22 stroke=%22%236c92e7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%233D6FE0%22/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
@@ -57,18 +88,24 @@ header{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:cente
   <g id="pWrap"><g id="pBody"></g></g>
   <g id="ballNear"></g>
 </svg>
-<div class="side"><button class="iconbtn" id="exit" aria-label="יציאה">✕</button></div>
-<div class="side r"><button class="iconbtn" id="snd" aria-label="צלילים"></button></div>
-<header id="kicks" aria-label="בעיטות"></header>
-<div class="end" id="end"><div class="card">
-  <h2 id="endTitle"></h2>
-  <div class="row" id="endKicks"></div>
-  <div class="score" id="endScore"></div>
-  <div class="btns">
-    <button class="tile again" id="again" aria-label="שוב">↻</button>
-    <button class="tile go" id="next" aria-label="המשך">←</button>
+<div class="side">
+  <button class="iconbtn" id="exit" aria-label="יציאה" title="יציאה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="iconbtn" id="snd" aria-label="צלילים" title="צלילים"></button>
+  <button class="iconbtn" id="mus" aria-label="מוזיקה" title="מוזיקה"></button>
+</div>
+<div class="top"><header><div class="treasure" id="treasure">
+  <div class="pbar" aria-label="בעיטות"><div class="pfill" id="pfill"></div><div class="pgems" id="pballs"></div></div>
+  <span class="chestTop" id="chestTop"></span></div></header></div>
+<button class="wchest" id="wchest" hidden aria-label="לפתוח את תיבת האוצר"><svg id="chestSvg" preserveAspectRatio="xMidYMax meet"></svg></button>
+<div class="hand" id="hand"></div>
+<div class="center endscreen" id="end" hidden>
+  <div class="stars" id="stars" dir="ltr"></div>
+  <div class="rise" style="margin-top:14px;animation-delay:1s" id="badgeWrap"></div>
+  <div class="endbtns rise" style="animation-delay:1.2s">
+    <button class="endbtn again" id="again" aria-label="שוב" title="שוב"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
+    <button class="endbtn next" id="next" aria-label="המשך" title="המשך"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
   </div>
-</div></div>
+</div>
 <script type="text/babel">
 /* ---------- the test's numbers — change them here ---------- */
 const CFG={
@@ -179,22 +216,40 @@ function placeShadow(e,X,Y,Z,k=1){const [x,y]=P(X,0,Z),r=S(rv(Z),Z),h=Math.max(0
 
 /* ---------- the characters (living, the library's mind) ---------- */
 const CAM=LP.camera({a:.3});
-const keeperMake=o=>LP.make.buddy(Object.assign({outfit:'kid',size:100,shirt:LP.dye('#9fd23c'),pants:LP.dye('#2d3a4b'),shoe:LP.dye('#33373b'),hair:LP.dye('#2a2420'),browColor:'#1d1a17',gloves:true},o));
+/* the keeper: another character every game (all on the library's buddy body, so the dive, the sign and the walk fit them as they are).
+   ?keeper=kid|detective|lady|pirateKid|pirateDet|hedgehog for tests */
+const KEEPERS=['kid','detective','lady','pirateKid','pirateDet','hedgehog'];
+const pickOf=a=>a[rand(0,a.length-1)];
+let KSPEC=null;
+function pickKeeper(){
+  const D=LP.dye,qs=new URLSearchParams(location.search).get('keeper');let last=null;try{last=localStorage.getItem('kidodo-penalty-keeper')}catch(e){}
+  const who=KEEPERS.includes(qs)?qs:pickOf(KEEPERS.filter(k=>k!==last));try{localStorage.setItem('kidodo-penalty-keeper',who)}catch(e){}
+  const kid=()=>({outfit:'kid',shirt:D(pickOf(['#9fd23c','#FF8A3D','#2EB6EA','#EF5C55','#F2C230','#8C72B4'])),pants:D(pickOf(['#2d3a4b','#33373b','#1f4f8a','#4a3a2a'])),
+    shoe:D('#33373b'),hair:D(pickOf(['#2a2420','#7a4a22','#c98a3a','#151515'])),browColor:'#1d1a17'});
+  const pirate=hat=>({hat,hatMat:D(pickOf(['#EF5C55','#2EB6EA','#33373b','#8C72B4','#1FA36A'])),trim:D('#F2C230'),patch:pickOf(['L','R'])});
+  const o={kid:kid(),detective:{outfit:'detective'},lady:{outfit:'detective',lady:true},
+    pirateKid:{...kid(),pirate:{...pirate(pickOf(['bandana','tricorn'])),stripes:Math.random()<.6?D('#f4f2ec'):null}},
+    pirateDet:{outfit:'detective',coat:D(pickOf(['#2f6f8f','#7a3b2e','#3b4a2a','#5a3d7a'])),felt:D(pickOf(['#33373b','#4a3a2a'])),pirate:pirate('tricorn')},
+    hedgehog:{outfit:'hedgehog'}}[who];
+  KSPEC={who,id:who+'-'+Math.random().toString(36).slice(2,7),o:{size:100,gloves:true,...o}};
+  KEEP_UNITS=hBox(keeperMake({pose:'stand'}));
+}
+const keeperMake=o=>LP.make.buddy(Object.assign({},KSPEC.o,o));
 const hBox=o=>LP.bounds(LP.facets(o,CAM)).h;
-const KEEP_UNITS=hBox(keeperMake({pose:'stand'})), HERO_UNITS=hBox(LP.hero(LOOK,{pose:'stand'}));
+let KEEP_UNITS=1;const HERO_UNITS=hBox(LP.hero(LOOK,{pose:'stand'}));pickKeeper();
 const K={x:0,y:KEEP_H*.5,th:0,lift:0,pose:'holdBoth',expr:null,mood:'calm',look:null,mode:'idle',target:0,nextStep:0,hands:null,walkPh:0};
 const H={x:PX,z:PZ,pose:'stand',rot:.6,idle:true,expr:null,look:null};
 const SIGN={mode:'over',dx:0,dy:0,rot:0,op:0,text:''};
 LP.perform($('kBody'),{a:.3,fps:24,mind:LP.mind({acts:[{expression:'joy',ms:1200},{expression:'surprised',ms:1000},{expression:'puzzled',ms:1300}],turn:.25}),
   make:p=>{const o=keeperMake(p);if(o.hands){const f=q=>LP.project(q,CAM);K.hands={L:f(o.hands.L),R:f(o.hands.R)}}return o},
-  input:()=>({pose:K.pose,expression:K.expr,mood:K.mood,look:K.look,idle:K.mode==='idle',rot:K.rot||0})});
+  input:()=>({pose:K.pose,expression:K.expr,mood:K.mood,look:K.look,idle:K.mode==='idle',rot:K.rot||0,redraw:KSPEC.id})});
 LP.perform($('pBody'),{a:.3,fps:30,mind:LP.mind({turn:.3}),make:p=>LP.hero(LOOK,p),
   input:()=>({pose:H.pose,expression:H.expr,look:H.look,idle:H.idle,rot:H.rot})});
 
 /* the sign the keeper holds: a placard over the head on wooden sticks (two hands, or one hand to the side) */
 function drawSign(){
-  $('sign').innerHTML=`<g id="signIn" opacity="0"><g id="sticks"></g><rect x="-66" y="-66" width="132" height="66" rx="8" fill="#a8703f"/><rect x="-60" y="-60" width="120" height="54" rx="5" fill="#fffaf0"/>
-    <text x="0" y="-21" text-anchor="middle" font-size="34" font-weight="500" fill="#33373b" font-family="Rubik,sans-serif" direction="ltr">${SIGN.text}</text></g>`;
+  $('sign').innerHTML=`<g id="signIn" opacity="0"><g id="sticks"></g><g id="plac"><rect x="-66" y="-66" width="132" height="66" rx="8" fill="#a8703f"/><rect x="-60" y="-60" width="120" height="54" rx="5" fill="#fffaf0"/>
+    <text x="0" y="-21" text-anchor="middle" font-size="34" font-weight="500" fill="#33373b" font-family="Rubik,sans-serif" direction="ltr">${SIGN.text}</text></g></g>`;
   SIGN.geo=null;
 }
 function placeSign(){
@@ -205,11 +260,13 @@ function placeSign(){
     if(SIGN.mode==='over'){x=(a[0]+b[0])/2;y=top;st=[a,b]}
     else{const h=b[0]>a[0]?b:a;x=h[0]+26;y=Math.min(top+6,h[1]-34);r=6;st=[h]}
     SIGN.geo={x,y,r,sticks:st.map(h=>[h[0]-x,h[1]-y])};
-    $('sticks').innerHTML=SIGN.geo.sticks.map(([sx,sy])=>`<path d="M${sx.toFixed(1)} ${(sy+4).toFixed(1)}L${(sx*.9).toFixed(1)} -4" stroke="#8a5a30" stroke-width="7" stroke-linecap="round"/>`).join('');
   }
-  const g=SIGN.geo,wob=K.mode==='idle'?Math.sin(performance.now()/420)*2.5:0;
+  // held: the sticks go from the hands (still) up to the placard, which sways; thrown: all of it turns together
+  const g=SIGN.geo,held=K.mode==='idle',ang=held?g.r+SIGN.rot+Math.sin(performance.now()/420)*2.5:0,ca=Math.cos(ang/57.3),sa=Math.sin(ang/57.3);
+  $('sticks').innerHTML=g.sticks.map(([sx,sy])=>{const tx=sx*.9,ty=-4;return `<path d="M${sx.toFixed(1)} ${(sy+4).toFixed(1)}L${(tx*ca-ty*sa).toFixed(1)} ${(tx*sa+ty*ca).toFixed(1)}" stroke="#8a5a30" stroke-width="7" stroke-linecap="round"/>`}).join('');
+  $('plac').setAttribute('transform',`rotate(${ang.toFixed(2)})`);
   el.setAttribute('opacity',SIGN.op.toFixed(2));
-  el.setAttribute('transform',`translate(${(g.x+SIGN.dx).toFixed(1)} ${(g.y+SIGN.dy).toFixed(1)}) rotate(${(g.r+SIGN.rot+wob).toFixed(1)})`);
+  el.setAttribute('transform',`translate(${(g.x+SIGN.dx).toFixed(1)} ${(g.y+SIGN.dy).toFixed(1)})`+(held?'':` rotate(${(g.r+SIGN.rot).toFixed(1)})`));
 }
 
 
@@ -259,6 +316,8 @@ const SFX=(()=>{
     step(){const t=T();noise(t,.05,{type:'lowpass',f:500,vol:.12})},
     cheer(){const t=T();crowd(t,2.8,{f:900,f2:1300,vol:1.1,rise:.18});tone(t+.05,880,.25,{vol:.05})},
     groan(){const t=T();crowd(t,1.9,{f:620,f2:300,vol:.85,rise:.35})},
+    coin(){const t=T();tone(t,1320,.12,{vol:.12,type:'triangle'});tone(t+.06,1760,.16,{vol:.1,type:'triangle'})},
+    jackpot(){const t=T();[523,659,784,1047,1319].forEach((f,i)=>tone(t+i*.08,f,.2,{vol:.1,type:'square'}))},
     win(){const t=T();crowd(t,3.5,{f:1000,f2:1400,vol:1.2,rise:.2});[523,659,784,1047].forEach((f,i)=>tone(t+i*.12,f,.35,{vol:.12,type:'triangle'}))},
   };
   function play(n,o){if(!ctx||!on)return;try{
@@ -399,9 +458,19 @@ function makeTest(){
 }
 let test,idx,results,busy,answerBalls=[],flight=null,flyEl=null,flyShadow=null,flyLast=null;
 const MINI=`<svg viewBox="-52 -52 104 104">${BALL_SVG}</svg>`;
-function drawKicks(){
-  $('kicks').innerHTML=Array.from({length:CFG.KICKS},(_,j)=>{const r=results[j];return `<div class="kick ${r===true?'goal':r===false?'miss':j===idx?'now':'wait'}">${MINI}</div>`}).join('');
+/* the top bar: one ball per kick on the way to the chest — colour = a goal, red = missed, grey = still to come */
+function buildBar(){
+  $('pballs').innerHTML=Array.from({length:CFG.KICKS},(_,j)=>`<div class="pgem off" style="inset-inline-start:calc((100% - var(--g)) * ${(j+1)/CFG.KICKS} + var(--g) / 2)">${MINI}</div>`).join('');
+  $('pfill').style.width=0;$('treasure').style.visibility='';
+  $('chestTop').innerHTML=chestSvg(0,innerWidth<560?42:54);
 }
+function drawKicks(){
+  const done=results.length,els=$('pballs').children;
+  $('pfill').style.width=done?`calc((100% - var(--g)) * ${done/CFG.KICKS} + var(--g) / 2)`:0;
+  for(let j=0;j<els.length;j++){const c=j<done?(results[j]?'in':'miss'):'off';if(!els[j].classList.contains(c)){els[j].className='pgem '+c+(j<done?' pop':'')}}
+  if(done&&results[done-1]===true&&!drawKicks.seen[done]){drawKicks.seen[done]=1;const c=$('chestTop');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}
+}
+drawKicks.seen={};
 async function setup(retry){
   const q=test[idx];drawKicks();
   if(!retry){answerBalls.forEach(b=>{b.el.remove();b.sh.remove()});answerBalls=[];
@@ -486,17 +555,76 @@ function shotSounds(sim,ok){
   list.push([decide,ok?'cheer':'groan']);
   return list.sort((a,b)=>a[0]-b[0]);
 }
-function end(){
-  const n=results.filter(Boolean).length,pass=n>=CFG.PASS;
-  $('endTitle').textContent=pass?'עברתם את המבחן!':'כמעט! עוד ניסיון';
-  $('endKicks').innerHTML=results.map(r=>`<div class="kick ${r?'goal':'miss'}">${MINI}</div>`).join('');
-  $('endScore').textContent=`${n} גולים מתוך ${CFG.KICKS}`;
-  $('next').style.display=pass?'':'none';
-  $('end').classList.add('show');SFX.play(pass?'win':'groan');
-  KP.complete({passed:pass,correct:n,wrong:CFG.KICKS-n});
+/* the end of the test: the treasure chest drops in by the hero (always — the test always reaches it); only the child's tap opens it,
+   coins fly for 3 s, then the end screen (as in every game) */
+const chestObj=phi=>LP.make.chest({size:100,rot:0,open:phi});
+const A_OBJ=.3;
+function lpBox(objs,pad=.03){const cam=LP.camera({a:A_OBJ});let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  objs.forEach(o=>{const b=LP.bounds(LP.facets(o,cam));x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)});
+  const p=Math.max(x1-x0,y1-y0)*pad;return [x0-p,y0-p,x1-x0+2*p,y1-y0+2*p].map(v=>+v.toFixed(1))}
+const lpMarkup=o=>{const cam=LP.camera({a:A_OBJ});return LP.draw(o,cam)+LP.face(o,cam)};
+const CHEST_VB=lpBox([chestObj(0)]);
+const lidAt=t=>{const k=Math.min(1,t/.45);return 2*(1-Math.pow(1-k,3))+Math.sin(k*Math.PI)*.3};
+const chestSvg=(phi,s)=>`<svg viewBox="${CHEST_VB.join(' ')}" width="${s}" height="${(s*CHEST_VB[3]/CHEST_VB[2]).toFixed(1)}">${lpMarkup(chestObj(phi))}</svg>`;
+const COIN_OBJ=LP.make.coin({size:40,rot:.45}),COIN_VB=lpBox([COIN_OBJ]);
+const COIN_SVG=`<svg width="100%" height="100%" viewBox="${COIN_VB.join(' ')}" style="display:block;overflow:visible">${lpMarkup(COIN_OBJ)}</svg>`;
+const HAND_SVG=`<svg width="44" height="62" viewBox="0 0 44 62" style="display:block"><polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8"/><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A"/><polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A"/><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585"/><polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8"/><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A"/><polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8"/><polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0"/><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2"/></svg>`;
+const STAR=on=>`<svg width="100%" height="100%" viewBox="0 0 100 96"><polygon points="50,2 63,34 98,36 71,58 80,94 50,74 20,94 29,58 2,36 37,34" fill="${on?'#FFC531':'#D9DEE6'}"/><polygon points="50,2 63,34 98,36 71,58 50,52" fill="${on?'#FFD95A':'#E6EAF0'}"/><polygon points="50,52 71,58 80,94 50,74" fill="${on?'#E9A913':'#C5CCD6'}"/><polygon points="50,52 29,58 20,94 50,74" fill="${on?'#F2B21B':'#CDD3DC'}"/></svg>`;
+const starCount=n=>{const m=CFG.KICKS-n;return m<=0?3:m<=1?2:1};   // 5 goals = 3 stars, 4 (passed) = 2, fewer = 1
+let liveCoins=0;
+function coinBurst(el,n){
+  const r=el.getBoundingClientRect();if(!r.width)return;const x0=r.left+r.width/2,y0=r.top+r.height*.38,VH=innerHeight;
+  n=Math.min(n,Math.max(0,140-liveCoins));if(matchMedia('(prefers-reduced-motion: reduce)').matches)n=Math.min(n,8);
+  for(let i=0;i<n;i++){const c=document.createElement('div');c.className='coinp';const sz=22+Math.random()*16;c.style.width=c.style.height=sz+'px';c.innerHTML=COIN_SVG;
+    document.body.appendChild(c);liveCoins++;
+    const vx=(Math.random()-.5)*Math.min(900,innerWidth*1.6),vy=-(520+Math.random()*520),g=1500,T=Math.max(1.1,(-vy+Math.sqrt(vy*vy+2*g*(VH-y0+60)))/g),spin=2+Math.floor(Math.random()*4),fr=[];
+    for(let k=0;k<=12;k++){const t=T*k/12;fr.push({transform:`translate(${x0+vx*t-sz/2}px,${y0+vy*t+.5*g*t*t-sz/2}px) scaleX(${Math.cos(k/12*spin*Math.PI*2).toFixed(2)})`,opacity:k?1:0})}
+    const a=c.animate(fr,{duration:T*1000,delay:i*18,easing:'linear',fill:'both'});a.onfinish=()=>{c.remove();liveCoins--}}
 }
+let chest=null,handAnim=null;const chestKey='kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon');
+function tapHand(on){
+  if(handAnim){handAnim.cancel();handAnim=null}if(!on)return;
+  const r=$('wchest').getBoundingClientRect(),x=r.left+r.width/2-14,y=r.top+r.height*.6,h=$('hand');h.innerHTML=HAND_SVG;
+  handAnim=h.animate([{transform:`translate(${x}px,${y+18}px)`,opacity:1},{transform:`translate(${x}px,${y}px) scale(.92)`,opacity:1,offset:.45},{transform:`translate(${x}px,${y+18}px)`,opacity:1}],{duration:1000,iterations:Infinity,easing:'ease-in-out'});
+}
+function end(){
+  busy=true;
+  // where: on the grass by the hero, on the side with room (inside the screen)
+  const Z=H.z+1.3,cs=Math.round(Math.max(64,Math.min(120,S(.7,Z))));let X=H.x+1,[x,y]=P(X,0,Z);   // a little behind the hero: higher on the screen, room for the hand
+  if(x+cs/2>L.W-8){X=H.x-1;[x,y]=P(X,0,Z)}
+  x=Math.max(cs/2+8,Math.min(L.W-cs/2-8,x));
+  const b=$('wchest');b.innerHTML=chestSvg(0,cs);b.style.left=(x-cs/2).toFixed(0)+'px';b.style.top=(y-cs*CHEST_VB[3]/CHEST_VB[2]).toFixed(0)+'px';
+  b.hidden=false;b.className='wchest idle';b.style.animation='none';void b.offsetWidth;b.style.animation='';
+  chest={state:'wait',cs,X};SFX.play('sign');
+  H.idle=true;H.pose='stand';H.expr='joy';
+  let learned=null;try{learned=localStorage.getItem(chestKey)}catch(e){}
+  setTimeout(()=>{if(chest&&chest.state==='wait'&&!learned)tapHand(true)},1400);
+  setTimeout(()=>{if(chest&&chest.state==='wait')tapHand(true)},4400);
+}
+let doneReq=null;
+function finish(){const n=results.filter(Boolean).length;if(!doneReq)doneReq=KP.complete({passed:n>=CFG.PASS,correct:n,wrong:CFG.KICKS-n,stars:starCount(n)});return doneReq}
+async function tapChest(){
+  if(!chest||chest.state!=='wait')return;chest.state='open';tapHand(false);try{localStorage.setItem(chestKey,'1')}catch(e){}
+  SFX.init();SFX.play('jackpot');const n=results.filter(Boolean).length;if(n>=CFG.PASS)SFX.play('win');
+  finish();
+  const b=$('wchest');b.className='wchest';b.style.animation='none';
+  tween(500,t=>{b.innerHTML=chestSvg(lidAt(t*.5),chest.cs)});
+  H.pose='cheer';H.expr='joy';
+  const t0=performance.now(),iv=setInterval(()=>{coinBurst(b,9);if(Math.random()<.5)SFX.play('coin');if(performance.now()-t0>3000)clearInterval(iv)},200);
+  await sleep(3200);clearInterval(iv);
+  // the end screen
+  $('treasure').style.visibility='hidden';
+  $('stars').innerHTML=[0,1,2].map(i=>`<div class="star" style="animation-delay:${.15+i*.35}s">${STAR(i<starCount(n))}</div>`).join('');
+  const bw=$('badgeWrap');bw.innerHTML='<div></div>';KP.coinBadge&&KP.coinBadge(bw.firstChild);
+  $('end').hidden=false;
+  for(let i=0;i<3;i++)setTimeout(()=>SFX.play(i<starCount(n)?'coin':'bounce'),150+i*350);
+}
+$('wchest').onclick=tapChest;
+start.n=0;
 function start(){
-  test=makeTest();idx=0;results=[];used=new Set();$('end').classList.remove('show');
+  test=makeTest();idx=0;results=[];used=new Set();$('end').hidden=true;doneReq=null;drawKicks.seen={};
+  chest=null;tapHand(false);$('wchest').hidden=true;buildBar();
+  if(start.n++)pickKeeper();          // a new keeper every game (the first one was picked at load)
   H.x=PX;H.z=PZ;H.pose='stand';H.rot=.6;H.idle=true;H.expr=null;
   busy=true;setup();
 }
@@ -533,12 +661,14 @@ function frame(now){
 }
 
 $('snd').innerHTML=SPK(true);$('snd').onclick=()=>{SFX.init();SFX.set(!SFX.on);$('snd').innerHTML=SPK(SFX.on)};
+const MUS=on=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>${on?'':'<path d="M3 3l18 18"/>'}</svg>`;
+let musicOn=true;$('mus').innerHTML=MUS(true);$('mus').onclick=()=>{SFX.init();musicOn=!musicOn;window.KidodoMusic&&KidodoMusic.set(musicOn);$('mus').innerHTML=MUS(musicOn)};
 document.addEventListener('pointerdown',()=>SFX.init(),{capture:true});
-$('again').onclick=start;$('next').onclick=()=>KP.next();$('exit').onclick=()=>KP.exit();
-if(KP.inCourse&&KP.claimCorner){KP.claimCorner();$('exit').parentNode.style.display='none'}
+$('again').onclick=start;$('next').onclick=async()=>{$('next').disabled=true;await finish();KP.next()};$('exit').onclick=()=>KP.exit();
+if(KP.embedded){$('exit').style.visibility='hidden';KP.claimCorner&&KP.claimCorner()}   // in the course its enlarge button takes that corner
 addEventListener('resize',fit);
 fit();start();requestAnimationFrame(frame);
-window.__pen={SFX,shotSounds,DBG,K,H,SIGN,planShot,simulate,ZONES,get flight(){return flight},get test(){return test},get idx(){return idx},get busy(){return busy},get balls(){return answerBalls}};
+window.__pen={get KSPEC(){return KSPEC},tapChest,get chest(){return chest},SFX,shotSounds,DBG,K,H,SIGN,planShot,simulate,ZONES,get flight(){return flight},get test(){return test},get idx(){return idx},get busy(){return busy},get balls(){return answerBalls}};
 </script>
 </body>
 </html>
