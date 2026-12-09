@@ -475,7 +475,7 @@ function makeTest(){
     const pool=shuffle(wrongs(a,d,k)).filter((x,i,arr)=>Math.abs(valOf(x)-valOf(ans))>1e-9&&arr.findIndex(y=>Math.abs(valOf(y)-valOf(x))<1e-9)===i);
     if(pool.length<2)continue;seen.add(key);
     const opts=shuffle([ans,pool[0],pool[1]]);
-    const frac={w:0,n:a,d},expr=Math.random()<.5?[frac,'·',k]:[k,'·',frac];
+    const frac={w:0,n:a,d},expr=Math.random()<.5?[frac,'×',k]:[k,'×',frac];
     out.push({expr,a,d,k,ans,opts,right:opts.indexOf(ans)});
   }
   return out;
