@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kidodo · מגלשת הפורטלים</title>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
 <script src="/practices/kidodo-practice.js"></script>
@@ -79,7 +79,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .bottom{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 14px max(14px,env(safe-area-inset-bottom));position:relative;z-index:6}
 @keyframes mpop{40%{transform:scale(1.4)}}
 .answers{display:flex;justify-content:center;gap:12px;direction:ltr}
-.ans{min-width:84px;height:68px;padding:0 14px;border-radius:18px;font-size:36px;font-weight:700;color:#fff;background:#6E5CC4;box-shadow:0 6px 0 #3C2E80;transition:transform .1s,opacity .25s}
+.ans{min-width:84px;height:68px;padding:0 14px;border-radius:18px;font-size:36px;font-weight:500;color:#fff;background:#6E5CC4;box-shadow:0 6px 0 #3C2E80;transition:transform .1s,opacity .25s}
 @media(min-width:700px){.ans{min-width:110px;height:78px;font-size:42px}}
 .ans:active{transform:translateY(4px);box-shadow:0 2px 0 #3C2E80}
 .ans:disabled{opacity:.4;cursor:default}
@@ -101,7 +101,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .flag .cloth{transform-box:fill-box;transform-origin:0 50%;animation:wave 1.8s ease-in-out infinite alternate}
 @keyframes wave{from{transform:skewY(-3deg)}to{transform:skewY(3deg) scaleX(.95)}}
 @keyframes popIn{from{transform:scale(0)}}
-.mink{line-height:1;transform:translateY(-50%);white-space:nowrap;font-weight:700;font-size:40px;color:var(--sky);text-shadow:0 3px 0 rgba(5,3,30,.5);direction:ltr;pointer-events:none;z-index:3;animation:txtIn .3s both}
+.mink{line-height:1;transform:translateY(-50%);white-space:nowrap;font-weight:500;font-size:40px;color:var(--sky);text-shadow:0 3px 0 rgba(5,3,30,.5);direction:ltr;pointer-events:none;z-index:3;animation:txtIn .3s both}
 .mink i{font-style:normal;margin-left:.18em}
 @media(min-width:700px){.mink{font-size:46px}}
 @media(min-aspect-ratio:5/4) and (max-height:500px){.mink{font-size:32px}}
@@ -109,7 +109,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .leg{pointer-events:none;z-index:2;overflow:visible}
 .leg path{stroke-dasharray:1;stroke-dashoffset:1;animation:legDraw linear forwards}
 @keyframes legDraw{to{stroke-dashoffset:0}}
-.legn{transform:translate(-50%,-50%);min-width:1.6em;height:1.6em;border-radius:.8em;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:26px;line-height:1;padding:0 .3em;box-shadow:0 3px 0 rgba(5,3,30,.45);border:3px solid #fff;pointer-events:none;z-index:4;animation:popIn .35s cubic-bezier(.3,1.6,.5,1) both}
+.legn{transform:translate(-50%,-50%);min-width:1.6em;height:1.6em;border-radius:.8em;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:500;font-size:26px;line-height:1;padding:0 .3em;box-shadow:0 3px 0 rgba(5,3,30,.45);border:3px solid #fff;pointer-events:none;z-index:4;animation:popIn .35s cubic-bezier(.3,1.6,.5,1) both}
 @media(min-width:700px){.legn{font-size:30px}}
 .legn.ride{z-index:4;animation:rideIn .25s both}
 @keyframes rideIn{from{opacity:0}}

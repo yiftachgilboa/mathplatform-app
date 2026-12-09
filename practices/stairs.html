@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kidodo · מדרגות אל היהלומים</title>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
@@ -41,7 +41,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes slabIn{from{transform:translateY(-16px) scale(.6,1.2);opacity:0}}
 .slab.flash{animation:flash .75s}
 @keyframes flash{40%{filter:brightness(1.35) drop-shadow(0 0 12px #FFE48A)}}
-.plate{display:flex;align-items:center;justify-content:center;font-weight:700;color:#3a2b00;background:var(--gold);border-radius:10px;box-shadow:0 3px 0 rgba(120,80,0,.35);pointer-events:none;animation:popIn .4s cubic-bezier(.3,1.7,.5,1)}
+.plate{display:flex;align-items:center;justify-content:center;font-weight:500;color:#3a2b00;background:var(--gold);border-radius:10px;box-shadow:0 3px 0 rgba(120,80,0,.35);pointer-events:none;animation:popIn .4s cubic-bezier(.3,1.7,.5,1)}
 .plate.lit{animation:popIn .4s cubic-bezier(.3,1.7,.5,1),plateLit .9s ease-in-out infinite}
 .plate.bad{background:#fff;color:var(--bad)}
 .plate.good{background:var(--ok);color:#fff}
@@ -50,7 +50,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 
 .card{z-index:11;background:#fff;border-radius:18px;box-shadow:0 5px 0 rgba(23,80,130,.28);overflow:hidden;transition:opacity .3s}
 .card i{position:absolute;left:6px;right:6px;bottom:6px;border-radius:13px;background:linear-gradient(#8ecae6,#bfe3f4)}
-.exer{z-index:12;display:flex;align-items:center;justify-content:center;gap:.22em;direction:ltr;font-weight:700;white-space:nowrap;transition:opacity .3s}
+.exer{z-index:12;display:flex;align-items:center;justify-content:center;gap:.22em;direction:ltr;font-weight:500;white-space:nowrap;transition:opacity .3s}
 .exer span{display:inline-block;transition:color .2s,transform .2s}
 .exer .k{color:#0f8fc4}
 .exer .q{color:#9aa3ad}
@@ -72,7 +72,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes wig{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 .hide{z-index:14;pointer-events:none;transition:opacity .5s,transform .7s}
 .hide.away{opacity:0;transform:translateY(-40px) scale(1.15)}
-.hide b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;direction:ltr;color:var(--kblue);font-weight:700}
+.hide b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;direction:ltr;color:var(--kblue);font-weight:500}
 .fly{z-index:30;pointer-events:none;left:0;top:0}
 .alien{z-index:10;pointer-events:none;animation:bob 3.4s ease-in-out infinite;transition:opacity .4s}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
@@ -81,7 +81,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .wtop{position:absolute;left:-60px;top:0;animation:wv 2.6s linear infinite}
 @keyframes wv{to{transform:translateX(60px)}}
 .gemx{z-index:25;pointer-events:none;left:0;top:0;line-height:0;filter:drop-shadow(0 0 10px rgba(255,255,255,.9))}
-.oh{z-index:30;pointer-events:none;font-weight:700;color:var(--gold);text-shadow:0 2px 0 rgba(60,40,0,.65),0 0 3px rgba(60,40,0,.6);animation:qm 1s ease-in-out infinite}
+.oh{z-index:30;pointer-events:none;font-weight:500;color:var(--gold);text-shadow:0 2px 0 rgba(60,40,0,.65),0 0 3px rgba(60,40,0,.6);animation:qm 1s ease-in-out infinite}
 @keyframes qm{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-8px) rotate(8deg)}}
 .hero .hop{animation:winHop .5s cubic-bezier(.3,0,.5,1) infinite alternate;transform-origin:50% 100%}
 @keyframes winHop{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-14%)}}
@@ -94,7 +94,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .say .txt{animation:txtIn .3s both}
 @keyframes txtIn{from{opacity:0;transform:translateY(6px)}}
 .acts{width:100%;min-height:80px;display:flex;align-items:center;justify-content:center;gap:12px;direction:ltr}
-.big{min-width:84px;height:72px;padding:0 16px;border-radius:18px;font-size:38px;font-weight:700;background:#fff;box-shadow:0 6px 0 rgba(0,30,60,.35);transition:transform .1s}
+.big{min-width:84px;height:72px;padding:0 16px;border-radius:18px;font-size:38px;font-weight:500;background:#fff;box-shadow:0 6px 0 rgba(0,30,60,.35);transition:transform .1s}
 .big:active{transform:translateY(4px)}
 .stepb{display:flex;align-items:center;justify-content:center;min-width:150px;direction:rtl;font-size:24px;font-weight:500;gap:12px;animation:call2 1.3s ease-in-out infinite}
 @keyframes call2{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}

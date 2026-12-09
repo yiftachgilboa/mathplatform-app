@@ -349,11 +349,11 @@
 .m-start:active{transform:translateX(-50%) scale(.96)}
 .m-start .breathe svg{width:26px;height:26px}
 .m-world{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:2;margin:0;padding:14px 28px;border-radius:999px;
-  background:#fff;font-size:24px;font-weight:500;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+  background:#fff;font-size:24px;font-weight:500;white-space:nowrap;box-shadow:0 6px 18px rgba(22,62,107,.14)}
 .m-act{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:var(--surface)}
 .m-act > .box,.m-act > div:not(.m-back){flex:1 1 auto;min-height:0}
 .m-back{position:absolute;top:12px;right:12px;z-index:6;width:48px;height:48px;padding:0;border-radius:50%;border:0;
-  display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(22,62,107,.14)}
 .m-back svg{width:22px;height:22px}
 /* הלוח מימין מתחלף: הישן מתקפל למעלה, יד מכניסה את החדש מימין */
 .m-panel{position:relative;perspective:900px;overflow-x:clip}
@@ -425,10 +425,10 @@
 .pr-kids a[data-sel]{background:var(--light);border-color:var(--light-border);font-weight:500}
 .pr-name{margin:4px 0 0;font-size:28px;font-weight:500}
 .pr-tiles{display:grid;grid-template-columns:1fr;gap:10px}
-.pr-tile{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 18px;display:flex;flex-direction:column;gap:2px}
+.pr-tile{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:14px 18px;display:flex;flex-direction:column;gap:2px}
 .pr-num{font-size:26px;font-weight:500}
 .pr-lbl{font-size:15px;color:var(--muted)}
-.pr-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.pr-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:16px 18px}
 .pr-h2{margin:0 0 12px;font-size:19px;font-weight:500}
 .pr-h3{margin:0 0 8px;font-size:17px;font-weight:500}
 .pr-muted{margin:0;color:var(--muted);font-size:15px}
@@ -444,14 +444,14 @@
 .pr-tip{margin:0 0 6px;font-size:15px;color:var(--ink-soft);min-height:1.4em}
 .pr-axis{font-size:11px;fill:var(--muted);font-family:inherit}
 .pr-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:14px}
-.pr-lcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px 20px 20px;display:flex;flex-direction:column;gap:16px}
+.pr-lcard{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px 20px 20px;display:flex;flex-direction:column;gap:16px}
 .pr-lcard[data-state=none]{opacity:.65}
 .pr-lhead{display:flex;align-items:center;gap:12px}
 .pr-lhead .pr-key{font-size:19px}
 .pr-checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .pr-checks li{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--muted)}
 .pr-checks li[data-done]{color:var(--ink)}
-.pr-box{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:#fff}
+.pr-box{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:#fff}
 .pr-checks li[data-done] .pr-box{background:#23866E;border-color:#23866E}
 .pr-dur{margin-inline-start:auto;font-size:15px;color:var(--ink-soft)}
 .pr-lines{margin:0;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:15px}
@@ -472,7 +472,7 @@
 .pr-pos{color:var(--success);font-weight:500}
 .pr-facts .pr-pos{color:#23866E}
 .pr-num b{font-weight:500}
-.pr-time{background:var(--light);border:1px solid var(--light-border);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}
+.pr-time{background:var(--light);border:1px solid var(--light-border);border-radius:24px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}
 .pr-time .pr-lbl{color:var(--ink-soft)}
 .pr-time .pr-big{font-size:32px;line-height:1.2;color:#23866E}
 .pr-num.pr-pos,.pr-num .pr-pos{font-size:30px}
