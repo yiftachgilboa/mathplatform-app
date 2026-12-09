@@ -339,7 +339,11 @@ export default function CourseClient({ course, childId, childName, avatar, initi
             ) : (
               <GameStage kind="enrichment" tint={tint} label="" soonLabel={ui.comingSoon} available={false} onPlay={() => {}} />
             ))}
-            {stage === 5 && (st.test?.questions.length ? (
+            {stage === 5 && st.test?.page && (
+              <PracticeStage key={'t5' + lesson.id} src={practiceUrl(st.test.page, childId, course.courseId, lesson.id) + '&courseStage=5'} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart} tint={tint} paused={covered} onRunning={onRunning}
+                onComplete={p => { if (!p) guide.show({ type: 'testFail' }); refresh() }} onNext={() => toNext(5)} />
+            )}
+            {stage === 5 && !st.test?.page && (st.test?.questions?.length ? (
               <TestStage questions={st.test.questions} count={course.mastery.test.questions} mascot={avatar} ui={ui} hero={shop && <Hero look={shop.look} pose="stand" className="c-hero" />}
                 onAnswer={c => sendAnswer(5, c)} onFinish={finishTest} onBackToPractice={() => setStage(stages.includes(PRACTICE_STAGE) ? PRACTICE_STAGE : prevOf(5) ?? 1)} />
             ) : (

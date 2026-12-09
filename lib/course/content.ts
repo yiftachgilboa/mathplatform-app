@@ -12,7 +12,8 @@ export type LessonStages = {
   interactive?: { src?: string; cues?: Cue[]; page?: string }
   practice?: GameRef
   enrichment?: GameRef
-  test?: { questions: Question[] }
+  /** questions = מבחן שאלות; page = מבחן כמשחק (public/practices/…, courseStage=5 — המשחק שולח את הציון); passScore = סף לשיעור הזה (אחרת mastery.test) */
+  test?: { questions?: Question[]; page?: string; passScore?: number }
 }
 
 export type Lesson = {
@@ -86,6 +87,6 @@ export type StageKey = (typeof STAGE_KEYS)[number]
 /** השלבים (1–5) שיש להם תוכן בשיעור. הסרטון (1) תמיד מופיע, גם בלי תוכן. */
 export function availableStages(lesson: Lesson): number[] {
   const st = lesson.stages
-  const has = [true, !!(st.interactive?.page || st.interactive?.cues?.length), !!st.practice, !!st.enrichment, !!st.test?.questions.length]
+  const has = [true, !!(st.interactive?.page || st.interactive?.cues?.length), !!st.practice, !!st.enrichment, !!(st.test?.questions?.length || st.test?.page)]
   return has.flatMap((h, i) => (h ? [i + 1] : []))
 }

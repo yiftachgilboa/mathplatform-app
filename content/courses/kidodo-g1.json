@@ -318,7 +318,8 @@
       "stages": {
         "video": { "src": "lessons/03/explain-v2.mp4", "poster": "lessons/03/explain.webp" },
         "interactive": { "page": "/practices/stairs.html" },
-        "practice": { "gameId": "climb", "href": "/practices/climb.html" }
+        "practice": { "gameId": "climb", "href": "/practices/climb.html" },
+        "test": { "page": "/practices/penalty.html", "passScore": 0.8 }
       }
     },
     {

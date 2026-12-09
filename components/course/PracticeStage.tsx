@@ -19,7 +19,7 @@ type GameWindow = Window & { KidodoPause?: { pause: () => void; play: () => void
 export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, paused = false, autoPlay = false, onRunning, onComplete, onNext, onAnswer }: {
   /** מתחיל מיד, בלי מסך Play (הלחיצה שפתחה את השלב היא ההתחלה — עמוד הילד) */
   autoPlay?: boolean
-  src: string; enlargeLabel: string; shrinkLabel?: string; startLabel: string; tint?: string; paused?: boolean; onComplete: () => void; onNext: () => void
+  src: string; enlargeLabel: string; shrinkLabel?: string; startLabel: string; tint?: string; paused?: boolean; onComplete: (passed?: boolean) => void; onNext: () => void
   /** המשחק רץ / נעצר. נקרא לפני שהמשחק מתחיל לדבר */
   onRunning?: (running: boolean) => void
   /** כל תשובה במשחק (לבר של השלב) */
@@ -141,7 +141,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return
       const a = (e.data as { kidodo?: string } | null)?.kidodo
       if (a === 'answer') onAnswerRef.current?.(!!(e.data as { correct?: boolean }).correct)
-      else if (a === 'complete') onCompleteRef.current()
+      else if (a === 'complete') onCompleteRef.current((e.data as { passed?: boolean }).passed)
       else if (a === 'next') { shrink(); onNextRef.current() }
       else if (a === 'exit') shrink()
       else if (a === 'corner') setCorner(true)

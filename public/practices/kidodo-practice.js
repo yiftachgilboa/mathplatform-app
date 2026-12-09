@@ -667,8 +667,8 @@
   var embedded = false
   try { embedded = window.parent !== window && window.parent.location.origin === location.origin } catch (e) {}
 
-  function tell(action) {
-    try { window.parent.postMessage({ kidodo: action }, location.origin) } catch (e) {}
+  function tell(action, more) {
+    try { window.parent.postMessage(Object.assign({ kidodo: action }, more || {}), location.origin) } catch (e) {}
   }
 
   function post(path, body) {
@@ -764,9 +764,11 @@
     },
     complete: function (extra) {
       if (extra && extra.coins != null && isFinite(extra.coins)) collected = Math.max(0, Math.min(100, Math.round(extra.coins)))
-      var r = platformGame ? platformOver(extra) : post('/api/course/progress', extra)
+      // stage 5 = a test that is a game: its score goes to the test route (pass / mastery), like the question test
+      var x = extra || {}, isTest = STAGE === 5 && !platformGame
+      var r = platformGame ? platformOver(extra) : isTest ? post('/api/course/test', { correct: Number(x.correct) || 0, total: (Number(x.correct) || 0) + (Number(x.wrong) || 0) }) : post('/api/course/progress', extra)
       earned = (r.full || r).then(function (j) { return j && typeof j.coins === 'number' ? j.coins : fallback() })
-      if (embedded) r.then(function () { tell('complete') })
+      if (embedded) r.then(function (j) { tell('complete', isTest ? { passed: j && typeof j.passed === 'boolean' ? j.passed : !!x.passed } : null) })
       return r
     },
     next: function () { if (embedded) tell('next'); else location.replace(courseUrl(STAGE + 1)) },

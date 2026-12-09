@@ -174,14 +174,15 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   // ---- הפעילות ----
   const [act, setAct] = useState<Activity | null>(null)
   const ok = useRef(false)
+  const testRes = useRef<boolean | undefined>(undefined)   // a test that is a game (the penalties): passed or not, from its complete()
   const [cheer, setCheer] = useState(false)
   const [worldDone, setWorldDone] = useState<string | null>(null)
 
   const srcOf = (stage: number) => {
     const st = lesson.stages
-    const page = stage === 2 ? st.interactive?.page : stage === 3 ? (st.practice?.href ?? (st.practice ? `/games/${st.practice.gameId}` : undefined)) : undefined
+    const page = stage === 2 ? st.interactive?.page : stage === 3 ? (st.practice?.href ?? (st.practice ? `/games/${st.practice.gameId}` : undefined)) : stage === TEST ? st.test?.page : undefined
     if (!page) return null
-    return practiceUrl(page, childId, course.courseId, lesson.id) + (stage === 3 ? '&courseStage=3' : '')
+    return practiceUrl(page, childId, course.courseId, lesson.id) + (stage === 3 ? '&courseStage=3' : stage === TEST ? '&courseStage=5' : '')
   }
   useEffect(() => {   // טעינה מוקדמת של מה שיתחיל ב״התחל״
     const s = srcOf(arrow)
@@ -208,6 +209,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     if (arrow === 2 || arrow === 3) warmSpeech()   // רק בלחיצה הדפדפן מרשה קול
     if (!learned) { setLearned(true); try { localStorage.setItem(learnedKey, '1') } catch { /* */ } }
     ok.current = false
+    testRes.current = undefined
     setAct({ lessonId: lesson.id, stage: arrow, started: performance.now() })
   }
 
@@ -228,16 +230,18 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   /** סוף פעילות: הדמות צועדת, החץ חוזר למה שהמערכת בוחרת. עבר מבחן ← העולם הושלם */
   function finish(passedTest?: boolean) {
     if (!act) return
+    const gameTest = act.stage === TEST && !!course.lessons.find(l => l.id === act.lessonId)?.stages.test?.page
+    if (gameTest) passedTest = testRes.current
     const success = act.stage === TEST ? !!passedTest : ok.current
-    // יצא באמצע ← נשארים באותה תחנה, כדי שיבין שצריך לסיים. מבחן (עבר או לא) = צעד
-    const engaged = success || act.stage === TEST
+    // יצא באמצע ← נשארים באותה תחנה, כדי שיבין שצריך לסיים. מבחן (עבר או לא) = צעד; מבחן־משחק — רק אם הגיע לסוף
+    const engaged = success || (act.stage === TEST && (!gameTest || testRes.current !== undefined))
     let mastered = state.mastered
     if (act.stage === TEST && success) swapPending.current = true
     if (act.stage === TEST && success && !mastered.includes(act.lessonId)) {
       mastered = [...mastered, act.lessonId]
       setState(prev => ({ ...prev, mastered }))
     }
-    if (act.stage === TEST && !test) {
+    if (act.stage === TEST && !test && !gameTest) {   // a game test already sent its score (kidodo-practice.js → /api/course/test)
       fetch('/api/course/test', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ childId, courseId: course.courseId, lessonId: act.lessonId, correct: success ? 1 : 0, total: 1 }) })
         .then(() => refresh()).catch(() => {})
@@ -251,7 +255,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     })
     setPick(null)
     setAct(null)
-    if (act.stage !== TEST) refresh()
+    if (act.stage !== TEST || gameTest) refresh()
     if (success && (act.stage === 2 || act.stage === 3)) setShopOpen(true)   // סיום התנסות / תרגול ← ישר לחנות (הדמות צועדת כשחוזרים)
     if (success && act.stage === TEST) setLessonPick(null)
     if (success && act.stage === TEST) {
@@ -379,7 +383,11 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                   <PracticeStage key={act.lessonId + act.stage} src={srcOf(act.stage)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
                     tint={actLesson.tint} paused={shopOpen} autoPlay onAnswer={c => onAnswer(act.lessonId, act.stage, c)} onComplete={() => succeed(act.stage)} onNext={() => { succeed(act.stage); finish() }} />
                 )}
-                {act.stage === TEST && (
+                {act.stage === TEST && srcOf(TEST) && (
+                  <PracticeStage key={act.lessonId + act.stage} src={srcOf(TEST)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
+                    tint={actLesson.tint} paused={shopOpen} autoPlay onComplete={p => { testRes.current = !!p }} onNext={() => finish()} />
+                )}
+                {act.stage === TEST && !srcOf(TEST) && (
                   <div className="box m-test" style={{ background: actLesson.tint }}>
                     <p className="m-test-title">{mui.testTitle}</p>
                     <p className="m-test-sub">{mui.testSoon}</p>

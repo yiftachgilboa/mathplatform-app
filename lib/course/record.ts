@@ -75,7 +75,8 @@ export async function recordAnswer(ctx: Ctx, stage: number, correct: boolean) {
 /** סיום מבחן: שומר ציון (stage 5), ✓ רק אם עבר, ושליטה. */
 export async function recordTest(ctx: Ctx, correct: number, total: number) {
   const score = total > 0 ? Math.round((correct / total) * 100) : 0
-  const passed = testPassed(score, ctx.course.mastery.test)
+  const own = ctx.course.lessons.find(l => l.id === ctx.lessonId)?.stages.test?.passScore   // a lesson's own pass mark (the penalty test: 4 of 5)
+  const passed = testPassed(score, own != null ? { ...ctx.course.mastery.test, passScore: own } : ctx.course.mastery.test)
   const coins = await completeStage(ctx, 5, { score, completed: passed })
   const newlyMastered = passed ? await markMastered(ctx, 'test') : false
   return { score, passed, newlyMastered, coins }
