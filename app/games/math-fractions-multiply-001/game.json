@@ -1,0 +1,17 @@
+{
+  "id": "math-fractions-multiply-001",
+  "title": "פנדלים — כפל שבר בשלם",
+  "subject": "math",
+  "topic": "fractions",
+  "grade": 6,
+  "difficulty": 2,
+  "type": "game",
+  "duration_minutes": 5,
+  "platforms": { "mobile": true, "tablet": true, "desktop": true },
+  "orientation": "both",
+  "language": "he",
+  "tier": "free",
+  "thumbnail": "⚽",
+  "sdk_version": "kidodo",
+  "bg_image": "math-fractions-multiply-001-dashboard.webp"
+}

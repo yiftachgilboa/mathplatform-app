@@ -42,6 +42,8 @@ const records = gameDirs.map(dir => {
     thumbnail: raw.thumbnail,
     sdk_version: raw.sdk_version,
     url: `/games/${raw.id}`,
+    // only when game.json names one — other rows keep the bg_image set in the DB
+    ...(raw.bg_image ? { bg_image: raw.bg_image } : {}),
   }
 })
 

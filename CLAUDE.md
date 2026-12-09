@@ -336,6 +336,7 @@ MathPlatformSDK.emit('GAME_OVER', { score, maxScore, stars, correctAnswers, tota
 | math-drill-001 | תרגולון מכושף | 1 | 1 |
 | math-drill-002 | תרגולון מכושף | 2 | 2 |
 | math-drill-003 | תרגולון מכושף | 3 | 2 |
+| math-fractions-multiply-001 | פנדלים — כפל שבר בשלם | 6 | 2 |
 
 ראה גם `docs/GAMES_CATALOG.md`
 
