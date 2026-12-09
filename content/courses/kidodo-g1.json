@@ -328,7 +328,8 @@
       "stages": {
         "video": { "src": "lessons/04/explain.mp4", "poster": "lessons/04/explain.webp" },
         "interactive": { "page": "/practices/elevator.html" },
-        "practice": { "gameId": "pirates-add", "href": "/practices/pirates-add.html" }
+        "practice": { "gameId": "pirates-add", "href": "/practices/pirates-add.html" },
+        "test": { "page": "/practices/penalty-elevator.html", "passScore": 0.8 }
       }
     },
     {
@@ -343,20 +344,7 @@
         "video": { "src": "lessons/01/explain-v3.mp4", "poster": "lessons/01/explain-v3.webp" },
         "interactive": { "page": "/practices/decomposition.html" },
         "practice": { "gameId": "bridge10", "href": "/practices/bridge10.html" },
-        "test": {
-          "questions": [
-            { "q": "5 = 2 + ?", "answers": ["2", "3", "4", "5"], "correct": 1 },
-            { "q": "6 = 4 + ?", "answers": ["1", "2", "3", "4"], "correct": 1 },
-            { "q": "7 = 3 + ?", "answers": ["3", "4", "5", "6"], "correct": 1 },
-            { "q": "8 = 5 + ?", "answers": ["2", "3", "4", "5"], "correct": 1 },
-            { "q": "9 = 6 + ?", "answers": ["2", "3", "4", "5"], "correct": 1 },
-            { "q": "10 = 7 + ?", "answers": ["2", "3", "4", "5"], "correct": 1 },
-            { "q": "4 = 1 + ?", "answers": ["2", "3", "4", "5"], "correct": 1 },
-            { "q": "8 = 2 + ?", "answers": ["5", "6", "7", "8"], "correct": 1 },
-            { "q": "9 = 4 + ?", "answers": ["4", "5", "6", "7"], "correct": 1 },
-            { "q": "10 = 6 + ?", "answers": ["3", "4", "5", "6"], "correct": 1 }
-          ]
-        }
+        "test": { "page": "/practices/penalty-decomp.html", "passScore": 0.8 }
       }
     },
     {
@@ -365,7 +353,8 @@
       "stages": {
         "video": { "src": "lessons/02/explain.mp4", "poster": "lessons/02/explain.webp" },
         "interactive": { "page": "/practices/complement.html" },
-        "practice": { "gameId": "twins10", "href": "/practices/twins10.html" }
+        "practice": { "gameId": "twins10", "href": "/practices/twins10.html" },
+        "test": { "page": "/practices/penalty-twins.html", "passScore": 0.8 }
       }
     },
     {
@@ -374,7 +363,8 @@
       "stages": {
         "video": { "src": "lessons/05/explain.mp4", "poster": "lessons/05/explain.webp" },
         "interactive": { "page": "/practices/reduction.html" },
-        "practice": { "gameId": "pop", "href": "/practices/pop.html" }
+        "practice": { "gameId": "pop", "href": "/practices/pop.html" },
+        "test": { "page": "/practices/penalty-reduction.html", "passScore": 0.8 }
       }
     },
     {
@@ -383,7 +373,8 @@
       "stages": {
         "video": { "src": "lessons/07/explain.mp4", "poster": "lessons/07/explain.webp" },
         "interactive": { "page": "/practices/descent.html" },
-        "practice": { "gameId": "descend", "href": "/practices/descend.html" }
+        "practice": { "gameId": "descend", "href": "/practices/descend.html" },
+        "test": { "page": "/practices/penalty-descent.html", "passScore": 0.8 }
       }
     },
     {
@@ -392,7 +383,8 @@
       "stages": {
         "video": { "src": "lessons/06/explain.mp4", "poster": "lessons/06/explain.webp" },
         "interactive": { "page": "/practices/inversion.html" },
-        "practice": { "gameId": "pirates", "href": "/practices/pirates.html" }
+        "practice": { "gameId": "pirates", "href": "/practices/pirates.html" },
+        "test": { "page": "/practices/penalty-inversion.html", "passScore": 0.8 }
       }
     },
     {
@@ -401,7 +393,8 @@
       "stages": {
         "video": { "src": "lessons/08/explain.mp4", "poster": "lessons/08/explain.webp" },
         "interactive": { "page": "/practices/gluing.html" },
-        "practice": { "gameId": "icetowers", "href": "/practices/icetowers.html" }
+        "practice": { "gameId": "icetowers", "href": "/practices/icetowers.html" },
+        "test": { "page": "/practices/penalty-gluing.html", "passScore": 0.8 }
       }
     },
     {
@@ -410,7 +403,8 @@
       "stages": {
         "video": { "src": "lessons/09/explain.mp4", "poster": "lessons/09/explain.webp" },
         "interactive": { "page": "/practices/thief.html" },
-        "practice": { "gameId": "thiefbridge", "href": "/practices/thiefbridge.html" }
+        "practice": { "gameId": "thiefbridge", "href": "/practices/thiefbridge.html" },
+        "test": { "page": "/practices/penalty-thief.html", "passScore": 0.8 }
       }
     },
     {
@@ -419,7 +413,8 @@
       "stages": {
         "video": { "src": "lessons/10/explain.mp4", "poster": "lessons/10/explain.webp" },
         "interactive": { "page": "/practices/slide.html" },
-        "practice": { "gameId": "portals", "href": "/practices/portals.html" }
+        "practice": { "gameId": "portals", "href": "/practices/portals.html" },
+        "test": { "page": "/practices/penalty-slide.html", "passScore": 0.8 }
       }
     }
   ]
