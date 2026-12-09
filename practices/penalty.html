@@ -272,7 +272,7 @@ function placeSign(){
 const SFX=(()=>{
   const RECORDED=['kick','post','net','save','bounce','whistle','cheer','groan','win'];                                   // e.g. ['kick','post','cheer'] when the files exist
   let ctx=null,out=null,nb=null,on=true;const files={};
-  const GAIN={whistle:.35,groan:.45,cheer:.55,win:.75,net:.6,bounce:.6,post:.9,kick:.9,save:1};   // the recordings' loudness, evened out
+  const GAIN={whistle:.18,groan:.45,cheer:.55,win:.75,net:.6,bounce:.6,post:.9,kick:.9,save:1};   // the recordings' loudness, evened out
   function init(){
     if(window.KidodoMusic)KidodoMusic.play();
     try{
@@ -305,7 +305,7 @@ const SFX=(()=>{
     save(){const t=T();tone(t,110,.12,{f2:60,vol:.7});noise(t,.09,{type:'lowpass',f:1200,vol:.55})},
     bounce(o={}){const t=T(),v=Math.min(1,o.v||.6);tone(t,95,.1,{f2:55,vol:.35*v});noise(t,.05,{type:'lowpass',f:700,vol:.2*v})},
     board(){const t=T();tone(t,180,.18,{f2:120,vol:.35,type:'triangle'});noise(t,.12,{type:'lowpass',f:900,vol:.3})},
-    whistle(){const t=T();const o=tone(t,2900,.38,{vol:.16,a:.02});const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=28;lg.gain.value=120;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+.45);tone(t,2930,.38,{vol:.08,a:.02,type:'triangle'})},
+    whistle(){const t=T();const o=tone(t,2900,.38,{vol:.08,a:.02});const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=28;lg.gain.value=120;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+.45);tone(t,2930,.38,{vol:.04,a:.02,type:'triangle'})},
     whoosh(){const t=T();noise(t,.35,{f:400,f2:1600,q:1.5,vol:.25,a:.08})},
     land(){const t=T();tone(t,80,.18,{f2:45,vol:.55});noise(t,.3,{type:'lowpass',f:500,f2:200,vol:.35,a:.01})},
     pop(o={}){const t=T();tone(t,420*(o.p||1),.09,{f2:760*(o.p||1),vol:.18})},
