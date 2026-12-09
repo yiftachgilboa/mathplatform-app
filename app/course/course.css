@@ -121,7 +121,7 @@
   .c-header .hello{font-size:calc(22*var(--u))}
   .c-header .ava{width:calc(48*var(--u));height:calc(48*var(--u))}
   .c-header .ava img{width:calc(40*var(--u));height:calc(40*var(--u))}
-  .c-header .c-light{width:calc(46*var(--u))!important;height:calc(46*var(--u))!important;min-width:40px;min-height:40px}
+  .c-header .c-light:not(.c-parentbtn){width:calc(46*var(--u))!important;height:calc(46*var(--u))!important;min-width:40px;min-height:40px}
 
   .c-wrap{flex-direction:row;align-items:flex-start;gap:calc(28*var(--u));max-width:1320px;margin:0 auto;
     padding:calc(24*var(--u)) 24px calc(24*var(--u))}
@@ -357,9 +357,9 @@
 .m-back svg{width:22px;height:22px}
 /* הלוח מימין מתחלף: הישן מתקפל למעלה, יד מכניסה את החדש מימין */
 .m-panel{position:relative;perspective:900px;overflow-x:clip}
-.m-panel[data-swap=fold] .m-lesson{transform-origin:50% 0;animation:mFold .6s cubic-bezier(.5,0,.75,0) forwards}
+.m-panel[data-swap=fold] .m-lesson,.m-panel[data-swap=fold] .lp-lesson{transform-origin:50% 0;animation:mFold .6s cubic-bezier(.5,0,.75,0) forwards}
 @keyframes mFold{0%{transform:none}25%{transform:translateY(4px)}100%{transform:rotateX(90deg);opacity:0}}
-.m-panel[data-swap=in] .m-lesson{animation:mIn 1.3s cubic-bezier(.25,.9,.3,1) both}
+.m-panel[data-swap=in] .m-lesson,.m-panel[data-swap=in] .lp-lesson{animation:mIn 1.3s cubic-bezier(.25,.9,.3,1) both}
 @keyframes mIn{0%{transform:translateX(115%)}55%{transform:translateX(-4%)}75%{transform:translateX(1%)}100%{transform:none}}
 .m-push{position:absolute;inset:0;pointer-events:none;z-index:2;animation:mPush 1.3s cubic-bezier(.25,.9,.3,1) both}
 .m-push svg{position:absolute;top:38%;right:4px;width:64px;height:42px}
@@ -506,3 +506,74 @@
 .pr-score[data-tone=mid] b{color:#E08A1E}
 .pr-score[data-tone=low] b{color:#D64541}
 .pr-score[data-tone=none] b{font-size:15px;color:var(--muted)}
+
+/* ---------- ניסוי ״Low Poly UI״ (9.12.2026, ?ui=lowpoly; LessonPathLP.tsx) — הכול תחת .ui-lp, למחיקה בבת אחת ----------
+   הממשק עשוי מהחומרים של העולם: אבן וקרם מהחומר stone של LP, פינות חתוכות (האריח המשופע של .endbtn),
+   עומק מקצה תחתון עבה יותר בגוון כהה — בלי צל. הצבע מסמן מצב (הושלם / נוכחי / עתידי). */
+.ui-lp{--lp-cream:#F7F3EC;--lp-stone:#D4CDC3;--lp-stone-2:#B0A79C;--lp-stone-ink:#3B3631;--lp-c:12px}
+.ui-lp .c-header .hi{visibility:hidden}
+/* המפה והכרטיסים: פינות חתוכות במקום עגולות */
+.ui-lp .m-stage,.ui-lp .c-herocard::before,.ui-lp .lp-lesson,.ui-lp .lp-tile,.ui-lp .lp-face,.ui-lp .c-herocard .s-coins,.ui-lp .c-herocard .c-shopbtn{
+  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
+.ui-lp .m-stage{border:0;border-radius:0;--lp-c:22px}
+/* הרקע בשכבה מתחת, כדי שהדמות והבועה לא ייחתכו */
+.ui-lp .c-herocard{border-radius:0;background:none;isolation:isolate}
+.ui-lp .c-herocard::before{content:"";position:absolute;inset:0;z-index:-1;--lp-c:20px;background:var(--lp-cream);box-shadow:inset 0 -5px 0 var(--lp-stone)}
+.ui-lp .c-herocard .s-coins,.ui-lp .c-herocard .c-shopbtn{border:0;border-radius:0;--lp-c:10px}
+.ui-lp .c-herocard .s-coins{background:#fff;box-shadow:inset 0 -4px 0 var(--lp-stone)}
+.ui-lp .c-herocard .c-shopbtn{box-shadow:inset 0 -4px 0 #D3C2F5}
+.ui-lp .c-herocard .bar{background:#fff}
+
+/* הלוח */
+.lp-lesson{--lp-c:20px;background:var(--lp-cream);box-shadow:inset 0 -6px 0 var(--lp-stone);padding:14px 18px 22px;margin:0 16px;display:flex;flex-direction:column;gap:12px}
+.lp-head{display:flex;align-items:center;gap:14px;padding-bottom:10px;border-bottom:2px solid var(--lp-stone)}
+.lp-stone{position:relative;flex:none;width:96px;height:78px;display:block}
+.lp-stone>svg:first-child{position:absolute;inset:0;width:100%;height:100%}
+.lp-carve{position:absolute;left:50%;top:50%;width:32px;height:32px;transform:translate(-50%,-50%);overflow:visible}
+.lp-carve path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lp-carve-lo{stroke:var(--lp-cream);stroke-width:3.4;transform:translateY(.9px);opacity:.85}
+.lp-carve-hi{stroke:var(--lp-stone-ink);stroke-width:2.6}
+.lp-title{min-width:0}
+.lp-num{margin:0;font-size:15px;color:var(--ink-soft)}
+.lp-key{margin:0;font-size:22px;font-weight:500;line-height:1.15;white-space:nowrap}
+.lp-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;position:relative}
+.lp-steps li{display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center;gap:6px;position:relative}
+/* הציר: קו בין הנקודות */
+.lp-steps li:not(:last-child)::after{content:"";position:absolute;left:14.5px;top:50%;height:calc(100% + 10px);width:3px;background:var(--lp-stone)}
+.lp-steps li[data-state=done]:not(:last-child)::after{background:var(--success)}
+.lp-dot{position:relative;z-index:1;justify-self:center;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--lp-stone);display:grid;place-items:center}
+.lp-steps li[data-state=done] .lp-dot{background:var(--success);border-color:var(--success)}
+.lp-steps li[data-state=cur] .lp-dot{width:30px;height:30px;border:6px solid #23866E}
+.lp-dot svg{width:16px;height:16px}
+.lp-dot path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+/* אריח: החיצוני הוא הקצה (תחתון עבה = עומק), הפנימי הוא הפאה */
+.lp-tile{--lp-c:14px;display:block;width:100%;padding:2px 2px 5px;border:0;background:var(--lp-stone);text-align:right;cursor:pointer}
+.lp-tile:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.lp-face{--lp-c:13px;position:relative;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;background:#FFFEFA;min-width:0}
+.lp-ico{flex:none;width:26px;height:26px}
+.lp-ico path{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lp-label{font-size:18px;line-height:1.15;color:var(--muted);padding:6px 0}
+.lp-steps li[data-state=done] .lp-ico path{stroke:#23866E}
+.lp-steps li[data-state=done] .lp-label{color:var(--ink)}
+.lp-steps li[data-state=cur] .lp-tile{background:var(--success)}
+.lp-steps li[data-state=cur] .lp-face{background:#DFF6EE;min-height:60px}
+.lp-steps li[data-state=cur] .lp-ico path{stroke:#23866E}
+.lp-steps li[data-state=cur] .lp-label{color:var(--ink);font-weight:500}
+.lp-bar{position:absolute;right:56px;left:22px;bottom:8px;height:5px;border-radius:999px;background:#fff;overflow:hidden}
+.lp-bar b{display:block;height:100%;border-radius:inherit;background:var(--success);transition:width .6s}
+/* שיעור קודם / הבא: טקסט שקט, כמו בעיצוב הרגיל */
+.lp-nav{display:flex;justify-content:space-between;gap:12px;margin:8px 16px 0;padding:0 22px}
+.lp-nav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:15px;color:var(--ink-soft);cursor:pointer}
+.lp-nav span{color:var(--lp-stone-2);font-size:13px}
+.lp-nav button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media (min-width:700px){
+  .lp-lesson{margin:0;padding:calc(16*var(--u)) calc(22*var(--u)) calc(26*var(--u))}
+  .lp-stone{width:calc(104*var(--u));height:calc(86*var(--u))}
+  .lp-carve{width:calc(36*var(--u));height:calc(36*var(--u))}
+  .lp-key{font-size:calc(26*var(--u))}
+  .lp-num{font-size:max(15px,calc(17*var(--u)))}
+  .lp-face{min-height:max(48px,calc(54*var(--u)))}
+  .lp-steps li[data-state=cur] .lp-face{min-height:max(54px,calc(62*var(--u)))}
+  .lp-label{font-size:max(16px,calc(20*var(--u)))}
+  .lp-nav{margin:calc(10*var(--u)) 0 0}
+}

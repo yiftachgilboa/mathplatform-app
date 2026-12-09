@@ -16,6 +16,7 @@ import PracticeStage from './PracticeStage'
 import WorldMap from './WorldMap'
 import LessonPath from './LessonPath'
 import LessonMini from './LessonMini'
+import LessonPathLP from './LessonPathLP'
 
 type Activity = { lessonId: string; stage: number; started: number }
 
@@ -35,6 +36,19 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   test?: boolean
 }) {
   const ui = course.ui, mui = ui.map
+  // ניסוי ״Low Poly UI״ (9.12.2026): ?ui=lowpoly מדליק (נזכר במכשיר), ?ui=classic מכבה. בלי זה — העיצוב הרגיל
+  const [lpui, setLpui] = useState(false)
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(location.search).get('ui')
+      if (q === 'lowpoly') localStorage.setItem(LPUI_KEY, '1')
+      if (q === 'classic') localStorage.removeItem(LPUI_KEY)
+      setLpui(localStorage.getItem(LPUI_KEY) === '1')
+    } catch { /* */ }
+  }, [])
+  function toggleLpui() {
+    setLpui(on => { try { if (on) localStorage.removeItem(LPUI_KEY); else localStorage.setItem(LPUI_KEY, '1') } catch { /* */ } return !on })
+  }
   const [state, setState] = useState(initialState)
   // שיעור קודם / הבא (הורה, תמיכה, ילד גדול): בחירה ידנית עד שהשיעור הבא מושג
   const [lessonPick, setLessonPick] = useState<number | null>(null)
@@ -351,7 +365,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const worldLesson = worldDone ? course.lessons.find(l => l.id === worldDone) : null
 
   return (
-    <>
+    <div className={lpui ? 'ui-lp' : undefined} style={{ display: 'contents' }}>
       <CourseHeader hello={fill(ui.welcome, { name: childName })} avatar={avatar} avatarLabel={ui.yourAvatar} logoutLabel={ui.logout}
         platformHref={`/child/${childId}`} platformLabel={ui.toPlatform}
         parentHref={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`} parentLabel={ui.parent.link} parentButton strip={heroProps && <HeroStrip {...heroProps} noHero />} />
@@ -359,7 +373,17 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
         <div className="c-side">
           {heroProps && <HeroCard {...heroProps} />}
           <div className="m-panel" data-swap={swap ?? undefined}>
-            {panelLesson.id === lesson.id ? (
+            {lpui ? (
+              <LessonPathLP key={panelLesson.id} title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })} icon={panelLesson.icon}
+                stages={pathStages(panelLesson)} labels={mui.stages}
+                done={panelLesson.id === lesson.id ? done : [...(state.done[panelLesson.id] ?? []), ...(state.mastered.includes(panelLesson.id) ? [TEST] : [])]}
+                arrow={panelLesson.id === lesson.id ? arrow : state.mastered.includes(panelLesson.id) ? TEST : recommend(panelLesson, state.done[panelLesson.id] ?? [], null)}
+                progress={panelLesson.id === lesson.id ? progress : state.mastered.includes(panelLesson.id) ? 1 : 0} progressLabel={mui.progress}
+                onPick={s => { if (panelLesson.id === lesson.id && !act && !swap) { tapStage(); setPick(s) } }}
+                onToggle={panelLesson.id === lesson.id ? (s => !act && !swap && toggleDone(s)) : undefined}
+                nav={panelLesson.id === lesson.id ? { prevLabel: mui.prevLesson, nextLabel: mui.nextLesson, ...lessonNav } : undefined}
+                stageSwipe={panelLesson.id === lesson.id ? stageNav : undefined} />
+            ) : panelLesson.id === lesson.id ? (
               <LessonPath key={lesson.id} title={fill(mui.key, { key: lesson.key })} number={fill(mui.lesson, { n: lessonNo })} stages={stages}
                 labels={mui.stages} done={done} arrow={arrow} progress={progress} progressLabel={mui.progress}
                 tint={lesson.tint} deep={lesson.deep} onPick={s => { if (!act && !swap) { tapStage(); setPick(s) } }} onToggle={s => !act && !swap && toggleDone(s)}
@@ -423,14 +447,17 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
               {act && act.stage !== TEST && <button type="button" onClick={() => { succeed(act.stage); finish() }}>השלב הצליח</button>}
               {act && act.stage !== TEST && <button type="button" onClick={() => finish()}>השלב לא נגמר</button>}
               {!act && <button type="button" onClick={resetTest}>איפוס</button>}
+              <button type="button" onClick={toggleLpui}>{lpui ? 'עיצוב: Low Poly (ניסוי)' : 'עיצוב: רגיל'}</button>
             </div>
           )}
         </main>
       </div>
       {shopOpen && shop && <Shop shop={shop} onAction={onShop} onClose={() => { setShopOpen(false); setHappy(n => n + 1) }} />}
-    </>
+    </div>
   )
 }
+
+const LPUI_KEY = 'kidodo-ui-lowpoly'
 
 /** צלילים: לחיצה על תחנה (שני צלילים עולים) ועל שלב / שיעור (נקישה רכה) */
 function tapStation() { tone(660, .1, 'triangle', .06); tone(990, .14, 'triangle', .05, .07) }
