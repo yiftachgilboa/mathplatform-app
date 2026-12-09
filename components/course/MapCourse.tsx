@@ -320,10 +320,17 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }
 
   const lessonNo = course.lessons.findIndex(l => l.id === lesson.id) + 1
+  /** שיעור קודם / הבא: אותה אנימציה כמו אחרי מבחן — הלוח מתקפל למעלה ויד מכניסה את השיעור החדש */
+  function goLesson(i: number) {
+    tapStage(); setPick(null)
+    swapPending.current = true
+    setLessonPick(i)
+    setTimeout(swapPanel, 30)
+  }
   // שיעור / שלב קודם והבא (חיצים, גרירה בכרטיסים)
   const lessonNav = {
-    onPrev: lessonIdx > 0 && !act && !swap ? () => { tapStage(); setPick(null); setLessonPick(lessonIdx - 1) } : undefined,
-    onNext: lessonIdx < course.lessons.length - 1 && !act && !swap ? () => { tapStage(); setPick(null); setLessonPick(lessonIdx + 1) } : undefined,
+    onPrev: lessonIdx > 0 && !act && !swap ? () => goLesson(lessonIdx - 1) : undefined,
+    onNext: lessonIdx < course.lessons.length - 1 && !act && !swap ? () => goLesson(lessonIdx + 1) : undefined,
   }
   const si = stages.indexOf(arrow)
   const stageNav = {
@@ -350,7 +357,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                 nav={{ prevLabel: mui.prevLesson, nextLabel: mui.nextLesson, ...lessonNav }} stageSwipe={stageNav} />
             ) : (   // השיעור שהסתיים, עד שהדמות מגיעה לעולם החדש
               <LessonPath key={panelLesson.id} title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })}
-                stages={pathStages(panelLesson)} labels={mui.stages} done={[...(state.done[panelLesson.id] ?? []), TEST]} arrow={TEST} progress={1}
+                stages={pathStages(panelLesson)} labels={mui.stages} done={[...(state.done[panelLesson.id] ?? []), ...(state.mastered.includes(panelLesson.id) ? [TEST] : [])]}
+                arrow={state.mastered.includes(panelLesson.id) ? TEST : recommend(panelLesson, state.done[panelLesson.id] ?? [], null)} progress={state.mastered.includes(panelLesson.id) ? 1 : 0}
                 progressLabel={mui.progress} tint={panelLesson.tint} deep={panelLesson.deep} onPick={() => {}} />
             )}
             {swap === 'in' && (

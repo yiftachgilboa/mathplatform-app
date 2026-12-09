@@ -132,14 +132,18 @@ export default function ParentReport({ course, report, childName, kids, childId,
                       </span>
                     ))}
                   </p>
-                  {(r.solved > 0 || r.test != null || r.lastAt) && (
+                  {(r.solved > 0 || r.lastAt) && (
                     <dl className="pr-facts">
                       {r.solved > 0 && <div><dd className="pr-pos">{r.solved}</dd><dt>{ui.lessonSolved}</dt></div>}
                       {r.lastPct != null && <div><dd className={r.lastPct >= 70 ? 'pr-pos' : undefined}>{r.lastPct}%</dd><dt>{ui.lastPct}</dt></div>}
-                      {r.test != null && <div><dt>{ui.testScore}</dt><dd className={r.test >= 70 ? 'pr-pos' : undefined}>{r.test}%</dd></div>}
                       {r.lastAt && <div><dt>{ui.lastAt}</dt><dd>{short(r.lastAt)}</dd></div>}
                     </dl>
                   )}
+                </div>
+                {/* בצד: הציון האחרון במבחן — ירוק מעל 85, כתום מעל 50, אדום מתחת */}
+                <div className="pr-score" data-tone={r.test == null ? 'none' : r.test > 85 ? 'good' : r.test > 50 ? 'mid' : 'low'}>
+                  <span className="pr-score-label">{ui.testScore}</span>
+                  <b>{r.test == null ? ui.noScore : r.test + '%'}</b>
                 </div>
               </li>
             )
