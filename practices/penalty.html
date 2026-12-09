@@ -110,9 +110,6 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 /* ---------- the test's numbers — change them here ---------- */
 const CFG={
   KICKS:5, PASS:4,                  // 5 kicks; 4 right answers pass the lesson
-  STEP_WEIGHTS:{1:.15,2:.4,3:.45},  // the stairs key: N + k, k = 1–3 (as in ״מטפסים לפני המים״)
-  LEVELS:[[3,11],[3,11],[3,11],[10,15],[13,20]],   // [lowest, highest] answer per kick: growing
-  START:[1,17], MAX:20,             // the start floor, and no answer above 20
   FLY_T:[.62,.82],                  // seconds from the kick to the goal line
   RUN_SPEED:3.4,                    // m/s, the hero's run to the ball
 };
@@ -207,7 +204,7 @@ const BALL_SVG=`<g transform="translate(0 50)">${LP.draw(LP.make.soccerBall({siz
 const RING=['#2EB6EA','#EF5C55','#F2A900'];
 function ballEl(v,ring){
   const g=document.createElementNS(NS,'g');
-  g.innerHTML=`<g class="hop"><g class="spin">${BALL_SVG}<circle r="31" fill="#fff" stroke="${ring}" stroke-width="5"/><text y="12" text-anchor="middle" font-size="34" font-weight="500" fill="#33373b" font-family="Rubik,sans-serif">${v}</text></g></g>`;
+  g.innerHTML=`<g class="hop"><g class="spin">${BALL_SVG}<circle r="31" fill="#fff" stroke="${ring}" stroke-width="5"/><text y="${String(v).length>2?10:12}" text-anchor="middle" font-size="${String(v).length>3?20:String(v).length>2?27:34}" font-weight="500" fill="#33373b" font-family="Rubik,sans-serif">${v}</text></g></g>`;
   return g;
 }
 function placeBall(el,X,Y,Z,spin=0,k=1){const [x,y]=P(X,Y,Z),s=S(rv(Z),Z)/50*k;el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${Math.max(.001,s).toFixed(3)})`);el.querySelector('.spin').setAttribute('transform',`rotate(${(spin*57.3%360).toFixed(1)})`)}
@@ -249,7 +246,7 @@ LP.perform($('pBody'),{a:.3,fps:30,mind:LP.mind({turn:.3}),make:p=>LP.hero(LOOK,
 /* the sign the keeper holds: a placard over the head on wooden sticks (two hands, or one hand to the side) */
 function drawSign(){
   $('sign').innerHTML=`<g id="signIn" opacity="0"><g id="sticks"></g><g id="plac"><rect x="-66" y="-66" width="132" height="66" rx="8" fill="#a8703f"/><rect x="-60" y="-60" width="120" height="54" rx="5" fill="#fffaf0"/>
-    <text x="0" y="-21" text-anchor="middle" font-size="34" font-weight="500" fill="#33373b" font-family="Rubik,sans-serif" direction="ltr">${SIGN.text}</text></g></g>`;
+    <text x="0" y="-21" text-anchor="middle" font-size="${SIGN.text.length>8?24:SIGN.text.length>6?29:34}" font-weight="500" fill="#33373b" font-family="Rubik,sans-serif" direction="ltr">${SIGN.text}</text></g></g>`;
   SIGN.geo=null;
 }
 function placeSign(){
@@ -445,15 +442,50 @@ function planShot(ok,bx){
 }
 
 /* ---------- the test ---------- */
-const pickK=()=>{let r=Math.random();for(const [k,w] of Object.entries(CFG.STEP_WEIGHTS)){if((r-=w)<0)return +k}return 3};
+/* ---------- the exercises: one game, a test for every lesson. The page's name says which key (penalty-<key>.html, made by the build;
+   penalty.html = the stairs; ?key= for tests). Every key: 5 exercises, the first three easier, then two harder.
+   Each makes { text (on the sign), ans, opts (3 balls, low to high) } ---------- */
+const KEY=(new URLSearchParams(location.search).get('key'))||((location.pathname.match(/penalty-(\w+)\.html/)||[])[1])||'stairs';
+const PLUS=(a,b)=>`${a} + ${b}`, MINUS=(a,b)=>`${a} − ${b}`;
+// three answers in a row (step 1, 10 or 100), the right one in a random place, none below lo
+const row=(ans,step=1,lo=0,hi=1e9)=>{let a=ans-rand(0,2)*step;while(a<lo)a+=step;while(a+2*step>hi&&a-step>=lo)a-=step;return [a,a+step,a+2*step]};   // hi: no ball above it
+const pickW=w=>{let r=Math.random();for(const [k,v] of Object.entries(w)){if((r-=v)<0)return +k}return +Object.keys(w).pop()};
+const GEN={
+  // מדרגות: N + k, k = 1–3; answers up to 11 first, then 10–15, 13–20
+  stairs(i){const [amin,amax]=[[3,11],[3,11],[3,11],[10,15],[13,20]][i],k=pickW({1:.15,2:.4,3:.45}),n=rand(Math.max(1,amin-k),amax-k),ans=n+k;
+    const lo=Math.min(Math.max(1,ans-rand(0,2)),amax-2);return {text:PLUS(n,k),ans,opts:[lo,lo+1,lo+2]}},   // no ball above the level's top
+  // מעלית: small + big (jump to the big one and count on): up to 10, then up to 20
+  elevator(i){const k=rand(1,3),big=i<3?rand(Math.max(k+1,4),10-k):rand(8,17),ans=big+k;return {text:PLUS(k,big),ans,opts:row(ans,1,2)}},
+  // פירוק: N = a + ?   (N 3–6, then 7–10)
+  decomp(i){const N=i<3?rand(3,6):rand(7,10),a=rand(1,N-1),ans=N-a;return {text:`${N} = ${a} + ?`,ans,opts:row(ans,1,1).map(v=>Math.min(v,N))}},
+  // השלמה: the twin of 10 — 10 = a + ?   (a 5–9 first, then 1–4)
+  twins(i){const a=i<3?rand(5,9):rand(1,4),ans=10-a;return {text:`10 = ${a} + ?`,ans,opts:row(ans,1,1)}},
+  // הקטנה: no carrying — 1x + k, 2x + k, then tens + tens, 10x + k (or hundreds + hundreds)
+  reduction(i){
+    if(i<2){const a=rand(11,17),k=rand(1,19-a);return {text:PLUS(a,k),ans:a+k,opts:row(a+k,1,1)}}
+    if(i<3){const a=rand(21,27),k=rand(1,29-a);return {text:PLUS(a,k),ans:a+k,opts:row(a+k,1,1)}}
+    if(i<4){const a=rand(1,7)*10,b=rand(1,9-a/10)*10;return {text:PLUS(a,b),ans:a+b,opts:row(a+b,10,10,90)}}
+    if(Math.random()<.5){const a=rand(101,107),k=rand(1,109-a);return {text:PLUS(a,k),ans:a+k,opts:row(a+k,1,100)}}
+    const a=rand(1,7)*100,b=rand(1,9-a/100)*100;return {text:PLUS(a,b),ans:a+b,opts:row(a+b,100,100,900)}},
+  // ירידה: N − k, k = 1–3, no breaking the ten: up to 10, then 11–20
+  descent(i){const k=rand(1,3),N=i<3?rand(k+1,10):rand(11+k,20),ans=N-k;return {text:MINUS(N,k),ans,opts:row(ans,1,0)}},
+  // היפוך: close numbers (1–4 apart), the small one 5 or more, no crossing the ten: within 10, then 11–19
+  inversion(i){const d=rand(1,4),lo=i<3?rand(5,10-d):rand(11,19-d);return {text:MINUS(lo+d,lo),ans:d,opts:row(d,1,1)}},
+  // הדבקה: a round number + a single digit — the wrong balls are the real mistakes (side by side; adding the digits)
+  gluing(i){
+    let a,b;if(i<3){const n=rand(1,9);[a,b]=Math.random()<.5?[10,n]:[n,10]}else if(i<4){const t=rand(2,9)*10,n=rand(1,9);[a,b]=Math.random()<.5?[t,n]:[n,t]}else{const n=rand(1,9);[a,b]=Math.random()<.5?[100,n]:[n,100]}
+    const ans=a+b,big=Math.max(a,b),n=Math.min(a,b),side=+(String(big)+n),sum=String(big).split('').reduce((x,c)=>x+ +c,0)+n;
+    const opts=[...new Set([ans,side,sum])];while(opts.length<3)opts.push(ans+10*opts.length);
+    return {text:PLUS(a,b),ans,opts:opts.sort((x,y)=>x-y)}},
+  // גנב: two digits that cross the ten (the big one steals from the other): with 9 or 8 first, then any
+  thief(i){let a,b;do{a=i<3?rand(8,9):rand(5,9);b=rand(2,9)}while(a+b<11||a+b>18);const [x,y]=Math.random()<.5?[a,b]:[b,a];return {text:PLUS(x,y),ans:a+b,opts:row(a+b,1,10)}},
+  // מגלשה: 11–18 minus a digit that crosses the ten: small slides first, then any
+  slide(i){let N,k;do{N=rand(11,18);k=rand(2,9)}while(k<=N-10||N-k<1||(i<3&&k-(N-10)>2));return {text:MINUS(N,k),ans:N-k,opts:row(N-k,1,1)}},
+};
 function makeTest(){
-  const at=shuffle([0,1,2,rand(0,2),rand(0,2)]),seen=new Set(),out=[];
-  while(out.length<CFG.KICKS){
-    const [amin,amax]=CFG.LEVELS[out.length],k=pickK(),n=rand(Math.max(1,amin-k),amax-k),key=n+'+'+k;
-    if(seen.has(key))continue;seen.add(key);
-    const ans=n+k,lo=Math.min(Math.max(1,ans-at[out.length]),amax-2);   // no answer ball above the level's top
-    out.push({n,k,ans,opts:[lo,lo+1,lo+2]});
-  }
+  const gen=GEN[KEY]||GEN.stairs,seen=new Set(),out=[];
+  for(let t=0;out.length<CFG.KICKS&&t<500;t++){const q=gen(out.length);if(seen.has(q.text))continue;seen.add(q.text);
+    q.opts=[...new Set(q.opts)];if(q.opts.length<3||!q.opts.includes(q.ans))continue;out.push(q)}
   return out;
 }
 let test,idx,results,busy,answerBalls=[],flight=null,flyEl=null,flyShadow=null,flyLast=null;
@@ -480,7 +512,7 @@ async function setup(retry){
   K.mode='back';K.expr=null;K.mood='calm';
   if(K.th||Math.abs(K.y-C0)>.01){K.pose='stand';const th0=K.th,y0=K.y;await tween(420,q=>{const e=easeIO(q);K.th=th0*(1-e);K.y=y0+(C0-y0)*e})}   // gets up
   K.th=0;K.y=C0;K.lift=0;K.pose='walk';
-  SIGN.text=`${q.n} + ${q.k}`;SIGN.mode=idx%2?'side':'over';SIGN.op=0;drawSign();
+  SIGN.text=q.text;SIGN.mode=idx%2?'side':'over';SIGN.op=0;drawSign();
   if(!retry){answerBalls.forEach((b,j)=>setTimeout(()=>SFX.play('pop',{p:1+j*.18}),j*90));}
   if(!retry)tween(380,t=>{answerBalls.forEach((b,j)=>b.in=easeOut(Math.max(0,Math.min(1,t*1.3-j*.15))))}).then(()=>answerBalls.forEach(b=>b.in=1));
   const kx0=K.x;
@@ -668,7 +700,7 @@ $('again').onclick=start;$('next').onclick=async()=>{$('next').disabled=true;awa
 if(KP.embedded){$('exit').style.visibility='hidden';KP.claimCorner&&KP.claimCorner()}   // in the course its enlarge button takes that corner
 addEventListener('resize',fit);
 fit();start();requestAnimationFrame(frame);
-window.__pen={get KSPEC(){return KSPEC},tapChest,get chest(){return chest},SFX,shotSounds,DBG,K,H,SIGN,planShot,simulate,ZONES,get flight(){return flight},get test(){return test},get idx(){return idx},get busy(){return busy},get balls(){return answerBalls}};
+window.__pen={makeTest,KEY,get KSPEC(){return KSPEC},tapChest,get chest(){return chest},SFX,shotSounds,DBG,K,H,SIGN,planShot,simulate,ZONES,get flight(){return flight},get test(){return test},get idx(){return idx},get busy(){return busy},get balls(){return answerBalls}};
 </script>
 </body>
 </html>

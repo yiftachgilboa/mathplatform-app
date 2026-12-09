@@ -26,7 +26,9 @@ writeFileSync(join(root, 'public', 'art', 'lowpoly.js'), `/* generated from art/
 
 // one source, more pages: the page reads its own name (pirates-add.html = addition) — a page of its own = a game id of its own
 // in the course and on MATHPLATFORM (kidodo-<name>)
-const ALIASES = { 'pirates.html': ['pirates-add.html'] }
+const ALIASES = { 'pirates.html': ['pirates-add.html'],
+  // the penalty test, one page per lesson (the page's name picks the exercises; penalty.html = the stairs)
+  'penalty.html': ['elevator', 'decomp', 'twins', 'reduction', 'descent', 'inversion', 'gluing', 'thief', 'slide'].map(k => `penalty-${k}.html`) }
 for (const file of readdirSync(srcDir).filter(f => f.endsWith('.html'))) {
   let html = readFileSync(join(srcDir, file), 'utf8')
   const m = html.match(JSX_BLOCK)
