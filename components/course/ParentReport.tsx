@@ -5,7 +5,6 @@ import type { ParentReport as Report } from '@/lib/course/report'
 type Kid = { id: string; name: string }
 
 const TZ = 'Asia/Jerusalem'
-const dateOf = (d: string) => new Date(`${d}T12:00:00Z`)
 const short = (iso: string) => new Date(iso).toLocaleDateString('he-IL', { timeZone: TZ, day: 'numeric', month: 'numeric' })
 
 function LessonIcon({ path, tint, deep, size = 44 }: { path: string; tint: string; deep: string; size?: number }) {
@@ -24,6 +23,13 @@ function duration(min: number, ui: Course['ui']['parent']) {
   if (h === 0) return fill(ui.minutes, { m })
   if (h === 1) return fill(ui.hour1, { m })
   return fill(ui.hours, { h, m })
+}
+
+/** זמן בפעילות, בשניות ← ״פחות מדקה״ / ״7 דק׳״ / ״1 ש׳ ו־5 דק׳״ */
+function stageTime(sec: number, ui: Course['ui']['parent']) {
+  if (sec < 60) return ui.stageLess
+  const min = Math.round(sec / 60), h = Math.floor(min / 60)
+  return h ? fill(ui.stageHour, { h, m: min % 60 }) : fill(ui.stageMin, { m: min })
 }
 
 export default function ParentReport({ course, report, childName, kids, childId, childHref, basePath, sample }: {
@@ -112,39 +118,43 @@ export default function ParentReport({ course, report, childName, kids, childId,
         )}
       </section>
 
-      <section className="pr-card">
+      <section>
         <h2 className="pr-h2">{ui.lessons}</h2>
         <ul className="pr-list">
           {report.lessons.map((r, i) => {
             const l = lessonOf(r.id)
+            const total = r.stages.reduce((n, s) => n + s.seconds, 0)
+            const tone = r.test == null ? 'none' : r.test > 85 ? 'good' : r.test > 50 ? 'mid' : 'low'
             return (
-              <li key={r.id} className="pr-row" data-state={r.status}>
-                <LessonIcon path={l.icon} tint={l.tint} deep={l.deep} />
-                <div className="pr-row-main">
-                  <p className="pr-row-head">
-                    <span className="pr-key">{fill(course.ui.lessonNumber, { n: i + 1 })}</span>
-                  </p>
-                  <p className="pr-stages">
-                    {r.stages.map(s => (
-                      <span key={s.stage} data-done={s.done || undefined}>
-                        {s.done && <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
-                        {ui.stages[String(s.stage) as keyof typeof ui.stages]}
+              <li key={r.id} className="pr-lcard" data-state={r.status}>
+                <div className="pr-lhead">
+                  <LessonIcon path={l.icon} tint={l.tint} deep={l.deep} />
+                  <span className="pr-key">{fill(course.ui.lessonNumber, { n: i + 1 })}</span>
+                  {/* הציון האחרון במבחן — ירוק מעל 85, כתום מעל 50, אדום מתחת */}
+                  <div className="pr-score" data-tone={tone}>
+                    <span className="pr-score-label">{ui.testScore}</span>
+                    <b>{r.test == null ? ui.noScore : r.test + '%'}</b>
+                  </div>
+                </div>
+                <ul className="pr-checks">
+                  {r.stages.map(s => (
+                    <li key={s.stage} data-done={s.done || undefined}>
+                      <span className="pr-box" aria-hidden>
+                        {s.done && <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
                       </span>
-                    ))}
-                  </p>
-                  {(r.solved > 0 || r.lastAt) && (
-                    <dl className="pr-facts">
-                      {r.solved > 0 && <div><dd className="pr-pos">{r.solved}</dd><dt>{ui.lessonSolved}</dt></div>}
-                      {r.lastPct != null && <div><dd className={r.lastPct >= 70 ? 'pr-pos' : undefined}>{r.lastPct}%</dd><dt>{ui.lastPct}</dt></div>}
-                      {r.lastAt && <div><dt>{ui.lastAt}</dt><dd>{short(r.lastAt)}</dd></div>}
-                    </dl>
-                  )}
-                </div>
-                {/* בצד: הציון האחרון במבחן — ירוק מעל 85, כתום מעל 50, אדום מתחת */}
-                <div className="pr-score" data-tone={r.test == null ? 'none' : r.test > 85 ? 'good' : r.test > 50 ? 'mid' : 'low'}>
-                  <span className="pr-score-label">{ui.testScore}</span>
-                  <b>{r.test == null ? ui.noScore : r.test + '%'}</b>
-                </div>
+                      <span>{ui.stages[String(s.stage) as keyof typeof ui.stages]}</span>
+                      {s.seconds > 0 && <span className="pr-dur">{stageTime(s.seconds, ui)}</span>}
+                    </li>
+                  ))}
+                </ul>
+                {(r.solved > 0 || r.lastPct != null || r.lastAt || total > 0) && (
+                  <dl className="pr-lines">
+                    {total > 0 && <div><dt>{ui.lessonTime}</dt><dd className="pr-pos">{stageTime(total, ui)}</dd></div>}
+                    {r.solved > 0 && <div><dt>{ui.lessonSolved}</dt><dd className="pr-pos">{r.solved}</dd></div>}
+                    {r.lastPct != null && <div><dt>{ui.lastPct}</dt><dd className={r.lastPct >= 70 ? 'pr-pos' : undefined}>{r.lastPct}%</dd></div>}
+                    {r.lastAt && <div><dt>{ui.lastAt}</dt><dd>{short(r.lastAt)}</dd></div>}
+                  </dl>
+                )}
               </li>
             )
           })}

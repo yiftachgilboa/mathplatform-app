@@ -292,6 +292,10 @@
       "testScore": "ציון אחרון",
       "noScore": "עדיין אין",
       "lastAt": "פעילות אחרונה",
+      "lessonTime": "זמן בשיעור",
+      "stageLess": "פחות מדקה",
+      "stageMin": "{m} דק׳",
+      "stageHour": "{h} ש׳ ו־{m} דק׳",
       "stages": {
         "1": "סרטון",
         "2": "התנסות",

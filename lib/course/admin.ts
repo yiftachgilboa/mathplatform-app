@@ -3,7 +3,7 @@ import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { getCourse, courseIdFromAccessKey, type Course } from "./content"
 import { PRACTICE_STAGE, TEST_STAGE, windowAccuracy, type CourseState } from "./progress"
-import { buildReport, type AnswerRow, type ProgressRow } from "./report"
+import { buildReport, type AnswerRow, type ProgressRow, type TimeRow } from "./report"
 
 /** Supabase עם service role — לכתיבה לטבלאות הקורס (עוקף RLS). שרת בלבד. */
 export function adminClient() {
@@ -146,15 +146,18 @@ export async function ensureEnrollment(parentId: string, childId: string, course
 /** דוח הורה: התקדמות + כל התשובות (עד 5,000 אחרונות) */
 export async function loadParentReport(childId: string, courseId: string, course: Course) {
   const db = adminClient()
-  const [state, { data: ans }, { data: prog }] = await Promise.all([
+  const [state, { data: ans }, { data: prog }, { data: tm }] = await Promise.all([
     loadCourseState(childId, courseId, course),
     db.from('course_answers').select('lesson_id, stage, correct, created_at')
       .eq('child_id', childId).eq('course_id', courseId)
       .order('created_at', { ascending: false }).limit(5000),
     db.from('course_progress').select('lesson_id, updated_at')
       .eq('child_id', childId).eq('course_id', courseId),
+    // זמן בתוך פעילויות (מיגרציה 20261209); טבלה שלא קיימת = בלי זמנים
+    db.from('course_time').select('lesson_id, stage, seconds')
+      .eq('child_id', childId).eq('course_id', courseId).limit(20000),
   ])
-  return buildReport(course, state, (ans ?? []) as AnswerRow[], (prog ?? []) as ProgressRow[])
+  return buildReport(course, state, (ans ?? []) as AnswerRow[], (prog ?? []) as ProgressRow[], (tm ?? []) as TimeRow[])
 }
 
 /** המפה של הילד בקורס (עמוד הילד). null אם אין עדיין, או שהעמודה לא קיימת (מיגרציה 20261207 לא הורצה). */

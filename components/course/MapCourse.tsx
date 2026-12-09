@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fill, mediaUrl, type Course } from '@/lib/course/content'
 import { currentLessonIndex, windowAccuracy, type CourseState } from '@/lib/course/progress'
+import { useActivityTime } from './useActivityTime'
 import { clearMap, loadMap, pathStages, recommend, saveMap, TEST, type MapSave } from '@/lib/course/path'
 import { practiceUrl, prefetch, PRACTICE_ASSETS, warmSpeech } from '@/lib/course/practice'
 import { GIFT_BOX, SHOP, boxPrice, rollItem, type ShopState } from '@/lib/shop/config'
@@ -177,6 +178,14 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const testRes = useRef<boolean | undefined>(undefined)   // a test that is a game (the penalties): passed or not, from its complete()
   const [cheer, setCheer] = useState(false)
   const [worldDone, setWorldDone] = useState<string | null>(null)
+  // זמן בתוך כל פעילות (לדוח ההורה). בעמוד הבדיקה — רק נרשם בדף
+  useActivityTime(act, shopOpen, (lessonId, stage, seconds, beacon) => {
+    const row = { childId, courseId: course.courseId, lessonId, stage, seconds }
+    if (test) { const w = window as unknown as { __kidodoTime?: unknown[] }; (w.__kidodoTime ??= []).push(row); return }
+    const body = JSON.stringify(row)
+    if (beacon && navigator.sendBeacon) navigator.sendBeacon('/api/course/time', new Blob([body], { type: 'application/json' }))
+    else fetch('/api/course/time', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {})
+  })
 
   const srcOf = (stage: number) => {
     const st = lesson.stages

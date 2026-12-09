@@ -1,5 +1,5 @@
 import { getCourse } from '@/lib/course/content'
-import { buildReport, type AnswerRow, type ProgressRow } from '@/lib/course/report'
+import { buildReport, type AnswerRow, type ProgressRow, type TimeRow } from '@/lib/course/report'
 import type { CourseState } from '@/lib/course/progress'
 import ParentReport from '@/components/course/ParentReport'
 
@@ -25,7 +25,9 @@ export default function ReportTestPage() {
     for (let i = 0; i < n; i++) answers.push({ lesson_id: L[li], stage: 3, correct: (i * 7) % n < (n * pct) / 100, created_at: at(d, i) })
   const progress: ProgressRow[] = [{ lesson_id: L[4], updated_at: at(1) }]
 
-  const report = buildReport(course, state, answers, progress)
+  const times: TimeRow[] = [[0, 1, 95], [0, 2, 420], [0, 3, 610], [1, 2, 300], [1, 3, 880], [2, 1, 90], [2, 2, 380], [2, 3, 1500], [2, 5, 240], [3, 1, 40], [3, 2, 700], [4, 1, 85]]
+    .map(([li, stage, seconds]) => ({ lesson_id: L[li], stage, seconds }))
+  const report = buildReport(course, state, answers, progress, times)
   return (
     <ParentReport sample course={course} report={report} childId="a" childName="נועה"
       kids={[{ id: 'a', name: 'נועה' }, { id: 'b', name: 'עירא' }]}
