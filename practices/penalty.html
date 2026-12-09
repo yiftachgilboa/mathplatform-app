@@ -217,15 +217,14 @@ function placeSign(){
    the code sound of the same name once its name is in RECORDED. The context sleeps with the course's pause by itself. ---------- */
 const SFX=(()=>{
   const RECORDED=['kick','post','net','save','bounce','whistle','cheer','groan','win'];                                   // e.g. ['kick','post','cheer'] when the files exist
-  let ctx=null,out=null,nb=null,on=true,amb=null;const files={};
+  let ctx=null,out=null,nb=null,on=true;const files={};
   const GAIN={whistle:.35,groan:.45,cheer:.55,win:.75,net:.6,bounce:.6,post:.9,kick:.9,save:1};   // the recordings' loudness, evened out
   function init(){
     if(window.KidodoMusic)KidodoMusic.play();
     try{
       if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();out=ctx.createGain();out.gain.value=on?1:0;out.connect(ctx.destination);
         nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=nb.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=.97*b+.03*w;d[i]=w*.6+b*3}
-        RECORDED.forEach(n=>fetch(`sfx/penalty/${n}.mp3`).then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(bf=>{files[n]=bf}).catch(()=>{}));
-        ambient()}
+        RECORDED.forEach(n=>fetch(`sfx/penalty/${n}.mp3`).then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(bf=>{files[n]=bf}).catch(()=>{}));}
       if(ctx.state==='suspended')ctx.resume();
     }catch(e){}
   }
@@ -244,10 +243,6 @@ const SFX=(()=>{
       const g=ctx.createGain(),lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=4+i*2.3;lg.gain.value=vol*.08;lfo.connect(lg).connect(g.gain);
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*.25,t+rise);g.gain.setValueAtTime(vol*.25,t+dur*.45);g.gain.linearRampToValueAtTime(0,t+dur);
       src.connect(fl).connect(g).connect(out);src.start(t,Math.random()*1.5);src.stop(t+dur+.1);lfo.start(t);lfo.stop(t+dur+.1)}}
-  function ambient(){                                  // the stadium murmurs all the time, quietly
-    const src=ctx.createBufferSource();src.buffer=nb;src.loop=true;const fl=ctx.createBiquadFilter();fl.type='bandpass';fl.frequency.value=650;fl.Q.value=.8;
-    const g=ctx.createGain();g.gain.value=.035;const lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=.23;lg.gain.value=.012;lfo.connect(lg).connect(g.gain);
-    src.connect(fl).connect(g).connect(out);src.start();lfo.start();amb=g}
   const SYN={
     kick(){const t=T();tone(t,150,.14,{f2:45,vol:.9});noise(t,.06,{type:'lowpass',f:1800,vol:.5})},
     post(){const t=T();[523,1377,2213,3120].forEach((f,i)=>tone(t,f,1.1-i*.2,{vol:.22/(i+1)*1.6,type:i?'sine':'triangle'}));noise(t,.04,{f:3000,vol:.4})},
