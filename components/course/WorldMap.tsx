@@ -24,16 +24,6 @@ const TILT = .3
 const ROAD_W = 22      // שביל עדין
 const CLEAR = ROAD_W / 2 + 5
 const NS = 'http://www.w3.org/2000/svg'
-// ניסוי סידור (10.12.2026, לא מאושר): ?layout=2 מדליק (נזכר במכשיר), ?layout=1 מכבה. הרי ענק רחבים בקצה המפה עם מפולת סלעים ויער לרגליהם,
-// סלעים רק בערימות, פרחים רק באשכולות של 3–7 בשני גדלים, מין עצים אחד לכל חורשה, וקרחת סביב כל תחנה
-const LAYOUT_KEY = 'kidodo-map-layout2'
-let V2 = false
-if (typeof window !== 'undefined') try {
-  const q = new URLSearchParams(location.search).get('layout')
-  if (q === '2') localStorage.setItem(LAYOUT_KEY, '1')
-  if (q === '1') localStorage.removeItem(LAYOUT_KEY)
-  V2 = localStorage.getItem(LAYOUT_KEY) === '1'
-} catch { /* */ }
 
 /** דריכה על שביל עפר: חבטה נמוכה ורכה + רחש קצר (בכל צעד מעט אחרת) */
 function footstep(n: number) {
@@ -85,27 +75,26 @@ const FOREST_TH: Record<string, number> = { forest: .5, meadow: .57, hills: .56,
 // ---------- אובייקט גדול לקטע (לא בכל קטע, ולא אותו סוג פעמיים ברצף): הר, אגם או מבנה ----------
 type FeatKind = 'mountain' | 'lake' | 'landmark'
 type Feat = { kind: FeatKind; x: number; y: number; rx: number; ry: number; side: number }
-/** בניסוי: מקום העיקול הקרוב (השביל בקצה הנדנוד), ב״יחידות תחנה״ */
+/** מקום העיקול הקרוב (השביל בקצה הנדנוד), ב״יחידות תחנה״ */
 const bendNear = (j: number) => { const k = Math.round((j * .9 + .6 - Math.PI / 2) / Math.PI); return (Math.PI / 2 + k * Math.PI - .6) / .9 }
 function rawKind(j: number): FeatKind | null {
   if (j < 1) return null
   const h = hash(j, 101)
-  // בניסוי: הר רק בתוך עיקול (שם יש לו מקום בלי להסתיר את השביל), ושם ברוב הפעמים; בשאר הקטעים אגם או מבנה
-  if (V2) return Math.abs(bendNear(j) - j) <= .55 && h < .65 ? 'mountain' : h < .3 ? 'lake' : h < .58 ? 'landmark' : null
-  return h < .3 ? 'mountain' : h < .47 ? 'lake' : h < .7 ? 'landmark' : null
+  // הר רק בתוך עיקול (שם יש לו מקום בלי להסתיר את השביל), ושם ברוב הפעמים; בשאר הקטעים אגם או מבנה
+  return Math.abs(bendNear(j) - j) <= .55 && h < .65 ? 'mountain' : h < .3 ? 'lake' : h < .58 ? 'landmark' : null
 }
 function featureAt(j: number): Feat | null {
   const kind = rawKind(j)
   if (!kind || rawKind(j - 1) === kind || rawKind(j - 2) === kind) return null
   const r = (n: number) => hash(j, 200 + n)
   let y = py(j) + (r(3) - .5) * 50
-  if (V2 && kind === 'mountain') {
-    // בניסוי: הר רק בתוך עיקול — איפה שהשביל בקצה הנדנוד שלו ויש מקום בצד השני (אחרת ההר מסתיר את השביל ונדחק החוצה)
+  if (kind === 'mountain') {
+    // הר רק בתוך עיקול — איפה שהשביל בקצה הנדנוד שלו ויש מקום בצד השני (אחרת ההר מסתיר את השביל ונדחק החוצה)
     y = py(bendNear(j)) + 20
   }
   const rx0 = roadX(y), open = rx0 < W / 2 ? 1 : -1       // הצד הרחב של השביל
   if (kind === 'mountain') {
-    const side = V2 || r(1) < .8 ? open : -open   // בניסוי: תמיד בצד הרחב — בצד הצר ההר נדחק החוצה ונשאר ממנו פס
+    const side = open   // תמיד בצד הרחב — בצד הצר ההר נדחק החוצה ונשאר ממנו פס
     // הבסיס מתחיל קצת אחרי השביל ונמשך אל מחוץ למפה
     let near = side > 0 ? -Infinity : Infinity
     for (let yy = y - 50; yy <= y + 50; yy += 10) near = side > 0 ? Math.max(near, roadX(yy)) : Math.min(near, roadX(yy))
@@ -183,10 +172,10 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
   const feats = [featureAt(i - 1), featureAt(i), featureAt(i + 1)]
   const blocked = (x: number, y: number, pad: number) => feats.some(f => insideFeat(f, x, y, pad))
   const seed = () => Math.floor(rand() * 1e5)
-  // ניסוי: מין עצים לפי שדה רציף (חורשה של אורנים, חורשה של עצים עגולים), עם מעט ערבוב בגבול
-  const tallAt = (x: number, y: number) => !V2 || tall.length < 2 ? pick(tall)
+  // מין עצים לפי שדה רציף (חורשה של אורנים, חורשה של עצים עגולים), עם מעט ערבוב בגבול
+  const tallAt = (x: number, y: number) => tall.length < 2 ? pick(tall)
     : tall[Math.max(0, Math.min(tall.length - 1, Math.floor((noise(x / 190, y / 190, 7) + (rand() - .5) * .16) * tall.length)))]
-  // ניסוי: ערימת סלעים — אחד גדול ו־2–4 קטנים צמודים אליו, לא סלע בודד מפוזר
+  // ערימת סלעים — אחד גדול ו־2–4 קטנים צמודים אליו, לא סלע בודד מפוזר
   const pile = (cx: number, cy: number, big: number, mat?: any) => {
     const m = mat ? { mat } : {}
     raw.push({ x: cx, y: cy, obj: LP.make.rock({ size: big, h: .6 + rand() * .45, seed: seed(), ...m }) })
@@ -196,7 +185,7 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
       if (Math.abs(x - roadX(y)) > CLEAR + 6) raw.push({ x, y, obj: LP.make.rock({ size: big * (.25 + rand() * .3), h: .5 + rand() * .5, seed: seed(), ...m }) })
     }
   }
-  // ניסוי: אשכול של 3–7 מאותו סוג — אחד גדול והשאר קטנים, צפופים
+  // אשכול של 3–7 מאותו סוג — אחד גדול והשאר קטנים, צפופים
   const bunch = (cx: number, cy: number, s: any) => {
     for (let k = 0, n = 3 + Math.floor(rand() * 5); k < n; k++) {
       const a = rand() * 6.283, d = k ? 5 + rand() * 13 : 0
@@ -204,15 +193,20 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
     }
   }
   const under = small.filter((d: any) => d.mk !== 'rock' && d.mk !== 'flower')   // שיחים וגדמים בשולי היער
-  const openSmall = small.filter((d: any) => d.mk !== 'rock')
+  // באשכולות רק מה שגדל בקבוצות (פרחים, שיחים, פטריות); גדם או בול עץ — אחד, בשולי היער
+  const openSmall = small.filter((d: any) => d.mk === 'flower' || d.mk === 'bush' || d.mk === 'toadstool')
+  // בעולמות של סלעים (מדבר, סלעים, חלל) יותר ערימות — הסלעים הם הנוף שלהם
+  const desert = w.biome === 'desert'
+  const rockTh = w.biome === 'desert' || w.biome === 'rocky' || w.biome === 'crystal' ? .64 : .7
 
   // האובייקט הגדול של הקטע
   const f = feats[1]
-  if (f?.kind === 'mountain' && V2) {
+  if (f?.kind === 'mountain') {
     // מסיב רחב: שורת פסגות מאחור ושורת כתפיים נמוכה לפניה, רובו מחוץ למפה — מסגרת, לא פירמידה באמצע
-    const mat = rocky ?? LP.mat.stone, snow = w.biome === 'ice' || w.biome === 'hills' ? .55 : false
+    // ההר צריך ניגוד לאדמה: בשלג האבן של הקרח נבלעת בלבן — שם סלע אפור (של היום) עם שלג בפסגות; במדבר אבן החול נבלעת בחול — שם הסלע האדום של המדבר
+    const mat = w.biome === 'ice' ? LP.themes.day.mat.stone : w.biome === 'desert' ? LP.mat.mountain : rocky ?? LP.mat.stone, snow = w.biome === 'ice' ? .72 : w.biome === 'hills' ? .55 : false
     const h = TREE * (2.8 + rand() * .7)
-    const back = LP.make.ridge({ width: h * 3, h, count: 3, seed: i + 3, snow, mat })
+    const back = LP.make.ridge({ width: h * 3.6, h, count: 3, seed: i + 3, snow, mat })
     const front = LP.make.ridge({ width: h * 2.4, h: h * .5, count: 3, seed: i + 11, snow: false, mat })
     const bOf = (o: any) => LP.bounds(LP.facets(o, LP.camera({ a: TILT, ox: 0, oy: 0 })))
     const bb = bOf(back), fb = bOf(front), fy = f.y + 26
@@ -226,33 +220,21 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
     raw.push({ x: x - f.side * h * .3, y: fy, obj: front, big: true })
     // הרגל של ההר מצד השביל: מפולת סלעים, ולפניה רצועת עצים מאותו מין שמסתירה את הבסיס
     const foot = x - f.side * h * .3 + (f.side > 0 ? fb.x : fb.x + fb.w)
-    pile(foot - f.side * 8, fy + 14, 30 + rand() * 12, rocky ?? LP.mat.stone)
+    pile(foot - f.side * 8, fy + 14, 30 + rand() * 12, mat)
     if (tall.length) {
       const t = tallAt(foot, fy)
-      for (let k = 0; k < 6; k++) {
+      for (let k = 0; k < (desert ? 2 : 6); k++) {
         const xx = foot + f.side * (10 + k * 26 + rand() * 10), yy = fy + 34 + rand() * 26
         if (Math.abs(xx - roadX(yy)) > CLEAR + 14) raw.push({ x: xx, y: yy, obj: t.make({ size: tallSize(t, .78 + rand() * .2), seed: seed() }) })
       }
     }
-  } else if (f?.kind === 'mountain') {
-    // רכס סלעים רחב ונמוך יחסית; זז החוצה עד שאינו מסתיר את השביל שמאחוריו
-    const n = 3 + Math.floor(rand() * 2), h = TREE * 4.5 + rand() * TREE * 1.8   // הרים: הרבה מעל כל בית ועץ
-    const ridge = LP.make.ridge({ width: Math.max(320, f.rx * 2.4), h, count: n, seed: i + 3, snow: w.biome === 'ice' || w.biome === 'hills' ? .55 : false, mat: rocky ?? LP.mat.stone })
-    const bb = LP.bounds(LP.facets(ridge, LP.camera({ a: TILT, ox: 0, oy: 0 })))
-    let x = f.x
-    for (let k = 0; k < 60 && coversRoad({ x0: x + bb.x, x1: x + bb.x + bb.w, y0: f.y + bb.y, y1: f.y + bb.y + bb.h }, f.y, 10); k++) x += f.side * 8
-    raw.push({ x, y: f.y, obj: ridge, big: true })
-    // סלעים קטנים ועצים לרגלי ההר
-    for (let k = 0; k < 4; k++) { const xx = x - f.side * (bb.w * .25 + rand() * bb.w * .2), yy = f.y + 14 + rand() * 30; if (Math.abs(xx - roadX(yy)) > CLEAR + 12) raw.push({ x: xx, y: yy, obj: LP.make.rock({ size: 14 + rand() * 24, h: .6 + rand() * .5, seed: seed(), mat: rocky ?? LP.mat.stone }) }) }
   } else if (f?.kind === 'lake') {
     flat += LP.draw(LP.make.water({ rx: f.rx, ry: f.ry, seed: i + 1 }), LP.camera({ a: TILT, ox: f.x, oy: f.y }))
     // סלעים וצמחים על החוף
     for (let k = 0; k < 5; k++) {
       const a = rand() * 6.283, x = f.x + Math.cos(a) * (f.rx + 6), y = f.y + Math.sin(a) * (f.ry + 4)
       if (Math.abs(x - roadX(y)) < CLEAR + 10) continue
-      if (V2) { if (k < 2) pile(x, y, 22 + rand() * 12, stony); else if (openSmall.length) bunch(x, y, pick(openSmall)); continue }
-      if (rand() < .55) raw.push({ x, y, obj: LP.make.rock({ size: 16 + rand() * 26, h: .6 + rand() * .5, seed: seed(), ...(stony ? { mat: stony } : {}) }) })
-      else if (small.length) { const d = pick(small); raw.push({ x, y, obj: d.make({ size: d.size * 62, seed: seed() }) }) }
+      if (k < 2) pile(x, y, 22 + rand() * 12, stony); else if (openSmall.length) bunch(x, y, pick(openSmall))
     }
   } else if (f?.kind === 'landmark') {
     const [mk, opt] = w.landmark
@@ -271,18 +253,16 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
     const x = gx * SP + (hash(gx, gy * 3 + 1) - .5) * SP * .95, y = gy * SP + (hash(gx * 5 + 2, gy) - .5) * SP * .95
     if (y < y0 || y >= y1 || x < -24 || x > W + 24) continue
     const d = Math.abs(x - roadX(y)), r = hash(gx * 7, gy * 11 + 3)
-    let fo = forestAt(x, y)
-    if (V2) {
-      // קרחת סביב כל תחנה: היער מתרחק, והתחנה עומדת בשטח פתוח
-      const j = Math.round((y - TOP) / GAP), sd = Math.hypot(x - px(j), (y - py(j)) * 1.5)
-      fo -= Math.max(0, 1 - sd / 110) * .35
-    }
+    // קרחת סביב כל תחנה: היער מתרחק, והתחנה עומדת בשטח פתוח
+    const j = Math.round((y - TOP) / GAP), sd = Math.hypot(x - px(j), (y - py(j)) * 1.5)
+    const fo = forestAt(x, y) - Math.max(0, 1 - sd / 110) * .35
     if (fo > th) {
       // יער: בפנים צפוף וגבוה, בקצה דליל ונמוך
       const inner = fo > th + .07
-      if (r > (inner ? .66 : .3) || !tall.length || d < CLEAR + 14 || blocked(x, y, 10)) {
-        const sub = V2 ? under : small
-        if (!inner && sub.length && d > CLEAR + 6 && r < (V2 ? .35 : .7) && !blocked(x, y, 4)) { const s = pick(sub); raw.push({ x, y, obj: s.make({ size: s.size * 62, seed: seed() }) }) }
+      // קקטוסים לא גדלים צפוף כמו עצים
+      const dens = desert ? [.15, .06] : [.66, .3]
+      if (r > (inner ? dens[0] : dens[1]) || !tall.length || d < CLEAR + 14 || blocked(x, y, 10)) {
+        if (!inner && under.length && d > CLEAR + 6 && r < .35 && !blocked(x, y, 4)) { const s = pick(under); raw.push({ x, y, obj: s.make({ size: s.size * 62, seed: seed() }) }) }
         continue
       }
       const t = tallAt(x, y), k = inner ? .82 + Math.min(.12, fo - th) + rand() * .12 : .7 + rand() * .12
@@ -290,29 +270,20 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
       continue
     }
     const ro = rockAt(x, y)
-    if (V2 && ro > .7 && d > CLEAR + 16 && !blocked(x, y, 12)) {
-      if (r < .16) pile(x, y, 18 + (ro - .7) * 260 * (.6 + rand() * .5), stony)
+    if (ro > rockTh && d > CLEAR + 16 && !blocked(x, y, 12)) {
+      // מסלעה: ערימות, גדולות יותר במרכז השדה
+      if (r < .16) pile(x, y, 18 + (ro - rockTh) * 260 * (.6 + rand() * .5), stony)
       continue
     }
-    if (!V2 && ro > .67 && d > CLEAR + 8 && !blocked(x, y, 8)) {
-      // מסלעה: גדולים במרכז, קטנים בשוליים
-      if (r < .45) raw.push({ x, y, obj: LP.make.rock({ size: 12 + (ro - .67) * 300 * (.5 + rand() * .6), h: .55 + rand() * .6, seed: seed(), ...(stony ? { mat: stony } : {}) }) })
-      continue
-    }
-    // פתוח: פרחים/שיחים בקבוצות קטנות, ובודדים מעט
+    // פתוח: עץ בודד או זוג (אותו מין, השני קטן יותר), ופרחים/שיחים רק באשכולות
     if (d < CLEAR + 4 || blocked(x, y, 4)) continue
-    if (r > .93 && tall.length && d > CLEAR + 14) { const t = tallAt(x, y); raw.push({ x, y, obj: t.make({ size: tallSize(t, .7 + rand() * .25), seed: seed() }) }); continue }   // עץ בודד בשטח פתוח
-    if (V2) {
-      // פרחים ושיחים רק באשכולות, בשטח פתוח
-      if (openSmall.length && d > CLEAR + 10 && noise(x / 70, y / 70, 3) > .68 && r < .22) bunch(x, y, pick(openSmall))
+    if (r > (desert ? .975 : .93) && tall.length && d > CLEAR + 14) {
+      const t = tallAt(x, y)
+      raw.push({ x, y, obj: t.make({ size: tallSize(t, .75 + rand() * .2), seed: seed() }) })
+      if (!desert && rand() < .45) { const xx = x + (rand() < .5 ? -1 : 1) * (18 + rand() * 10), yy = y + 6 + rand() * 8; if (Math.abs(xx - roadX(yy)) > CLEAR + 14) raw.push({ x: xx, y: yy, obj: t.make({ size: tallSize(t, .58 + rand() * .12), seed: seed() }) }) }
       continue
     }
-    if (!small.length) continue
-    const clump = noise(x / 36, y / 36, 3) > .7
-    if (r < (clump ? .7 : .025)) {
-      const s = pick(small)
-      for (let k = 0; k < (clump ? 2 : 1); k++) raw.push({ x: x + (rand() - .5) * 18, y: y + (rand() - .5) * 10, obj: s.make({ size: s.size * 62 * (.8 + rand() * .4), seed: seed() }) })
-    }
+    if (openSmall.length && d > CLEAR + 10 && noise(x / 70, y / 70, 3) > .68 && r < .22) bunch(x, y, pick(openSmall))
   }
 
   const items: Item[] = []
