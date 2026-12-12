@@ -11,27 +11,23 @@ import { useArt } from './LowPoly'
  * בקו אלכסוני, ומשם אגם יורד באלכסון עד הפינה הימנית התחתונה (מתחת ללוגו).
  */
 function landSvg(LP: any, W: number, H: number) { // eslint-disable-line @typescript-eslint/no-explicit-any
-  const shoreTop = W - Math.min(260, W * .3), shoreBot = W - Math.min(150, W * .18)
+  const lakeW = Math.min(230, W * .3), sy = H * .66            // האגם: מקו המים (sy) ועד למטה, ברוחב lakeW בצד ימין
+  const shoreT = W - lakeW, shoreB = W - lakeW * .5           // קו החוף האלכסוני
   const ca = Math.cos(.16), bottom = H + 6
-  const rows = [
-    { oy: H * .84, width: W * 1.1, h: H * .62, count: Math.max(2, Math.round(W / 170)), seed: 5, fog: .45, snow: .72 },
-    { oy: H * .94, width: W * 1.15, h: H * .42, count: Math.max(3, Math.round(W / 130)), seed: 13, fog: .18, snow: false, mat: LP.mat.leaf },
-    { oy: H * 1.02, width: W * 1.2, h: H * .26, count: Math.max(4, Math.round(W / 100)), seed: 21, fog: 0, snow: false, mat: LP.mat.grass },
+  const rows = [  // הרכסים הרחוקים נגמרים לבד לפני האגם; הגבעות הקרובות ממלאות עד הקו ונחתכות בחוף
+    { oy: H * .86, width: shoreT * 1.02, h: H * .66, count: Math.max(2, Math.round(shoreT / 170)), seed: 5, fog: .45, snow: .72, cx: shoreT * .5 },
+    { oy: H * .94, width: shoreT * 1.08, h: H * .42, count: Math.max(3, Math.round(shoreT / 130)), seed: 13, fog: .18, snow: false, mat: LP.mat.leaf, cx: shoreT * .52 },
+    { oy: H * 1.02, width: W * 1.3, h: H * .24, count: Math.max(4, Math.round(W / 100)), seed: 21, fog: 0, snow: false, mat: LP.mat.grass, cx: W * .5 },
   ]
   let hills = ''
-  for (const r of rows) hills += LP.draw(LP.make.ridge({ ...r, skirt: (bottom - r.oy) / ca }), LP.camera({ a: .16, ox: W / 2 - W * .06, oy: r.oy }))
-  // אגם: משולשים שטוחים בגווני המים של הספרייה, מקו החוף האלכסוני עד הפינה
+  for (const { cx, ...r } of rows) hills += LP.draw(LP.make.ridge({ ...r, skirt: (bottom - r.oy) / ca }), LP.camera({ a: .16, ox: cx, oy: r.oy }))
   const c = (i: number) => 'rgb(' + LP.mat.water.stops[i].join(',') + ')'
-  const sy = H * .58, mx = (shoreTop + W) / 2
-  const lake = [
-    [[shoreTop + (shoreBot - shoreTop) * .42, sy], [W, sy], [mx, H * .8], c(2)],
-    [[shoreTop + (shoreBot - shoreTop) * .42, sy], [mx, H * .8], [shoreBot, H], c(1)],
-    [[mx, H * .8], [W, sy], [W, H], c(2)],
-    [[mx, H * .8], [W, H], [shoreBot, H], c(1)],
-  ].map(([p1, p2, p3, f]) => `<polygon points="${[p1, p2, p3].map(q => (q as number[]).map(n => n.toFixed(1)).join(',')).join(' ')}" fill="${f}"/>`).join('')
-  const shine = `<polyline points="${(mx + 10).toFixed(1)},${(H * .7).toFixed(1)} ${(mx + 40).toFixed(1)},${(H * .7).toFixed(1)}" stroke="${c(3)}" stroke-width="2" stroke-linecap="round"/>`
-  return `<defs><clipPath id="prshore"><polygon points="${(H * 1.2).toFixed(0)},0 ${shoreTop},0 ${shoreBot},${H} 0,${H}"/></clipPath></defs>`
-    + lake + shine + `<g clip-path="url(#prshore)">${hills}</g>`
+  const sx = shoreT + (shoreB - shoreT) * ((sy) / H), mx = (sx + W) / 2, my = (sy + H) / 2
+  const tri = (pts: number[][], f: string) => `<polygon points="${pts.map(q => q.map(n => n.toFixed(1)).join(',')).join(' ')}" fill="${f}"/>`
+  const lake = tri([[sx, sy], [W, sy], [mx, my]], c(3)) + tri([[sx, sy], [mx, my], [shoreB, H]], c(2))
+    + tri([[mx, my], [W, sy], [W, H]], c(2)) + tri([[mx, my], [W, H], [shoreB, H]], c(1))
+  return `<defs><clipPath id="prshore"><polygon points="0,0 ${W},0 ${W},${sy.toFixed(1)} ${sx.toFixed(1)},${sy.toFixed(1)} ${shoreB},${H} 0,${H}"/></clipPath></defs>`
+    + lake + `<g clip-path="url(#prshore)">${hills}</g>`
 }
 function Landscape() {
   const LP = useArt()
@@ -43,7 +39,7 @@ function Landscape() {
     if (!top) return
     const measure = () => {
       const t = top.getBoundingClientRect(), back = top.querySelector('.pr-back')?.getBoundingClientRect()
-      const left = back ? Math.round(back.right - t.left + 16) : 0
+      const left = back ? Math.max(0, Math.round(back.right - t.left - 24)) : 0
       setBox([Math.round(t.width - left), Math.round(t.height), left])
     }
     const ro = new ResizeObserver(measure)
@@ -59,12 +55,6 @@ type Kid = { id: string; name: string }
 
 
 /** זמן בדקות ← טקסט */
-function duration(min: number, ui: Course['ui']['parent']) {
-  const h = Math.floor(min / 60), m = min % 60
-  if (h === 0) return fill(ui.minutes, { m })
-  if (h === 1) return fill(ui.hour1, { m })
-  return fill(ui.hours, { h, m })
-}
 
 export default function ParentReport({ course, report, childName, kids, childId, childHref, basePath, sample }: {
   course: Course
@@ -110,10 +100,9 @@ export default function ParentReport({ course, report, childName, kids, childId,
 
       {/* המספרים: כל אחד באבן חתוכה משלו */}
       <section className="pr-facts">
-        <div><b className="pr-pos">{duration(report.minutes, ui)}</b><span className="pr-flbl">{ui.time}</span></div>
-        <div><b className="pr-pos">{report.solved}</b><span className="pr-flbl">{ui.solved}</span></div>
-        <div><b><span className="pr-pos">{report.achieved}</span> {fill(ui.achievedOf, { n: '', total: course.lessons.length }).trim()}</b><span className="pr-flbl">{ui.achieved}</span></div>
-        <div><b><span className="pr-pos">{report.activeDays7}</span> {fill(ui.activeDaysOf, { n: '' }).trim()}</b><span className="pr-flbl">{ui.activeDays}</span></div>
+        <div data-hop><b>{report.minutes}</b><span className="pr-flbl">{ui.factMin}</span></div>
+        <div data-hop><b>{report.solved}</b><span className="pr-flbl">{ui.tileSolved}</span></div>
+        <div data-hop><b dir="ltr">{report.achieved}<small> / {course.lessons.length}</small></b><span className="pr-flbl">{ui.factLessons}</span></div>
       </section>
 
       {/* המגדל: ראש העמוד = ראש המגדל. צמוד לימין, מדורג משמאל, גג משני משולשים (כמו ראש האבן) ויסוד. design/README.md ״המסר״ */}
@@ -152,9 +141,9 @@ export default function ParentReport({ course, report, childName, kids, childId,
                 </div>
                 {/* משמאל: הציון (הכי חשוב), תרגילים שנפתרו וזמן */}
                 <div className="pr-fdata">
-                  {r.test != null && <div className="pr-tile2" data-tone={tone}><b>{r.test}</b><span>{ui.testScore}</span></div>}
-                  {r.solved > 0 && <div className="pr-tile2"><b>{r.solved}</b><span>{ui.tileSolved}</span></div>}
-                  {total > 0 && <div className="pr-tile2"><b>{total < 60 ? '<1' : Math.round(total / 60)}<small>{ui.tileMin}</small></b><span>{ui.tileTime}</span></div>}
+                  {r.test != null && <div className="pr-tile2" data-hop data-tone={tone}><b>{r.test}</b><span>{ui.testScore}</span></div>}
+                  {r.solved > 0 && <div className="pr-tile2" data-hop><b>{r.solved}</b><span>{ui.tileSolved}</span></div>}
+                  {total > 0 && <div className="pr-tile2" data-hop><b>{total < 60 ? '<1' : Math.round(total / 60)}</b><span>{ui.factMin}</span></div>}
                   {help && <p className="pr-help">{ui.help}</p>}
                 </div>
               </li>
