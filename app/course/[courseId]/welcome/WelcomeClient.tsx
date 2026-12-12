@@ -58,7 +58,7 @@ export default function WelcomeClient({ courseId, ui, avatars, existing }: Props
   return (
     <main style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22, padding: '28px 16px 48px' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/course/kidodo-wordmark.png" alt="kidodo" style={{ width: 130, height: 48, objectFit: 'contain' }} />
+      <img src="/course/kidodo-logo.svg" alt="kidodo" style={{ width: 130, height: 48, objectFit: 'contain' }} />
 
       {step === 'who' && (
         <section key="who" className="panel-in" style={card}>

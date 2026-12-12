@@ -51,7 +51,7 @@ export default function ParentReport({ course, report, childName, kids, childId,
     <main className="pr">
       <header className="pr-top">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="pr-logo" src="/course/kidodo-wordmark.png" alt="kidodo" />
+        <img className="pr-logo" src="/course/kidodo-logo.svg" alt="kidodo" />
         <span className="pr-title">{ui.title}</span>
         <a className="pr-back" href={childHref}>{fill(ui.toChild, { name: childName })}</a>
       </header>

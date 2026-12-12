@@ -9,7 +9,7 @@ export default function MyCoursesClient({ title, cards }: { title: string; cards
     <main style={{ maxWidth: 1000, margin: '0 auto', padding: '40px 16px 56px' }}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 28 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/course/kidodo-wordmark.png" alt="kidodo" style={{ width: 140, height: 52, objectFit: 'contain' }} />
+        <img src="/course/kidodo-logo.svg" alt="kidodo" style={{ width: 140, height: 52, objectFit: 'contain' }} />
       </div>
       <h1 style={{ margin: '0 0 24px', fontSize: 40, fontWeight: 500, textAlign: 'center' }}>
         {title}

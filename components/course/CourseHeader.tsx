@@ -13,7 +13,7 @@ export default function CourseHeader({ hello, avatar, avatarLabel, logoutLabel, 
     <header className="c-header" data-strip={!!strip || undefined}>
       {strip}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="logo" src="/course/kidodo-wordmark.png" alt="kidodo" />
+      <img className="logo" src="/course/kidodo-logo.svg" alt="kidodo" />
       <div className="hi">
         {!strip && (
           <span className="ava">
