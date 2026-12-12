@@ -59,6 +59,8 @@ export default function ParentReport({ course, report, childName, kids, childId,
   return (
     <main className="pr">
       <header className="pr-top">
+        {/* הנוף של המשחקים (רכסים, גבעות, עצים), עדין מאחורי הסרגל */}
+        <Landscape />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="pr-logo" src="/course/kidodo-logo.svg" alt="blocki" />
         <span className="pr-title">{ui.title}</span>
@@ -76,11 +78,7 @@ export default function ParentReport({ course, report, childName, kids, childId,
         </nav>
       )}
 
-      {/* כותרת: נוף מהספרייה (רכסים, גבעות, עצים) כמו במשחקים, והשם על לוח חתוך */}
-      <div className="pr-hero">
-        <Landscape />
-        <h1 className="pr-name">{childName}</h1>
-      </div>
+      <h1 className="pr-name">{childName}</h1>
 
       {/* המספרים: כל אחד באבן חתוכה משלו */}
       <section className="pr-facts">
