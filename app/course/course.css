@@ -1,7 +1,7 @@
 /* עמוד הקורס kidodo — טוקנים ותנועה (course-design.md §9) */
 .course{--bg:#FFFEFA;--surface:#FFF;--ink:#33373B;--ink-soft:#4A4F54;--muted:#6B7177;--navy:#3A3F44;
   --primary:#176FBE;--primary-hover:#0B5FA9;--light:#DFF6EE;--light-border:#B7E8D7;--light-hover:#CDEFE2;
-  --line:#E1EDF1;--line-2:#D6E3ED;--future:#F3F8FB;--dot:#FFA45D;--success:#58C9AD;--warn:#FDBD22;
+  --line:#E1EDF1;--line-2:#D6E3ED;--future:#F3F8FB;--dot:#FF9E42;--success:#58C9AD;--warn:#FDBD22;
   font-family:var(--font-main),'Rubik',Arial,sans-serif;color:var(--ink);background:var(--bg);direction:rtl;
   min-height:100vh;min-height:100dvh;font-size:17px;line-height:1.4;box-sizing:border-box}
 .course *,.course *::before,.course *::after{box-sizing:border-box}
@@ -503,8 +503,8 @@
 .pr-score-label{font-size:12px;color:var(--muted)}
 .pr-score b{font-size:28px;font-weight:500;line-height:1.1}
 .pr-score[data-tone=good] b{color:#23866E}
-.pr-score[data-tone=mid] b{color:#E08A1E}
-.pr-score[data-tone=low] b{color:#D64541}
+.pr-score[data-tone=mid] b{color:#9B6A00}
+.pr-score[data-tone=low] b{color:#EF5C55}
 .pr-score[data-tone=none] b{font-size:15px;color:var(--muted)}
 
 /* ---------- ״Low Poly UI״ — ברירת המחדל מ-12.12.2026 (?ui=classic = הישן; LessonPathLP.tsx) — הכול תחת .ui-lp ----------

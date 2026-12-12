@@ -16,7 +16,7 @@ export function Stairs({ mono }: { mono?: boolean }) {
       <rect x="380" y="300" width="380" height="100" rx="14" fill="#FFFFFF" />
       <rect x="460" y="220" width="300" height="90" rx="14" fill="#FFFFFF" opacity={mono ? 1 : 0.8} />
       <rect x="540" y="140" width="220" height="90" rx="14" fill="#FFFFFF" opacity={mono ? 1 : 0.6} />
-      <rect x="620" y="60" width="140" height="90" rx="14" fill={mono ? '#FFFFFF' : '#FFA45D'} />
+      <rect x="620" y="60" width="140" height="90" rx="14" fill={mono ? '#FFFFFF' : '#FF9E42'} />
     </svg>
   )
 }
@@ -38,7 +38,7 @@ export function Bubbles() {
       <circle cx="180" cy="270" r="70" fill="#FFFFFF" />
       <circle cx="590" cy="250" r="52" fill="#58C9AD" />
       <circle cx="660" cy="130" r="30" fill="#FFFFFF" />
-      <circle cx="250" cy="110" r="18" fill="#FFA45D" />
+      <circle cx="250" cy="110" r="18" fill="#FF9E42" />
     </svg>
   )
 }

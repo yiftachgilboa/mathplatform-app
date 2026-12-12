@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
  * כל שיעור הוא רשימת "אובייקטים"; בכל כניסה כולם עפים פנימה, בסדר אקראי ומכיוונים אקראיים.
  * מעבר עכבר על אובייקט — קפיצה קטנה (`.art-hop` ב-course.css).
  */
-const W = '#FFFFFF', O = '#FFA45D'
+const W = '#FFFFFF', O = '#FF9E42'
 const dash = { fill: 'none', stroke: W, strokeWidth: 4, strokeDasharray: '10 9', strokeLinecap: 'round' } as const
 const ten = (fn: (i: number) => React.ReactNode) => Array.from({ length: 10 }, (_, i) => fn(i))
 

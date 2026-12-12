@@ -36,7 +36,7 @@
 | `line-2` | `#D6E3ED` | מסגרת כפתור לא נבחר, קו בין שלבים |
 | `future` | `#F3F8FB` | שיעור שעוד לא התחילו |
 | `track` | `#EDF4F8` | |
-| `dot` | `#FFA45D` | נקודה כתומה אחרי הכותרת + סימון היעד בבר |
+| `dot` | `#FF9E42` | נקודה כתומה אחרי הכותרת + סימון היעד בבר |
 | `success` | `#DFF6EE` + `#58C9AD` | תשובה נכונה |
 | `warn` | `#FFF0B8` + `#FDBD22` | תשובה שגויה |
 
@@ -216,7 +216,7 @@
 ```css
 .course{--bg:#FFFEFA;--surface:#FFF;--ink:#163E6B;--ink-soft:#315D7D;--muted:#56718E;--navy:#164D78;
   --primary:#176FBE;--primary-hover:#0B5FA9;--light:#DFF6EE;--light-border:#B7E8D7;--light-hover:#CDEFE2;
-  --line:#E1EDF1;--line-2:#D6E3ED;--future:#F3F8FB;--dot:#FFA45D;
+  --line:#E1EDF1;--line-2:#D6E3ED;--future:#F3F8FB;--dot:#FF9E42;
   font-family:'Heebo',Arial,sans-serif;color:var(--ink);background:var(--bg);direction:rtl}
 .press{transition:transform .2s,background-color .2s,border-color .2s,color .2s,padding .25s,font-size .25s,min-height .25s;cursor:pointer}
 .press:hover{transform:translateY(-2px)}
