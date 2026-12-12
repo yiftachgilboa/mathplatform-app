@@ -36,18 +36,19 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   test?: boolean
 }) {
   const ui = course.ui, mui = ui.map
-  // ניסוי ״Low Poly UI״ (9.12.2026): ?ui=lowpoly מדליק (נזכר במכשיר), ?ui=classic מכבה. בלי זה — העיצוב הרגיל
-  const [lpui, setLpui] = useState(false)
+  // עיצוב ״Low Poly UI״ — ברירת המחדל לכולם (12.12.2026, יפתח). ?ui=classic מחזיר את הישן (נזכר במכשיר), ?ui=lowpoly מבטל
+  const [lpui, setLpui] = useState(true)
   useEffect(() => {
     try {
       const q = new URLSearchParams(location.search).get('ui')
-      if (q === 'lowpoly') localStorage.setItem(LPUI_KEY, '1')
-      if (q === 'classic') localStorage.removeItem(LPUI_KEY)
-      setLpui(localStorage.getItem(LPUI_KEY) === '1')
+      if (q === 'classic') localStorage.setItem(CLASSIC_KEY, '1')
+      if (q === 'lowpoly') localStorage.removeItem(CLASSIC_KEY)
+      localStorage.removeItem('kidodo-ui-lowpoly')   // המתג הישן של הניסוי
+      setLpui(localStorage.getItem(CLASSIC_KEY) !== '1')
     } catch { /* */ }
   }, [])
   function toggleLpui() {
-    setLpui(on => { try { if (on) localStorage.removeItem(LPUI_KEY); else localStorage.setItem(LPUI_KEY, '1') } catch { /* */ } return !on })
+    setLpui(on => { try { if (on) localStorage.setItem(CLASSIC_KEY, '1'); else localStorage.removeItem(CLASSIC_KEY) } catch { /* */ } return !on })
   }
   const [state, setState] = useState(initialState)
   // שיעור קודם / הבא (הורה, תמיכה, ילד גדול): בחירה ידנית עד שהשיעור הבא מושג
@@ -447,7 +448,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
               {act && act.stage !== TEST && <button type="button" onClick={() => { succeed(act.stage); finish() }}>השלב הצליח</button>}
               {act && act.stage !== TEST && <button type="button" onClick={() => finish()}>השלב לא נגמר</button>}
               {!act && <button type="button" onClick={resetTest}>איפוס</button>}
-              <button type="button" onClick={toggleLpui}>{lpui ? 'עיצוב: Low Poly (ניסוי)' : 'עיצוב: רגיל'}</button>
+              <button type="button" onClick={toggleLpui}>{lpui ? 'עיצוב: Low Poly' : 'עיצוב: ישן'}</button>
             </div>
           )}
         </main>
@@ -457,7 +458,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   )
 }
 
-const LPUI_KEY = 'kidodo-ui-lowpoly'
+const CLASSIC_KEY = 'kidodo-ui-classic'
 
 /** צלילים: לחיצה על תחנה (שני צלילים עולים) ועל שלב / שיעור (נקישה רכה) */
 function tapStation() { tone(660, .1, 'triangle', .06); tone(990, .14, 'triangle', .05, .07) }

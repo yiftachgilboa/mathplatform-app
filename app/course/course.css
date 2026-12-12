@@ -507,7 +507,7 @@
 .pr-score[data-tone=low] b{color:#D64541}
 .pr-score[data-tone=none] b{font-size:15px;color:var(--muted)}
 
-/* ---------- ניסוי ״Low Poly UI״ (9.12.2026, ?ui=lowpoly; LessonPathLP.tsx) — הכול תחת .ui-lp, למחיקה בבת אחת ----------
+/* ---------- ״Low Poly UI״ — ברירת המחדל מ-12.12.2026 (?ui=classic = הישן; LessonPathLP.tsx) — הכול תחת .ui-lp ----------
    הממשק עשוי מהחומרים של העולם: אבן וקרם מהחומר stone של LP, פינות חתוכות (האריח המשופע של .endbtn),
    עומק מקצה תחתון עבה יותר בגוון כהה — בלי צל. הצבע מסמן מצב (הושלם / נוכחי / עתידי). */
 .ui-lp{--lp-cream:#F7F3EC;--lp-stone:#D4CDC3;--lp-stone-2:#B0A79C;--lp-stone-ink:#3B3631;--lp-c:12px}
