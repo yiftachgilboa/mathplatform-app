@@ -3,6 +3,18 @@ import type React from 'react'
 import { fill, type Course } from '@/lib/course/content'
 import type { ParentReport as Report } from '@/lib/course/report'
 import { KeyStone } from './LessonPathLP'
+import { useArt } from './LowPoly'
+
+let land: string | null = null
+/** הנוף של ״אחו״ מהספרייה (scenes.meadow), נחתך לרצועה: רכס מושלג, גבעות ועצים. פריים אחד, נשמר. */
+function Landscape() {
+  const LP = useArt()
+  if (LP && !land) land = LP.scenes.meadow({ id: 'prland' })
+  return (
+    <svg className="pr-land" viewBox="0 330 1200 380" preserveAspectRatio="xMidYMax slice" aria-hidden
+      dangerouslySetInnerHTML={{ __html: land ?? '' }} />
+  )
+}
 
 type Kid = { id: string; name: string }
 
@@ -64,7 +76,11 @@ export default function ParentReport({ course, report, childName, kids, childId,
         </nav>
       )}
 
-      <h1 className="pr-name">{childName}</h1>
+      {/* כותרת: נוף מהספרייה (רכסים, גבעות, עצים) כמו במשחקים, והשם על לוח חתוך */}
+      <div className="pr-hero">
+        <Landscape />
+        <h1 className="pr-name">{childName}</h1>
+      </div>
 
       {/* המספרים: כל אחד באבן חתוכה משלו */}
       <section className="pr-facts">
@@ -75,13 +91,11 @@ export default function ParentReport({ course, report, childName, kids, childId,
       </section>
 
       {/* המגדל: ראש העמוד = ראש המגדל. כל קומה צרה מזו שמתחתיה, גג למעלה ויסוד למטה. design/README.md ״המסר״ */}
-      <section className="pr-towerwrap" style={{ '--n': floors.length + (left > 0 ? 1 : 0) } as React.CSSProperties}>
+      <section className="pr-towerwrap" style={{ '--n': floors.length - 1 + (left > 0 ? 1 : 0) } as React.CSSProperties}>
         <h2 className="pr-h2">{fill(ui.tower, { name: childName })}</h2>
         {!cur && <p className="pr-alldone">{ui.allDone}</p>}
-        <svg className="pr-roof" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden>
-          <polygon points="0,30 16,3 50,0 50,30" fill="#D4CDC3" />
-          <polygon points="50,0 84,3 100,30 50,30" fill="#B0A79C" />
-        </svg>
+        {/* גג: הבסיס שלו ברוחב הקומה העליונה בדיוק; פאות בגווני הכחול של הלוגו */}
+        <div className="pr-roof" aria-hidden><i /><i /></div>
         {left > 0 && <div className="pr-ghost" style={{ '--k': floors.length } as React.CSSProperties}>{fill(ui.floorsLeft, { n: left })}</div>}
         <ol className="pr-tower" reversed>
           {floors.map(({ r, i }, p) => {
