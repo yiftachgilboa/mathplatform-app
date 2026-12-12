@@ -546,82 +546,84 @@
 
 /* ---------- דוח ההורה כמגדל (12.12.2026, design/README.md ״המסר״) ----------
    ראש העמוד = ראש המגדל: למעלה הקומה שבונים עכשיו, בתחתית היסוד (שיעור 1). המגדל צמוד לימין ומדורג רק משמאל
-   (--k = מספר הקומה מלמטה). צבעים מהלוגו: כחול = המגדל (קומות, גג, יסוד, בגווני הפאות של אותיות הלוגו),
-   כתום = הקומה שבונים עכשיו (הקובייה הכתומה בראש ה-i), ירוק = הושלם. בקומה: הנתונים מימין, השלבים משמאל. */
-.pr{--b1:#176FBE;--b-lite:#4F92CE;--b-mid:#1564AB;--b-dark:#125896;--b-pale:#DFF3FF;--or:#FF9E42;--or-lite:#FFB56F}
-/* הנוף מאחורי הסרגל העליון: חלק תחתון של ״אחו״, שקוף ובהיר, כך שהלוגו והקישור נשארים ברורים */
-.pr-top{position:relative;isolation:isolate;height:84px;overflow:hidden;align-items:center}
-.pr-land{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.32}
+   (--k = מספר הקומה מלמטה). צבעים מהלוגו: כחול = המגדל (מתאר, גג, יסוד), תכלת + קצה כתום = הקומה שבונים עכשיו, ירוק = הושלם.
+   בקומה: מימין (באותו מקום בכל קומה) האבן, השם והשלבים; משמאל הציון, התרגילים והזמן. */
+.pr{--b1:#176FBE;--b-lite:#4F92CE;--b-mid:#1564AB;--b-dark:#125896;--b-pale:#DFF3FF;--or:#FF9E42}
+/* הנוף מאחורי הסרגל העליון: רכסים שלמים וקטנים, יושבים על הקו התחתון ונגמרים לפני הלוגו */
+.pr-top{position:relative;isolation:isolate;height:84px;align-items:center}
+.pr-land{position:absolute;left:0;bottom:0;width:calc(100% - 118px);height:70px;z-index:-1;opacity:.8}
 .pr-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pr-facts div{--lp-c:14px;background:var(--b-pale);box-shadow:inset 0 -5px 0 var(--b-lite);padding:12px 16px 16px;display:flex;flex-direction:column;gap:2px;
   clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
 .pr-facts b{font-size:21px;font-weight:500;line-height:1.2;color:var(--ink)}
 .pr-facts b .pr-pos,.pr-facts b.pr-pos{color:var(--b1)}
 .pr-flbl{font-size:14px;color:var(--ink-soft)}
-.pr-towerwrap{--step:6px;display:flex;flex-direction:column}
-.pr-roof{position:relative;height:46px;margin-inline-end:calc(var(--n) * var(--step));background:var(--b-mid);clip-path:polygon(0 100%,100% 100%,calc(100% - 64px) 0,64px 0)}
-.pr-roof i{position:absolute;top:0;bottom:0;width:64px}
-.pr-roof i:first-child{right:0;background:var(--b-lite);clip-path:polygon(100% 100%,0 0,0 100%)}
-.pr-roof i:last-child{left:0;background:var(--b-dark);clip-path:polygon(0 100%,100% 0,100% 100%)}
-.pr-ghost{position:relative;isolation:isolate;height:52px;margin-inline-end:calc(var(--k) * var(--step));background:var(--b-lite);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--b1)}
-.pr-ghost::before{content:"";position:absolute;inset:2px 2px 6px;z-index:-1;background:var(--bg,#FFFEFA)}
+.pr-towerwrap{--step:6px;--c:12px;display:flex;flex-direction:column;margin-top:16px}
 .pr-alldone{margin:0 0 12px;color:#23866E;font-weight:500}
+/* גג: שני משולשים כמו ראש האבן — פאה בהירה משמאל (האור), כהה מימין; נגמר איפה שהפאה של הקומה מתחילה */
+.pr-roof{position:relative;height:36px;margin-inline-start:var(--c);margin-inline-end:calc(var(--n) * var(--step) + var(--c))}
+.pr-roof i{position:absolute;inset:0}
+.pr-roof i:first-child{background:var(--b-lite);clip-path:polygon(0 100%,50% 0,50% 100%)}
+.pr-roof i:last-child{background:var(--b-mid);clip-path:polygon(50% 0,100% 100%,50% 100%)}
 .pr-tower{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.pr-floor{--lp-c:12px;margin-inline-end:calc(var(--k) * var(--step));background:var(--b-pale);box-shadow:inset 0 -6px 0 var(--b-lite);padding:14px 14px 20px;
-  display:grid;grid-template-columns:1fr auto;gap:12px;
-  /* פאה רק בפינה השמאלית העליונה — במדרגה */
-  clip-path:polygon(0 var(--lp-c),var(--lp-c) 0,100% 0,100% 100%,0 100%)}
-.pr-floor[data-now]{background:#FFFFFF;box-shadow:inset 0 -6px 0 var(--or),inset 0 3px 0 var(--or-lite)}
+/* קומה = מתאר כחול (הרקע) ופנים (::before) ריקים; הקצה התחתון העבה הוא המלט */
+.pr-floor{position:relative;isolation:isolate;margin-inline-end:calc(var(--k) * var(--step));background:var(--b-lite);padding:16px 16px 22px;
+  display:grid;grid-template-columns:auto 1fr;gap:12px 16px;
+  clip-path:polygon(0 var(--c),var(--c) 0,100% 0,100% 100%,0 100%)}
+.pr-floor::before{content:"";position:absolute;inset:2px 2px 6px;z-index:-1;background:var(--bg,#FFFEFA);clip-path:polygon(0 calc(var(--c) - 1px),calc(var(--c) - 1px) 0,100% 0,100% 100%,0 100%)}
+.pr-floor[data-top]{clip-path:polygon(0 var(--c),var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% 100%,0 100%)}
+.pr-floor[data-top]::before{clip-path:polygon(0 calc(var(--c) - 1px),calc(var(--c) - 1px) 0,calc(100% - var(--c) + 1px) 0,100% calc(var(--c) - 1px),100% 100%,0 100%)}
+.pr-floor[data-now]{background:var(--b1)}
+.pr-floor[data-now]::before{background:var(--b-pale)}
+.pr-floor[data-now]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--or)}
 .pr-floor[data-state=none]:not([data-now]) > *{opacity:.6}
 .pr-base{height:14px;margin-inline-end:-8px;background:var(--b-dark);clip-path:polygon(0 8px,8px 0,100% 0,100% 100%,0 100%)}
-@media (max-width:699px){
-  .pr-floor{grid-template-areas:"head checks" "lines lines" "next next" "help help";row-gap:14px}
-  .pr-floor .pr-fmain{display:contents}
-  .pr-floor .pr-fhead{grid-area:head;align-self:start;flex-direction:column;align-items:flex-start}
-  .pr-checks{grid-area:checks}
-  .pr-lines{grid-area:lines;padding-top:12px;border-top:2px solid rgba(23,111,190,.18)}
-  .pr-next{grid-area:next}
-  .pr-help{grid-area:help}
-}
-.pr-fmain{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pr-fside{display:flex;flex-direction:column;gap:12px;width:200px}
 .pr-fhead{display:flex;align-items:center;gap:10px}
+.pr-fhead .pr-key{font-size:18px}
 .pr-stone{width:56px;height:46px}
-.pr-stone .lp-carve{width:22px;height:22px}
-.pr-ftitle{display:flex;flex-direction:column;gap:2px;min-width:0}
-.pr-ftitle .pr-key{font-size:19px}
-.pr-ftitle .pr-muted{font-size:14px;color:var(--ink-soft)}
-.pr-nowtag{align-self:flex-start;--lp-c:6px;background:var(--or);color:var(--ink);font-size:14px;font-weight:500;padding:2px 10px;
-  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
-.pr-next{margin:0!important;font-size:15px}
-.pr-lines{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;font-size:14px}
-.pr-lines div{display:flex;flex-direction:column}
-.pr-lines dt{color:var(--ink-soft)}
-.pr-lines dd{margin:0;font-size:17px;font-weight:500}
-.pr-lines .pr-pos{color:#23866E}
-.pr-lines .pr-score{grid-column:1/-1}
-.pr-score dd{font-size:30px;line-height:1.1}
-.pr-score[data-tone=good] dd{color:#23866E}
-.pr-score[data-tone=mid] dd{color:#9B6A00}
-.pr-score[data-tone=low] dd{color:#EF5C55}
-.pr-score[data-tone=none] dd{font-size:17px;color:var(--muted)}
-.pr-checks{list-style:none;margin:0;padding:0;padding-inline-start:12px;border-inline-start:2px solid rgba(23,111,190,.18);display:flex;flex-direction:column;gap:10px;align-self:start}
-.pr-checks li{position:relative;display:grid;grid-template-columns:24px auto;column-gap:8px;align-items:center;font-size:14px;line-height:1.25;color:var(--muted)}
-.pr-checks li:not(:last-child)::after{content:"";position:absolute;right:10.5px;top:24px;height:calc(100% - 14px);width:3px;background:rgba(23,111,190,.18)}
+.pr-stone .lp-carve{width:22px;height:22px;left:42%;top:62%}
+.pr-checks{list-style:none;margin:0;padding:0;padding-inline-start:16px;display:flex;flex-direction:column;gap:10px}
+.pr-checks li{position:relative;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--muted)}
+.pr-checks li:not(:last-child)::after{content:"";position:absolute;right:10.5px;top:24px;height:10px;width:3px;background:rgba(23,111,190,.2)}
 .pr-checks li[data-done]{color:var(--ink)}
-.pr-box{position:relative;z-index:1;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid rgba(23,111,190,.25);display:flex;align-items:center;justify-content:center;color:#fff}
+.pr-box{position:relative;z-index:1;flex:none;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid rgba(23,111,190,.28);display:flex;align-items:center;justify-content:center;color:#fff}
 .pr-checks li[data-done] .pr-box{background:#23866E;border-color:#23866E}
-.pr-dur{grid-column:2;font-size:13px;color:var(--ink-soft)}
-.pr-help{margin:0;font-size:15px;color:#9B6A00}
-.pr-help b{font-weight:500}
+/* הנתונים: הציון באבן חתוכה בצבע לפי הציון, ומתחת/לידו התרגילים והזמן עם אייקון */
+.pr-fdata{display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:flex-end;gap:16px 24px}
+.pr-score{--sc:12px;width:76px;height:76px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:#F7F3EC;box-shadow:inset 0 -5px 0 rgba(59,54,49,.16);
+  clip-path:polygon(var(--sc) 0,calc(100% - var(--sc)) 0,100% var(--sc),100% calc(100% - var(--sc)),calc(100% - var(--sc)) 100%,var(--sc) 100%,0 calc(100% - var(--sc)),0 var(--sc))}
+.pr-score b{font-size:30px;font-weight:500;line-height:1.1}
+.pr-score span{font-size:13px;color:var(--ink-soft);margin-bottom:4px}
+.pr-score[data-tone=good]{background:#DFF6EE}
+.pr-score[data-tone=good] b{color:#23866E}
+.pr-score[data-tone=mid]{background:#FFF0B8}
+.pr-score[data-tone=mid] b{color:#9B6A00}
+.pr-score[data-tone=low] b{color:#EF5C55}
+.pr-stats{margin:0;display:flex;flex-direction:column;gap:10px}
+.pr-stats div{display:grid;grid-template-columns:22px auto;column-gap:8px;align-items:center}
+.pr-ico2{width:22px;height:22px;color:var(--b1);grid-row:span 2}
+.pr-stats dd{margin:0;font-size:18px;font-weight:500;line-height:1.15}
+.pr-stats dt{font-size:13px;color:var(--ink-soft)}
+.pr-help{flex-basis:100%;margin:0;font-size:14px;color:#9B6A00;text-align:end}
+@media (max-width:699px){
+  .pr-floor{grid-template-columns:1fr}
+  .pr-fside{width:auto}
+  .pr-fdata{justify-content:flex-start;padding-top:12px;border-top:2px solid rgba(23,111,190,.15)}
+  .pr-stats{flex-direction:row;flex-wrap:wrap;gap:12px 20px}
+  .pr-stats dt{white-space:nowrap}
+  .pr-help{text-align:start}
+}
 @media (min-width:700px){
-      .pr-facts{grid-template-columns:1.8fr 1fr 1fr 1fr;gap:12px}
+  .pr-towerwrap{--step:28px;--c:16px}
+  .pr-roof{height:48px}
+  .pr-facts{grid-template-columns:1.8fr 1fr 1fr 1fr;gap:12px}
   .pr-facts div{padding:14px 20px 18px}
   .pr-facts b{font-size:26px;white-space:nowrap}
-  .pr-floor{padding:20px 24px 26px;column-gap:32px;--lp-c:16px}
-  .pr-lines{grid-template-columns:repeat(3,auto);justify-content:start;column-gap:32px}
-  .pr-lines .pr-score{grid-column:auto;grid-row:span 2}
+  .pr-floor{padding:20px 24px 26px;column-gap:32px}
+  .pr-fside{width:230px}
   .pr-stone{width:72px;height:58px}
   .pr-stone .lp-carve{width:26px;height:26px}
-  .pr-checks{padding-inline-start:24px;gap:12px}
-  .pr-checks li{font-size:15px}
+  .pr-score{width:88px;height:88px;--sc:14px}
+  .pr-score b{font-size:34px}
 }
