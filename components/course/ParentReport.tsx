@@ -1,38 +1,58 @@
 'use client'
-import type React from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { fill, type Course } from '@/lib/course/content'
 import type { ParentReport as Report } from '@/lib/course/report'
 import { KeyStone } from './LessonPathLP'
 import { useArt } from './LowPoly'
 
-let land: { svg: string; box: string } | null = null
-/** שלושה רכסים מהספרייה (רכס מושלג רחוק, גבעות ירוקות), קטנים ושלמים — בלי עצים, עננים ושמש. פריים אחד, נשמר. */
-function landArt(LP: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
-  if (land) return land
+/**
+ * הנוף בסרגל, נבנה לפי הרוחב שלו (W × H פיקסלים): שלושה רכסים ארוכים מהספרייה (רכס מושלג, גבעות עלווה, גבעות דשא),
+ * שממשיכים עד הקו התחתון בלי להשאיר לבן (skirt) ונחתכים בו בקו ישר — כמו הרקע במשחקים. בצד ימין הרכסים נגמרים
+ * בקו אלכסוני, ומשם אגם יורד באלכסון עד הפינה הימנית התחתונה (מתחת ללוגו).
+ */
+function landSvg(LP: any, W: number, H: number) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const shoreTop = W - Math.min(260, W * .3), shoreBot = W - Math.min(150, W * .18)
+  const ca = Math.cos(.16), bottom = H + 6
   const rows = [
-    { oy: 0, width: 1700, h: 150, count: 9, seed: 5, fog: .45, snow: .74 },
-    { oy: 26, width: 1800, h: 110, count: 11, seed: 13, fog: .2, snow: false, mat: LP.mat.leaf },
-    { oy: 46, width: 1900, h: 70, count: 14, seed: 21, fog: 0, snow: false, mat: LP.mat.grass },
+    { oy: H * .84, width: W * 1.1, h: H * .62, count: Math.max(2, Math.round(W / 170)), seed: 5, fog: .45, snow: .72 },
+    { oy: H * .94, width: W * 1.15, h: H * .42, count: Math.max(3, Math.round(W / 130)), seed: 13, fog: .18, snow: false, mat: LP.mat.leaf },
+    { oy: H * 1.02, width: W * 1.2, h: H * .26, count: Math.max(4, Math.round(W / 100)), seed: 21, fog: 0, snow: false, mat: LP.mat.grass },
   ]
-  const list = rows.flatMap(r => LP.facets(LP.make.ridge(r), LP.camera({ a: .16, ox: 0, oy: r.oy })))
-  const b = LP.bounds(list)
-  return (land = { svg: LP.polys(list), box: [b.x, b.y, b.w, b.h].map((n: number) => n.toFixed(1)).join(' ') })
+  let hills = ''
+  for (const r of rows) hills += LP.draw(LP.make.ridge({ ...r, skirt: (bottom - r.oy) / ca }), LP.camera({ a: .16, ox: W / 2 - W * .06, oy: r.oy }))
+  // אגם: משולשים שטוחים בגווני המים של הספרייה, מקו החוף האלכסוני עד הפינה
+  const c = (i: number) => 'rgb(' + LP.mat.water.stops[i].join(',') + ')'
+  const sy = H * .58, mx = (shoreTop + W) / 2
+  const lake = [
+    [[shoreTop + (shoreBot - shoreTop) * .42, sy], [W, sy], [mx, H * .8], c(2)],
+    [[shoreTop + (shoreBot - shoreTop) * .42, sy], [mx, H * .8], [shoreBot, H], c(1)],
+    [[mx, H * .8], [W, sy], [W, H], c(2)],
+    [[mx, H * .8], [W, H], [shoreBot, H], c(1)],
+  ].map(([p1, p2, p3, f]) => `<polygon points="${[p1, p2, p3].map(q => (q as number[]).map(n => n.toFixed(1)).join(',')).join(' ')}" fill="${f}"/>`).join('')
+  const shine = `<polyline points="${(mx + 10).toFixed(1)},${(H * .7).toFixed(1)} ${(mx + 40).toFixed(1)},${(H * .7).toFixed(1)}" stroke="${c(3)}" stroke-width="2" stroke-linecap="round"/>`
+  return `<defs><clipPath id="prshore"><polygon points="${(H * 1.2).toFixed(0)},0 ${shoreTop},0 ${shoreBot},${H} 0,${H}"/></clipPath></defs>`
+    + lake + shine + `<g clip-path="url(#prshore)">${hills}</g>`
 }
 function Landscape() {
   const LP = useArt()
-  const art = LP && landArt(LP)
-  return art
-    ? <svg className="pr-land" viewBox={art.box} preserveAspectRatio="xMinYMax meet" aria-hidden dangerouslySetInnerHTML={{ __html: art.svg }} />
-    : null
-}
-
-/** אייקונים בקו (24, קו 2) — שעון ורשימה עם וי */
-const ICON = {
-  clock: 'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0',
-  solved: 'M9 11l2.5 2.5L16 9 M5 4h14v16H5z',
-}
-function Ico({ d }: { d: string }) {
-  return <svg className="pr-ico2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
+  const ref = useRef<SVGSVGElement>(null)
+  // [רוחב, גובה, איפה מתחיל] — הנוף מתחיל אחרי הקישור ״לעמוד של…״ (משמאל) ומגיע עד הקצה הימני
+  const [box, setBox] = useState<[number, number, number] | null>(null)
+  useEffect(() => {
+    const top = ref.current?.parentElement
+    if (!top) return
+    const measure = () => {
+      const t = top.getBoundingClientRect(), back = top.querySelector('.pr-back')?.getBoundingClientRect()
+      const left = back ? Math.round(back.right - t.left + 16) : 0
+      setBox([Math.round(t.width - left), Math.round(t.height), left])
+    }
+    const ro = new ResizeObserver(measure)
+    ro.observe(top)
+    return () => ro.disconnect()
+  }, [])
+  const html = useMemo(() => (LP && box && box[0] > 40 ? landSvg(LP, box[0], box[1]) : ''), [LP, box])
+  return <svg ref={ref} className="pr-land" style={box ? { left: box[2], width: box[0] } : undefined}
+    viewBox={box ? `0 0 ${box[0]} ${box[1]}` : undefined} aria-hidden dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 type Kid = { id: string; name: string }
@@ -44,13 +64,6 @@ function duration(min: number, ui: Course['ui']['parent']) {
   if (h === 0) return fill(ui.minutes, { m })
   if (h === 1) return fill(ui.hour1, { m })
   return fill(ui.hours, { h, m })
-}
-
-/** זמן בפעילות, בשניות ← ״פחות מדקה״ / ״7 דק׳״ / ״1 ש׳ ו־5 דק׳״ */
-function stageTime(sec: number, ui: Course['ui']['parent']) {
-  if (sec < 60) return ui.stageLess
-  const min = Math.round(sec / 60), h = Math.floor(min / 60)
-  return h ? fill(ui.stageHour, { h, m: min % 60 }) : fill(ui.stageMin, { m: min })
 }
 
 export default function ParentReport({ course, report, childName, kids, childId, childHref, basePath, sample }: {
@@ -75,11 +88,10 @@ export default function ParentReport({ course, report, childName, kids, childId,
   return (
     <main className="pr">
       <header className="pr-top">
-        {/* הנוף של המשחקים (רכסים, גבעות, עצים), עדין מאחורי הסרגל */}
+        {/* נוף מהספרייה מאחורי הסרגל: מהקישור ועד הפינה מתחת ללוגו */}
         <Landscape />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="pr-logo" src="/course/kidodo-logo.svg" alt="blocki" />
-        <span className="pr-title">{ui.title}</span>
         <a className="pr-back" href={childHref}>{fill(ui.toChild, { name: childName })}</a>
       </header>
 
@@ -105,7 +117,7 @@ export default function ParentReport({ course, report, childName, kids, childId,
       </section>
 
       {/* המגדל: ראש העמוד = ראש המגדל. צמוד לימין, מדורג משמאל, גג משני משולשים (כמו ראש האבן) ויסוד. design/README.md ״המסר״ */}
-      <section className="pr-towerwrap" style={{ '--n': floors.length - 1 } as React.CSSProperties}>
+      <section className="pr-towerwrap" style={{ '--n': floors.length - 1 } as CSSProperties}>
         {!cur && <p className="pr-alldone">{ui.allDone}</p>}
         <div className="pr-roof" aria-hidden><i /><i /></div>
         <ol className="pr-tower" reversed>
@@ -117,12 +129,15 @@ export default function ParentReport({ course, report, childName, kids, childId,
             const help = report.help.some(h => h.id === r.id)
             return (
               <li key={r.id} className="pr-floor" data-state={r.status} data-now={now || undefined} data-top={p === 0 || undefined}
-                style={{ '--k': floors.length - 1 - p } as React.CSSProperties}>
+                style={{ '--k': floors.length - 1 - p } as CSSProperties}>
                 {/* מימין, באותו מקום בכל קומה: האבן, השם והשלבים */}
                 <div className="pr-fside">
                   <div className="pr-fhead">
                     <KeyStone icon={l.icon} plain className="lp-stone pr-stone" />
-                    <span className="pr-key">{fill(ui.lessonTitle, { n: i + 1, key: l.key })}</span>
+                    <div className="pr-ftitle">
+                      <span className="pr-key">{fill(ui.lessonTitle, { n: i + 1, key: l.key })}</span>
+                      <span className="pr-muted">{l.tagline}</span>
+                    </div>
                   </div>
                   <ul className="pr-checks">
                     {r.stages.map(s => (
@@ -137,18 +152,9 @@ export default function ParentReport({ course, report, childName, kids, childId,
                 </div>
                 {/* משמאל: הציון (הכי חשוב), תרגילים שנפתרו וזמן */}
                 <div className="pr-fdata">
-                  {r.test != null && (
-                    <div className="pr-score" data-tone={tone}>
-                      <b>{r.test}</b>
-                      <span>{ui.testScore}</span>
-                    </div>
-                  )}
-                  {(r.solved > 0 || total > 0) && (
-                    <dl className="pr-stats">
-                      {r.solved > 0 && <div><Ico d={ICON.solved} /><dd>{r.solved}</dd><dt>{ui.lessonSolved}</dt></div>}
-                      {total > 0 && <div><Ico d={ICON.clock} /><dd>{stageTime(total, ui)}</dd><dt>{ui.lessonTime}</dt></div>}
-                    </dl>
-                  )}
+                  {r.test != null && <div className="pr-tile2" data-tone={tone}><b>{r.test}</b><span>{ui.testScore}</span></div>}
+                  {r.solved > 0 && <div className="pr-tile2"><b>{r.solved}</b><span>{ui.tileSolved}</span></div>}
+                  {total > 0 && <div className="pr-tile2"><b>{total < 60 ? '<1' : Math.round(total / 60)}<small>{ui.tileMin}</small></b><span>{ui.tileTime}</span></div>}
                   {help && <p className="pr-help">{ui.help}</p>}
                 </div>
               </li>
