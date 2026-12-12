@@ -510,7 +510,7 @@
 /* ---------- ״Low Poly UI״ — ברירת המחדל מ-12.12.2026 (?ui=classic = הישן; LessonPathLP.tsx) — הכול תחת .ui-lp ----------
    הממשק עשוי מהחומרים של העולם: אבן וקרם מהחומר stone של LP, פינות חתוכות (האריח המשופע של .endbtn),
    עומק מקצה תחתון עבה יותר בגוון כהה — בלי צל. הצבע מסמן מצב (הושלם / נוכחי / עתידי). */
-.ui-lp{--lp-cream:#F7F3EC;--lp-stone:#D4CDC3;--lp-stone-2:#B0A79C;--lp-stone-ink:#3B3631;--lp-c:12px}
+.course,.ui-lp{--lp-cream:#F7F3EC;--lp-stone:#D4CDC3;--lp-stone-2:#B0A79C;--lp-stone-ink:#3B3631;--lp-c:12px}
 .ui-lp .c-header .hi{visibility:hidden}
 /* המפה והכרטיסים: פינות חתוכות במקום עגולות */
 .ui-lp .m-stage,.ui-lp .c-herocard::before,.ui-lp .lp-lesson,.ui-lp .lp-tile,.ui-lp .lp-face,.ui-lp .c-herocard .s-coins,.ui-lp .c-herocard .c-shopbtn{
@@ -577,3 +577,24 @@
   .lp-label{font-size:max(16px,calc(20*var(--u)))}
   .lp-nav{margin:calc(10*var(--u)) 0 0}
 }
+
+/* ---------- השפה החדשה בכל הקורס (12.12.2026, design/README.md ״צורות״) ----------
+   כפתור עם טקסט = אריח חתוך, כרטיס = לוח חתוך; עומק מקצה תחתון, בלי צל ובלי מסגרת. כפתור אייקון נשאר עיגול. */
+.course :is(.press.c-primary,.press.c-light):not(.c-play):not(:has(>svg:only-child)),
+.c-tab,.c-lesson,.c-parentbtn,.s-coins,.course .c-shopbtn,.m-mini,
+.pr-tile,.pr-card,.pr-lcard,.pr-time,.pr-sample,.pr-kids a,.pr-ico{
+  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c));
+  border-radius:0!important;border:0!important}
+/* אריחים */
+.course :is(.press.c-primary,.press.c-light):not(.c-play):not(:has(>svg:only-child)),.c-tab,.c-parentbtn,.pr-kids a{--lp-c:12px;box-shadow:inset 0 -5px 0 rgba(59,54,49,.16)}
+.course .press.c-primary:not(.c-play):not(:has(>svg:only-child)),.c-tab[aria-selected=true]{box-shadow:inset 0 -5px 0 rgba(59,54,49,.28)}
+.c-tab{background:#FFFEFA}
+.s-coins,.course .c-shopbtn{--lp-c:10px;box-shadow:inset 0 -4px 0 rgba(59,54,49,.14)}
+.course .c-shopbtn{box-shadow:inset 0 -4px 0 #D3C2F5}
+.course :is(.press.c-primary,.press.c-light,.c-tab,.c-lesson,.c-parentbtn):focus-visible{outline:0;box-shadow:inset 0 0 0 3px var(--primary),inset 0 -5px 0 rgba(59,54,49,.2)}
+/* לוחות */
+.c-lesson,.m-mini{--lp-c:16px;box-shadow:inset 0 -5px 0 rgba(59,54,49,.14)}
+.pr-tile,.pr-card,.pr-lcard{--lp-c:20px;background:var(--lp-cream);box-shadow:inset 0 -6px 0 var(--lp-stone)}
+.pr-time{--lp-c:20px;box-shadow:inset 0 -6px 0 var(--light-border)}
+.pr-sample,.pr-ico{--lp-c:10px}
+.pr-tile{--lp-c:14px}
