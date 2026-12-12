@@ -1,4 +1,5 @@
 'use client'
+import type React from 'react'
 import { fill, type Course } from '@/lib/course/content'
 import type { ParentReport as Report } from '@/lib/course/report'
 import { KeyStone } from './LessonPathLP'
@@ -65,7 +66,7 @@ export default function ParentReport({ course, report, childName, kids, childId,
 
       <h1 className="pr-name">{childName}</h1>
 
-      {/* מספרים בשורה אחת, בלי כרטיסים */}
+      {/* המספרים: כל אחד באבן חתוכה משלו */}
       <section className="pr-facts">
         <div><b className="pr-pos">{duration(report.minutes, ui)}</b><span className="pr-flbl">{ui.time}</span></div>
         <div><b className="pr-pos">{report.solved}</b><span className="pr-flbl">{ui.solved}</span></div>
@@ -73,58 +74,62 @@ export default function ParentReport({ course, report, childName, kids, childId,
         <div><b><span className="pr-pos">{report.activeDays7}</span> {fill(ui.activeDaysOf, { n: '' }).trim()}</b><span className="pr-flbl">{ui.activeDays}</span></div>
       </section>
 
-      {/* המגדל: ראש העמוד = ראש המגדל. למעלה הקומה שבונים עכשיו, בתחתית היסוד (שיעור 1). design/README.md ״המסר״ */}
-      <section>
+      {/* המגדל: ראש העמוד = ראש המגדל. כל קומה צרה מזו שמתחתיה, גג למעלה ויסוד למטה. design/README.md ״המסר״ */}
+      <section className="pr-towerwrap" style={{ '--n': floors.length + (left > 0 ? 1 : 0) } as React.CSSProperties}>
         <h2 className="pr-h2">{fill(ui.tower, { name: childName })}</h2>
-        {left > 0 && <div className="pr-ghost">{fill(ui.floorsLeft, { n: left })}</div>}
         {!cur && <p className="pr-alldone">{ui.allDone}</p>}
+        <svg className="pr-roof" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden>
+          <polygon points="0,30 16,3 50,0 50,30" fill="#D4CDC3" />
+          <polygon points="50,0 84,3 100,30 50,30" fill="#B0A79C" />
+        </svg>
+        {left > 0 && <div className="pr-ghost" style={{ '--k': floors.length } as React.CSSProperties}>{fill(ui.floorsLeft, { n: left })}</div>}
         <ol className="pr-tower" reversed>
-          {floors.map(({ r, i }) => {
+          {floors.map(({ r, i }, p) => {
             const l = lessonOf(r.id)
             const total = r.stages.reduce((n, s) => n + s.seconds, 0)
             const tone = r.test == null ? 'none' : r.test > 85 ? 'good' : r.test > 50 ? 'mid' : 'low'
             const now = i === curIdx
             const help = report.help.some(h => h.id === r.id)
             return (
-              <li key={r.id} className="pr-floor" data-state={r.status} data-now={now || undefined}>
-                <div className="pr-fhead">
-                  <KeyStone icon={l.icon} plain className="lp-stone pr-stone" />
-                  <div className="pr-ftitle">
-                    {now && <span className="pr-nowtag">{ui.now}</span>}
-                    <span className="pr-key">{fill(course.ui.lessonNumber, { n: i + 1 })}</span>
-                    <span className="pr-muted">{l.tagline}</span>
-                    {now && report.nextStage && <span className="pr-next">{fill(ui.nextStage, { stage: ui.stages[String(report.nextStage) as keyof typeof ui.stages] })}</span>}
+              <li key={r.id} className="pr-floor" data-state={r.status} data-now={now || undefined}
+                style={{ '--k': floors.length - 1 - p } as React.CSSProperties}>
+                <div className="pr-fmain">
+                  <div className="pr-fhead">
+                    <KeyStone icon={l.icon} plain className="lp-stone pr-stone" />
+                    <div className="pr-ftitle">
+                      {now && <span className="pr-nowtag">{ui.now}</span>}
+                      <span className="pr-key">{fill(course.ui.lessonNumber, { n: i + 1 })}</span>
+                      <span className="pr-muted">{l.tagline}</span>
+                    </div>
                   </div>
-                  {/* הציון האחרון במבחן — ירוק מעל 85, צהוב־כהה מעל 50, אדום מתחת */}
-                  <div className="pr-score" data-tone={tone}>
-                    <span className="pr-score-label">{ui.testScore}</span>
-                    <b>{r.test == null ? ui.noScore : r.test + '%'}</b>
-                  </div>
+                  <dl className="pr-lines">
+                    {/* הציון האחרון במבחן — ירוק מעל 85, צהוב־כהה מעל 50, אדום מתחת */}
+                    <div className="pr-score" data-tone={tone}><dt>{ui.testScore}</dt><dd>{r.test == null ? ui.noScore : r.test + '%'}</dd></div>
+                    {total > 0 && <div><dt>{ui.lessonTime}</dt><dd className="pr-pos">{stageTime(total, ui)}</dd></div>}
+                    {r.solved > 0 && <div><dt>{ui.lessonSolved}</dt><dd className="pr-pos">{r.solved}</dd></div>}
+                    {r.lastPct != null && <div><dt>{ui.lastPct}</dt><dd className={r.lastPct >= 70 ? 'pr-pos' : undefined}>{r.lastPct}%</dd></div>}
+                    {r.lastAt && <div><dt>{ui.lastAt}</dt><dd>{short(r.lastAt)}</dd></div>}
+                  </dl>
+                  {now && report.nextStage && <p className="pr-next">{fill(ui.nextStage, { stage: ui.stages[String(report.nextStage) as keyof typeof ui.stages] })}</p>}
+                  {help && <p className="pr-help"><b>{ui.help}:</b> {ui.helpLine}</p>}
                 </div>
+                {/* השלבים מלמעלה למטה, כמו בלוח של הילד */}
                 <ul className="pr-checks">
                   {r.stages.map(s => (
                     <li key={s.stage} data-done={s.done || undefined}>
                       <span className="pr-box" aria-hidden>
                         {s.done && <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
                       </span>
-                      <span>{ui.stages[String(s.stage) as keyof typeof ui.stages]}</span>
+                      <span className="pr-slabel">{ui.stages[String(s.stage) as keyof typeof ui.stages]}</span>
                       {s.seconds > 0 && <span className="pr-dur">{stageTime(s.seconds, ui)}</span>}
                     </li>
                   ))}
                 </ul>
-                {(r.solved > 0 || r.lastPct != null || r.lastAt || total > 0) && (
-                  <dl className="pr-lines">
-                    {total > 0 && <div><dt>{ui.lessonTime}</dt><dd className="pr-pos">{stageTime(total, ui)}</dd></div>}
-                    {r.solved > 0 && <div><dt>{ui.lessonSolved}</dt><dd className="pr-pos">{r.solved}</dd></div>}
-                    {r.lastPct != null && <div><dt>{ui.lastPct}</dt><dd className={r.lastPct >= 70 ? 'pr-pos' : undefined}>{r.lastPct}%</dd></div>}
-                    {r.lastAt && <div><dt>{ui.lastAt}</dt><dd>{short(r.lastAt)}</dd></div>}
-                  </dl>
-                )}
-                {help && <p className="pr-help"><b>{ui.help}:</b> {ui.helpLine}</p>}
               </li>
             )
           })}
         </ol>
+        <div className="pr-base" aria-hidden />
       </section>
     </main>
   )
