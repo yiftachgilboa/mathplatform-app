@@ -1,21 +1,12 @@
 'use client'
 import { fill, type Course } from '@/lib/course/content'
 import type { ParentReport as Report } from '@/lib/course/report'
+import { KeyStone } from './LessonPathLP'
 
 type Kid = { id: string; name: string }
 
 const TZ = 'Asia/Jerusalem'
 const short = (iso: string) => new Date(iso).toLocaleDateString('he-IL', { timeZone: TZ, day: 'numeric', month: 'numeric' })
-
-function LessonIcon({ path, tint, deep, size = 44 }: { path: string; tint: string; deep: string; size?: number }) {
-  return (
-    <span className="pr-ico" style={{ background: tint, width: size, height: size }} aria-hidden>
-      <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none" stroke={deep} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-        <path d={path} />
-      </svg>
-    </span>
-  )
-}
 
 /** זמן בדקות ← טקסט */
 function duration(min: number, ui: Course['ui']['parent']) {
@@ -46,6 +37,11 @@ export default function ParentReport({ course, report, childName, kids, childId,
   const lessonOf = (id: string) => course.lessons.find(l => l.id === id)!
   const cur = report.currentLessonId ? lessonOf(report.currentLessonId) : null
   const curIdx = cur ? course.lessons.indexOf(cur) : -1
+  // הקומות שנבנו או שבונים: עד הקומה הנוכחית (או עד האחרונה שיש בה פעילות), מלמעלה למטה
+  const lastActive = report.lessons.reduce((m, r, i) => r.status !== 'none' ? i : m, -1)
+  const top = cur ? Math.max(curIdx, lastActive) : report.lessons.length - 1
+  const floors = report.lessons.slice(0, top + 1).map((r, i) => ({ r, i })).reverse()
+  const left = report.lessons.length - floors.length
 
   return (
     <main className="pr">
@@ -69,68 +65,37 @@ export default function ParentReport({ course, report, childName, kids, childId,
 
       <h1 className="pr-name">{childName}</h1>
 
-      <section className="pr-time">
-        <span className="pr-lbl">{ui.time}</span>
-        <span className="pr-big pr-pos">{duration(report.minutes, ui)}</span>
+      {/* מספרים בשורה אחת, בלי כרטיסים */}
+      <section className="pr-facts">
+        <div><b className="pr-pos">{duration(report.minutes, ui)}</b><span className="pr-flbl">{ui.time}</span></div>
+        <div><b className="pr-pos">{report.solved}</b><span className="pr-flbl">{ui.solved}</span></div>
+        <div><b><span className="pr-pos">{report.achieved}</span> {fill(ui.achievedOf, { n: '', total: course.lessons.length }).trim()}</b><span className="pr-flbl">{ui.achieved}</span></div>
+        <div><b><span className="pr-pos">{report.activeDays7}</span> {fill(ui.activeDaysOf, { n: '' }).trim()}</b><span className="pr-flbl">{ui.activeDays}</span></div>
       </section>
 
-      <section className="pr-tiles">
-        <div className="pr-tile">
-          <span className="pr-num pr-pos">{report.solved}</span>
-          <span className="pr-lbl">{ui.solved}</span>
-        </div>
-        <div className="pr-tile">
-          <span className="pr-num"><b className="pr-pos">{report.achieved}</b> {fill(ui.achievedOf, { n: '', total: course.lessons.length }).trim()}</span>
-          <span className="pr-lbl">{ui.achieved}</span>
-        </div>
-        <div className="pr-tile">
-          <span className="pr-num"><b className="pr-pos">{report.activeDays7}</b> {fill(ui.activeDaysOf, { n: '' }).trim()}</span>
-          <span className="pr-lbl">{ui.activeDays}</span>
-        </div>
-      </section>
-
-      <section className="pr-card pr-now">
-        <h2 className="pr-h2">{ui.now}</h2>
-        {cur ? (
-          <div className="pr-cur">
-            <LessonIcon path={cur.icon} tint={cur.tint} deep={cur.deep} size={56} />
-            <div>
-              <p className="pr-key">{fill(course.ui.lessonNumber, { n: curIdx + 1 })}</p>
-              <p className="pr-muted">{cur.tagline}</p>
-              {report.nextStage && <p className="pr-next">{fill(ui.nextStage, { stage: ui.stages[String(report.nextStage) as keyof typeof ui.stages] })}</p>}
-            </div>
-          </div>
-        ) : <p className="pr-key">{ui.allDone}</p>}
-
-        {report.help.length > 0 && (
-          <div className="pr-help">
-            <h3 className="pr-h3">{ui.help}</h3>
-            {report.help.map(h => {
-              const l = lessonOf(h.id)
-              return (
-                <p key={h.id} className="pr-help-row">
-                  <LessonIcon path={l.icon} tint={l.tint} deep={l.deep} size={32} />
-                  <span><b>{fill(course.ui.lessonNumber, { n: course.lessons.indexOf(l) + 1 })}:</b> {ui.helpLine}</span>
-                </p>
-              )
-            })}
-          </div>
-        )}
-      </section>
-
+      {/* המגדל: ראש העמוד = ראש המגדל. למעלה הקומה שבונים עכשיו, בתחתית היסוד (שיעור 1). design/README.md ״המסר״ */}
       <section>
-        <h2 className="pr-h2">{ui.lessons}</h2>
-        <ul className="pr-list">
-          {report.lessons.map((r, i) => {
+        <h2 className="pr-h2">{fill(ui.tower, { name: childName })}</h2>
+        {left > 0 && <div className="pr-ghost">{fill(ui.floorsLeft, { n: left })}</div>}
+        {!cur && <p className="pr-alldone">{ui.allDone}</p>}
+        <ol className="pr-tower" reversed>
+          {floors.map(({ r, i }) => {
             const l = lessonOf(r.id)
             const total = r.stages.reduce((n, s) => n + s.seconds, 0)
             const tone = r.test == null ? 'none' : r.test > 85 ? 'good' : r.test > 50 ? 'mid' : 'low'
+            const now = i === curIdx
+            const help = report.help.some(h => h.id === r.id)
             return (
-              <li key={r.id} className="pr-lcard" data-state={r.status}>
-                <div className="pr-lhead">
-                  <LessonIcon path={l.icon} tint={l.tint} deep={l.deep} />
-                  <span className="pr-key">{fill(course.ui.lessonNumber, { n: i + 1 })}</span>
-                  {/* הציון האחרון במבחן — ירוק מעל 85, כתום מעל 50, אדום מתחת */}
+              <li key={r.id} className="pr-floor" data-state={r.status} data-now={now || undefined}>
+                <div className="pr-fhead">
+                  <KeyStone icon={l.icon} plain className="lp-stone pr-stone" />
+                  <div className="pr-ftitle">
+                    {now && <span className="pr-nowtag">{ui.now}</span>}
+                    <span className="pr-key">{fill(course.ui.lessonNumber, { n: i + 1 })}</span>
+                    <span className="pr-muted">{l.tagline}</span>
+                    {now && report.nextStage && <span className="pr-next">{fill(ui.nextStage, { stage: ui.stages[String(report.nextStage) as keyof typeof ui.stages] })}</span>}
+                  </div>
+                  {/* הציון האחרון במבחן — ירוק מעל 85, צהוב־כהה מעל 50, אדום מתחת */}
                   <div className="pr-score" data-tone={tone}>
                     <span className="pr-score-label">{ui.testScore}</span>
                     <b>{r.test == null ? ui.noScore : r.test + '%'}</b>
@@ -155,10 +120,11 @@ export default function ParentReport({ course, report, childName, kids, childId,
                     {r.lastAt && <div><dt>{ui.lastAt}</dt><dd>{short(r.lastAt)}</dd></div>}
                   </dl>
                 )}
+                {help && <p className="pr-help"><b>{ui.help}:</b> {ui.helpLine}</p>}
               </li>
             )
           })}
-        </ul>
+        </ol>
       </section>
     </main>
   )

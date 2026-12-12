@@ -81,26 +81,27 @@ const STAGE_ICON: Record<number, string> = {
 }
 
 const TILT = .3
-let stone: { svg: string; box: string } | null = null
-/** סלע ושני שיחים קטנים מהספרייה (פריים אחד, נשמר) */
-function stoneArt(LP: any) {
-  if (stone) return stone
-  const parts: [any, number, number][] = [
-    [LP.make.rock({ size: 100, h: 1.05, seed: 7, rot: .5 }), 0, 0],
+const stones: Record<string, { svg: string; box: string }> = {}
+/** סלע מהספרייה (פריים אחד, נשמר); בלי plain — עם שני שיחים קטנים */
+function stoneArt(LP: any, plain = false) {
+  const k = plain ? 'plain' : 'bush'
+  if (stones[k]) return stones[k]
+  const parts: [any, number, number][] = [[LP.make.rock({ size: 100, h: 1.05, seed: 7, rot: .5 }), 0, 0]]
+  if (!plain) parts.push(
     [LP.make.bush({ size: 34, seed: 4, mat: LP.mat.leaf }), -46, 14],
     [LP.make.bush({ size: 26, seed: 9, mat: LP.mat.leaf }), 46, 16],
-  ]
+  )
   const list = parts.flatMap(([o, ox, oy]) => LP.facets(o, LP.camera({ a: TILT, ox, oy })))
   const b = LP.bounds(list)
-  return (stone = { svg: LP.polys(list), box: [b.x - 2, b.y - 2, b.w + 4, b.h + 4].map((n: number) => n.toFixed(1)).join(' ') })
+  return (stones[k] = { svg: LP.polys(list), box: [b.x - 2, b.y - 2, b.w + 4, b.h + 4].map((n: number) => n.toFixed(1)).join(' ') })
 }
 
 /** הסמל של המפתח, חרוט בסלע: קו כהה מהחומר של האבן, וקצה בהיר מתחתיו */
-function KeyStone({ icon }: { icon: string }) {
+export function KeyStone({ icon, plain, className = 'lp-stone' }: { icon: string; plain?: boolean; className?: string }) {
   const LP = useArt()
-  const art = LP && stoneArt(LP)
+  const art = LP && stoneArt(LP, plain)
   return (
-    <span className="lp-stone" aria-hidden>
+    <span className={className} aria-hidden>
       {art && <svg viewBox={art.box} preserveAspectRatio="xMidYMax meet" dangerouslySetInnerHTML={{ __html: art.svg }} />}
       <svg className="lp-carve" viewBox="0 0 24 24">
         <path d={icon} className="lp-carve-lo" />
