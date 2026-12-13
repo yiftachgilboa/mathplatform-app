@@ -86,7 +86,7 @@ export async function practiceAnswers(childId: string, courseId: string, lessonI
 export async function loadCourseState(childId: string, courseId: string, course: Course): Promise<CourseState> {
   const db = adminClient()
   const win = course.mastery.practice.window
-  const [{ data: prog }, { data: mast }, { data: ans }, { data: ans2 }] = await Promise.all([
+  const [{ data: prog }, { data: mast }, { data: ans }, { data: ans2 }, { data: touch }] = await Promise.all([
     db.from('course_progress').select('lesson_id, stage, completed_at, score')
       .eq('child_id', childId).eq('course_id', courseId),
     db.from('course_mastery').select('lesson_id')
@@ -97,6 +97,10 @@ export async function loadCourseState(childId: string, courseId: string, course:
     db.from('course_answers').select('lesson_id, correct')
       .eq('child_id', childId).eq('course_id', courseId).eq('stage', 2)
       .order('created_at', { ascending: false }).limit(win * course.lessons.length),
+    // מתי נגעו בכל שיעור לאחרונה (לחימום): התשובה האחרונה בכל שיעור
+    db.from('course_answers').select('lesson_id, created_at')
+      .eq('child_id', childId).eq('course_id', courseId)
+      .order('created_at', { ascending: false }).limit(3000),
   ])
 
   const state: CourseState = { done: {}, mastered: (mast ?? []).map(m => m.lesson_id), accuracy: {}, testScore: {} }
@@ -111,6 +115,9 @@ export async function loadCourseState(childId: string, courseId: string, course:
   for (const a of ans2 ?? []) (by2[a.lesson_id] ??= []).push(a.correct)
   state.stageAccuracy = {}
   for (const l of course.lessons) state.stageAccuracy[l.id] = { 2: windowAccuracy(by2[l.id] ?? [], win), 3: state.accuracy[l.id] ?? null }
+  state.lastAt = {}
+  for (const a of touch ?? []) if (!state.lastAt[a.lesson_id]) state.lastAt[a.lesson_id] = a.created_at
+  for (const p of prog ?? []) if (p.completed_at && !(state.lastAt[p.lesson_id] >= p.completed_at)) state.lastAt[p.lesson_id] = p.completed_at
   return state
 }
 

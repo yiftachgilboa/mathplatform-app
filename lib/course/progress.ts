@@ -16,6 +16,8 @@ export type CourseState = {
   testScore: Record<string, number | null>
   /** lessonId → שלב (2 התנסות, 3 תרגול) → דיוק בחלון האחרון; לבר של כל שלב בעמוד הילד */
   stageAccuracy?: Record<string, Record<number, number | null>>
+  /** lessonId → מתי הילד נגע בשיעור לאחרונה (תשובה או שלב שהושלם), ISO — לעדיפות בחימום */
+  lastAt?: Record<string, string>
 }
 
 /** שיעור שהושג: שליטה שנרשמה בשרת, או 90% בתרגול / במבחן. ההגדרה היחידה: הווי הירוק, השיעור הנוכחי ומה שהדמות אומרת. */

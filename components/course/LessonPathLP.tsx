@@ -10,7 +10,7 @@ import { useSwipe } from './useSwipe'
  * ולצדם ציר: הושלם (וי) / נוכחי (טבעת, אריח ירוק) / עתידי (עיגול ריק, אפור). הצבע מסמן מצב, האייקון — סוג.
  * אותם props כמו LessonPath (+ icon), כדי שאפשר יהיה להחליף ביניהם.
  */
-export default function LessonPathLP({ title, number, icon, stages, labels, done, arrow, progress, progressLabel, onPick, onToggle, nav, stageSwipe }: {
+export default function LessonPathLP({ title, number, icon, stages, labels, done, arrow, progress, progressLabel, onPick, onToggle, nav, stageSwipe, skip }: {
   title: string
   number: string
   /** האייקון של השיעור (path ב-viewBox 24) */
@@ -25,6 +25,8 @@ export default function LessonPathLP({ title, number, icon, stages, labels, done
   onToggle?: (stage: number) => void
   nav?: { prevLabel: string; nextLabel: string; onPrev?: () => void; onNext?: () => void }
   stageSwipe?: { onPrev?: () => void; onNext?: () => void }
+  /** החימום: ״ויתור״ מתחת לשלבים (עד מחר) */
+  skip?: { label: string; onSkip: () => void }
 }) {
   const sl = useSwipe(nav?.onPrev, nav?.onNext), ss = useSwipe(stageSwipe?.onPrev, stageSwipe?.onNext)
   return (
@@ -62,6 +64,11 @@ export default function LessonPathLP({ title, number, icon, stages, labels, done
           })}
         </ol>
       </section>
+      {skip && (
+        <div className="lp-nav">
+          <button type="button" onClick={skip.onSkip}>{skip.label}</button>
+        </div>
+      )}
       {nav && (nav.onPrev || nav.onNext) && (
         <div className="lp-nav">
           {nav.onPrev && <button type="button" onClick={nav.onPrev}><span aria-hidden>▲</span>{nav.prevLabel}</button>}

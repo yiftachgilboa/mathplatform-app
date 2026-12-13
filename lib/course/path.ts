@@ -73,6 +73,8 @@ export type MapSave = {
   /** לכל תחנה במפה: השיעור (העולם) שהיה כשהדמות עמדה בה */
   worlds: string[]
   last: Last | null
+  /** החימום: היום שבו הוצע ונעשה / ויתרו עליו (לא מוצע שוב עד מחר), ומתי כל שיעור חומם (lib/course/warmup.ts) */
+  warm?: { day?: string; at?: Record<string, number> }
 }
 
 const keyOf = (courseId: string, childId: string) => `kidodo-map:${courseId}:${childId}`

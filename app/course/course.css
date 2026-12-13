@@ -448,6 +448,7 @@
   .m-mini{display:block;background:var(--tint);border-radius:18px;padding:8px 16px;margin:0 0 10px;overflow:hidden}
   .m-mini-row{margin:0;min-height:36px;display:flex;align-items:center;gap:6px;font-size:16px;user-select:none;cursor:grab}
   .m-mini-row b{font-weight:500}
+  .m-mini-skip{margin-inline-start:auto;min-height:44px;padding:0 6px;border:0;background:none;font:inherit;font-size:15px;color:var(--ink-soft);cursor:pointer}
   .m-mini-stage .m-arrow{opacity:1;color:var(--deep)}
   .m-mini-stage .m-check{width:18px;height:18px;flex:none}
   .m-mini-name{font-weight:500;flex:none}

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kidodo · חימום</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
+<script src="/practices/kidodo-practice.js"></script>
+<script src="/practices/kidodo-exercises.js"></script>
+<script src="../art/lowpoly.js"></script>
+<style>
+/* חימום — ״בונים את המגדל מחדש״ (13.12.2026): אבן מכל שיעור שכבר נלמד (עד 6, קודם מה שהכי הרבה זמן לא נגעו בו).
+   הדמות מחזיקה את האבן מעל הראש, התרגיל על לוח מעליה, 3 תשובות עוקבות. נכון = האבן עולה למקום שלה במגדל.
+   טעות = האבן נסדקת ושלוש חתיכות נופלות; כל חתיכה = תרגיל קל מאותה אבן, ונכון מחזיר אותה. אחרי 5 טעויות באבן — ממשיכים.
+   בלי רודף, בלי מטבעות. בסוף הגג יורד על המגדל ומסך הסיום (כוכבים לפי טעויות). */
+:root{--ink:#33373b;--kblue:#176fbe;--ok:#1FA36A;--bad:#EF5C55;--cream:#F7F3EC;--stone:#D4CDC3}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;background:#DFF3FF}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+.bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;filter:saturate(1.15) brightness(.86) contrast(.94)}
+.cloud{animation:cloudDrift linear infinite}
+@keyframes cloudDrift{from{transform:translateX(-220px)}to{transform:translateX(1300px)}}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block;direction:ltr;user-select:none;-webkit-user-select:none;overflow:visible}
+.ghost polygon{fill:#fff!important;stroke:#fff!important}
+.carve path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.carve .lo{stroke:#F7F3EC;stroke-width:2.6;opacity:.85}
+.carve .hi{stroke:#3B3631;stroke-width:2}
+.crack{fill:none;stroke:#3B3631;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.peb{cursor:default}
+/* buttons and the top bar, as in every game */
+.side{position:fixed;left:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center}
+.iconbtn svg{width:22px;height:22px;display:block}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kblue);background:#F4F8FF;box-shadow:0 4px 0 rgba(23,111,190,.22)}
+.top{position:fixed;left:0;right:0;top:0;max-width:960px;margin:0 auto;padding:10px 14px 0 66px;display:flex;align-items:flex-start;gap:10px;min-height:66px;z-index:8;pointer-events:none}
+.bubble{flex:0 1 520px;min-width:0;background:#fff;padding:8px 14px;font-size:17px;line-height:1.35;font-weight:500;position:relative;box-shadow:0 5px 0 rgba(23,111,190,.18);border-radius:14px;transition:opacity .3s,transform .3s}
+.bubble.off{opacity:0;transform:translateY(-8px)}
+.bubble .txt{animation:txtIn .35s both}
+@keyframes txtIn{from{opacity:0;transform:translateY(4px)}}
+@media(max-width:559px){.bubble{font-size:14.5px;padding:6px 10px}}
+@media(min-width:700px){.bubble{padding:12px 18px;font-size:20px}}
+body.inside .top{padding-right:62px}   /* in the course: room for its ✕ in the top-right corner */
+header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin-top:8px;pointer-events:auto}
+.treasure{display:flex;align-items:center;gap:6px;padding:4px 0}
+.pbar{--g:26px;position:relative;width:150px;height:16px;border-radius:8px;background:rgba(23,111,190,.16)}
+.pfill{position:absolute;inset-inline-start:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(180deg,#FFD95A 0 50%,#FFC531 50%);transition:width .8s cubic-bezier(.3,1.4,.5,1)}
+.pgems{position:absolute;inset:0}
+.pgem{position:absolute;top:50%;width:var(--g);height:var(--g);margin-top:calc(var(--g) / -2);margin-inline-start:calc(var(--g) / -2);display:flex;align-items:center;justify-content:center}
+.pgem svg{width:100%;height:100%;display:block;overflow:visible}
+.pgem.off svg{filter:grayscale(1) brightness(1.25) contrast(.7);opacity:.75}
+.pgem.pop svg{animation:mpop .5s}
+@keyframes mpop{40%{transform:scale(1.4)}}
+.roofTop{display:inline-flex;flex:none;line-height:0}
+.roofTop svg{display:block;overflow:visible}
+.roofTop.bump svg{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.25,.85)}60%{transform:scale(.9,1.15)}}
+@media(max-width:559px){.pbar{--g:22px;width:118px;height:12px}.treasure{gap:4px}}
+@media(min-width:700px){.treasure{gap:10px;padding:4px 14px}.pbar{--g:30px;width:190px;height:18px;border-radius:9px}}
+/* the exercise board and the answers: the cut tile of the design system (cream, stone edge) */
+.cut{clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+.card{--c:14px;position:fixed;left:0;top:0;z-index:5;background:var(--cream);box-shadow:inset 0 -6px 0 var(--stone);padding:6px 22px 12px;text-align:center;pointer-events:none;transition:opacity .25s}
+.card .who{display:block;font-size:14px;color:#6B7177;line-height:1.3}
+.card .ex{display:block;font-size:34px;font-weight:500;line-height:1.15;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.card.hide{opacity:0}
+.card.swap .ex{animation:txtIn .3s both}
+@media(max-width:559px){.card .ex{font-size:30px}.card{padding:5px 16px 11px}}
+.answers{position:fixed;left:0;top:0;z-index:6;display:flex;gap:12px;direction:ltr}
+.ans{--c:12px;width:84px;height:72px;font-size:32px;font-weight:500;color:var(--kblue);background:var(--cream);box-shadow:inset 0 -6px 0 var(--stone);display:flex;align-items:center;justify-content:center;padding-bottom:4px;transition:transform .12s,opacity .3s}
+.ans:active{transform:scale(.94)}
+.ans.ok{background:#DFF6EE;box-shadow:inset 0 -6px 0 #B7E8D7;color:#23866E}
+.ans.bad{color:var(--bad);animation:drop .7s ease-in forwards;pointer-events:none}
+@keyframes drop{20%{transform:translateX(-6px) rotate(-4deg)}40%{transform:translateX(6px) rotate(4deg)}100%{transform:translateY(60px) rotate(12deg);opacity:0}}
+.ans.in{animation:ansIn .35s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes ansIn{from{transform:translateY(30px) scale(.6);opacity:0}}
+@media(max-width:559px){.ans{width:74px;height:66px;font-size:29px}.answers{gap:10px}}
+/* end screen (same as the other games) */
+.center{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:max(70px,13dvh);gap:16px;text-align:center;z-index:80}
+.center[hidden]{display:none}
+.endscreen{background:rgba(255,255,255,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.stars{display:flex;gap:14px;align-items:flex-end}
+.star{width:min(26vw,120px);aspect-ratio:100/96;animation:starIn .55s cubic-bezier(.3,1.6,.5,1) both}
+.star:nth-child(2){width:min(32vw,150px)}
+@keyframes starIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
+.rise{animation:rise .5s ease-out both}
+@keyframes rise{from{transform:translateY(24px);opacity:0}}
+.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
+.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
+.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
+.endbtn{width:92px;height:92px;display:flex;align-items:center;justify-content:center;background:none center/100% 100% no-repeat;filter:drop-shadow(0 6px 0 rgba(20,10,40,.28));transition:transform .12s}
+.endbtn svg{width:40px;height:40px}
+.endbtn:active{transform:scale(.93)}
+.endbtn:disabled{opacity:.6}
+.endbtn.next{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%2372c09a%22 stroke=%22%2372c09a%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%235db78c%22 stroke=%22%235db78c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23288c5c%22 stroke=%22%23288c5c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%23257f53%22 stroke=%22%23257f53%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%2322774e%22 stroke=%22%2322774e%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%232c9965%22 stroke=%22%232c9965%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%234cb080%22 stroke=%22%234cb080%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%2361b98f%22 stroke=%22%2361b98f%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%232fa36b%22/%3E%3C/svg%3E")}
+.endbtn.again{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%237b9dea%22 stroke=%22%237b9dea%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%23688fe7%22 stroke=%22%23688fe7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23345fc1%22 stroke=%22%23345fc1%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%233057af%22 stroke=%22%233057af%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%232d51a4%22 stroke=%22%232d51a4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%233968d3%22 stroke=%22%233968d3%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%235883e4%22 stroke=%22%235883e4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%236c92e7%22 stroke=%22%236c92e7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%233D6FE0%22/%3E%3C/svg%3E")}
+@media(prefers-reduced-motion:reduce){.cloud{animation:none}}
+</style>
+</head>
+<body>
+<svg class="bg" id="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice"></svg>
+<svg id="scene" xmlns="http://www.w3.org/2000/svg">
+  <g id="tower"></g>
+  <g id="roof"></g>
+  <g id="heroWrap"><g id="heroBody"></g></g>
+  <g id="pebbles"></g>
+  <g id="held"></g>
+  <g id="fly"></g>
+  <g id="fx"></g>
+</svg>
+<div class="side">
+  <button class="iconbtn" id="exit" aria-label="יציאה" title="יציאה" data-hop="self"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="iconbtn" id="snd" aria-label="צלילים" title="צלילים" data-hop="self"></button>
+  <button class="iconbtn" id="mus" aria-label="מוזיקה" title="מוזיקה" data-hop="self"></button>
+</div>
+<div class="top">
+  <div class="bubble off" id="bubble" role="status"><span class="txt" id="btxt"></span></div>
+  <header><div class="treasure" id="treasure">
+    <div class="pbar" aria-label="אבנים"><div class="pfill" id="pfill"></div><div class="pgems" id="pgems"></div></div>
+    <span class="roofTop" id="roofTop"></span></div></header>
+</div>
+<div class="card cut hide" id="card"><span class="who" id="who"></span><span class="ex" id="ex"></span></div>
+<div class="answers" id="answers"></div>
+<div class="center endscreen" id="end" hidden>
+  <div class="stars" id="stars" dir="ltr"></div>
+  <div class="endbtns rise" style="animation-delay:1.2s">
+    <button class="endbtn again" id="again" aria-label="שוב" title="שוב" data-hop="self"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
+    <button class="endbtn next" id="next" aria-label="המשך" title="המשך" data-hop="self"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
+  </div>
+</div>
+<script type="text/babel">
+/* ---------- the warm-up's numbers — change them here ---------- */
+const CFG={
+  PEBBLES:3,          // a mistake breaks the stone into 3 pieces: 3 easy exercises of the same key put it back
+  GIVE_UP:5,          // after 5 mistakes on one stone it goes up anyway (and the next stone comes)
+  STAR3:1, STAR2:4,   // mistakes in the game: 0–1 = 3 stars, 2–4 = 2, more = 1
+};
+const KP=window.KidodoPractice||{answer(){},complete:()=>Promise.resolve(),next(){location.reload()},exit(){history.back()},learned:()=>false,learn(){}};
+const EX=window.KidodoExercises;
+const LOOK=(KP.look&&KP.look())||{};
+const $=id=>document.getElementById(id);
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), U=(a,b)=>a+Math.random()*(b-a);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const tween=(ms,f)=>new Promise(r=>{const t0=performance.now();(function st(t){const q=Math.min(1,Math.max(0,(t-t0)/ms));f(q);q<1?requestAnimationFrame(st):r()})(t0)});
+const easeOut=q=>1-Math.pow(1-q,3), easeIO=q=>q*q*(3-2*q), backOut=q=>{const c=1.6;return 1+(c+1)*Math.pow(q-1,3)+c*Math.pow(q-1,2)};
+
+/* ---------- the stones: from the course (?s=[{k,i,n,t}] — key, carved icon, name, the lesson's sentence), in the lessons' order:
+   the first lesson is the foundation. Opened on its own: four demo stones ---------- */
+const DEMO=[{k:'stairs',i:'M3 20h5v-5h5v-5h5V5h3',n:'אבן המדרגות',t:'עולים צעד אחר צעד עד 10'},
+  {k:'elevator',i:'M6 3h12v18H6z M9.5 9l2.5-2.5L14.5 9 M9.5 15l2.5 2.5 2.5-2.5',n:'אבן המעלית',t:'קופצים למספר הגדול וממשיכים לספור'},
+  {k:'decomp',i:'M3 8h6v8H3z M15 8h6v8h-6z M12 4v16',n:'אבן הפירוק',t:'כל מספר אפשר לפרק לחלקים'},
+  {k:'twins',i:'M3 7h18v10H3z M9 7v10 M15 7v10 M17 12h1',n:'אבן ההשלמה',t:'כמה חסר כדי להגיע ל־10'}];
+let LIST=null;try{LIST=JSON.parse(new URLSearchParams(location.search).get('s')||'null')}catch(e){}
+if(!Array.isArray(LIST)||!LIST.length)LIST=DEMO;
+LIST=LIST.filter(s=>s&&EX.gen[s.k]).slice(0,8);if(!LIST.length)LIST=DEMO;
+const N=LIST.length;
+
+/* a question of a key: hard (the test's last two kicks) for the stone, easy (the first three) for its pieces */
+function question(k,hard,not){
+  for(let t=0;t<60;t++){const q=EX.gen[k](hard?rand(3,4):rand(0,2));const opts=[...new Set(q.opts)];
+    if(opts.length<3||!opts.includes(q.ans)||q.text===not)continue;return {text:q.text,ans:q.ans,opts}}
+  const q=EX.gen[k](0);return {text:q.text,ans:q.ans,opts:[...new Set(q.opts)]};
+}
+
+/* ---------- art: the knowledge stone (the rock of the library, as in the course's panel), the icon carved in it ---------- */
+const CAM=LP.camera({a:.3});
+const ROCKS=[.5,.9,.2].map(rot=>{const l=LP.facets(LP.make.rock({size:100,h:1.05,seed:7,rot}),CAM),b=LP.bounds(l);return {svg:LP.polys(l),b}});
+const RB=ROCKS[0].b, ASPECT=RB.w/RB.h;
+const CRACKS=['M-30 -18 L-14 -6 L-18 6 L-6 16','M8 -24 L14 -10 L28 -4','M-4 2 L10 8 L8 22'];
+const FLAME='M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1.1 2.6 2.3 3 0-3 .2-5.5.2-8z';
+/* one stone, centred on 0,0, 100 units wide (scale it by width / 100) */
+function stoneMarkup(icon,{rock=0,cracks=0,ghost=false}={}){
+  const R=ROCKS[rock%ROCKS.length],b=R.b,k=100/b.w,cs=44;
+  const body=`<g transform="scale(${k.toFixed(4)}) translate(${(-b.x-b.w/2).toFixed(1)} ${(-b.y-b.h/2).toFixed(1)})">${R.svg}</g>`;
+  if(ghost)return `<g class="ghost" opacity=".32">${body}</g>`;
+  return body+`<g class="carve" transform="translate(${-cs/2} ${-cs/2+4}) scale(${cs/24})"><path class="lo" d="${icon}" transform="translate(0 .6)"/><path class="hi" d="${icon}"/></g>`+
+    CRACKS.slice(0,cracks).map(d=>`<path class="crack" d="${d}"/>`).join('');
+}
+const stoneSvg=(icon,size,o)=>`<svg width="${size}" height="${(size/ASPECT).toFixed(1)}" viewBox="-52 ${(-52/ASPECT).toFixed(1)} 104 ${(104/ASPECT).toFixed(1)}" style="overflow:visible">${stoneMarkup(icon,o)}</svg>`;
+/* a piece that fell off: a small rock of the same stone */
+const PEB=[3,11,19].map(seed=>{const l=LP.facets(LP.make.rock({size:100,h:.8,seed,rot:seed*.3}),CAM),b=LP.bounds(l);return `<g transform="scale(${(100/b.w).toFixed(4)}) translate(${(-b.x-b.w/2).toFixed(1)} ${(-b.y-b.h/2).toFixed(1)})">${LP.polys(l)}</g>`});
+/* the tower: a dark foundation, the roof of two faces (the knowledge stone's head), in the blue of the logo */
+const BLUE={top:'#4F92CE',a:'#176FBE',b:'#1564AB',c:'#125896'};   // the logo's faces (design/README.md: the tower is blue)
+const roofMarkup=(w,h)=>`<polygon points="${-w/2},0 0,${-h} 0,0" fill="${BLUE.a}"/><polygon points="0,${-h} ${w/2},0 0,0" fill="${BLUE.b}"/><polygon points="${-w/2-4},0 ${w/2+4},0 ${w/2},6 ${-w/2},6" fill="${BLUE.c}"/>`;
+const ROOF_ICON=`<svg width="30" height="26" viewBox="-17 -20 34 28"><g>${roofMarkup(30,18)}</g></svg>`;
+
+/* ---------- the layout: the tower on the right, the hero on the left with the stone over the head, the board above it,
+   the answers below the ground. Everything in screen pixels ---------- */
+let L={};
+function fit(){
+  const W=innerWidth,H=innerHeight,narrow=W<560,ansH=narrow?66:72;
+  const gy=H-ansH-(narrow?58:52);
+  const heroH=Math.max(78,Math.min(140,H*.2));
+  const avail=gy-86-24;                                     // under the top bar, room for the roof
+  let sh=Math.max(30,Math.min(84,avail/(N+.9)));let sw=sh*ASPECT;
+  if(sw>W*.3){sw=W*.3;sh=sw/ASPECT}
+  const tx=W-Math.max(sw*.75,Math.min(W*.24,260))-(narrow?6:30);
+  const hx=Math.max(70,Math.min(W*.4,tx-sw*.9-90));
+  const heldW=Math.max(sw,Math.min(narrow?96:118,W*.22));
+  L={W,H,narrow,ansH,gy,heroH,sh,sw,tx,hx,heldW,found:Math.max(12,sh*.24)};
+  $('scene').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  drawTower();placeHero();placeHeld();placeCard();placeAnswers();drawPebbles();
+}
+const slotOf=i=>{const k=1-i*.035;return {x:L.tx,y:L.gy-L.found-L.sh*(i+.5)*.9,w:L.sw*k}};
+const heldPos=()=>({x:L.hx,y:L.gy-L.heroH-L.heldW/ASPECT*.5-8+Math.sin(performance.now()/520)*3});
+
+/* ---------- state ---------- */
+let STONES,idx,phase,busy,mistakes,firstTry,Q,peb,pebDone,stoneMist,flyer=null;
+const H={pose:'stand',expr:null,look:null,idle:true,rot:0};
+
+function drawTower(){
+  const fw=L.sw*1.3,fh=L.found;
+  let s=`<polygon points="${L.tx-fw/2},${L.gy-fh} ${L.tx+fw/2},${L.gy-fh} ${L.tx+fw/2+6},${L.gy} ${L.tx-fw/2-6},${L.gy}" fill="${BLUE.c}"/><polygon points="${L.tx-fw/2},${L.gy-fh} ${L.tx+fw/2},${L.gy-fh} ${L.tx+fw/2-5},${L.gy-fh-5} ${L.tx-fw/2+5},${L.gy-fh-5}" fill="${BLUE.top}"/>`;
+  STONES.forEach((st,i)=>{const p=slotOf(i);
+    s+=`<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${(p.w/100).toFixed(4)})" ${st.placed?'data-hop=""':''}>${st.placed?`<g>${stoneMarkup(st.i,{rock:i,cracks:st.weak?1:0})}</g>`:stoneMarkup(st.i,{rock:i,ghost:true})}</g>`});
+  $('tower').innerHTML=s;
+  if(roofOn)drawRoof(1);
+}
+let roofOn=false;
+function drawRoof(q){
+  const top=slotOf(N-1),w=top.w*1.12,h=L.sh*.8,y0=top.y-L.sh*.45,y=y0-(1-q)*(L.gy);
+  $('roof').innerHTML=`<g transform="translate(${L.tx.toFixed(1)} ${y.toFixed(1)})">${roofMarkup(w,h)}</g>`;
+}
+
+/* ---------- the hero: alive (looks at the stone it holds / at the pointer), as in every game ---------- */
+const HERO_UNITS=LP.bounds(LP.facets(LP.hero(LOOK,{pose:'stand'}),CAM)).h;
+LP.perform($('heroBody'),{a:.3,fps:30,mind:LP.mind({turn:.3}),make:p=>LP.hero(LOOK,p),
+  input:()=>({pose:H.pose,expression:H.expr,look:H.look,idle:H.idle,rot:H.rot})});
+function placeHero(){const s=L.heroH/HERO_UNITS;$('heroWrap').setAttribute('transform',`translate(${L.hx.toFixed(1)} ${L.gy.toFixed(1)}) scale(${s.toFixed(4)})`)}
+
+/* the stone in the hands (above the head): its cracks, how much of it came back */
+let held=null;   // {i, cracks, dim, shake, op}
+function placeHeld(){
+  const g=$('held');if(!held){g.innerHTML='';return}
+  const p=heldPos(),sx=held.shake?Math.sin(performance.now()/30)*held.shake:0;
+  g.setAttribute('transform',`translate(${(p.x+sx).toFixed(1)} ${p.y.toFixed(1)}) scale(${(L.heldW/100).toFixed(4)})`);
+  g.setAttribute('opacity',held.op==null?1:held.op);
+  const key=held.i+'|'+held.cracks+'|'+held.rock;if(g.dataset.k!==key){g.dataset.k=key;g.innerHTML=stoneMarkup(STONES[held.i].i,{rock:held.rock,cracks:held.cracks})}
+}
+function placeCard(){
+  const c=$('card'),p=heldPos(),r=c.getBoundingClientRect(),w=r.width||160,h=r.height||70;
+  let x=p.x-w/2,y=p.y-L.heldW/ASPECT*.55-h-10;
+  x=Math.max(8,Math.min(L.W-w-8,x));y=Math.max(L.narrow?70:76,y);
+  c.style.transform=`translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`;
+}
+function placeAnswers(){
+  const a=$('answers'),w=a.getBoundingClientRect().width||3*84+24;
+  let x=Math.max(10,Math.min(L.W-w-10,L.hx-w/2));
+  if(L.narrow)x=(L.W-w)/2;
+  a.style.transform=`translate(${x.toFixed(0)}px,${(L.H-L.ansH-(L.narrow?14:18)).toFixed(0)}px)`;
+}
+
+/* the pieces on the ground in front of the hero; the one being fixed bounces */
+let pebs=[];   // {j,ox,lift,on,gone,rock}: a row in front of the hero's feet, always inside the screen
+const pebW=()=>L.heldW*.4;
+function pebX(j){const w=pebW(),sp=w*1.25,cx=Math.max(sp+w/2+6,Math.min(L.W-sp-w/2-6,L.hx));return cx+(j-1)*sp}
+const pebY=()=>L.gy+pebW()*.32;
+function drawPebbles(){
+  if(!pebs.length){$('pebbles').innerHTML='';return}
+  $('pebbles').innerHTML=pebs.map((p,j)=>p.gone?'':`<g transform="translate(${(pebX(p.j)+(p.ox||0)).toFixed(1)} ${(pebY()-(p.lift||0)).toFixed(1)}) scale(${(pebW()/100).toFixed(4)})"><g class="peb">${PEB[p.rock]}${p.on?`<ellipse cx="0" cy="34" rx="58" ry="12" fill="none" stroke="#FFD95A" stroke-width="7" opacity=".9"/>`:''}</g></g>`).join('');
+}
+
+/* ---------- the board and the answers ---------- */
+function showQuestion(q,who){
+  Q=q;$('who').textContent=who;$('ex').textContent=q.text;
+  const c=$('card');c.classList.remove('hide','swap');void c.offsetWidth;c.classList.add('swap');placeCard();
+  const a=$('answers');a.innerHTML='';
+  q.opts.slice().sort((x,y)=>x-y).forEach((v,j)=>{const b=document.createElement('button');b.className='ans cut in';b.style.animationDelay=(j*.06)+'s';b.textContent=v;b.dataset.hop='self';
+    b.onclick=()=>choose(v,b);a.appendChild(b)});
+  placeAnswers();SFX.play('pop');
+}
+function hideQuestion(){$('card').classList.add('hide');$('answers').innerHTML=''}
+
+/* ---------- the bubble: the instruction is read aloud until the child knows the game; the rest only written ---------- */
+let heVoice=null,voiceTm=null;
+function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/hila|carmit|female|woman/i.test(v.name))||hv.find(v=>!/avri|asaf|male/i.test(v.name))||hv[0]||null}catch(e){}}
+try{loadVoice();speechSynthesis.onvoiceschanged=loadVoice}catch(e){}
+function say(text,read){
+  const b=$('bubble'),t=$('btxt');clearTimeout(voiceTm);
+  t.textContent=text;t.style.animation='none';void t.offsetWidth;t.style.animation='';b.classList.remove('off');
+  const close=()=>{voiceTm=setTimeout(()=>b.classList.add('off'),2000)};
+  if(read&&SFX.on&&('speechSynthesis' in window)&&(heVoice||window.KidodoVoice)){
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;
+      let done=false;const fin=()=>{if(done)return;done=true;close()};u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);voiceTm=setTimeout(fin,9000);return}catch(e){}
+  }
+  voiceTm=setTimeout(close,900+text.length*55);
+}
+function hush(){try{speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- the bar: a stone for every lesson, grey until it is in the tower; the roof at the end ---------- */
+function buildBar(){
+  $('pgems').innerHTML=STONES.map((s,j)=>`<div class="pgem off" style="inset-inline-start:calc((100% - var(--g)) * ${(j+1)/N} + var(--g) / 2)">${stoneSvg(s.i,30)}</div>`).join('');
+  $('roofTop').innerHTML=ROOF_ICON;$('pfill').style.width=0;
+}
+function barStone(j){
+  const el=$('pgems').children[j];if(el)el.className='pgem pop';
+  $('pfill').style.width=((j+1)/N*100)+'%';
+}
+
+/* ---------- the game ---------- */
+function start(){
+  STONES=LIST.map(s=>({...s,placed:false,weak:false}));idx=0;mistakes=0;firstTry=0;phase='ask';busy=true;roofOn=false;
+  $('roof').innerHTML='';$('end').hidden=true;pebs=[];held=null;buildBar();fit();
+  H.pose='stand';H.expr=null;H.idle=true;
+  const first=!KP.learned('warmup');
+  if(first)say('חימום! עונים על תרגיל מכל אבן, והאבן עולה למגדל.',true);
+  setTimeout(nextStone,first?600:250);
+}
+function nextStone(){
+  if(idx>=N){finishTower();return}
+  const st=STONES[idx];stoneMist=0;phase='ask';pebs=[];drawPebbles();
+  const h=held={i:idx,cracks:0,rock:idx,op:0,shake:0};
+  tween(380,q=>{h.op=q});   // its own object: a fast answer may send it up before it has faded in
+  showQuestion(question(st.k,true),st.n);
+  busy=false;
+}
+async function choose(v,btn){
+  if(busy)return;
+  const ok=v===Q.ans;
+  if(ok){busy=true;btn.classList.add('ok');SFX.play('ok');hush();
+    if(phase==='ask'){if(!stoneMist)firstTry++;KP.learn('warmup');await sleep(260);hideQuestion();await placeStone();}
+    else await fixPiece();
+    return}
+  // a mistake: the answer falls, the stone cracks (first time) or the piece shakes; the next question is pressable at once
+  mistakes++;stoneMist++;btn.classList.add('bad');SFX.play('wrong');H.expr='puzzled';setTimeout(()=>{if(H.expr==='puzzled')H.expr=null},1400);
+  if(phase==='ask'){breakStone();return}
+  const p=pebs[peb];if(p){p.shake=1;setTimeout(()=>{p.shake=0},500)}
+  if(stoneMist>=CFG.GIVE_UP){busy=true;await sleep(450);hideQuestion();await giveUp();return}
+  await sleep(380);
+  showQuestion(question(STONES[idx].k,false,Q.text),STONES[idx].n);
+}
+/* wrong on the stone: it shakes and cracks, three pieces fall to the ground; each one is an easy exercise of the same key */
+function breakStone(){
+  phase='repair';peb=0;pebDone=0;
+  const st=STONES[idx],learn=KP.learnedMap?KP.learnedMap('warmup'):{};
+  held.shake=5;SFX.play('crack');setTimeout(()=>{held.shake=0},420);
+  held.cracks=CFG.PEBBLES;
+  pebs=[0,1,2].map(j=>({j,ox:0,rock:j,gone:false,lift:0,on:false}));
+  pebs.forEach((p,j)=>{const h0=L.heroH+L.heldW*.4;p.lift=h0;tween(520+j*90,q=>{p.lift=h0*(1-q)*(1-q)+Math.sin(q*Math.PI)*18*(1-q)})});
+  pebs[0].on=true;
+  if(!learn.repair){learn.repair=true;say('האבן נסדקה. מחזירים את החתיכות בשלושה תרגילים קטנים.',true)}
+  else say(`${st.n}: ${st.t}`,false);
+  setTimeout(()=>showQuestion(question(st.k,false,Q.text),st.n),300);
+}
+async function fixPiece(){
+  const p=pebs[peb];p.on=false;
+  const fx=pebX(p.j),to=heldPos();SFX.play('fix');
+  await tween(420,q=>{const e=easeIO(q);p.lift=(pebY()-to.y)*e+Math.sin(q*Math.PI)*30;p.ox=(to.x-fx)*e});
+  p.gone=true;held.cracks=Math.max(0,CFG.PEBBLES-(++pebDone));SFX.play('click');
+  if(pebDone>=CFG.PEBBLES){hideQuestion();pebs=[];await sleep(200);await placeStone();return}
+  peb++;pebs[peb].on=true;
+  showQuestion(question(STONES[idx].k,false,Q.text),STONES[idx].n);busy=false;
+}
+/* too many mistakes on one stone: the pieces come back by themselves, the stone goes up with a thin crack; the next one comes */
+async function giveUp(){
+  for(let j=peb;j<pebs.length;j++){pebs[j].on=false;pebs[j].gone=true}
+  held.cracks=0;STONES[idx].weak=true;pebs=[];await placeStone();
+}
+/* the stone flies from the hands to its place in the tower */
+async function placeStone(){
+  const i=idx,st=STONES[i],from=heldPos(),to=slotOf(i),w0=L.heldW;
+  const c=held.cracks;held=null;placeHeld();
+  H.pose='cheer';H.expr='joy';SFX.play('whoosh');
+  const peak=Math.min(from.y,to.y)-Math.max(60,L.sh*1.2);
+  flyer={i,draw:q=>{const e=easeIO(q),x=from.x+(to.x-from.x)*e,y=(1-e)*(1-e)*from.y+2*(1-e)*e*peak+e*e*to.y,w=w0+(to.w-w0)*e;
+    $('fly').innerHTML=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(Math.sin(q*Math.PI)*-14).toFixed(1)}) scale(${(w/100).toFixed(4)})">${stoneMarkup(st.i,{rock:i,cracks:c})}</g>`}};
+  await tween(720,q=>flyer.draw(q));
+  $('fly').innerHTML='';flyer=null;st.placed=true;drawTower();SFX.play('thud');dust(to.x,to.y+L.sh*.35,to.w);barStone(i);
+  await sleep(380);H.pose='stand';H.expr=null;
+  idx++;nextStone();
+}
+async function finishTower(){
+  busy=true;phase='end';hideQuestion();
+  roofOn=true;SFX.play('whoosh');await tween(650,q=>drawRoof(easeOut(q)));
+  SFX.play('thud');const t=slotOf(N-1);dust(L.tx,t.y-L.sh*.4,t.w*1.2);
+  const r=$('roofTop');r.classList.remove('bump');void r.offsetWidth;r.classList.add('bump');
+  H.pose='cheer';H.expr='joy';SFX.play('win');say('המגדל עומד!',false);
+  sparkle();
+  await sleep(1700);end();
+}
+const starCount=()=>mistakes<=CFG.STAR3?3:mistakes<=CFG.STAR2?2:1;
+const STAR=on=>`<svg width="100%" height="100%" viewBox="0 0 100 96"><polygon points="50,2 63,34 98,36 71,58 80,94 50,74 20,94 29,58 2,36 37,34" fill="${on?'#FFC531':'#D9DEE6'}"/><polygon points="50,2 63,34 98,36 71,58 50,52" fill="${on?'#FFD95A':'#E6EAF0'}"/><polygon points="50,52 71,58 80,94 50,74" fill="${on?'#E9A913':'#C5CCD6'}"/><polygon points="50,52 29,58 20,94 50,74" fill="${on?'#F2B21B':'#CDD3DC'}"/></svg>`;
+let doneReq=null;
+function finish(){if(!doneReq)doneReq=KP.complete({stars:starCount(),correct:firstTry,wrong:mistakes});return doneReq}
+function end(){
+  finish();
+  $('stars').innerHTML=[0,1,2].map(i=>`<div class="star" style="animation-delay:${.15+i*.35}s">${STAR(i<starCount())}</div>`).join('');
+  $('end').hidden=false;
+  for(let i=0;i<3;i++)setTimeout(()=>SFX.play(i<starCount()?'coin':'thud'),150+i*350);
+}
+
+/* ---------- small effects: dust when a stone lands, sparkles round the finished tower ---------- */
+function burst(x,y,n,colors,spread,up,ms){
+  const g=$('fx');
+  for(let i=0;i<n;i++){const el=document.createElementNS('http://www.w3.org/2000/svg','polygon'),s=U(3,7);
+    el.setAttribute('points',`0,${-s} ${s},0 0,${s} ${-s*.8},0`);el.setAttribute('fill',colors[i%colors.length]);g.appendChild(el);
+    const vx=U(-1,1)*spread,vy=-U(.3,1)*up;
+    tween(ms*U(.7,1),q=>{el.setAttribute('transform',`translate(${(x+vx*q).toFixed(1)} ${(y+vy*q+up*.9*q*q).toFixed(1)}) rotate(${(q*200).toFixed(0)})`);el.setAttribute('opacity',(1-q).toFixed(2))}).then(()=>el.remove())}
+}
+const dust=(x,y,w)=>burst(x,y,12,['#D4CDC3','#B0A79C','#F7F3EC'],w*.7,40,600);
+function sparkle(){const t=slotOf(N-1);for(let k=0;k<4;k++)setTimeout(()=>burst(L.tx+U(-1,1)*L.sw*.6,U(t.y-L.sh,L.gy-L.sh),10,['#FFD95A','#FFC531','#fff','#4F92CE'],80,90,900),k*220)}
+
+/* ---------- sounds: made in code (Web Audio), as in the other games ---------- */
+const SFX=(()=>{
+  let ctx=null,out=null,nb=null,on=true;
+  function init(){
+    if(window.KidodoMusic)KidodoMusic.play();
+    try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();out=ctx.createGain();out.gain.value=on?1:0;out.connect(ctx.destination);
+      nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+      if(ctx.state==='suspended')ctx.resume()}catch(e){}
+  }
+  const T=()=>ctx.currentTime;
+  function env(g,t,a,peak,d){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+d)}
+  function noise(t,dur,{type='bandpass',f=1000,f2,q=1,vol=.5,a=.005}={}){
+    const src=ctx.createBufferSource();src.buffer=nb;src.loop=true;const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);fl.Q.value=q;
+    const g=ctx.createGain();env(g,t,a,vol,dur);src.connect(fl).connect(g).connect(out);src.start(t,Math.random()*.5);src.stop(t+a+dur+.05)}
+  function tone(t,f,dur,{f2,type='sine',vol=.4,a=.004}={}){
+    const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    const g=ctx.createGain();env(g,t,a,vol,dur);o.connect(g).connect(out);o.start(t);o.stop(t+a+dur+.05)}
+  const SYN={
+    pop(){const t=T();[0,.06,.12].forEach((d,i)=>tone(t+d,420*(1+i*.18),.09,{f2:760*(1+i*.18),vol:.12}))},
+    ok(){const t=T();tone(t,660,.12,{vol:.14,type:'triangle'});tone(t+.08,990,.18,{vol:.12,type:'triangle'})},
+    wrong(){const t=T();tone(t,220,.22,{f2:150,vol:.16,type:'triangle'})},
+    crack(){const t=T();noise(t,.12,{type:'highpass',f:2200,vol:.5});noise(t+.05,.18,{f:900,f2:300,q:2,vol:.35});tone(t,120,.12,{f2:70,vol:.4})},
+    fix(){const t=T();noise(t,.22,{f:500,f2:1500,q:1.5,vol:.18,a:.05})},
+    click(){const t=T();tone(t,880,.08,{vol:.12,type:'triangle'});noise(t,.04,{type:'lowpass',f:1500,vol:.25})},
+    whoosh(){const t=T();noise(t,.35,{f:400,f2:1600,q:1.5,vol:.22,a:.08})},
+    thud(){const t=T();tone(t,110,.2,{f2:55,vol:.6});noise(t,.16,{type:'lowpass',f:700,vol:.4})},
+    coin(){const t=T();tone(t,1320,.12,{vol:.12,type:'triangle'});tone(t+.06,1760,.16,{vol:.1,type:'triangle'})},
+    win(){const t=T();[523,659,784,1047].forEach((f,i)=>tone(t+i*.12,f,.35,{vol:.12,type:'triangle'}))},
+  };
+  function play(n,o){if(!ctx||!on)return;try{SYN[n]&&SYN[n](o)}catch(e){}}
+  function set(v){on=v;if(window.KidodoMusic)KidodoMusic.sound(v);if(out)out.gain.setTargetAtTime(v?1:0,ctx.currentTime,.05);if(!v)hush()}
+  return {init,play,set,get on(){return on}};
+})();
+const SPK=on=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M16 9l6 6M22 9l-6 6"/>'}</svg>`;
+const MUS=on=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>${on?'':'<path d="M3 3l18 18"/>'}</svg>`;
+
+/* ---------- every frame: the stone in the hands bobs, the pieces, where the hero looks ---------- */
+let pointer=null;addEventListener('pointermove',e=>{pointer=[e.clientX,e.clientY]});
+function frame(){
+  requestAnimationFrame(frame);
+  if(held)placeHeld();
+  if(pebs.length){pebs.forEach(p=>{if(p.on&&!p.shake)p.bob=Math.abs(Math.sin(performance.now()/260))*8;else p.bob=0});
+    const saved=pebs.map(p=>p.lift);pebs.forEach(p=>{p.lift=(p.lift||0)+(p.bob||0)+(p.shake?Math.sin(performance.now()/25)*3:0)});drawPebbles();pebs.forEach((p,j)=>{p.lift=saved[j]})}
+  const s=L.heroH/HERO_UNITS,hy=L.gy-L.heroH*.8;
+  const tg=held?[heldPos().x,heldPos().y]:pointer;
+  H.look=tg?[Math.max(-1,Math.min(1,(tg[0]-L.hx)/220)),Math.max(-1,Math.min(1,(tg[1]-hy)/160))]:null;
+}
+
+$('bg').innerHTML=LP.scenes.meadow();
+$('snd').innerHTML=SPK(true);$('snd').onclick=()=>{SFX.init();SFX.set(!SFX.on);$('snd').innerHTML=SPK(SFX.on)};
+let musicOn=true;$('mus').innerHTML=MUS(true);$('mus').onclick=()=>{SFX.init();musicOn=!musicOn;window.KidodoMusic&&KidodoMusic.set(musicOn);$('mus').innerHTML=MUS(musicOn)};
+document.addEventListener('pointerdown',()=>SFX.init(),{capture:true});
+$('again').onclick=start;$('next').onclick=async()=>{$('next').disabled=true;await finish();KP.next()};$('exit').onclick=()=>KP.exit();
+if(KP.embedded){document.body.classList.add('inside');$('exit').style.visibility='hidden';KP.claimCorner&&KP.claimCorner()}
+addEventListener('resize',fit);
+start();requestAnimationFrame(frame);
+window.__warm={get L(){return L},get Q(){return Q},get phase(){return phase},get idx(){return idx},get mistakes(){return mistakes},get busy(){return busy},STONES:()=>STONES,choose:v=>{const b=[...document.querySelectorAll('.ans')].find(b=>+b.textContent===v);if(b)b.click()}};
+</script>
+</body>
+</html>

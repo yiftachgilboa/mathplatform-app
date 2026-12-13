@@ -13,5 +13,14 @@ export function cleanMap(v: unknown): MapSave | null {
     if (typeof l.lessonId !== 'string' || l.lessonId.length > 40 || !Number.isInteger(l.stage) || typeof l.ok !== 'boolean') return null
     last = { lessonId: l.lessonId, stage: l.stage as number, ok: l.ok }
   }
-  return { steps, worlds: m.worlds as string[], last }
+  let warm: MapSave['warm']
+  const w = m.warm as Record<string, unknown> | null | undefined
+  if (w && typeof w === 'object') {
+    const day = typeof w.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.day) ? w.day : undefined
+    const at: Record<string, number> = {}
+    if (w.at && typeof w.at === 'object') for (const [k, v] of Object.entries(w.at as Record<string, unknown>).slice(0, 40))
+      if (k.length < 40 && typeof v === 'number' && Number.isFinite(v)) at[k] = v
+    warm = { day, at }
+  }
+  return { steps, worlds: m.worlds as string[], last, ...(warm ? { warm } : {}) }
 }
