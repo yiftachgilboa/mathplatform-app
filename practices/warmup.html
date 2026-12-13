@@ -24,6 +24,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
 #fly{filter:drop-shadow(0 3px 0 rgba(20,18,32,.5))}   /* the stone stands out of the dark temple */
 #scene{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block;direction:ltr;user-select:none;-webkit-user-select:none;overflow:visible}
+#scene .tl{cursor:pointer}
 #scene text{font-family:Rubik,system-ui,sans-serif;font-weight:500}
 .ghost polygon{fill:#fff!important;stroke:#fff!important}
 .carve path{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -92,11 +93,12 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 <svg class="bg" id="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice"></svg>
 <svg id="scene" xmlns="http://www.w3.org/2000/svg">
   <defs>
+    <clipPath id="doorClip"><rect id="doorClipR"/></clipPath>
     <filter id="mglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>
     <filter id="towerGlow" x="-60%" y="-30%" width="220%" height="160%"><feDropShadow id="towerGlowS" dx="0" dy="0" stdDeviation="0" flood-color="#FFD95A" flood-opacity="1"/></filter>
   </defs>
   <g id="tower"></g>
-  <g id="door"><g id="doorFrame"></g><g id="doorPanel"><g id="slab"></g><g id="emblem"></g><rect id="doorShade" fill="#24222F" opacity="0"/></g></g>
+  <g id="door"><g id="doorBack"></g><g id="doorPanel" clip-path="url(#doorClip)"><g id="slab"></g><g id="emblem"></g><g id="tilesG"></g></g><g id="doorFrame"></g></g>
   <g id="heroWrap"><g id="heroBody"></g></g>
   <g id="fly"></g>
   <g id="fx"></g>
@@ -112,7 +114,6 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
     <div class="pbar" aria-label="אבנים"><div class="pfill" id="pfill"></div></div>
     <span class="chestTop" id="chestTop"></span></div></header>
 </div>
-<div id="tiles"></div>
 <button class="wchest" id="wchest" hidden aria-label="לפתוח את תיבת האוצר"></button>
 <div class="hand" id="hand"></div>
 <div class="center endscreen" id="end" hidden>
@@ -246,10 +247,10 @@ function drawTemple(){
   s+=`<polygon points="${P(cx-bw,by)} ${P(cx+bw,by)} ${P(cx+bw,by+cw*.42)} ${P(cx-bw,by+cw*.42)}" fill="${shade(COL,-.12)}"/><polygon points="${P(cx-bw,by)} ${P(cx+bw,by)} ${P(cx+bw*.92,by-cw*.08)} ${P(cx-bw*.92,by-cw*.08)}" fill="${shade(COL,.16)}"/>`;
   const keep=[[cx-bw-6,-1e9,cx+bw+6,1e9]];   // where moss may not grow: the column, the statue, the door, the tower, the torches
   /* the statue: on wide screens, between the column and the door */
-  if(L.statue){const x=L.statue.x,sh=L.statue.h,ph=sh*.34,st=STATUE,sc=sh/st.b.h,pw=Math.max(st.b.w*sc*1.05,sh*.62),py=fy+3;
-    s+=`<ellipse cx="${x.toFixed(1)}" cy="${(L.gy-(L.gy-fy)*.15).toFixed(1)}" rx="${(pw*.9).toFixed(1)}" ry="${(ph*.16).toFixed(1)}" fill="${MORTAR}" opacity=".5"/>`;
+  if(L.statue){const x=L.statue.x,sh=L.statue.h,ph=sh*.34,st=STATUE,sc=sh/st.b.h,pw=Math.max(st.b.w*sc*1.05,sh*.62),py=L.gy-1;   // on the floor in front, as the podium
+    s+=`<ellipse cx="${x.toFixed(1)}" cy="${(L.gy+1).toFixed(1)}" rx="${(pw*.9).toFixed(1)}" ry="${(ph*.16).toFixed(1)}" fill="${MORTAR}" opacity=".5"/>`;
     s+=pillow(x-pw/2,py-ph,pw,ph,'#55526A',R,0)+`<polygon points="${P(x-pw/2-3,py-ph)} ${P(x+pw/2+3,py-ph)} ${P(x+pw/2,py-ph-5)} ${P(x-pw/2,py-ph-5)}" fill="#6B687F"/>`;
-    s+=`<g transform="translate(${x.toFixed(1)} ${(py-ph-5).toFixed(1)}) scale(${sc.toFixed(4)}) translate(${(-st.b.x-st.b.w/2).toFixed(1)} ${(-st.b.y-st.b.h).toFixed(1)})">${st.svg}</g>`;
+    s+=`<g transform="translate(${x.toFixed(1)} ${(py-ph-2+sh*.06).toFixed(1)}) scale(${sc.toFixed(4)}) translate(${(-st.b.x-st.b.w/2).toFixed(1)} ${(-st.b.y-st.b.h).toFixed(1)})">${st.svg}</g>`;
     keep.push([x-pw/2-10,py-ph-sh-10,x+pw/2+10,1e9])}
   const D=L.door;keep.push([D.x0-14,D.y0-18,D.x1+14,1e9],[L.tx-L.podW/2-12,slotOf(N-1).y-L.sh,L.tx+L.podW/2+12,1e9]);
   /* the torches: on the wall at the two sides of the door, where there is room */
@@ -304,10 +305,10 @@ function tileMarkup(x,y,w,h,v,ink=T_D){
     engT(x+w/2,y+(h-6)/2+1,v,fs,ink,T_L);
 }
 const tileSvg=(v,w,h,ink)=>`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${tileMarkup(0,0,w,h,v,ink)}</svg>`;
-/* the place for the answer: a frame in the shape of the tile, sunk into the door */
+/* the place for the answer: a dark socket in the shape of the tile, sunk into the door */
 function slotMarkup(x,y,w,h){const c=h*.2,P=ptsStr(cutPts(x,y,w,h,c));
-  return `<polygon points="${P}" fill="${shade(SLAB,-.16)}"/><polygon points="${ptsStr(cutPts(x,y,w,h*.22,c))}" fill="${ENG_D}" opacity=".22"/>`+
-    `<polygon points="${P}" fill="none" stroke="${ENG_L}" stroke-width="2" transform="translate(.8 1.2)"/><polygon points="${P}" fill="none" stroke="${ENG_D}" stroke-width="2.2"/>`}
+  return `<polygon points="${P}" fill="${shade(SLAB,-.62)}"/><polygon points="${ptsStr([[x+c,y],[x+w-c,y],[x+w,y+c],[x,y+c]])}" fill="${MORTAR}" opacity=".6"/>`+
+    `<polyline points="${ptsStr([[x,y+h-c],[x+c,y+h],[x+w-c,y+h],[x+w,y+h-c]])}" fill="none" stroke="${ENG_L}" stroke-width="2"/>`}
 /* the exercise engraved in the door: numbers and signs, the answer's place a frame */
 function exOf(q){
   let toks=q.text.split(' ').filter(Boolean);if(!toks.includes('?'))toks=toks.concat(['=','?']);
@@ -326,37 +327,39 @@ function panelMarkup(cx,cy,E){const b=E*.075,a=cx-E/2,t=cy-E/2,P=ptsStr;
     `<polygon points="${P(i)}" fill="${shade(SLAB,-.06)}"/>`}
 
 /* ---------- the layout: the column (and the statue) at the left, the secret door in the middle, the tower at the right on its
-   podium. In the door, from the top: the stone's panel, the exercise, the answer tiles — all above the hero's head, so the hero,
-   who stands at the door's foot, never hides them ---------- */
+   podium. The door's top meets a joint of the wall's blocks. In the door: the stone's panel, the exercise, and the answer tiles at
+   the height of the hero's hands. The hero waits at the left of the door and comes in only to move a tile ---------- */
 let L={};
 function fit(){
   const W=innerWidth,H=innerHeight,narrow=W<560,short=H<480;
-  const tH=narrow||short?44:58,tW=Math.round(tH*1.3),gapT=narrow?6:10;
-  const gy=H-Math.max(20,H*.07),fy=gy-Math.max(14,H*.045);
-  const heroH=Math.max(70,Math.min(140,H*.19));
+  const tH=narrow||short?44:58,gapT=narrow?6:10;let tW=Math.round(tH*1.3);
+  const gy=H-Math.max(20,H*.07),fy=gy-Math.max(14,H*.045),ch=Math.max(46,Math.min(104,H*.125));
+  const heroH=Math.max(70,Math.min(140,H*.19,narrow?W*.24:1e9));
   const pd=Math.max(30,Math.min(84,H*.11)),topY=short?56:80,avail=gy-pd-topY-10;   // the golden podium
   let sh=Math.max(28,Math.min(84,avail/(N*.9+.3)));let sw=sh*ASPECT;
   const swMax=W*(narrow?.2:.17);if(sw>swMax){sw=swMax;sh=sw/ASPECT}
   const podW=Math.max(sw*1.45,60),tx=W-podW/2-(narrow?4:Math.max(20,W*.04));
   const cw=Math.max(40,Math.min(W*.1,H*.14)),cl=cw*.2,colR=cl+cw*.66;
-  const ft=narrow||short?9:14,rv=Math.round(ft*.5),pad=narrow?7:12;
-  const minW=3*tW+2*gapT+2*pad+2*ft+rv;
+  const ft=narrow||short?13:20,pad=narrow?7:12;                 // ft: the wooden frame
+  const minW=3*tW+2*gapT+2*pad+2*ft;
   const spanR=tx-podW/2-(narrow?5:24);
-  const stH=Math.min(H*.17,Math.max(46,Math.min(104,H*.125))*1.45),stW=stH*.9;
-  const tilesBot=gy-heroH-(short?6:12),tilesTop=tilesBot-tH,exY=tilesTop-(short?10:18)-tH/2,g2=short?8:14;
-  const E=Math.max(50,Math.min(narrow?150:180,exY-tH/2-g2-pad-rv-ft-topY));
-  const y0=exY-tH/2-g2-E-pad-rv-ft;                         // the lintel's top
-  let dw=Math.max(minW,(fy-y0)*.56,E+2*pad+2*ft+rv);       // a door's proportions, wide enough for three tiles
-  let spanL=colR+(narrow?3:10),statue=null;
-  if(!narrow&&spanR-colR-stW-30>=Math.max(dw,300)+20){statue={x:colR+12+stW/2,h:stH};spanL=colR+stW+30}
+  const stH=Math.min(H*.17,ch*1.45),stW=stH*.9;
+  /* from the bottom: the tiles at the hands, the exercise, the stone's panel; the top snaps to a joint of the wall */
+  const tY=Math.min(gy-heroH*.55,fy-tH/2-8),tilesTop=tY-tH/2,exY=tilesTop-(short?9:16)-tH/2,g2=short?8:14,exTop=exY-tH/2-g2;
+  const Emin=narrow||short?54:70,Emax=narrow?150:180;
+  let n=1;while(fy-n*ch+ft+2*pad+Emin>exTop&&n<12)n++;
+  const y0=fy-n*ch,room=exTop-(y0+ft+pad),E=Math.min(Emax,room-pad*.5),ey=y0+ft+pad+(room-E)/2+E/2;
+  let dw=Math.max(minW,E+2*pad+2*ft,Math.min((fy-y0)*.62,narrow?0:1e9));
+  let spanL=narrow?Math.max(colR+3,heroH*.36+heroH*.42+4):colR+10,statue=null;   // on a phone the hero waits in front of the column, the door right of it
+  if(!narrow&&spanR-colR-stW-30-heroH*.5>=Math.max(dw,300)+20){statue={x:colR+12+stW/2,h:stH};spanL=colR+stW+30+heroH*.5}
   dw=Math.min(dw,spanR-spanL);
-  const x0=spanL+(spanR-spanL-dw)/2,x1=x0+dw,slab={x0:x0+ft+rv,x1:x1-ft,y0:y0+ft+rv,y1:fy},dc=(slab.x0+slab.x1)/2;
-  const ey=slab.y0+pad+E/2,eW=E*.72;
-  const hx=Math.max(heroH*.4,dc-dw*.16);
-  L={W,H,narrow,short,tH,tW,gapT,gy,fy,heroH,pd,sh,sw,podW,tx,cw,cl,statue,ft,rv,pad,door:{x0,x1,y0,y1:fy},slab,dc,E,ex:dc,ey,eW,exY,tilesTop,hx};
+  tW=Math.max(tH,Math.min(tW,Math.floor((dw-2*ft-2*pad-2*gapT)/3)));   // three tiles always fit in the door
+  const x0=spanL+(spanR-spanL-dw)/2,x1=x0+dw,slab={x0:x0+ft,x1:x1-ft,y0:y0+ft,y1:fy},dc=(slab.x0+slab.x1)/2;
+  const hx=narrow?heroH*.36:Math.max(heroH*.4,x0-heroH*.32);
+  L={W,H,narrow,short,tH,tW,gapT,gy,fy,ch,heroH,pd,sh,sw,podW,tx,cw,cl,statue,ft,pad,door:{x0,x1,y0,y1:fy},slab,dc,E,ex:dc,ey,eW:E*.72,exY,tilesTop,tY,hx};
   setHome(hx);
   $('scene').setAttribute('viewBox',`0 0 ${W} ${H}`);
-  drawTemple();drawTower();drawDoor();placeHero();placeTiles();
+  drawTemple();drawTower();drawDoor();placeHero();if(Q)layTiles(false);
   if(chest)placeChest();
 }
 const slotOf=i=>{const k=1-i*.035;return {x:L.tx,y:L.gy-L.pd-L.sh*(i+.5)*.9,w:L.sw*k}};
@@ -381,7 +384,7 @@ function drawTower(){
   $('tower').innerHTML=s;
 }
 
-/* ---------- the secret door: a stone frame like the wall's blocks, a slab that turns on its middle ---------- */
+/* ---------- the secret door: a stone slab in a wooden frame, it slides into the wall and back ---------- */
 function slabMarkup(q){
   const S=L.slab,P=(a,b)=>a.toFixed(1)+','+b.toFixed(1);
   let s=`<rect x="${S.x0}" y="${S.y0}" width="${(S.x1-S.x0).toFixed(1)}" height="${(S.y1-S.y0).toFixed(1)}" fill="${SLAB}"/>`+
@@ -422,49 +425,63 @@ function updateEmblem(){
     el.querySelector('.epp').setAttribute('opacity',h.on===j?(.35+.35*Math.sin(now/240)).toFixed(2):0);
     el.querySelector('.epg').setAttribute('opacity',(h.pg[j]||0).toFixed(2))});
 }
+/* the door's frame: thick wood, bevelled as the stone's panel — the top lit, the left side mid, the right in shade. A dark joint round
+   it cuts the wall's blocks, so the blocks by the door read as shorter ones */
+const WOOD=['#5a3a1f','#86582f','#ad7a45','#d3a26a'];   // the library's wood
 function drawDoor(){
-  const D=L.door,ft=L.ft,R=rng(SEED+19),S=L.slab,P=(a,b)=>a.toFixed(1)+','+b.toFixed(1);
-  let f=`<rect x="${D.x0}" y="${D.y0}" width="${(D.x1-D.x0).toFixed(1)}" height="${(D.y1-D.y0).toFixed(1)}" fill="${shade(MORTAR,-.3)}"/>`;
-  /* the jambs and the lintel: blocks of the wall's stone */
-  const blk=()=>WALL[Math.floor(R()*WALL.length)];
-  for(let y=D.y0+ft;y<D.y1-1;){const h=Math.min(ft*2.4+R()*ft,D.y1-y);f+=pillow(D.x0,y,ft,h,shade(blk(),.1),R,.6)+pillow(D.x1-ft,y,ft,h,shade(blk(),.1),R,.6);y+=h}
-  f+=pillow(D.x0-ft*.35,D.y0,D.x1-D.x0+ft*.7,ft+.5,shade(COL,.08),R,0);
-  /* the reveal: the door is set back in the wall — the inner side at the left catches the light, the top is in shadow */
-  f+=`<polygon points="${P(D.x0+ft,D.y0+ft)} ${P(S.x0,S.y0)} ${P(S.x0,S.y1)} ${P(D.x0+ft,D.y1)}" fill="${shade(SLAB,-.05)}"/>`+
-    `<polygon points="${P(D.x0+ft,D.y0+ft)} ${P(D.x1-ft,D.y0+ft)} ${P(S.x1,S.y0)} ${P(S.x0,S.y0)}" fill="${shade(MORTAR,-.2)}"/>`;
+  const D=L.door,ft=L.ft,S=L.slab,P=ptsStr;
+  $('doorBack').innerHTML=`<rect x="${S.x0}" y="${S.y0}" width="${(S.x1-S.x0).toFixed(1)}" height="${(S.y1-S.y0).toFixed(1)}" fill="${shade(MORTAR,-.45)}"/>`+
+    `<rect x="${S.x0}" y="${S.y0}" width="${(S.x1-S.x0).toFixed(1)}" height="${(ft*.8).toFixed(1)}" fill="${MORTAR}" opacity=".6"/>`;
+  const o=[[D.x0,D.y0],[D.x1,D.y0],[D.x1,D.y1],[D.x0,D.y1]],i=[[S.x0,S.y0],[S.x1,S.y0],[S.x1,S.y1],[S.x0,S.y1]];
+  $('doorBack').insertAdjacentHTML('afterbegin',`<rect x="${(D.x0-3).toFixed(1)}" y="${(D.y0-3).toFixed(1)}" width="${(D.x1-D.x0+6).toFixed(1)}" height="${(D.y1-D.y0+3).toFixed(1)}" fill="${MORTAR}"/>`);
+  let f=`<polygon points="${P([o[0],i[0],i[3],o[3]])}" fill="${WOOD[1]}"/><polygon points="${P([o[1],o[2],i[2],i[1]])}" fill="${WOOD[0]}"/>`+
+    `<polygon points="${P([o[0],o[1],i[1],i[0]])}" fill="${WOOD[2]}"/>`+
+    `<polyline points="${P([[D.x0+1,D.y1],[D.x0+1,D.y0+1],[D.x1-1,D.y0+1]])}" fill="none" stroke="${WOOD[3]}" stroke-width="1.6" opacity=".7"/>`;
   $('doorFrame').innerHTML=f;
-  $('slab').innerHTML=slabMarkup(Q);drawEmblem();
-  const sh=$('doorShade');sh.setAttribute('x',S.x0);sh.setAttribute('y',S.y0);sh.setAttribute('width',S.x1-S.x0);sh.setAttribute('height',S.y1-S.y0);
-  turnDoor(1);
+  const c=$('doorClipR');c.setAttribute('x',S.x0);c.setAttribute('y',S.y0);c.setAttribute('width',S.x1-S.x0);c.setAttribute('height',S.y1-S.y0);
+  $('slab').innerHTML=slabMarkup(Q);drawEmblem();setPanel(L.panelX||0);
 }
-function turnDoor(sx){
-  sx=Math.max(.02,sx);
-  $('doorPanel').setAttribute('transform',`translate(${L.dc.toFixed(1)} 0) scale(${sx.toFixed(3)} 1) translate(${(-L.dc).toFixed(1)} 0)`);
-  $('doorShade').setAttribute('opacity',((1-sx)*.75).toFixed(2));
-  const t=$('tiles');t.style.transformOrigin=`${L.dc.toFixed(1)}px 0px`;t.style.transform=sx>=.999?'':`scaleX(${sx.toFixed(3)})`;t.style.filter=sx>=.999?'':`brightness(${(1-(1-sx)*.7).toFixed(2)})`;
-}
-/* the door turns half a round: the old face goes, the new one comes — the stone, the exercise and the tiles on it */
-async function rotateDoor(q,nh){
-  SFX.play('door');let swapped=false;
-  await tween(720,t=>{const a=easeIO(t)*Math.PI,sx=Math.abs(Math.cos(a));
-    if(!swapped&&t>=.5){swapped=true;Q=q;placed=null;if(nh)held=nh;$('slab').innerHTML=slabMarkup(Q);drawEmblem();showTiles(q)}turnDoor(sx)});
-  turnDoor(1);SFX.play('thud');SFX.play('pop');busy=false;
+/* the slab slides to the right into the wall, and back */
+function setPanel(x){L.panelX=x;$('doorPanel').setAttribute('transform',`translate(${x.toFixed(1)} 0)`)}
+async function slideDoor(q,nh){
+  hint(false);const w=L.slab.x1-L.slab.x0+4;SFX.play('door');
+  if(Q||held)await tween(520,t=>setPanel(easeIO(t)*w));else setPanel(w);
+  Q=q;placed=null;if(nh)held=nh;$('slab').innerHTML=slabMarkup(Q);drawEmblem();showTiles(q);
+  SFX.play('door');
+  await tween(560,t=>setPanel((1-easeOut(t))*w));setPanel(0);SFX.play('thud');busy=false;lastAct=performance.now();
 }
 
-/* ---------- the answer tiles (buttons over the door) ---------- */
+/* ---------- the answer tiles: in the door at the height of the hero's hands (part of the slab, so they slide with it) ---------- */
+let TILES=[];   // {v, x, y, k, hop, g}
+function rowXs(){   // the tiles' places: the last one right under the answer's frame, so a tile goes straight up into it
+  const sl=Q?exOf(Q).slot:null,w=L.tW+L.gapT,S=L.slab,lo=S.x0+L.pad+L.tW/2,hi=S.x1-L.pad-L.tW/2;
+  let last=sl?sl.x+sl.w/2:L.dc+w;last=Math.min(hi,Math.max(lo+2*w,last));
+  return [last-2*w,last-w,last];
+}
 function showTiles(q){
-  const box=$('tiles');box.innerHTML='';
-  q.opts.slice().sort((a,b)=>a-b).forEach(v=>{const b=document.createElement('button');b.className='tile';b.dataset.v=v;b.dataset.hop='self';
-    b.setAttribute('aria-label',String(v));b.innerHTML=tileSvg(v,L.tW,L.tH);b.onclick=()=>choose(v,b);box.appendChild(b)});
-  placeTiles();
+  const g=$('tilesG');g.innerHTML='';TILES=[];
+  q.opts.slice().sort((a,b)=>a-b).forEach(v=>{const e=document.createElementNS('http://www.w3.org/2000/svg','g');
+    e.setAttribute('class','tl');e.setAttribute('role','button');e.setAttribute('aria-label',String(v));
+    e.innerHTML=tileMarkup(-L.tW/2,-L.tH/2,L.tW,L.tH,v);g.appendChild(e);
+    const t={v,x:0,y:0,k:1,hop:0,g:e};TILES.push(t);
+    e.addEventListener('click',()=>choose(t));
+    e.addEventListener('pointerenter',()=>{if(t.busy)return;t.busy=1;tween(300,q=>{t.hop=Math.sin(q*Math.PI)*L.tH*.12;drawTile(t)}).then(()=>{t.busy=0})})});
+  layTiles(true);
 }
-function clearTiles(){$('tiles').innerHTML=''}
-function placeTiles(){
-  const els=[...$('tiles').children].filter(e=>!e.classList.contains('go'));if(!els.length)return;
-  const w=L.tW,gap=L.gapT,tot=els.length*w+(els.length-1)*gap,x=L.dc-tot/2;
-  els.forEach((e,j)=>{e.style.left=(x+j*(w+gap)).toFixed(1)+'px';e.style.top=L.tilesTop.toFixed(1)+'px'});
-}
+function layTiles(){const X=rowXs();TILES.forEach((t,j)=>{t.x=X[j];t.y=L.tY;drawTile(t)})}
+function drawTile(t){t.g.setAttribute('transform',`translate(${t.x.toFixed(1)} ${(t.y-t.hop).toFixed(1)}) scale(${t.k.toFixed(3)})`)}
+function clearTiles(){$('tilesG').innerHTML='';TILES=[]}
 function setTile(el,cx,cy,k=1){const w=el.offsetWidth,h=el.offsetHeight;el.style.left=(cx-w/2).toFixed(1)+'px';el.style.top=(cy-h/2).toFixed(1)+'px';el.style.transform=`scale(${k.toFixed(3)})`}
+
+/* a finger on the middle tile after 15 s without a touch */
+let lastAct=0;
+document.addEventListener('pointerdown',()=>{lastAct=performance.now();hint(false)},{capture:true});
+function hint(on){
+  if(!on){if(handAnim&&!chest){handAnim.cancel();handAnim=null}return}
+  if(handAnim||!TILES[1])return;const t=TILES[1],x=t.x-14,y=t.y+L.tH*.15,h=$('hand');h.innerHTML=HAND_SVG;
+  handAnim=h.animate([{transform:`translate(${x}px,${y+18}px)`,opacity:1},{transform:`translate(${x}px,${y}px) scale(.92)`,opacity:1,offset:.45},{transform:`translate(${x}px,${y+18}px)`,opacity:1}],{duration:1000,iterations:Infinity,easing:'ease-in-out'});
+}
+setInterval(()=>{if(!busy&&Q&&TILES.length&&!chest&&performance.now()-lastAct>15000)hint(true)},1000);
 
 /* ---------- the hero: alive (looks at the stone in the door / the pointer), walks to the tile and pushes it up the door ---------- */
 const HERO_UNITS=LP.bounds(LP.facets(LP.hero(LOOK,{pose:'stand'}),CAM)).h;
@@ -473,12 +490,14 @@ LP.perform($('heroBody'),{a:.3,fps:30,mind:LP.mind({turn:.3}),make:p=>LP.hero(LO
 function placeHero(){const s=L.heroH/HERO_UNITS;$('heroWrap').setAttribute('transform',`translate(${H.x.toFixed(1)} ${(L.gy-H.hop).toFixed(1)}) scale(${s.toFixed(4)})`)}
 const TURN=1.15;   // the body turned toward where it walks
 let walkId=0;
-async function walkTo(x,push){
-  const id=++walkId,d=x-H.x;if(Math.abs(d)<4)return true;const x0=H.x,ms=Math.min(900,Math.max(220,Math.abs(d)/(L.heroH*2.6)*1000)),steps=Math.max(2,Math.round(Math.abs(d)/(L.heroH*.35)));
-  H0.moved=true;H.idle=false;H.pose=push?'holdBoth':'walk';H.rot=d>0?TURN:-TURN;
-  await tween(ms,q=>{if(id!==walkId)return;H.x=x0+d*easeIO(q);H.hop=push?Math.abs(Math.sin(q*Math.PI*steps))*L.heroH*.02:0;placeHero();if(push&&push.el)setTile(push.el,H.x,push.y)});
+/* o.push: a tile — the hero walks with its back to us, both hands on the tile, which slides along with it */
+async function walkTo(x,o={}){
+  const id=++walkId,d=x-H.x;if(Math.abs(d)<4)return true;const x0=H.x,ms=Math.min(1100,Math.max(260,Math.abs(d)/(L.heroH*(o.push?2:2.6))*1000)),steps=Math.max(2,Math.round(Math.abs(d)/(L.heroH*.35)));
+  H0.moved=true;H.idle=false;H.pose=o.push?'holdBoth':'walk';H.rot=o.push?Math.PI:(d>0?TURN:-TURN);
+  await tween(ms,q=>{if(id!==walkId)return;H.x=x0+d*easeIO(q);H.hop=o.push?0:Math.abs(Math.sin(q*Math.PI*steps))*L.heroH*.02;placeHero();
+    if(o.push){o.push.x=H.x;drawTile(o.push);o.onMove&&o.onMove()}});
   if(id!==walkId)return false;
-  H.hop=0;H.rot=0;H.idle=true;if(!push)H.pose='stand';placeHero();return true;
+  H.hop=0;if(!o.push){H.rot=0;H.idle=true;H.pose='stand'}placeHero();return true;
 }
 function goHome(){walkTo(L.hx).then(ok=>{if(ok)H0.moved=false})}
 
@@ -546,25 +565,37 @@ async function nextStone(){
   if(idx>=N){finishTower();return}
   const st=STONES[idx];stoneMist=0;phase='ask';busy=true;
   const nh={i:idx,rock:idx%ROCKS.length,broken:false,gone:[false,false,false],spread:0,on:-1,ps:0,glow:0,pg:[0,0,0],empty:false,shake:0};
-  await rotateDoor(question(st.k,true),nh);
+  await slideDoor(question(st.k,true),nh);
 }
-/* a tile is chosen: the hero walks under it, puts both hands on it and slides it along the door's stone to the frame, then up into it */
-async function choose(v,btn){
-  if(busy||!Q)return;busy=true;hush();
-  const q=Q,ok=v===q.ans,sl=exOf(q).slot;
-  [...$('tiles').children].forEach(e=>{if(e!==btn)e.style.pointerEvents='none'});
-  btn.classList.remove('in');btn.classList.add('go');btn.style.animation='none';SFX.play('click');
-  const r=btn.getBoundingClientRect(),c0=[r.left+r.width/2,r.top+r.height/2],sx=sl.x+sl.w/2,sy=sl.y+sl.h/2,k=sl.h/L.tH;
-  await walkTo(c0[0]);
-  H.pose='holdBoth';H.rot=0;SFX.play('lift');await sleep(160);
-  const ms=Math.min(900,Math.max(220,Math.abs(sx-c0[0])/(L.heroH*2.6)*1000));
-  SFX.play('grind',{dur:(ms+420)/1000});
-  await walkTo(sx,{el:btn,y:c0[1]});
-  H.pose='holdBoth';H.rot=0;
-  await tween(420,t=>{const e=easeIO(t);setTile(btn,sx,c0[1]+(sy-c0[1])*e,1+(k-1)*e)});
-  btn.remove();placed={v,ink:T_D};$('slab').innerHTML=slabMarkup(q);SFX.play('thud');
-  H.pose='stand';H.idle=true;
+/* a tile is chosen: the hero comes from the left, turns its back to us, slides the tile along the row to under the answer's frame
+   (the tiles it passes hop over it to the free places), then jumps and pushes it up into the frame */
+async function choose(t){
+  if(busy||!Q||!TILES.includes(t))return;busy=true;hush();hint(false);
+  const q=Q,v=t.v,ok=v===q.ans,sl=exOf(q).slot,sx=sl.x+sl.w/2,sy=sl.y+sl.h/2,k=sl.h/L.tH;
+  SFX.play('click');t.hop=0;
+  const X=rowXs(),j=TILES.indexOf(t),last=X.length-1;
+  await walkTo(t.x);
+  H.rot=Math.PI;H.pose='holdBoth';H.idle=false;SFX.play('lift');await sleep(220);
+  if(j<last){
+    const others=TILES.slice(j+1).map((o,m)=>({o,to:X[j+m],done:false}));
+    SFX.play('grind',{dur:Math.abs(X[last]-t.x)/(L.heroH*2)+.3});
+    await walkTo(X[last],{push:t,onMove:()=>others.forEach(s=>{if(!s.done&&t.x>s.o.x-L.tW*.8){s.done=true;hopOver(s.o,s.to)}})});
+    others.forEach(s=>{if(!s.done){s.done=true;hopOver(s.o,s.to)}});
+  }
+  /* the jump: up to the frame with the tile */
+  const x0=t.x,y0=t.y,up=y0-sy;SFX.play('whoosh');
+  await tween(380,q=>{const e=easeOut(q);t.x=x0+(sx-x0)*e;t.y=y0-up*e;t.k=1+(k-1)*e;H.x=t.x;H.hop=up*e;drawTile(t);placeHero()});
+  t.g.remove();TILES.splice(TILES.indexOf(t),1);placed={v,ink:T_D};$('slab').innerHTML=slabMarkup(q);SFX.play('thud');
+  await tween(300,q=>{H.hop=up*(1-q*q);placeHero()});H.hop=0;placeHero();
+  H.rot=0;H.pose='stand';H.idle=true;
   if(ok)await right(sx,sy);else await wrong(v,sl,q);
+}
+/* a tile the pushed one passes hops over it to the free place, with a little light-blue magic */
+function hopOver(o,to){
+  const x0=o.x;SFX.play('pop');
+  tween(340,q=>{const e=easeIO(q);o.x=x0+(to-x0)*e;o.hop=Math.sin(q*Math.PI)*L.tH*.85;drawTile(o)}).then(()=>{o.hop=0;drawTile(o);
+    burst(o.x,o.y+L.tH*.4,6,[CYAN_L,CYAN_W],L.tW*.5,L.tH*.3,500,.7)});
+  burst(x0,o.y,5,[CYAN,CYAN_L,CYAN_W],L.tW*.4,L.tH*.5,500,.7);
 }
 async function right(sx,sy){
   placed={v:Q.ans,ink:CYAN};$('slab').innerHTML=slabMarkup(Q);
@@ -590,10 +621,10 @@ async function wrong(v,sl,q){
   const x0=sl.x+sl.w/2,y0=sl.y+sl.h/2,y1=L.gy-6;SFX.play('crack');
   tween(620,e=>{setTile(t,x0+e*22,y0+(y1-y0)*e*e,1);t.style.transform=`rotate(${(e*38).toFixed(0)}deg)`;t.style.opacity=(1-Math.max(0,e-.6)/.4).toFixed(2)}).then(()=>{t.remove();dust(x0+22,y1,sl.w)});
   goHome();
-  if(phase==='ask'){breakStone();await sleep(620);await rotateDoor(question(STONES[idx].k,false,q.text));return}
+  if(phase==='ask'){breakStone();await sleep(620);await slideDoor(question(STONES[idx].k,false,q.text));return}
   if(held){held.ps=1;setTimeout(()=>{if(held)held.ps=0},500)}
   if(stoneMist>=CFG.GIVE_UP){await sleep(450);clearTiles();await giveUp();return}
-  await sleep(260);await rotateDoor(question(STONES[idx].k,false,q.text));
+  await sleep(260);await slideDoor(question(STONES[idx].k,false,q.text));
 }
 /* wrong on the stone: the engraving shakes and breaks into its three pieces, with a burst in the colours of the stone; the icon is gone.
    The pieces stay engraved in the door, a little apart; each one is an easy exercise of the same key */
@@ -616,7 +647,7 @@ async function fixPiece(){
   pebDone++;
   if(pebDone>=CFG.PEBBLES){await assemble(idx);return}
   peb++;h.on=R.order[peb];
-  await rotateDoor(question(st.k,false,Q.text));
+  await slideDoor(question(st.k,false,Q.text));
 }
 /* in the tower: the three pieces come together, the icon glows, the stone is whole */
 async function assemble(i){
@@ -786,7 +817,7 @@ if(KP.embedded){document.body.classList.add('inside');$('exit').style.visibility
 addEventListener('resize',fit);
 start();requestAnimationFrame(frame);
 window.__warm={get L(){return L},get Q(){return Q},get phase(){return phase},get idx(){return idx},get mistakes(){return mistakes},get busy(){return busy},get chest(){return chest},STONES:()=>STONES,
-  choose:v=>{const b=[...document.querySelectorAll('.tile')].find(b=>+b.dataset.v===v&&!b.classList.contains('go'));if(b)b.click()},tapChest};
+  choose:v=>{const t=TILES.find(t=>t.v===v);if(t)choose(t)},get tiles(){return TILES.length},tapChest};
 </script>
 </body>
 </html>
