@@ -98,7 +98,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
     <filter id="towerGlow" x="-60%" y="-30%" width="220%" height="160%"><feDropShadow id="towerGlowS" dx="0" dy="0" stdDeviation="0" flood-color="#FFD95A" flood-opacity="1"/></filter>
   </defs>
   <g id="tower"></g>
-  <g id="door"><g id="doorBack"></g><g id="doorPanel" clip-path="url(#doorClip)"><g id="slab"></g><g id="emblem"></g><g id="tilesG"></g></g><g id="doorFrame"></g></g>
+  <g id="door"><g id="doorBack"></g><g clip-path="url(#doorClip)"><g id="doorPanel"><g id="slab"></g><g id="emblem"></g><g id="tilesG"></g></g></g><g id="doorFrame"></g></g>
   <g id="heroWrap"><g id="heroBody"></g></g>
   <g id="fly"></g>
   <g id="fx"></g>
@@ -229,6 +229,8 @@ function drawTemple(){
   const edges=[];   // block tops and bottoms: where moss can grow
   for(let y=fy-ch;y>-ch;y-=ch){let x=-R()*ch*1.2;while(x<W){const w=ch*(1.25+R()*1.1);s+=pillow(x,y,w,ch,WALL[Math.floor(R()*WALL.length)],R);
     edges.push({x:x+w*(.2+R()*.6),y:y+ch-3,down:false},{x:x+w*(.2+R()*.6),y:y+3,down:true});x+=w}}
+  /* the doorway: a joint as wide as the one between two blocks, in the same mortar and under the same shade */
+  {const D=L.door,j=6;s+=`<rect x="${(D.x0-j).toFixed(1)}" y="${(D.y0-j).toFixed(1)}" width="${(D.x1-D.x0+2*j).toFixed(1)}" height="${(fy-D.y0+j).toFixed(1)}" fill="${MORTAR}"/>`}
   s+=`<rect width="${W}" height="${fy.toFixed(1)}" fill="url(#tdark)"/>`;
   /* the floor: slabs that widen toward us */
   const vx=W/2,vy=fy-H*.9,rows=[.22,.33,.45];let y=fy;
@@ -433,10 +435,10 @@ function drawDoor(){
   $('doorBack').innerHTML=`<rect x="${S.x0}" y="${S.y0}" width="${(S.x1-S.x0).toFixed(1)}" height="${(S.y1-S.y0).toFixed(1)}" fill="${shade(MORTAR,-.45)}"/>`+
     `<rect x="${S.x0}" y="${S.y0}" width="${(S.x1-S.x0).toFixed(1)}" height="${(ft*.8).toFixed(1)}" fill="${MORTAR}" opacity=".6"/>`;
   const o=[[D.x0,D.y0],[D.x1,D.y0],[D.x1,D.y1],[D.x0,D.y1]],i=[[S.x0,S.y0],[S.x1,S.y0],[S.x1,S.y1],[S.x0,S.y1]];
-  $('doorBack').insertAdjacentHTML('afterbegin',`<rect x="${(D.x0-3).toFixed(1)}" y="${(D.y0-3).toFixed(1)}" width="${(D.x1-D.x0+6).toFixed(1)}" height="${(D.y1-D.y0+3).toFixed(1)}" fill="${MORTAR}"/>`);
   let f=`<polygon points="${P([o[0],i[0],i[3],o[3]])}" fill="${WOOD[1]}"/><polygon points="${P([o[1],o[2],i[2],i[1]])}" fill="${WOOD[0]}"/>`+
     `<polygon points="${P([o[0],o[1],i[1],i[0]])}" fill="${WOOD[2]}"/>`+
-    `<polyline points="${P([[D.x0+1,D.y1],[D.x0+1,D.y0+1],[D.x1-1,D.y0+1]])}" fill="none" stroke="${WOOD[3]}" stroke-width="1.6" opacity=".7"/>`;
+    `<polyline points="${P([[D.x0+1,D.y1],[D.x0+1,D.y0+1],[D.x1-1,D.y0+1]])}" fill="none" stroke="${WOOD[3]}" stroke-width="1.6" opacity=".7"/>`+
+    `<polyline points="${P([[S.x0-1,S.y1],[S.x0-1,S.y0-1],[S.x1+1,S.y0-1],[S.x1+1,S.y1]])}" fill="none" stroke="${MORTAR}" stroke-width="3"/>`;
   $('doorFrame').innerHTML=f;
   const c=$('doorClipR');c.setAttribute('x',S.x0);c.setAttribute('y',S.y0);c.setAttribute('width',S.x1-S.x0);c.setAttribute('height',S.y1-S.y0);
   $('slab').innerHTML=slabMarkup(Q);drawEmblem();setPanel(L.panelX||0);
