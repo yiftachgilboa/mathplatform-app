@@ -12,9 +12,9 @@ export default async function NoAccessPage() {
   return (
     <main style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: '40px 16px', textAlign: 'center' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/course/kidodo-mascot.webp" alt="" className="pop" style={{ width: 160, height: 160, objectFit: 'contain' }} />
+      <img src="/course/kid.webp" alt="" className="pop" style={{ width: 'auto', height: 180, objectFit: 'contain' }} />
       <h1 style={{ margin: 0, fontSize: 36, fontWeight: 500, maxWidth: 520 }}>{ui.noAccess}</h1>
-      <a href={ui.noAccessUrl} className="press c-primary" style={{ minHeight: 56, padding: '0 32px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', fontSize: 20, fontWeight: 500, textDecoration: 'none' }}>
+      <a href={ui.noAccessUrl} className="press c-primary" style={{ minHeight: 56, padding: '0 32px', display: 'inline-flex', alignItems: 'center', fontSize: 20, fontWeight: 500, textDecoration: 'none' }}>
         {ui.noAccessLink}
       </a>
       <SignOutIconButton label={ui.logout} />

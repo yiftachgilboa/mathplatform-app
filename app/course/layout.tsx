@@ -10,7 +10,7 @@ const rubik = Rubik({
   subsets: ['latin', 'hebrew'],
 })
 
-export const metadata: Metadata = { title: 'kidodo' }
+export const metadata: Metadata = { title: 'blocki', icons: { icon: '/course/favicon.svg' } }
 
 export default function CourseLayout({ children }: { children: React.ReactNode }) {
   return <div className={`course ${rubik.variable}`}><HoverHop />{children}</div>

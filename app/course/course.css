@@ -626,3 +626,5 @@
   .pr-tile2{width:88px;height:88px;--sc:14px}
   .pr-tile2 b{font-size:32px}
 }
+/* דוח ההורה: הילד שנבחר בזוג הכחול (כחול = המגדל), לא בירוק — ירוק שמור ל״הושלם״ (13.12.2026) */
+.pr-kids a[data-sel]{background:#DFF3FF;border-color:#DFF3FF;color:#176FBE}

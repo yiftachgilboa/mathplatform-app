@@ -84,7 +84,7 @@ export default function ParentReport({ course, report, childName, kids, childId,
         {/* נוף מהספרייה מאחורי הסרגל: מהקישור ועד הפינה מתחת ללוגו */}
         <Landscape />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="pr-logo" src="/course/kidodo-logo.svg" alt="blocki" />
+        <img className="pr-logo" src="/course/blocki-logo.svg" alt="blocki" />
         <a className="pr-back" href={childHref}>{fill(ui.toChild, { name: childName })}</a>
       </header>
 
