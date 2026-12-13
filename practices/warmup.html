@@ -11,25 +11,24 @@
 <script src="../art/lowpoly.js"></script>
 <style>
 /* חימום — ״בונים את המגדל מחדש״ (13.12.2026): אבן מכל שיעור שכבר נלמד (עד 6, קודם מה שהכי הרבה זמן לא נגעו בו).
-   הדמות מחזיקה את האבן מעל הראש, התרגיל על לוח מעליה, 3 תשובות עוקבות. נכון = האבן עולה למקום שלה במגדל.
-   טעות = האבן נסדקת ושלוש חתיכות נופלות; כל חתיכה = תרגיל קל מאותה אבן, ונכון מחזיר אותה. אחרי 5 טעויות באבן — ממשיכים.
-   בלי רודף, בלי מטבעות. בסוף הגג יורד על המגדל ומסך הסיום (כוכבים לפי טעויות). */
+   מקדש: דלת סתרים בקיר מסתובבת ומגלה תרגיל מלבנים (כל מספר בלבנה משלו, מקום ריק לתשובה) ושלושה אריחי תשובה על הרצפה.
+   האבן של השיעור מרחפת מעל הדלת. בוחרים אריח ← הדמות מרימה אותו ושמה אותו בקיר (רעש אבן נגררת).
+   נכון = הסמל של האבן זוהר בתכלת והאבן עולה למגדל שעל פודיום הזהב. טעות = האבן מתפרקת לשלוש חתיכות; כל חתיכה = תרגיל קל.
+   מגדל שלם ← זוהר 2 שניות ← מתפוצץ ← תיבת האוצר במקומו ← מסך הסיום. בלי רודף, בלי מטבעות לחשבון. */
 :root{--ink:#33373b;--kblue:#176fbe;--ok:#1FA36A;--bad:#EF5C55;--cream:#F7F3EC;--stone:#D4CDC3}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden}
 body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;background:#2A283A}
 button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
-.cloud{animation:cloudDrift linear infinite}
-@keyframes cloudDrift{from{transform:translateX(-220px)}to{transform:translateX(1300px)}}
 #held,#fly{filter:drop-shadow(0 3px 0 rgba(20,18,32,.5))}   /* the stone stands out of the dark temple */
 #scene{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block;direction:ltr;user-select:none;-webkit-user-select:none;overflow:visible}
+#scene text{font-family:Rubik,system-ui,sans-serif;font-weight:500}
 .ghost polygon{fill:#fff!important;stroke:#fff!important}
 .carve path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .carve .lo{stroke:#F7F3EC;stroke-width:2.6;opacity:.85}
 .carve .hi{stroke:#3B3631;stroke-width:2}
 .crack{fill:none;stroke:#3B3631;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.peb{cursor:default}
 /* buttons and the top bar, as in every game */
 .side{position:fixed;left:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center}
 .iconbtn svg{width:22px;height:22px;display:block}
@@ -44,37 +43,31 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 body.inside .top{padding-right:62px}   /* in the course: room for its ✕ in the top-right corner */
 header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin-top:8px;pointer-events:auto}
 .treasure{display:flex;align-items:center;gap:6px;padding:4px 0}
-.pbar{--g:26px;position:relative;width:150px;height:16px;border-radius:8px;background:rgba(23,111,190,.16)}
+.pbar{position:relative;width:150px;height:16px;border-radius:8px;background:rgba(23,111,190,.16)}
 .pfill{position:absolute;inset-inline-start:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(180deg,#FFD95A 0 50%,#FFC531 50%);transition:width .8s cubic-bezier(.3,1.4,.5,1)}
-.pgems{position:absolute;inset:0}
-.pgem{position:absolute;top:50%;width:var(--g);height:var(--g);margin-top:calc(var(--g) / -2);margin-inline-start:calc(var(--g) / -2);display:flex;align-items:center;justify-content:center}
-.pgem svg{width:100%;height:100%;display:block;overflow:visible}
-.pgem.off svg{filter:grayscale(1) brightness(1.25) contrast(.7);opacity:.75}
-.pgem.pop svg{animation:mpop .5s}
-@keyframes mpop{40%{transform:scale(1.4)}}
-.roofTop{display:inline-flex;flex:none;line-height:0}
-.roofTop svg{display:block;overflow:visible}
-.roofTop.bump svg{animation:bump .5s}
+.chestTop{display:inline-flex;flex:none;line-height:0}
+.chestTop svg{display:block;overflow:visible}
+.chestTop.bump svg{animation:bump .5s}
 @keyframes bump{30%{transform:scale(1.25,.85)}60%{transform:scale(.9,1.15)}}
-@media(max-width:559px){.pbar{--g:22px;width:118px;height:12px}.treasure{gap:4px}}
-@media(min-width:700px){.treasure{gap:10px;padding:4px 14px}.pbar{--g:30px;width:190px;height:18px;border-radius:9px}}
-/* the exercise board and the answers: the cut tile of the design system (cream, stone edge) */
-.cut{clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
-.card{--c:14px;position:fixed;left:0;top:0;z-index:5;background:var(--cream);box-shadow:inset 0 -6px 0 var(--stone);padding:6px 22px 12px;text-align:center;pointer-events:none;transition:opacity .25s}
-.card .who{display:block;font-size:14px;color:#6B7177;line-height:1.3}
-.card .ex{display:block;font-size:34px;font-weight:500;line-height:1.15;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
-.card.hide{opacity:0}
-.card.swap .ex{animation:txtIn .3s both}
-@media(max-width:559px){.card .ex{font-size:30px}.card{padding:5px 16px 11px}}
-.answers{position:fixed;left:0;top:0;z-index:6;display:flex;gap:12px;direction:ltr}
-.ans{--c:12px;width:84px;height:72px;font-size:32px;font-weight:500;color:var(--kblue);background:var(--cream);box-shadow:inset 0 -6px 0 var(--stone);display:flex;align-items:center;justify-content:center;padding-bottom:4px;transition:transform .12s,opacity .3s}
-.ans:active{transform:scale(.94)}
-.ans.ok{background:#DFF6EE;box-shadow:inset 0 -6px 0 #B7E8D7;color:#23866E}
-.ans.bad{color:var(--bad);animation:drop .7s ease-in forwards;pointer-events:none}
-@keyframes drop{20%{transform:translateX(-6px) rotate(-4deg)}40%{transform:translateX(6px) rotate(4deg)}100%{transform:translateY(60px) rotate(12deg);opacity:0}}
-.ans.in{animation:ansIn .35s cubic-bezier(.3,1.5,.5,1) both}
-@keyframes ansIn{from{transform:translateY(30px) scale(.6);opacity:0}}
-@media(max-width:559px){.ans{width:74px;height:66px;font-size:29px}.answers{gap:10px}}
+@media(max-width:559px){.pbar{width:118px;height:12px}.treasure{gap:4px}}
+@media(min-width:700px){.treasure{gap:10px;padding:4px 14px}.pbar{width:190px;height:18px;border-radius:9px}}
+/* the answer tiles: stone bricks on the floor in front of the secret door */
+.tile{position:fixed;left:0;top:0;z-index:6;padding:0;background:none;line-height:0;filter:drop-shadow(0 4px 0 rgba(20,18,32,.6))}
+.tile svg{display:block;overflow:visible}
+.tile text{font-family:Rubik,system-ui,sans-serif;font-weight:500}
+.tile.in{animation:tileUp .45s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes tileUp{from{transform:translateY(28px) scale(.7);opacity:0}}
+.tile.go{pointer-events:none;transform-origin:50% 50%}
+/* the treasure chest: appears on the podium where the tower was, calls until the child taps it */
+.wchest{position:fixed;left:0;top:0;background:none;padding:0;line-height:0;z-index:6;filter:drop-shadow(0 6px 0 rgba(20,18,32,.4));animation:chestIn .55s cubic-bezier(.3,1.5,.5,1) both;transform-origin:50% 100%}
+.wchest[hidden]{display:none}
+.wchest svg{display:block;overflow:visible}
+@keyframes chestIn{from{transform:scale(.2);opacity:0}}
+.wchest.idle svg{animation:chestCall 1.6s ease-in-out infinite}
+@keyframes chestCall{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-5deg) scale(1.04)}80%{transform:rotate(5deg) scale(1.04)}90%{transform:rotate(-3deg)}}
+.hand{position:fixed;left:0;top:0;z-index:200;pointer-events:none;opacity:0;filter:drop-shadow(0 4px 4px rgba(20,10,40,.4))}
+.coinp{position:fixed;left:0;top:0;pointer-events:none;z-index:1001;will-change:transform,opacity;line-height:0}
+@media(prefers-reduced-motion:reduce){.wchest.idle svg{animation:none}}
 /* end screen (same as the other games) */
 .center{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:max(70px,13dvh);gap:16px;text-align:center;z-index:80}
 .center[hidden]{display:none}
@@ -86,24 +79,24 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .rise{animation:rise .5s ease-out both}
 @keyframes rise{from{transform:translateY(24px);opacity:0}}
 .endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
-.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
-.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
 .endbtn{width:92px;height:92px;display:flex;align-items:center;justify-content:center;background:none center/100% 100% no-repeat;filter:drop-shadow(0 6px 0 rgba(20,10,40,.28));transition:transform .12s}
 .endbtn svg{width:40px;height:40px}
 .endbtn:active{transform:scale(.93)}
 .endbtn:disabled{opacity:.6}
 .endbtn.next{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%2372c09a%22 stroke=%22%2372c09a%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%235db78c%22 stroke=%22%235db78c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23288c5c%22 stroke=%22%23288c5c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%23257f53%22 stroke=%22%23257f53%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%2322774e%22 stroke=%22%2322774e%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%232c9965%22 stroke=%22%232c9965%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%234cb080%22 stroke=%22%234cb080%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%2361b98f%22 stroke=%22%2361b98f%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%232fa36b%22/%3E%3C/svg%3E")}
 .endbtn.again{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%237b9dea%22 stroke=%22%237b9dea%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%23688fe7%22 stroke=%22%23688fe7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23345fc1%22 stroke=%22%23345fc1%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%233057af%22 stroke=%22%233057af%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%232d51a4%22 stroke=%22%232d51a4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%233968d3%22 stroke=%22%233968d3%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%235883e4%22 stroke=%22%235883e4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%236c92e7%22 stroke=%22%236c92e7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%233D6FE0%22/%3E%3C/svg%3E")}
-@media(prefers-reduced-motion:reduce){.cloud{animation:none}}
 </style>
 </head>
 <body>
 <svg class="bg" id="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice"></svg>
 <svg id="scene" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="mglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>
+    <filter id="towerGlow" x="-60%" y="-30%" width="220%" height="160%"><feDropShadow id="towerGlowS" dx="0" dy="0" stdDeviation="0" flood-color="#FFD95A" flood-opacity="1"/></filter>
+  </defs>
   <g id="tower"></g>
-  <g id="roof"></g>
+  <g id="door"><g id="doorFrame"></g><g id="doorPanel"><g id="doorFace"></g><rect id="doorShade" fill="#24222F" opacity="0"/></g></g>
   <g id="heroWrap"><g id="heroBody"></g></g>
-  <g id="pebbles"></g>
   <g id="held"></g>
   <g id="fly"></g>
   <g id="fx"></g>
@@ -116,11 +109,12 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 <div class="top">
   <div class="bubble off" id="bubble" role="status"><span class="txt" id="btxt"></span></div>
   <header><div class="treasure" id="treasure">
-    <div class="pbar" aria-label="אבנים"><div class="pfill" id="pfill"></div><div class="pgems" id="pgems"></div></div>
-    <span class="roofTop" id="roofTop"></span></div></header>
+    <div class="pbar" aria-label="אבנים"><div class="pfill" id="pfill"></div></div>
+    <span class="chestTop" id="chestTop"></span></div></header>
 </div>
-<div class="card cut hide" id="card"><span class="who" id="who"></span><span class="ex" id="ex"></span></div>
-<div class="answers" id="answers"></div>
+<div id="tiles"></div>
+<button class="wchest" id="wchest" hidden aria-label="לפתוח את תיבת האוצר"></button>
+<div class="hand" id="hand"></div>
 <div class="center endscreen" id="end" hidden>
   <div class="stars" id="stars" dir="ltr"></div>
   <div class="endbtns rise" style="animation-delay:1.2s">
@@ -134,6 +128,7 @@ const CFG={
   PEBBLES:3,          // a mistake breaks the stone into 3 pieces: 3 easy exercises of the same key put it back
   GIVE_UP:5,          // after 5 mistakes on one stone it goes up anyway (and the next stone comes)
   STAR3:1, STAR2:4,   // mistakes in the game: 0–1 = 3 stars, 2–4 = 2, more = 1
+  GLOW_MS:2000,       // the finished tower glows this long, then bursts and the chest is there
 };
 const KP=window.KidodoPractice||{answer(){},complete:()=>Promise.resolve(),next(){location.reload()},exit(){history.back()},learned:()=>false,learn(){}};
 const EX=window.KidodoExercises;
@@ -142,7 +137,8 @@ const $=id=>document.getElementById(id);
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), U=(a,b)=>a+Math.random()*(b-a);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const tween=(ms,f)=>new Promise(r=>{const t0=performance.now();(function st(t){const q=Math.min(1,Math.max(0,(t-t0)/ms));f(q);q<1?requestAnimationFrame(st):r()})(t0)});
-const easeOut=q=>1-Math.pow(1-q,3), easeIO=q=>q*q*(3-2*q), backOut=q=>{const c=1.6;return 1+(c+1)*Math.pow(q-1,3)+c*Math.pow(q-1,2)};
+const easeOut=q=>1-Math.pow(1-q,3), easeIO=q=>q*q*(3-2*q);
+const CYAN='#2EB6EA', CYAN_L='#BFE8EC', CYAN_W='#DFF3FF';   // the magic glow (the palette's light blue)
 
 /* ---------- the stones: from the course (?s=[{k,i,n,t}] — key, carved icon, name, the lesson's sentence), in the lessons' order:
    the first lesson is the foundation. Opened on its own: four demo stones ---------- */
@@ -164,37 +160,36 @@ function question(k,hard,not){
 
 /* ---------- art: the knowledge stone (the rock of the library, as in the course's panel), the icon carved in it ---------- */
 const CAM=LP.camera({a:.3});
-/* the warm-up stone (new art, awaiting approval): the library's rock cut into three pieces that fit together — seams from a point
-   near the middle. A mistake breaks it into the three; a fixed piece goes back. Centred on 0,0, 100 units wide */
-const CUTS=[{a:105,C:[-4,4]},{a:125,C:[-10,4]},{a:90,C:[2,6]}], GAP=1.8;   // per rock: three seams 120° apart from C — pieces of equal size
+/* the warm-up stone (new art, awaiting approval): the library's rock, which can break into three pieces that fit together —
+   seams from a point near the middle. Whole, it is drawn as one rock (no seams); broken, as the three pieces. 100 units wide */
+const CUTS=[{a:105,C:[-4,4]},{a:125,C:[-10,4]},{a:90,C:[2,6]}];   // per rock: three seams 120° apart from C — pieces of equal size
 function clipHalf(P,C,d,sg){const o=[];for(let i=0;i<P.length;i++){const A=P[i],B=P[(i+1)%P.length],
   fa=sg*(d[0]*(A[1]-C[1])-d[1]*(A[0]-C[0])),fb=sg*(d[0]*(B[1]-C[1])-d[1]*(B[0]-C[0]));
   if(fa>=0)o.push(A);if((fa>=0)!==(fb>=0)){const t=fa/(fa-fb);o.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t])}}return o}
+const polyM=(P,fill)=>`<polygon points="${P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="${fill}" stroke="${fill}" stroke-width=".7" stroke-linejoin="round"/>`;
 const ROCKS=[.5,.9,.2].map((rot,r)=>{
   const l=LP.facets(LP.make.rock({size:100,h:1.05,seed:7,rot}),CAM),b=LP.bounds(l),k=100/b.w,ox=b.x+b.w/2,oy=b.y+b.h/2,C=CUTS[r].C,SEAMS=[0,120,240].map(d=>(CUTS[r].a+d)*Math.PI/180);
+  const whole=l.map(f=>polyM(f.pts.map(q=>[(q[0]-ox)*k,(q[1]-oy)*k]),f.fill)).join('');
   const pieces=[0,1,2].map(j=>{const a0=SEAMS[j],a1=SEAMS[(j+1)%3]+(j===2?Math.PI*2:0),d0=[Math.cos(a0),Math.sin(a0)],d1=[Math.cos(a1),Math.sin(a1)];
     let svg='',A=0,sx=0,sy=0;
     l.forEach(f=>{let P=f.pts.map(q=>[(q[0]-ox)*k,(q[1]-oy)*k]);P=clipHalf(clipHalf(P,C,d0,1),C,d1,-1);if(P.length<3)return;
       for(let i=1;i<P.length-1;i++){const w=Math.abs((P[i][0]-P[0][0])*(P[i+1][1]-P[0][1])-(P[i+1][0]-P[0][0])*(P[i][1]-P[0][1]))/2;A+=w;sx+=w*(P[0][0]+P[i][0]+P[i+1][0])/3;sy+=w*(P[0][1]+P[i][1]+P[i+1][1])/3}
-      svg+=`<polygon points="${P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="${f.fill}" stroke="${f.fill}" stroke-width=".7" stroke-linejoin="round"/>`});
-    const m=(a0+a1)/2;return {svg,dir:[Math.cos(m),Math.sin(m)],c:A?[sx/A,sy/A]:[0,0]}});
+      svg+=polyM(P,f.fill)});
+    return {svg,c:A?[sx/A,sy/A]:[0,0]}});
   const order=[0,1,2].sort((x,y)=>pieces[x].c[0]-pieces[y].c[0]);   // left to right on the screen: the order they are fixed in
-  return {pieces,order,h:b.h*k,fills:[...new Set(l.map(f=>f.fill))]}});
+  return {whole,pieces,order,h:b.h*k,fills:[...new Set(l.map(f=>f.fill))]}});
 const ASPECT=100/ROCKS[0].h;
 const CRACKS=['M-30 -18 L-14 -6 L-18 6 L-6 16'];
-const FLAME='M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1.1 2.6 2.3 3 0-3 .2-5.5.2-8z';
-const CS=44, carveMarkup=icon=>`<g class="carve" transform="translate(${-CS/2} ${-CS/2+4}) scale(${CS/24})"><path class="lo" d="${icon}" transform="translate(0 .6)"/><path class="hi" d="${icon}"/></g>`;
-const pieceAt=(R,j)=>`<g transform="translate(${(R.pieces[j].dir[0]*GAP).toFixed(2)} ${(R.pieces[j].dir[1]*GAP).toFixed(2)})">${R.pieces[j].svg}</g>`;
-/* one whole stone: the three pieces with thin seams, the icon carved across them */
+const CS=44, carveMarkup=(icon,glow)=>`<g class="carve" transform="translate(${-CS/2} ${-CS/2+4}) scale(${CS/24})">${glow?`<g class="mg" opacity="0"><path d="${icon}" stroke="${CYAN}" stroke-width="4.6" filter="url(#mglow)"/><path d="${icon}" stroke="${CYAN}" stroke-width="3"/></g>`:''}<path class="lo" d="${icon}" transform="translate(0 .6)"/><path class="hi" d="${icon}"/>${glow?`<path class="mgc" d="${icon}" stroke="${CYAN_W}" stroke-width="1.6" opacity="0"/>`:''}</g>`;
+/* one whole stone: the rock in one piece, the icon carved in it */
 function stoneMarkup(icon,{rock=0,cracks=0,ghost=false}={}){
-  const R=ROCKS[rock%ROCKS.length],body=[0,1,2].map(j=>pieceAt(R,j)).join('');
-  if(ghost)return `<g class="ghost" opacity=".14">${body}</g>`;
-  return body+carveMarkup(icon)+CRACKS.slice(0,cracks).map(d=>`<path class="crack" d="${d}"/>`).join('');
+  const R=ROCKS[rock%ROCKS.length];
+  if(ghost)return `<g class="ghost" opacity=".14">${R.whole}</g>`;
+  return R.whole+carveMarkup(icon)+CRACKS.slice(0,cracks).map(d=>`<path class="crack" d="${d}"/>`).join('');
 }
-const stoneSvg=(icon,size,o)=>`<svg width="${size}" height="${(size/ASPECT).toFixed(1)}" viewBox="-52 ${(-52/ASPECT).toFixed(1)} 104 ${(104/ASPECT).toFixed(1)}" style="overflow:visible">${stoneMarkup(icon,o)}</svg>`;
 
-/* ---------- the temple (new art, awaiting approval): big dark stone blocks, two columns, torches that flicker, statues of our
-   animals in grey stone on plinths, moss. The statues and the moss change on every entry ---------- */
+/* ---------- the temple (new art, awaiting approval): big dark stone blocks, a column, torches that flicker, one statue of our
+   animals in grey stone, its back to us, on a plinth; moss. The statue and the moss change on every entry ---------- */
 function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}}
 const SEED=Math.floor(Math.random()*1e9);
 const hx2=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
@@ -204,26 +199,24 @@ const shade=(c,k)=>k>0?mix(c,'#FFFFFF',k):mix(c,'#000000',-k);
 const WALL=['#433F5A','#3D3A52','#3A4058','#47435E','#38364C','#3F4459'];   // purple / grey / blue-grey stone
 const MORTAR='#24222F', FLOOR=['#36344A','#3B3850','#33324A'], COL='#4D4A63';
 const MOSS=['#4A6B45','#57794A','#3E5B3F','#6A8A52'];
-const STATUE=['#3D3A50','#8C899F'];   // dark and light of the grey stone; each animal is recoloured between them by brightness
-const STATUE_MAKE=[()=>LP.make.critter({kind:'fox',size:100}),()=>LP.make.critter({kind:'bear',size:100}),()=>LP.make.critter({kind:'rabbit',size:100}),
-  ()=>LP.make.critter({kind:'monster',size:100}),()=>LP.make.bird({big:true,size:100}),()=>LP.make.hedgehog({size:100}),()=>LP.make.alien({size:100})];
-const stoneGrey=h=>{const c=hx2(h),l=(.3*c[0]+.59*c[1]+.11*c[2])/255;return mix(STATUE[0],STATUE[1],Math.min(1,.08+Math.pow(l,.85)*1.05))};
-const STATUES=(()=>{const R=rng(SEED+7),idx=[...STATUE_MAKE.keys()].sort(()=>R()-.5).slice(0,3);
-  return idx.map(i=>{const o=STATUE_MAKE[i](),b=LP.bounds(LP.facets(o,CAM));
-    const svg=(LP.draw(o,CAM)+LP.face(o,CAM)).replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g,stoneGrey);return {svg,b,flip:R()<.5}})})();
+const BRICK='#6B687F', BRICK_OP=COL, INK='#F7F3EC';   // the exercise's bricks and the answer tiles: one stone, the numbers carved in cream
+/* the statue: an animal of the library turned away from us (no face — the eyes made it look like a sticker), in grey stone with
+   strong light and shade so it reads as a carved body */
+const STATUE_MAKE=[o=>LP.make.critter({kind:'fox',size:100,...o}),o=>LP.make.critter({kind:'bear',size:100,...o}),o=>LP.make.critter({kind:'rabbit',size:100,...o}),
+  o=>LP.make.critter({kind:'monster',size:100,...o}),o=>LP.make.bird({big:true,size:100,...o}),o=>LP.make.hedgehog({size:100,...o})];
+const STATUE=(()=>{const R=rng(SEED+7),i=Math.floor(R()*STATUE_MAKE.length),rot=Math.PI+(R()<.5?-1:1)*(.45+R()*.25);
+  const cam=LP.camera({a:.3,contrast:1.75}),o=STATUE_MAKE[i]({rot}),l=LP.facets(o,cam),b=LP.bounds(l);
+  const lo=shade(MORTAR,.04),hi=mix(MORTAR,INK,.62);
+  const grey=h=>{const c=hx2(h),v=(.3*c[0]+.59*c[1]+.11*c[2])/255;return mix(lo,hi,Math.min(1,Math.max(0,Math.pow(v,.8)*1.15-.04)))};
+  const svg=l.map(f=>{const g=grey(f.fill);return polyM(f.pts,g)}).join('');return {svg,b}})();
 const TORCH=[];   // the flames, moved every frame
 function drawTemple(){
-  const {W,H}=L,R=rng(SEED),fy=L.gy-Math.max(22,H*.055),ch=Math.max(46,Math.min(104,H*.125));
-  const cw=Math.max(40,Math.min(W*.1,H*.14));
+  const {W,H,fy}=L,R=rng(SEED),ch=Math.max(46,Math.min(104,H*.125)),cw=L.cw;
   let s=`<defs><linearGradient id="tdark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${MORTAR}" stop-opacity=".85"/><stop offset=".55" stop-color="${MORTAR}" stop-opacity="0"/></linearGradient>
     <radialGradient id="tglow"><stop offset="0" stop-color="#FF9E42" stop-opacity=".34"/><stop offset=".45" stop-color="#FF9E42" stop-opacity=".1"/><stop offset="1" stop-color="#FF9E42" stop-opacity="0"/></radialGradient></defs>`;
   s+=`<rect width="${W}" height="${H}" fill="${MORTAR}"/>`;
-  /* a block: a pillow of four faces round a point inside it, lit from the top-left */
-  const block=(x,y,w,h,c,g=3)=>{const x0=x+g,y0=y+g,x1=x+w-g,y1=y+h-g,px=x0+(x1-x0)*(.35+R()*.3),py=y0+(y1-y0)*(.35+R()*.3),P=(a,b)=>a.toFixed(1)+','+b.toFixed(1);
-    return `<polygon points="${P(x0,y0)} ${P(x1,y0)} ${P(px,py)}" fill="${shade(c,.07)}"/><polygon points="${P(x1,y0)} ${P(x1,y1)} ${P(px,py)}" fill="${shade(c,-.06)}"/>`+
-      `<polygon points="${P(x1,y1)} ${P(x0,y1)} ${P(px,py)}" fill="${shade(c,-.14)}"/><polygon points="${P(x0,y1)} ${P(x0,y0)} ${P(px,py)}" fill="${shade(c,.02)}"/>`};
   const edges=[];   // block tops and bottoms: where moss can grow
-  for(let r=0,y=fy-ch;y>-ch;r++,y-=ch){let x=-R()*ch*1.2;while(x<W){const w=ch*(1.25+R()*1.1);s+=block(x,y,w,ch,WALL[Math.floor(R()*WALL.length)]);
+  for(let y=fy-ch;y>-ch;y-=ch){let x=-R()*ch*1.2;while(x<W){const w=ch*(1.25+R()*1.1);s+=pillow(x,y,w,ch,WALL[Math.floor(R()*WALL.length)],R);
     edges.push({x:x+w*(.2+R()*.6),y:y+ch-3,down:false},{x:x+w*(.2+R()*.6),y:y+3,down:true});x+=w}}
   s+=`<rect width="${W}" height="${fy.toFixed(1)}" fill="url(#tdark)"/>`;
   /* the floor: slabs that widen toward us */
@@ -234,45 +227,48 @@ function drawTemple(){
       s+=`<polygon points="${P(a,y+1.5)} ${P(b,y+1.5)} ${P(c1,y1-1.5)}" fill="${shade(c,.04)}"/><polygon points="${P(a,y+1.5)} ${P(c1,y1-1.5)} ${P(d,y1-1.5)}" fill="${shade(c,-.05)}"/>`}
     y=y1});
   s+=`<rect x="0" y="${(fy-4).toFixed(1)}" width="${W}" height="6" fill="${shade(WALL[1],-.25)}"/>`;
-  /* the columns at the two sides: drums of stone, each with a lit face, a middle and a shadow */
-  const column=cx=>{let g='';const top=-cw;for(let yy=fy+cw*.2,k=0;yy>top;k++){const h=cw*(1+((k*37+SEED)%5)*.06);const y0=yy-h,P=(a,b)=>a.toFixed(1)+','+b.toFixed(1),hw=cw/2;
-      g+=`<polygon points="${P(cx-hw,y0+2)} ${P(cx-hw*.35,y0+2)} ${P(cx-hw*.35,yy-2)} ${P(cx-hw,yy-2)}" fill="${shade(COL,.1)}"/>`+
-        `<polygon points="${P(cx-hw*.35,y0+2)} ${P(cx+hw*.4,y0+2)} ${P(cx+hw*.4,yy-2)} ${P(cx-hw*.35,yy-2)}" fill="${COL}"/>`+
-        `<polygon points="${P(cx+hw*.4,y0+2)} ${P(cx+hw,y0+2)} ${P(cx+hw,yy-2)} ${P(cx+hw*.4,yy-2)}" fill="${shade(COL,-.2)}"/>`;yy=y0}
-    const by=fy+cw*.2,P=(a,b)=>a.toFixed(1)+','+b.toFixed(1),bw=cw*.66;
-    g+=`<polygon points="${P(cx-bw,by)} ${P(cx+bw,by)} ${P(cx+bw,by+cw*.42)} ${P(cx-bw,by+cw*.42)}" fill="${shade(COL,-.12)}"/><polygon points="${P(cx-bw,by)} ${P(cx+bw,by)} ${P(cx+bw*.92,by-cw*.08)} ${P(cx-bw*.92,by-cw*.08)}" fill="${shade(COL,.16)}"/>`;
-    edges.push({x:cx-bw*.6,y:by,down:false,big:true},{x:cx+bw*.5,y:by,down:false,big:true});return g};
-  const cl=cw*.2,cr=W-cw*.2;
-  /* the statues: under the torches, between the column and the hero and between the hero and the tower; a third one on wide screens */
-  const slots=[(cl+cw/2+L.hx-L.heroH*.4)/2,(L.hx+L.heroH*.4+L.tx-L.sw*.8)/2];
-  const right=(L.tx+L.sw*.8+cr-cw/2)/2;if(cr-cw/2-(L.tx+L.sw*.8)>H*.16)slots.push(right);
-  const sh=Math.min(H*.17,ch*1.45),ph=sh*.34;
-  slots.forEach((x,k)=>{const st=STATUES[k%STATUES.length],sc=sh/st.b.h,pw=Math.max(st.b.w*sc*1.05,sh*.62),P=(a,b)=>a.toFixed(1)+','+b.toFixed(1),py=fy+3;
+  /* the column at the left: drums of stone, each with a lit face, a middle and a shadow */
+  const P=(a,b)=>a.toFixed(1)+','+b.toFixed(1),cx=L.cl,hw=cw/2,bw=cw*.66,by=fy+cw*.2;
+  for(let yy=by,k=0;yy>-cw;k++){const h=cw*(1+((k*37+SEED)%5)*.06),y0=yy-h;
+    s+=`<polygon points="${P(cx-hw,y0+2)} ${P(cx-hw*.35,y0+2)} ${P(cx-hw*.35,yy-2)} ${P(cx-hw,yy-2)}" fill="${shade(COL,.1)}"/>`+
+      `<polygon points="${P(cx-hw*.35,y0+2)} ${P(cx+hw*.4,y0+2)} ${P(cx+hw*.4,yy-2)} ${P(cx-hw*.35,yy-2)}" fill="${COL}"/>`+
+      `<polygon points="${P(cx+hw*.4,y0+2)} ${P(cx+hw,y0+2)} ${P(cx+hw,yy-2)} ${P(cx+hw*.4,yy-2)}" fill="${shade(COL,-.2)}"/>`;yy=y0}
+  s+=`<polygon points="${P(cx-bw,by)} ${P(cx+bw,by)} ${P(cx+bw,by+cw*.42)} ${P(cx-bw,by+cw*.42)}" fill="${shade(COL,-.12)}"/><polygon points="${P(cx-bw,by)} ${P(cx+bw,by)} ${P(cx+bw*.92,by-cw*.08)} ${P(cx-bw*.92,by-cw*.08)}" fill="${shade(COL,.16)}"/>`;
+  const keep=[[cx-bw-6,-1e9,cx+bw+6,1e9]];   // where moss may not grow: the column, the statue, the door, the tower, the torches
+  /* the statue: on wide screens, between the column and the door */
+  if(L.statue){const x=L.statue.x,sh=L.statue.h,ph=sh*.34,st=STATUE,sc=sh/st.b.h,pw=Math.max(st.b.w*sc*1.05,sh*.62),py=fy+3;
     s+=`<ellipse cx="${x.toFixed(1)}" cy="${(L.gy-(L.gy-fy)*.15).toFixed(1)}" rx="${(pw*.9).toFixed(1)}" ry="${(ph*.16).toFixed(1)}" fill="${MORTAR}" opacity=".5"/>`;
-    s+=block(x-pw/2,py-ph,pw,ph,'#55526A',0)+`<polygon points="${P(x-pw/2-3,py-ph)} ${P(x+pw/2+3,py-ph)} ${P(x+pw/2,py-ph-5)} ${P(x-pw/2,py-ph-5)}" fill="#6B687F"/>`;
-    s+=`<g transform="translate(${x.toFixed(1)} ${(py-ph-5).toFixed(1)}) scale(${(st.flip?-sc:sc).toFixed(4)} ${sc.toFixed(4)}) translate(${(-st.b.x-st.b.w/2).toFixed(1)} ${(-st.b.y-st.b.h).toFixed(1)})">${st.svg}</g>`;
-    edges.push({x:x-pw*.3,y:py-ph+2,down:true},{x:x+pw*.35,y:py,down:false})});
-  /* moss: a few patches on the edges of blocks, the column bases and the plinths — in other places on every entry */
-  const MR=rng(SEED+3),pick=edges.filter(e=>e.y>H*.12&&e.x>4&&e.x<W-4).sort(()=>MR()-.5).slice(0,5+Math.floor(MR()*3));
-  pick.forEach(e=>{const m=ch*(e.big?.16:.12),n=6+Math.floor(MR()*5);
-    for(let i=0;i<n;i++){const x=e.x+(MR()-.5)*m*4,y=e.y+(MR()-.5)*m*.7,r=m*(.5+MR()*.6),c=MOSS[Math.floor(MR()*MOSS.length)],a=MR()*6;
-      s+=`<polygon points="${[0,1,2].map(q=>{const t=a+q*2.1+MR()*.4;return (x+Math.cos(t)*r).toFixed(1)+','+(y+Math.sin(t)*r*.6).toFixed(1)}).join(' ')}" fill="${c}"/>`}
-    if(e.down)for(let i=0;i<2+Math.floor(MR()*3);i++){const x=e.x+(MR()-.5)*m*3,l=m*(1.2+MR()*2.2),w=m*.28;
-      s+=`<polygon points="${(x-w).toFixed(1)},${e.y.toFixed(1)} ${(x+w).toFixed(1)},${e.y.toFixed(1)} ${(x+(MR()-.5)*w).toFixed(1)},${(e.y+l).toFixed(1)}" fill="${MOSS[i%2?0:2]}"/>`}});
-  /* the torches: on the wall above the statues; the flame and its light are moved every frame */
-  const ts=Math.max(22,Math.min(52,H*.06)),ty=Math.max(L.narrow?150:130,Math.min(fy-sh-ph-ts*2.6,fy*.42));
+    s+=pillow(x-pw/2,py-ph,pw,ph,'#55526A',R,0)+`<polygon points="${P(x-pw/2-3,py-ph)} ${P(x+pw/2+3,py-ph)} ${P(x+pw/2,py-ph-5)} ${P(x-pw/2,py-ph-5)}" fill="#6B687F"/>`;
+    s+=`<g transform="translate(${x.toFixed(1)} ${(py-ph-5).toFixed(1)}) scale(${sc.toFixed(4)}) translate(${(-st.b.x-st.b.w/2).toFixed(1)} ${(-st.b.y-st.b.h).toFixed(1)})">${st.svg}</g>`;
+    keep.push([x-pw/2-10,py-ph-sh-10,x+pw/2+10,1e9])}
+  const D=L.door;keep.push([D.x0-14,D.y0-18,D.x1+14,1e9],[L.tx-L.podW/2-12,slotOf(N-1).y-L.sh,L.tx+L.podW/2+12,1e9]);
+  const hs=L.heldW/ASPECT;keep.push([L.dc-L.heldW*1.2,L.stoneY-hs,L.dc+L.heldW*1.2,L.stoneY+hs]);
+  /* the torches: on the wall at the two sides of the door, where there is room */
+  const ts=Math.max(22,Math.min(52,H*.06)),ty=Math.max(L.narrow?140:120,D.y0-ts*.1);
   TORCH.length=0;let tg='';
-  slots.slice(0,2).forEach((x,k)=>{const P=(a,b)=>a.toFixed(1)+','+b.toFixed(1);
+  [Math.max(ts*.6,D.x0-ts*.95),D.x1+ts*.95].forEach((x,k)=>{if(x>W-ts*.5||(k===1&&x+ts*.6>L.tx-L.podW/2))return;
     tg+=`<circle id="tglow${k}" cx="${x.toFixed(1)}" cy="${(ty-ts*.6).toFixed(1)}" r="${(ts*4.2).toFixed(1)}" fill="url(#tglow)"/>`+
       `<polygon points="${P(x-ts*.1,ty+ts*.95)} ${P(x+ts*.1,ty+ts*.95)} ${P(x+ts*.13,ty)} ${P(x-ts*.13,ty)}" fill="#5A4632"/>`+
       `<polygon points="${P(x-ts*.36,ty+ts*.5)} ${P(x+ts*.36,ty+ts*.5)} ${P(x+ts*.3,ty+ts*.7)} ${P(x-ts*.3,ty+ts*.7)}" fill="${shade(MORTAR,.12)}"/>`+
       `<polygon points="${P(x-ts*.34,ty-ts*.05)} ${P(x+ts*.34,ty-ts*.05)} ${P(x+ts*.2,ty+ts*.2)} ${P(x-ts*.2,ty+ts*.2)}" fill="${shade(MORTAR,.2)}"/>`+
       `<g id="tflame${k}"><polygon points="${P(-.42,0)} ${P(-.3,-.9)} ${P(0,-1.75)} ${P(.32,-.85)} ${P(.42,0)}" fill="#FF9E42"/><polygon points="${P(-.26,0)} ${P(-.16,-.7)} ${P(.04,-1.25)} ${P(.2,-.6)} ${P(.26,0)}" fill="#FFC531"/><polygon points="${P(-.12,0)} ${P(0,-.6)} ${P(.12,0)}" fill="#FFF0B8"/></g>`+
       `<g id="tsparks${k}">${[0,1,2].map(()=>`<polygon points="0,-1 .7,0 0,1 -.7,0" fill="#FFD95A"/>`).join('')}</g>`;
-    TORCH.push({x,y:ty-ts*.04,s:ts,k})});
+    TORCH.push({x,y:ty-ts*.04,s:ts,k});keep.push([x-ts*.8,ty-ts*2.2,x+ts*.8,ty+ts*1.3])});
+  /* moss: a few patches on the edges of the wall's blocks, never on what the child looks at — in other places on every entry */
+  const MR=rng(SEED+3),m0=ch*.12,free=e=>!keep.some(r=>e.x>r[0]-m0*2.5&&e.x<r[2]+m0*2.5&&e.y>r[1]-m0*2&&e.y<r[3]+m0*2);
+  const pick=edges.filter(e=>e.y>H*.12&&e.y<fy-8&&e.x>4&&e.x<W-4&&free(e)).sort(()=>MR()-.5).slice(0,5+Math.floor(MR()*3));
+  pick.forEach(e=>{const m=m0,n=6+Math.floor(MR()*5);
+    for(let i=0;i<n;i++){const x=e.x+(MR()-.5)*m*4,y=e.y+(MR()-.5)*m*.7,r=m*(.5+MR()*.6),c=MOSS[Math.floor(MR()*MOSS.length)],a=MR()*6;
+      s+=`<polygon points="${[0,1,2].map(q=>{const t=a+q*2.1+MR()*.4;return (x+Math.cos(t)*r).toFixed(1)+','+(y+Math.sin(t)*r*.6).toFixed(1)}).join(' ')}" fill="${c}"/>`}
+    if(e.down)for(let i=0;i<2+Math.floor(MR()*3);i++){const x=e.x+(MR()-.5)*m*3,l=m*(1.2+MR()*2.2),w=m*.28;
+      s+=`<polygon points="${(x-w).toFixed(1)},${e.y.toFixed(1)} ${(x+w).toFixed(1)},${e.y.toFixed(1)} ${(x+(MR()-.5)*w).toFixed(1)},${(e.y+l).toFixed(1)}" fill="${MOSS[i%2?0:2]}"/>`}});
   $('bg').setAttribute('viewBox',`0 0 ${W} ${H}`);$('bg').innerHTML=s+tg;
   TORCH.forEach(t=>{t.fl=$('tflame'+t.k);t.gl=$('tglow'+t.k);t.sp=[...$('tsparks'+t.k).children]});
 }
+/* a block of stone: a pillow of four faces round a point inside it, lit from the top-left */
+function pillow(x,y,w,h,c,R,g=3,mid){const x0=x+g,y0=y+g,x1=x+w-g,y1=y+h-g,px=x0+(x1-x0)*(mid?mid[0]:.35+R()*.3),py=y0+(y1-y0)*(mid?mid[1]:.35+R()*.3),P=(a,b)=>a.toFixed(1)+','+b.toFixed(1);
+  return `<polygon points="${P(x0,y0)} ${P(x1,y0)} ${P(px,py)}" fill="${shade(c,.07)}"/><polygon points="${P(x1,y0)} ${P(x1,y1)} ${P(px,py)}" fill="${shade(c,-.06)}"/>`+
+    `<polygon points="${P(x1,y1)} ${P(x0,y1)} ${P(px,py)}" fill="${shade(c,-.14)}"/><polygon points="${P(x0,y1)} ${P(x0,y0)} ${P(px,py)}" fill="${shade(c,.02)}"/>`}
 function torches(now){
   const T=now/1000;
   TORCH.forEach((t,i)=>{const f=1+.09*Math.sin(T*8.7+i*2)+.06*Math.sin(T*14.3+i*5)+.03*Math.sin(T*23+i),k=Math.sin(T*4.9+i*3)*.12;
@@ -281,100 +277,193 @@ function torches(now){
     t.sp.forEach((e,j)=>{const q=(T*.55+j/3+i*.37)%1,x=t.x+Math.sin(q*7+j*2+i)*t.s*.25,y=t.y-t.s*.9-q*t.s*2.2;
       e.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(t.s*.07*(1-q*.6)).toFixed(2)})`);e.setAttribute('opacity',(q<.1?q*10:1-q).toFixed(2))})});
 }
-/* the tower: a dark foundation, the roof of two faces (the knowledge stone's head), in the blue of the logo */
-const BLUE={top:'#4F92CE',a:'#176FBE',b:'#1564AB',c:'#125896'};   // the logo's faces (design/README.md: the tower is blue)
-const roofMarkup=(w,h)=>`<polygon points="${-w/2},0 0,${-h} 0,0" fill="${BLUE.a}"/><polygon points="0,${-h} ${w/2},0 0,0" fill="${BLUE.b}"/><polygon points="${-w/2-4},0 ${w/2+4},0 ${w/2},6 ${-w/2},6" fill="${BLUE.c}"/>`;
-const ROOF_ICON=`<svg width="30" height="26" viewBox="-17 -20 34 28"><g>${roofMarkup(30,18)}</g></svg>`;
 
-/* ---------- the layout: the tower on the right, the hero on the left with the stone over the head, the board above it,
-   the answers below the ground. Everything in screen pixels ---------- */
+/* ---------- a brick with a carved label (the exercise in the door and the answer tiles) ---------- */
+function brick(x,y,w,h,c,label,ink=INK){
+  let s=pillow(x,y,w,h,c,null,1.5,[.5,.42]);
+  if(label!=null&&label!==''){const fs=h*.56,cx=x+w/2,cy=y+h*.52;
+    s+=`<text x="${cx.toFixed(1)}" y="${(cy+1.4).toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="${MORTAR}" opacity=".55">${label}</text>`+
+      `<text x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="${ink}">${label}</text>`}
+  return s;
+}
+/* the empty place in the wall: a dark hole with a faint carved ? */
+function hole(x,y,w,h){const P=(a,b)=>a.toFixed(1)+','+b.toFixed(1);
+  return `<rect x="${x+1.5}" y="${y+1.5}" width="${w-3}" height="${h-3}" fill="${shade(MORTAR,-.35)}"/>`+
+    `<polygon points="${P(x+1.5,y+1.5)} ${P(x+w-1.5,y+1.5)} ${P(x+w-6,y+7)} ${P(x+6,y+7)}" fill="${MORTAR}" opacity=".7"/>`+
+    `<text x="${(x+w/2).toFixed(1)}" y="${(y+h*.54).toFixed(1)}" font-size="${(h*.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="${shade(MORTAR,.22)}">?</text>`}
+const tokLen=t=>String(t).length;
+/* the exercise as bricks: every number its own brick, the signs on narrow darker bricks, the answer a hole (or the tile placed in it) */
+function bricksOf(q){
+  let toks=q.text.split(' ').filter(Boolean);if(!toks.includes('?'))toks=toks.concat(['=','?']);
+  const ml=Math.max(...q.opts.map(tokLen));let bh=L.bh;
+  const wOf=t=>t==='?'?bh*(.86+.3*(ml-1)):/^\d+$/.test(t)?bh*(.86+.3*(tokLen(t)-1)):bh*.55,gap=()=>bh*.1;
+  let tot=toks.reduce((a,t)=>a+wOf(t),0)+gap()*(toks.length-1),room=L.door.x1-L.door.x0-L.bh*.7;
+  if(tot>room){bh*=room/tot;tot=room}
+  let x=L.dc-tot/2;const y=L.by-bh/2;
+  return toks.map(t=>{const w=wOf(t),b={t,x,y,w,h:bh,slot:t==='?'};x+=w+gap();return b});
+}
+
+/* the tower: on a golden podium, in the blue of the logo for the stones' places */
+const GOLD={top:'#FFD95A',a:'#FFC531',b:'#F2B21B',c:'#E9A913',d:'#E08A1E'};
+
+/* ---------- the layout: the column (and the statue) at the left, the secret door in the middle, the tower at the right on its
+   podium; the hero stands in front of the door, the stone floats above the door, the answer tiles lie on the floor ---------- */
 let L={};
 function fit(){
-  const W=innerWidth,H=innerHeight,narrow=W<560,ansH=narrow?66:72;
-  const gy=H-ansH-(narrow?58:52);
-  const heroH=Math.max(78,Math.min(140,H*.2));
-  const avail=gy-86-24;                                     // under the top bar, room for the roof
-  let sh=Math.max(30,Math.min(84,avail/(N+.9)));let sw=sh*ASPECT;
-  if(sw>W*.3){sw=W*.3;sh=sw/ASPECT}
-  const tx=W-Math.max(sw*.75,Math.min(W*.24,260))-(narrow?6:30);
-  const hx=Math.max(70,Math.min(W*.4,tx-sw*.9-90));
-  const heldW=Math.max(sw,Math.min(narrow?96:118,W*.22));
-  L={W,H,narrow,ansH,gy,heroH,sh,sw,tx,hx,heldW,found:Math.max(12,sh*.24)};
+  const W=innerWidth,H=innerHeight,narrow=W<560,short=H<480;
+  const tileH=narrow?60:short?56:68;
+  const tilesY=H-tileH-(short?12:16);
+  const gy=tilesY-(short?8:14);
+  const fy=gy-Math.max(18,H*.05);
+  const heroH=Math.max(74,Math.min(140,H*.2));
+  const pd=Math.max(30,Math.min(84,H*.11));                   // the golden podium
+  const topY=short?62:84,avail=gy-pd-topY-10;
+  let sh=Math.max(28,Math.min(84,avail/(N*.9+.3)));let sw=sh*ASPECT;
+  const swMax=W*(narrow?.22:.17);if(sw>swMax){sw=swMax;sh=sw/ASPECT}
+  const podW=Math.max(sw*1.45,64);
+  const tx=W-podW/2-(narrow?4:Math.max(20,W*.04));
+  const cw=Math.max(40,Math.min(W*.1,H*.14)),cl=cw*.2,colR=cl+cw*.66;
+  const spanR=tx-podW/2-(narrow?8:26);
+  const stH=Math.min(H*.17,Math.max(46,Math.min(104,H*.125))*1.45),stW=stH*.9;
+  let spanL=colR+(narrow?4:10),statue=null;
+  if(!narrow&&spanR-colR-stW-30>=300){statue={x:colR+12+stW/2,h:stH};spanL=colR+stW+30}
+  const dw=Math.min(spanR-spanL,narrow?1e9:560),x0=spanL+(spanR-spanL-dw)/2,x1=x0+dw,dc=(x0+x1)/2;
+  const bh=narrow?48:short?42:56;
+  const by=gy-heroH-bh*.5-(short?10:22);
+  const y0=by-bh*.66-3;                                     // the door's top: the bricks' band right under the lintel
+  const heldW=narrow?86:short?66:100,stoneY=y0-10-heldW/ASPECT*.5;
+  const hx=Math.max(heroH*.36,x0+heroH*.28);
+  L={W,H,narrow,short,tileH,tilesY,gy,fy,heroH,pd,sh,sw,podW,tx,cw,cl,statue,door:{x0,x1,y0,y1:fy},dc,bh,by,heldW,stoneY,hx};
+  setHome(hx);   // (H here is the screen's height)
   $('scene').setAttribute('viewBox',`0 0 ${W} ${H}`);
-  drawTemple();drawTower();placeHero();placeHeld();placeCard();placeAnswers();
+  drawTemple();drawTower();drawDoor();placeHero();placeHeld();placeTiles();
+  if(chest)placeChest();
 }
-const slotOf=i=>{const k=1-i*.035;return {x:L.tx,y:L.gy-L.found-L.sh*(i+.5)*.9,w:L.sw*k}};
-const heldPos=()=>({x:L.hx,y:L.gy-L.heroH-L.heldW/ASPECT*.5-8+Math.sin(performance.now()/520)*3});
+const slotOf=i=>{const k=1-i*.035;return {x:L.tx,y:L.gy-L.pd-L.sh*(i+.5)*.9,w:L.sw*k}};
+const heldPos=()=>({x:L.dc,y:L.stoneY+Math.sin(performance.now()/520)*3});
 
 /* ---------- state ---------- */
-let STONES,idx,phase,busy,mistakes,firstTry,Q,peb,pebDone,stoneMist,flyer=null;
-const H={pose:'stand',expr:null,look:null,idle:true,rot:0};
+let STONES,idx,phase,busy,mistakes,firstTry,Q,filled,peb,pebDone,stoneMist,towerGone=false,chest=null;
+const H={pose:'stand',expr:null,look:null,idle:true,rot:0,x:0,hop:0};
+const H0={moved:false};
+function setHome(hx){if(!H0.moved||H.x==null)H.x=hx}
 
 function drawTower(){
-  const fw=L.sw*1.3,fh=L.found;
-  let s=`<polygon points="${L.tx-fw/2},${L.gy-fh} ${L.tx+fw/2},${L.gy-fh} ${L.tx+fw/2+6},${L.gy} ${L.tx-fw/2-6},${L.gy}" fill="${BLUE.c}"/><polygon points="${L.tx-fw/2},${L.gy-fh} ${L.tx+fw/2},${L.gy-fh} ${L.tx+fw/2-5},${L.gy-fh-5} ${L.tx-fw/2+5},${L.gy-fh-5}" fill="${BLUE.top}"/>`;
-  STONES.forEach((st,i)=>{const p=slotOf(i);
-    s+=`<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${(p.w/100).toFixed(4)})" ${st.placed?'data-hop=""':''}>${st.placed?`<g>${stoneMarkup(st.i,{rock:i,cracks:st.weak?1:0})}</g>`:stoneMarkup(st.i,{rock:i,ghost:true})}</g>`});
+  const {tx,gy,pd,podW}=L,P=(a,b)=>a.toFixed(1)+','+b.toFixed(1);
+  /* the podium: three golden tiers, each with a lit top and a front */
+  const tier=(w,y,h,front,top)=>`<polygon points="${P(tx-w/2,y)} ${P(tx+w/2,y)} ${P(tx+w/2,y+h)} ${P(tx-w/2,y+h)}" fill="${front}"/><polygon points="${P(tx-w/2,y)} ${P(tx+w/2,y)} ${P(tx+w/2-5,y-5)} ${P(tx-w/2+5,y-5)}" fill="${top}"/>`+
+    `<polygon points="${P(tx+w/2-w*.18,y)} ${P(tx+w/2,y)} ${P(tx+w/2,y+h)} ${P(tx+w/2-w*.18,y+h)}" fill="${GOLD.d}" opacity=".55"/>`;
+  let s=`<ellipse cx="${tx}" cy="${(gy-2).toFixed(1)}" rx="${(podW*.62).toFixed(1)}" ry="7" fill="${MORTAR}" opacity=".6"/>`;
+  s+=tier(podW,gy-pd*.46,pd*.46,GOLD.c,GOLD.top)+tier(podW*.8,gy-pd*.78,pd*.32,GOLD.b,GOLD.a)+tier(podW*.92,gy-pd,pd*.22,GOLD.c,GOLD.top);
+  if(!towerGone)STONES.forEach((st,i)=>{const p=slotOf(i);
+    s+=`<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${(p.w/100).toFixed(4)})">${st.placed?stoneMarkup(st.i,{rock:i,cracks:st.weak?1:0}):stoneMarkup(st.i,{rock:i,ghost:true})}</g>`});
   $('tower').innerHTML=s;
-  if(roofOn)drawRoof(1);
-}
-let roofOn=false;
-function drawRoof(q){
-  const top=slotOf(N-1),w=top.w*1.12,h=L.sh*.8,y0=top.y-L.sh*.45,y=y0-(1-q)*(L.gy);
-  $('roof').innerHTML=`<g transform="translate(${L.tx.toFixed(1)} ${y.toFixed(1)})">${roofMarkup(w,h)}</g>`;
 }
 
-/* ---------- the hero: alive (looks at the stone it holds / at the pointer), as in every game ---------- */
+/* ---------- the secret door: a frame in the wall, a panel of big blocks that turns on its middle and shows the next exercise ---------- */
+function doorFace(q){
+  const D=L.door,R=rng(SEED+11),rh=L.bh*1.3;let s='';
+  const band=q?[L.by-L.bh*.66,L.by+L.bh*.66]:null;
+  const rowsIn=(ya,yb)=>{for(let y=ya;y<yb-2;){const h=Math.min(rh,yb-y);let x=D.x0-R()*rh*.6;
+    while(x<D.x1){const w=Math.min(rh*(1.1+R()*.8),D.x1-x),xa=Math.max(x,D.x0),wa=Math.min(x+w,D.x1)-xa;if(wa>4)s+=pillow(xa,y,wa,h,shade(WALL[Math.floor(R()*WALL.length)],.07),R);x+=w}y+=h}};
+  if(!band)rowsIn(D.y0,D.y1);
+  else{rowsIn(D.y0,band[0]);rowsIn(band[1],D.y1);
+    s+=`<rect x="${D.x0}" y="${band[0].toFixed(1)}" width="${(D.x1-D.x0).toFixed(1)}" height="${(band[1]-band[0]).toFixed(1)}" fill="${shade(WALL[4],-.32)}"/>`;
+    bricksOf(q).forEach(b=>{if(!b.slot)s+=brick(b.x,b.y,b.w,b.h,/^\d+$/.test(b.t)?BRICK:BRICK_OP,b.t);
+      else s+=filled!=null?brick(b.x,b.y,b.w,b.h,BRICK,filled.v,filled.ink):hole(b.x,b.y,b.w,b.h)})}
+  /* a thin carved line round the panel: this part of the wall is a door */
+  s+=`<rect x="${D.x0+3}" y="${D.y0+3}" width="${(D.x1-D.x0-6).toFixed(1)}" height="${(D.y1-D.y0-6).toFixed(1)}" fill="none" stroke="${shade(WALL[3],.16)}" stroke-width="1.5" opacity=".7"/>`;
+  return s;
+}
+function drawDoor(){
+  const D=L.door,P=(a,b)=>a.toFixed(1)+','+b.toFixed(1),lh=Math.max(16,L.bh*.42),R=rng(SEED+19);
+  /* the frame: the dark gap round the panel and a lintel stone above it */
+  $('doorFrame').innerHTML=`<rect x="${D.x0-6}" y="${D.y0-6}" width="${(D.x1-D.x0+12).toFixed(1)}" height="${(D.y1-D.y0+6).toFixed(1)}" fill="${shade(MORTAR,-.45)}"/>`+
+    pillow(D.x0-16,D.y0-6-lh,D.x1-D.x0+32,lh,shade(COL,.04),R,0)+
+    `<polygon points="${P(L.dc-lh*.28,D.y0-6-lh*.5)} ${P(L.dc,D.y0-6-lh*.82)} ${P(L.dc+lh*.28,D.y0-6-lh*.5)} ${P(L.dc,D.y0-6-lh*.18)}" fill="${shade(MORTAR,-.2)}"/>`;
+  $('doorFace').innerHTML=doorFace(Q);
+  const sh=$('doorShade');sh.setAttribute('x',D.x0);sh.setAttribute('y',D.y0);sh.setAttribute('width',D.x1-D.x0);sh.setAttribute('height',D.y1-D.y0);
+  turnDoor(1);
+}
+function turnDoor(sx){
+  $('doorPanel').setAttribute('transform',`translate(${L.dc.toFixed(1)} 0) scale(${Math.max(.02,sx).toFixed(3)} 1) translate(${(-L.dc).toFixed(1)} 0)`);
+  $('doorShade').setAttribute('opacity',((1-sx)*.75).toFixed(2));
+}
+/* the door turns half a round: the old face goes, the new exercise comes; the tiles rise from the floor */
+async function rotateDoor(q){
+  clearTiles();SFX.play('door');let swapped=false;filled=null;
+  await tween(720,t=>{const a=easeIO(t)*Math.PI,sx=Math.abs(Math.cos(a));
+    if(!swapped&&t>=.5){swapped=true;Q=q;$('doorFace').innerHTML=doorFace(Q)}turnDoor(sx)});
+  turnDoor(1);SFX.play('thud');
+  showTiles(q);
+}
+
+/* ---------- the answer tiles: stone bricks on the floor ---------- */
+function tileSize(q){const ml=Math.max(...q.opts.map(tokLen)),h=L.tileH;return {w:Math.round(h*Math.max(1.12,.86+.3*(ml-1)+.18)),h}}
+function tileSvg(v,w,h){return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${brick(0,0,w,h,BRICK,v)}</svg>`}
+function showTiles(q){
+  const box=$('tiles');box.innerHTML='';const {w,h}=tileSize(q);
+  q.opts.slice().sort((a,b)=>a-b).forEach((v,j)=>{const b=document.createElement('button');b.className='tile in';b.dataset.v=v;b.dataset.hop='self';
+    b.setAttribute('aria-label',String(v));b.style.animationDelay=(j*.07)+'s';b.innerHTML=tileSvg(v,w,h);b.onclick=()=>choose(v,b);box.appendChild(b)});
+  placeTiles();SFX.play('pop');busy=false;
+}
+function clearTiles(){$('tiles').innerHTML=''}
+function placeTiles(){
+  const els=[...$('tiles').children].filter(e=>!e.classList.contains('go'));if(!els.length)return;
+  const w=els[0].offsetWidth||80,gap=L.narrow?10:14,tot=els.length*w+(els.length-1)*gap;
+  let x=Math.max(8,Math.min(L.W-tot-8,L.dc-tot/2));
+  els.forEach((e,j)=>{e.style.left=(x+j*(w+gap)).toFixed(0)+'px';e.style.top=L.tilesY.toFixed(0)+'px'});
+}
+function setTile(el,cx,cy,k=1){const w=el.offsetWidth,h=el.offsetHeight;el.style.left=(cx-w/2).toFixed(1)+'px';el.style.top=(cy-h/2).toFixed(1)+'px';el.style.transform=`scale(${k.toFixed(3)})`}
+
+/* ---------- the hero: alive (looks at the stone / the tile it carries / the pointer), walks to the tile and carries it ---------- */
 const HERO_UNITS=LP.bounds(LP.facets(LP.hero(LOOK,{pose:'stand'}),CAM)).h;
 LP.perform($('heroBody'),{a:.3,fps:30,mind:LP.mind({turn:.3}),make:p=>LP.hero(LOOK,p),
   input:()=>({pose:H.pose,expression:H.expr,look:H.look,idle:H.idle,rot:H.rot})});
-function placeHero(){const s=L.heroH/HERO_UNITS;$('heroWrap').setAttribute('transform',`translate(${L.hx.toFixed(1)} ${L.gy.toFixed(1)}) scale(${s.toFixed(4)})`)}
+function placeHero(){const s=L.heroH/HERO_UNITS;$('heroWrap').setAttribute('transform',`translate(${H.x.toFixed(1)} ${(L.gy-H.hop).toFixed(1)}) scale(${s.toFixed(4)})`)}
+const TURN=1.15;   // the body turned toward where it walks
+let walkId=0;
+async function walkTo(x,carry){
+  const id=++walkId,d=x-H.x;if(Math.abs(d)<4)return true;const x0=H.x,ms=Math.min(900,Math.max(220,Math.abs(d)/(L.heroH*2.6)*1000)),steps=Math.max(2,Math.round(Math.abs(d)/(L.heroH*.35)));
+  H0.moved=true;H.idle=false;H.pose=carry?'holdBoth':'walk';H.rot=d>0?TURN:-TURN;
+  await tween(ms,q=>{if(id!==walkId)return;H.x=x0+d*easeIO(q);H.hop=carry?Math.abs(Math.sin(q*Math.PI*steps))*L.heroH*.05:0;placeHero();if(carry&&carry.el)setTile(carry.el,...carry.at())});
+  if(id!==walkId)return false;
+  H.hop=0;H.rot=0;H.idle=true;if(!carry)H.pose='stand';placeHero();return true;
+}
+const aboveHead=()=>[H.x,L.gy-H.hop-L.heroH*1.0-L.tileH*.56];
+function goHome(){walkTo(L.hx).then(ok=>{if(ok)H0.moved=false})}
 
-/* the stone in the hands (above the head): three pieces, each at home (t=0) or floating in a row at the same height (t=1) */
-let held=null;   // {i, rock, op, shake, t[3], lift[3], rot[3], icon, on, ps}
+/* the stone above the door: whole (t=0) or its three pieces floating in a row at the same height (t=1) */
+let held=null;   // {i, rock, op, shake, t[3], lift[3], rot[3], icon, glow, on, ps, whole}
 function buildHeld(){
   const g=$('held');if(!held){g.innerHTML='';return}
   const R=ROCKS[held.rock];
-  g.innerHTML=[0,1,2].map(j=>`<g><ellipse cx="${R.pieces[j].c[0].toFixed(1)}" cy="${(R.pieces[j].c[1]+24).toFixed(1)}" rx="30" ry="8" fill="none" stroke="#FFD95A" stroke-width="6" opacity="0"/>${R.pieces[j].svg}</g>`).join('')+`<g>${carveMarkup(STONES[held.i].i)}</g>`;
-  held.els=[...g.children];
+  g.innerHTML=`<g>${R.whole}</g>`+[0,1,2].map(j=>`<g><ellipse cx="${R.pieces[j].c[0].toFixed(1)}" cy="${(R.pieces[j].c[1]+24).toFixed(1)}" rx="30" ry="8" fill="none" stroke="#FFD95A" stroke-width="6" opacity="0"/>${R.pieces[j].svg}</g>`).join('')+`<g>${carveMarkup(STONES[held.i].i,true)}</g>`;
+  held.els=[...g.children];held.mg=g.querySelector('.mg');held.mgc=g.querySelector('.mgc');
 }
 const pieceW=()=>L.heldW*.56;
-function rowX(k){const s=L.heldW/100,sp=s*66,w=pieceW(),cx=Math.max(sp+w/2+16,Math.min(L.W-sp-w/2-16,L.hx));return cx+(k-1)*sp}
+function rowX(k){const s=L.heldW/100,sp=s*66,w=pieceW(),cx=Math.max(sp+w/2+16,Math.min(L.W-sp-w/2-16,L.dc));return cx+(k-1)*sp}
 function placeHeld(){
   const g=$('held');if(!held){if(g.innerHTML)g.innerHTML='';return}
   if(!held.els)buildHeld();
   const p=heldPos(),s=L.heldW/100,now=performance.now(),R=ROCKS[held.rock],sx=held.shake?Math.sin(now/30)*held.shake:0;
   g.setAttribute('opacity',held.op==null?1:held.op);
-  R.order.forEach((j,k)=>{const P=R.pieces[j],t=held.t[j],hx=p.x+(P.c[0]+P.dir[0]*GAP)*s,hy=p.y+(P.c[1]+P.dir[1]*GAP)*s,fx=rowX(k),fy=p.y;
+  const W0=held.els[0];W0.setAttribute('transform',`translate(${(p.x+sx).toFixed(1)} ${p.y.toFixed(1)}) scale(${s.toFixed(4)})`);W0.setAttribute('opacity',held.whole?1:0);
+  R.order.forEach((j,k)=>{const P=R.pieces[j],t=held.t[j],hx=p.x+P.c[0]*s,hy=p.y+P.c[1]*s,fx=rowX(k),fy=p.y;
     const on=held.on===j,bob=t*(on?-Math.abs(Math.sin(now/260))*8:Math.sin(now/430+j*2)*3),shk=on&&held.ps?Math.sin(now/25)*4:0;
     const x=hx+(fx-hx)*t+sx+shk,y=hy+(fy-hy)*t+bob-(held.lift[j]||0);
-    const el=held.els[j];el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(held.rot[j]*t).toFixed(1)}) scale(${s.toFixed(4)}) translate(${(-P.c[0]).toFixed(1)} ${(-P.c[1]).toFixed(1)})`);
+    const el=held.els[j+1];el.setAttribute('opacity',held.whole?0:1);
+    el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(held.rot[j]*t).toFixed(1)}) scale(${s.toFixed(4)}) translate(${(-P.c[0]).toFixed(1)} ${(-P.c[1]).toFixed(1)})`);
     el.firstChild.setAttribute('opacity',on?.9:0)});
-  const c=held.els[3];c.setAttribute('transform',`translate(${(p.x+sx).toFixed(1)} ${p.y.toFixed(1)}) scale(${(s*(.6+.4*held.icon)).toFixed(4)})`);c.setAttribute('opacity',held.icon.toFixed(2));
+  const c=held.els[4];c.setAttribute('transform',`translate(${(p.x+sx).toFixed(1)} ${p.y.toFixed(1)}) scale(${(s*(.6+.4*held.icon)).toFixed(4)})`);c.setAttribute('opacity',held.icon.toFixed(2));
+  if(held.mg){const gl=held.glow||0;held.mg.setAttribute('opacity',gl.toFixed(2));held.mgc.setAttribute('opacity',gl.toFixed(2))}
 }
-function placeCard(){
-  const c=$('card'),p=heldPos(),r=c.getBoundingClientRect(),w=r.width||160,h=r.height||70;
-  let x=p.x-w/2,y=p.y-L.heldW/ASPECT*.55-h-10;
-  x=Math.max(8,Math.min(L.W-w-8,x));y=Math.max(L.narrow?70:76,y);
-  c.style.transform=`translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`;
+/* the magic: the icon glows light blue, sparks rise round the stone */
+async function magic(x,y,r){
+  SFX.play('magic');
+  burst(x,y,26,[CYAN,CYAN_L,CYAN_W,'#FFFFFF'],r*1.3,r*1.1,1000,1.1);
+  for(let k=0;k<3;k++)setTimeout(()=>burst(x+U(-1,1)*r*.5,y+U(-.3,.3)*r,6,[CYAN_W,CYAN_L],r*.5,r*1.4,1300,.8),120+k*170);
 }
-function placeAnswers(){
-  const a=$('answers'),w=a.getBoundingClientRect().width||3*84+24;
-  let x=Math.max(10,Math.min(L.W-w-10,L.hx-w/2));
-  if(L.narrow)x=(L.W-w)/2;
-  a.style.transform=`translate(${x.toFixed(0)}px,${(L.H-L.ansH-(L.narrow?14:18)).toFixed(0)}px)`;
-}
-
-/* ---------- the board and the answers ---------- */
-function showQuestion(q,who){
-  Q=q;$('who').textContent=who;$('ex').textContent=q.text;
-  const c=$('card');c.classList.remove('hide','swap');void c.offsetWidth;c.classList.add('swap');placeCard();
-  const a=$('answers');a.innerHTML='';
-  q.opts.slice().sort((x,y)=>x-y).forEach((v,j)=>{const b=document.createElement('button');b.className='ans cut in';b.style.animationDelay=(j*.06)+'s';b.textContent=v;b.dataset.hop='self';
-    b.onclick=()=>choose(v,b);a.appendChild(b)});
-  placeAnswers();SFX.play('pop');
-}
-function hideQuestion(){$('card').classList.add('hide');$('answers').innerHTML=''}
 
 /* ---------- the bubble: the instruction is read aloud until the child knows the game; the rest only written ---------- */
 let heVoice=null,voiceTm=null;
@@ -392,110 +481,190 @@ function say(text,read){
 }
 function hush(){try{speechSynthesis.cancel()}catch(e){}}
 
-/* ---------- the bar: a stone for every lesson, grey until it is in the tower; the roof at the end ---------- */
-function buildBar(){
-  $('pgems').innerHTML=STONES.map((s,j)=>`<div class="pgem off" style="inset-inline-start:calc((100% - var(--g)) * ${(j+1)/N} + var(--g) / 2)">${stoneSvg(s.i,30)}</div>`).join('');
-  $('roofTop').innerHTML=ROOF_ICON;$('pfill').style.width=0;
-}
-function barStone(j){
-  const el=$('pgems').children[j];if(el)el.className='pgem pop';
-  $('pfill').style.width=((j+1)/N*100)+'%';
-}
+/* ---------- the bar: the regular bar toward the treasure chest ---------- */
+function buildBar(){$('chestTop').innerHTML=chestSvg(0,innerWidth<560?42:54);$('pfill').style.width=0}
+function barStone(j){$('pfill').style.width=((j+1)/N*100)+'%';const c=$('chestTop');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}
 
 /* ---------- the game ---------- */
 function start(){
-  STONES=LIST.map(s=>({...s,placed:false,weak:false}));idx=0;mistakes=0;firstTry=0;phase='ask';busy=true;roofOn=false;
-  $('roof').innerHTML='';$('end').hidden=true;held=null;buildBar();fit();
-  H.pose='stand';H.expr=null;H.idle=true;
+  STONES=LIST.map(s=>({...s,placed:false,weak:false}));idx=0;mistakes=0;firstTry=0;phase='ask';busy=true;towerGone=false;doneReq=null;
+  Q=null;filled=null;chest=null;tapHand(false);$('wchest').hidden=true;$('treasure').style.visibility='';$('towerGlowS').setAttribute('stdDeviation',0);$('tower').removeAttribute('filter');
+  $('end').hidden=true;held=null;clearTiles();buildBar();H0.moved=false;H.x=null;fit();
+  H.pose='stand';H.expr=null;H.idle=true;H.rot=0;
   const first=!KP.learned('warmup');
-  if(first)say('חימום! עונים על תרגיל מכל אבן, והאבן עולה למגדל.',true);
-  setTimeout(nextStone,first?600:250);
+  if(first)say('חימום! בוחרים את האריח הנכון לקיר, והאבן עולה למגדל.',true);
+  setTimeout(nextStone,first?700:300);
 }
-function nextStone(){
+async function nextStone(){
   if(idx>=N){finishTower();return}
-  const st=STONES[idx];stoneMist=0;phase='ask';
-  const h=held={i:idx,rock:idx%ROCKS.length,op:0,shake:0,t:[0,0,0],lift:[0,0,0],rot:[U(-16,-6),U(-6,6),U(6,16)],icon:1,on:-1,ps:0};buildHeld();
+  const st=STONES[idx];stoneMist=0;phase='ask';busy=true;
+  const h=held={i:idx,rock:idx%ROCKS.length,op:0,shake:0,t:[0,0,0],lift:[0,0,0],rot:[U(-16,-6),U(-6,6),U(6,16)],icon:1,glow:0,on:-1,ps:0,whole:true};buildHeld();
   tween(380,q=>{h.op=q});   // its own object: a fast answer may send it up before it has faded in
-  showQuestion(question(st.k,true),st.n);
-  busy=false;
+  await rotateDoor(question(st.k,true));
 }
+/* a tile is chosen: the hero walks to it, lifts it over the head, carries it under the hole and pushes it into the wall */
 async function choose(v,btn){
-  if(busy)return;
-  const ok=v===Q.ans;
-  if(ok){busy=true;btn.classList.add('ok');SFX.play('ok');hush();
-    if(phase==='ask'){if(!stoneMist)firstTry++;KP.learn('warmup');await sleep(260);hideQuestion();await placeStone();}
-    else await fixPiece();
-    return}
-  // a mistake: the answer falls, the stone cracks (first time) or the piece shakes; the next question is pressable at once
-  mistakes++;stoneMist++;btn.classList.add('bad');SFX.play('wrong');H.expr='puzzled';setTimeout(()=>{if(H.expr==='puzzled')H.expr=null},1400);
-  if(phase==='ask'){breakStone();return}
-  if(held){held.ps=1;setTimeout(()=>{if(held)held.ps=0},500)}
-  if(stoneMist>=CFG.GIVE_UP){busy=true;await sleep(450);hideQuestion();await giveUp();return}
+  if(busy||!Q)return;busy=true;hush();
+  const q=Q,ok=v===q.ans;
+  [...$('tiles').children].forEach(e=>{if(e!==btn)e.style.pointerEvents='none'});
+  btn.classList.remove('in');btn.classList.add('go');btn.style.animation='none';SFX.play('click');
+  const r=btn.getBoundingClientRect(),c0=[r.left+r.width/2,r.top+r.height/2];
+  await walkTo(c0[0]);
+  H.pose='holdBoth';H.rot=0;SFX.play('lift');
+  await tween(240,t=>{const e=easeOut(t),a=aboveHead();setTile(btn,c0[0]+(a[0]-c0[0])*e,c0[1]+(a[1]-c0[1])*e)});
+  const slot=bricksOf(q).find(b=>b.slot),sx=slot.x+slot.w/2,sy=slot.y+slot.h/2,k=slot.h/L.tileH;
+  const under=Math.max(L.heroH*.4,Math.min(L.W-L.heroH*.4,sx));
+  const carryMs=Math.min(900,Math.max(220,Math.abs(under-H.x)/(L.heroH*2.6)*1000));
+  SFX.play('grind',{dur:(carryMs+420)/1000});
+  await walkTo(under,{el:btn,at:aboveHead});
+  /* up into the hole: an arc, the tile shrinks to the brick's size, then slides in */
+  const a=aboveHead();
+  await tween(420,t=>{const e=easeIO(t),x=a[0]+(sx-a[0])*e,y=a[1]+(sy-a[1])*e-Math.sin(t*Math.PI)*L.bh*.6;setTile(btn,x,y,1+(k-1)*e)});
+  btn.remove();filled={v,ink:INK};$('doorFace').innerHTML=doorFace(q);SFX.play('thud');
+  H.pose='stand';H.idle=true;
+  if(ok)await right(sx,sy);else await wrong(v,slot,q);
+}
+async function right(sx,sy){
+  filled={v:Q.ans,ink:CYAN_W};$('doorFace').innerHTML=doorFace(Q);
+  burst(sx,sy,10,[CYAN,CYAN_L,CYAN_W],L.bh*.9,L.bh*.6,700,.9);
+  clearTiles();goHome();
+  if(phase==='ask'){if(!stoneMist)firstTry++;KP.learn('warmup');
+    const h=held,p=heldPos();magic(p.x,p.y,L.heldW*.6);await tween(320,t=>{h.glow=easeOut(t)});await sleep(420);
+    await placeStone();return}
+  await fixPiece();
+}
+/* a wrong tile: it shakes in the wall and drops out; the stone breaks (the first time) or the piece shakes; a new exercise turns in */
+async function wrong(v,slot,q){
+  mistakes++;stoneMist++;SFX.play('wrong');H.expr='puzzled';setTimeout(()=>{if(H.expr==='puzzled')H.expr=null},1400);
+  filled={v,ink:'#EF5C55'};$('doorFace').innerHTML=doorFace(q);
   await sleep(380);
-  showQuestion(question(STONES[idx].k,false,Q.text),STONES[idx].n);
+  filled=null;$('doorFace').innerHTML=doorFace(q);
+  const t=document.createElement('div');t.className='tile go';t.innerHTML=tileSvg(v,Math.round(slot.w),Math.round(slot.h));document.body.appendChild(t);
+  const x0=slot.x+slot.w/2,y0=slot.y+slot.h/2,y1=L.gy-6;SFX.play('crack');
+  tween(620,e=>{setTile(t,x0+e*22,y0+(y1-y0)*e*e,1);t.style.transform=`rotate(${(e*38).toFixed(0)}deg)`;t.style.opacity=(1-Math.max(0,e-.6)/.4).toFixed(2)}).then(()=>{t.remove();dust(x0+22,y1,slot.w)});
+  goHome();
+  if(phase==='ask'){breakStone();await sleep(520);await rotateDoor(question(STONES[idx].k,false,q.text));return}
+  if(held){held.ps=1;setTimeout(()=>{if(held)held.ps=0},500)}
+  if(stoneMist>=CFG.GIVE_UP){await sleep(450);clearTiles();await giveUp();return}
+  await sleep(260);await rotateDoor(question(STONES[idx].k,false,q.text));
 }
 /* wrong on the stone: it shakes, breaks into its three pieces with a burst in the colours of the stone and the icon; the icon is gone.
    The pieces float in a row where the stone was; each one is an easy exercise of the same key, and a right answer puts it back */
 function breakStone(){
   phase='repair';peb=0;pebDone=0;
   const st=STONES[idx],h=held,R=ROCKS[h.rock],learn=KP.learnedMap?KP.learnedMap('warmup'):{};
-  h.shake=5;SFX.play('crack');
-  setTimeout(()=>{if(held!==h)return;h.shake=0;h.icon=0;SFX.play('burst');
+  h.shake=5;
+  setTimeout(()=>{if(held!==h)return;h.shake=0;h.icon=0;h.whole=false;SFX.play('burst');
     const p=heldPos();burst(p.x,p.y,40,[...R.fills,'#3B3631','#F7F3EC'],L.heldW*1.5,L.heldW*.9,950,1.5);
     tween(520,q=>{const e=easeOut(q);h.t=[e,e,e]}).then(()=>{if(held===h&&phase==='repair')h.on=R.order[peb]})},240);
   if(!learn.repair){learn.repair=true;say('האבן התפרקה. מחזירים את החתיכות בשלושה תרגילים קטנים.',true)}
   else say(`${st.n}: ${st.t}`,false);
-  setTimeout(()=>showQuestion(question(st.k,false,Q.text),st.n),300);
 }
 async function fixPiece(){
   const h=held,R=ROCKS[h.rock],j=R.order[peb];h.on=-1;SFX.play('fix');
+  const p=heldPos(),s=L.heldW/100;burst(rowX(peb),p.y,10,[CYAN,CYAN_L,CYAN_W],40,40,700,.8);
   const t0=h.t[j];await tween(420,q=>{h.t[j]=t0*(1-easeIO(q));h.lift[j]=Math.sin(q*Math.PI)*26});
   h.lift[j]=0;h.t[j]=0;SFX.play('click');pebDone++;
-  if(pebDone>=CFG.PEBBLES){hideQuestion();SFX.play('fix');await tween(320,q=>{h.icon=easeOut(q)});const p=heldPos();burst(p.x,p.y,14,['#FFD95A','#FFF0B8','#F7F3EC'],L.heldW*.7,40,600);
-    await sleep(220);await placeStone();return}
+  if(pebDone>=CFG.PEBBLES){h.whole=true;SFX.play('fix');magic(p.x,p.y,L.heldW*.6);
+    await tween(360,q=>{h.icon=easeOut(q);h.glow=easeOut(q)});await sleep(420);await placeStone();return}
   peb++;h.on=R.order[peb];
-  showQuestion(question(STONES[idx].k,false,Q.text),STONES[idx].n);busy=false;
+  await rotateDoor(question(STONES[idx].k,false,Q.text));
 }
 /* too many mistakes on one stone: the pieces come back by themselves, the stone goes up with a thin crack; the next one comes */
 async function giveUp(){
   const h=held,t0=[...h.t];h.on=-1;STONES[idx].weak=true;
   await tween(420,q=>{const e=easeIO(q);h.t=t0.map(v=>v*(1-e));h.icon=e});
+  h.whole=true;
   await placeStone();
 }
-/* the stone flies from the hands to its place in the tower */
+/* the stone flies from above the door to its place in the tower */
 async function placeStone(){
-  const i=idx,st=STONES[i],from=heldPos(),to=slotOf(i),w0=L.heldW;
+  const i=idx,st=STONES[i],from=heldPos(),to=slotOf(i),w0=L.heldW,gl=held?held.glow:0;
   const c=st.weak?1:0;held=null;placeHeld();
   H.pose='cheer';H.expr='joy';SFX.play('whoosh');
-  const peak=Math.min(from.y,to.y)-Math.max(60,L.sh*1.2);
-  flyer={i,draw:q=>{const e=easeIO(q),x=from.x+(to.x-from.x)*e,y=(1-e)*(1-e)*from.y+2*(1-e)*e*peak+e*e*to.y,w=w0+(to.w-w0)*e;
-    $('fly').innerHTML=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(Math.sin(q*Math.PI)*-14).toFixed(1)}) scale(${(w/100).toFixed(4)})">${stoneMarkup(st.i,{rock:i,cracks:c})}</g>`}};
-  await tween(720,q=>flyer.draw(q));
-  $('fly').innerHTML='';flyer=null;st.placed=true;drawTower();SFX.play('thud');dust(to.x,to.y+L.sh*.35,to.w);barStone(i);
+  const peak=Math.min(from.y,to.y)-Math.max(50,L.sh*1.1);
+  await tween(720,q=>{const e=easeIO(q),x=from.x+(to.x-from.x)*e,y=(1-e)*(1-e)*from.y+2*(1-e)*e*peak+e*e*to.y,w=w0+(to.w-w0)*e;
+    $('fly').innerHTML=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(Math.sin(q*Math.PI)*-14).toFixed(1)}) scale(${(w/100).toFixed(4)})">${stoneMarkup(st.i,{rock:i,cracks:c})}</g>`});
+  $('fly').innerHTML='';st.placed=true;drawTower();SFX.play('thud');dust(to.x,to.y+L.sh*.35,to.w);barStone(i);
   await sleep(380);H.pose='stand';H.expr=null;
   idx++;nextStone();
 }
+/* the tower is whole: it glows for 2 s, bursts into the colours of its stones, and the treasure chest is on the podium */
 async function finishTower(){
-  busy=true;phase='end';hideQuestion();
-  roofOn=true;SFX.play('whoosh');await tween(650,q=>drawRoof(easeOut(q)));
-  SFX.play('thud');const t=slotOf(N-1);dust(L.tx,t.y-L.sh*.4,t.w*1.2);
-  const r=$('roofTop');r.classList.remove('bump');void r.offsetWidth;r.classList.add('bump');
-  H.pose='cheer';H.expr='joy';SFX.play('win');say('המגדל עומד!',false);
-  sparkle();
-  await sleep(1700);end();
+  busy=true;phase='end';clearTiles();
+  H.pose='cheer';H.expr='joy';SFX.play('hum');
+  const T=$('tower'),S=$('towerGlowS');T.setAttribute('filter','url(#towerGlow)');
+  await tween(CFG.GLOW_MS,t=>{S.setAttribute('stdDeviation',(2+t*9+Math.sin(t*Math.PI*8)*2).toFixed(1));S.setAttribute('flood-opacity',Math.min(1,t*2.5).toFixed(2))});
+  T.removeAttribute('filter');S.setAttribute('stdDeviation',0);
+  SFX.play('burst');SFX.play('magic');
+  STONES.forEach((st,i)=>{const p=slotOf(i),R=ROCKS[i%ROCKS.length];burst(p.x,p.y,22,[...R.fills,GOLD.top,GOLD.a,'#FFFFFF'],p.w*1.6,p.w*1.1,1100,1.4)});
+  towerGone=true;drawTower();
+  await sleep(260);
+  H.pose='stand';showChest();
 }
+
+/* ---------- the treasure chest (as in every game): on the podium, calls until tapped; coins fly, then the end screen ---------- */
+const chestObj=phi=>LP.make.chest({size:100,rot:0,open:phi});
+const A_OBJ=.3;
+function lpBox(objs,pad=.03){const cam=LP.camera({a:A_OBJ});let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  objs.forEach(o=>{const b=LP.bounds(LP.facets(o,cam));x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)});
+  const p=Math.max(x1-x0,y1-y0)*pad;return [x0-p,y0-p,x1-x0+2*p,y1-y0+2*p].map(v=>+v.toFixed(1))}
+const lpMarkup=o=>{const cam=LP.camera({a:A_OBJ});return LP.draw(o,cam)+LP.face(o,cam)};
+const CHEST_VB=lpBox([chestObj(0)]);
+const lidAt=t=>{const k=Math.min(1,t/.45);return 2*(1-Math.pow(1-k,3))+Math.sin(k*Math.PI)*.3};
+const chestSvg=(phi,s)=>`<svg viewBox="${CHEST_VB.join(' ')}" width="${s}" height="${(s*CHEST_VB[3]/CHEST_VB[2]).toFixed(1)}">${lpMarkup(chestObj(phi))}</svg>`;
+const COIN_OBJ=LP.make.coin({size:40,rot:.45}),COIN_VB=lpBox([COIN_OBJ]);
+const COIN_SVG=`<svg width="100%" height="100%" viewBox="${COIN_VB.join(' ')}" style="display:block;overflow:visible">${lpMarkup(COIN_OBJ)}</svg>`;
+const HAND_SVG=`<svg width="44" height="62" viewBox="0 0 44 62" style="display:block"><polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8"/><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A"/><polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A"/><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585"/><polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8"/><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A"/><polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8"/><polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0"/><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2"/></svg>`;
+let liveCoins=0;
+function coinBurst(el,n){
+  const r=el.getBoundingClientRect();if(!r.width)return;const x0=r.left+r.width/2,y0=r.top+r.height*.38,VH=innerHeight;
+  n=Math.min(n,Math.max(0,140-liveCoins));if(matchMedia('(prefers-reduced-motion: reduce)').matches)n=Math.min(n,8);
+  for(let i=0;i<n;i++){const c=document.createElement('div');c.className='coinp';const sz=22+Math.random()*16;c.style.width=c.style.height=sz+'px';c.innerHTML=COIN_SVG;
+    document.body.appendChild(c);liveCoins++;
+    const vx=(Math.random()-.5)*Math.min(900,innerWidth*1.6),vy=-(520+Math.random()*520),g=1500,T=Math.max(1.1,(-vy+Math.sqrt(vy*vy+2*g*(VH-y0+60)))/g),spin=2+Math.floor(Math.random()*4),fr=[];
+    for(let k=0;k<=12;k++){const t=T*k/12;fr.push({transform:`translate(${x0+vx*t-sz/2}px,${y0+vy*t+.5*g*t*t-sz/2}px) scaleX(${Math.cos(k/12*spin*Math.PI*2).toFixed(2)})`,opacity:k?1:0})}
+    const a=c.animate(fr,{duration:T*1000,delay:i*18,easing:'linear',fill:'both'});a.onfinish=()=>{c.remove();liveCoins--}}
+}
+let handAnim=null;const chestKey='kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon');
+function tapHand(on){
+  if(handAnim){handAnim.cancel();handAnim=null}if(!on)return;
+  const r=$('wchest').getBoundingClientRect(),x=r.left+r.width/2-14,y=r.top+r.height*.6,h=$('hand');h.innerHTML=HAND_SVG;
+  handAnim=h.animate([{transform:`translate(${x}px,${y+18}px)`,opacity:1},{transform:`translate(${x}px,${y}px) scale(.92)`,opacity:1,offset:.45},{transform:`translate(${x}px,${y+18}px)`,opacity:1}],{duration:1000,iterations:Infinity,easing:'ease-in-out'});
+}
+function placeChest(){const b=$('wchest'),cs=chest.cs,h=cs*CHEST_VB[3]/CHEST_VB[2];b.style.left=(L.tx-cs/2).toFixed(0)+'px';b.style.top=(L.gy-L.pd-h+cs*.04).toFixed(0)+'px'}
+function showChest(){
+  const cs=Math.round(Math.max(64,Math.min(124,L.podW*.85)));chest={state:'wait',cs};
+  const b=$('wchest');b.innerHTML=chestSvg(0,cs);placeChest();
+  b.hidden=false;b.className='wchest idle';b.style.animation='none';void b.offsetWidth;b.style.animation='';
+  SFX.play('thud');H.idle=true;H.expr='joy';
+  let learned=null;try{learned=localStorage.getItem(chestKey)}catch(e){}
+  setTimeout(()=>{if(chest&&chest.state==='wait'&&!learned)tapHand(true)},1400);
+  setTimeout(()=>{if(chest&&chest.state==='wait')tapHand(true)},4400);
+}
+async function tapChest(){
+  if(!chest||chest.state!=='wait')return;chest.state='open';tapHand(false);try{localStorage.setItem(chestKey,'1')}catch(e){}
+  SFX.init();SFX.play('jackpot');SFX.play('win');
+  finish();
+  const b=$('wchest');b.className='wchest';b.style.animation='none';
+  tween(500,t=>{b.innerHTML=chestSvg(lidAt(t*.5),chest.cs)});
+  H.pose='cheer';H.expr='joy';
+  const t0=performance.now(),iv=setInterval(()=>{coinBurst(b,9);if(Math.random()<.5)SFX.play('coin');if(performance.now()-t0>3000)clearInterval(iv)},200);
+  await sleep(3200);clearInterval(iv);end();
+}
+$('wchest').onclick=tapChest;
 const starCount=()=>mistakes<=CFG.STAR3?3:mistakes<=CFG.STAR2?2:1;
 const STAR=on=>`<svg width="100%" height="100%" viewBox="0 0 100 96"><polygon points="50,2 63,34 98,36 71,58 80,94 50,74 20,94 29,58 2,36 37,34" fill="${on?'#FFC531':'#D9DEE6'}"/><polygon points="50,2 63,34 98,36 71,58 50,52" fill="${on?'#FFD95A':'#E6EAF0'}"/><polygon points="50,52 71,58 80,94 50,74" fill="${on?'#E9A913':'#C5CCD6'}"/><polygon points="50,52 29,58 20,94 50,74" fill="${on?'#F2B21B':'#CDD3DC'}"/></svg>`;
 let doneReq=null;
 function finish(){if(!doneReq)doneReq=KP.complete({stars:starCount(),correct:firstTry,wrong:mistakes});return doneReq}
 function end(){
-  finish();
+  finish();$('treasure').style.visibility='hidden';
   $('stars').innerHTML=[0,1,2].map(i=>`<div class="star" style="animation-delay:${.15+i*.35}s">${STAR(i<starCount())}</div>`).join('');
   $('end').hidden=false;
   for(let i=0;i<3;i++)setTimeout(()=>SFX.play(i<starCount()?'coin':'thud'),150+i*350);
 }
 
-/* ---------- small effects: dust when a stone lands, sparkles round the finished tower ---------- */
+/* ---------- small effects: dust when a stone lands, bursts ---------- */
 function burst(x,y,n,colors,spread,up,ms,sz=1){
   const g=$('fx');
   for(let i=0;i<n;i++){const el=document.createElementNS('http://www.w3.org/2000/svg','polygon'),s=U(3,7)*sz;
@@ -504,7 +673,6 @@ function burst(x,y,n,colors,spread,up,ms,sz=1){
     tween(ms*U(.7,1),q=>{el.setAttribute('transform',`translate(${(x+vx*q).toFixed(1)} ${(y+vy*q+up*.9*q*q).toFixed(1)}) rotate(${(q*200).toFixed(0)})`);el.setAttribute('opacity',(1-q).toFixed(2))}).then(()=>el.remove())}
 }
 const dust=(x,y,w)=>burst(x,y,12,['#D4CDC3','#B0A79C','#F7F3EC'],w*.7,40,600);
-function sparkle(){const t=slotOf(N-1);for(let k=0;k<4;k++)setTimeout(()=>burst(L.tx+U(-1,1)*L.sw*.6,U(t.y-L.sh,L.gy-L.sh),10,['#FFD95A','#FFC531','#fff','#4F92CE'],80,90,900),k*220)}
 
 /* ---------- sounds: made in code (Web Audio), as in the other games ---------- */
 const SFX=(()=>{
@@ -523,17 +691,31 @@ const SFX=(()=>{
   function tone(t,f,dur,{f2,type='sine',vol=.4,a=.004}={}){
     const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
     const g=ctx.createGain();env(g,t,a,vol,dur);o.connect(g).connect(out);o.start(t);o.stop(t+a+dur+.05)}
+  /* stone dragged on stone: low filtered noise, its loudness shaken by a fast stutter (the grains of the stone) */
+  function grind(t,d,f,vol){
+    const src=ctx.createBufferSource();src.buffer=nb;src.loop=true;
+    const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=f;lp.Q.value=4;
+    const bp=ctx.createBiquadFilter();bp.type='peaking';bp.frequency.value=f*.55;bp.gain.value=8;
+    const am=ctx.createGain();am.gain.value=.55;const lfo=ctx.createOscillator();lfo.type='sawtooth';lfo.frequency.setValueAtTime(11,t);lfo.frequency.linearRampToValueAtTime(17,t+d);
+    const lg=ctx.createGain();lg.gain.value=.45;lfo.connect(lg).connect(am.gain);
+    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.06);g.gain.setValueAtTime(vol,t+Math.max(.07,d-.12));g.gain.linearRampToValueAtTime(0,t+d);
+    src.connect(lp).connect(bp).connect(am).connect(g).connect(out);src.start(t,Math.random()*.5);src.stop(t+d+.05);lfo.start(t);lfo.stop(t+d+.05)}
   const SYN={
-    pop(){const t=T();[0,.06,.12].forEach((d,i)=>tone(t+d,420*(1+i*.18),.09,{f2:760*(1+i*.18),vol:.12}))},
-    ok(){const t=T();tone(t,660,.12,{vol:.14,type:'triangle'});tone(t+.08,990,.18,{vol:.12,type:'triangle'})},
+    pop(){const t=T();[0,.06,.12].forEach((d,i)=>tone(t+d,320*(1+i*.18),.09,{f2:520*(1+i*.18),vol:.1}))},
     wrong(){const t=T();tone(t,220,.22,{f2:150,vol:.16,type:'triangle'})},
     crack(){const t=T();noise(t,.12,{type:'highpass',f:2200,vol:.5});noise(t+.05,.18,{f:900,f2:300,q:2,vol:.35});tone(t,120,.12,{f2:70,vol:.4})},
     burst(){const t=T();noise(t,.35,{f:1800,f2:400,q:.8,vol:.45});tone(t,180,.25,{f2:60,vol:.45});[0,.05,.1,.16].forEach(d=>tone(t+d,1200+Math.random()*900,.06,{vol:.06,type:'triangle'}))},
     fix(){const t=T();noise(t,.22,{f:500,f2:1500,q:1.5,vol:.18,a:.05})},
-    click(){const t=T();tone(t,880,.08,{vol:.12,type:'triangle'});noise(t,.04,{type:'lowpass',f:1500,vol:.25})},
+    click(){const t=T();tone(t,620,.07,{vol:.1,type:'triangle'});noise(t,.04,{type:'lowpass',f:1200,vol:.25})},
+    lift(){const t=T();noise(t,.12,{type:'lowpass',f:500,vol:.3});tone(t,140,.1,{f2:100,vol:.2})},
+    grind(o){const d=(o&&o.dur)||.7;grind(T(),d,460,.42)},
+    door(){const t=T();grind(t,.72,300,.5);tone(t,62,.7,{f2:48,vol:.22,type:'triangle'})},
+    magic(){const t=T();[1047,1319,1568,2093,2637].forEach((f,i)=>{tone(t+i*.055,f,.4,{vol:.05,type:'triangle'});tone(t+i*.055,f*1.006,.4,{vol:.035})});noise(t,.5,{type:'highpass',f:5000,vol:.08,a:.05})},
+    hum(){const t=T();tone(t,196,2,{f2:392,vol:.12,a:.3});tone(t,294,2,{f2:588,vol:.06,a:.5});[0,.5,1,1.5].forEach(d=>noise(t+d,.4,{type:'highpass',f:6000,vol:.05,a:.1}))},
     whoosh(){const t=T();noise(t,.35,{f:400,f2:1600,q:1.5,vol:.22,a:.08})},
     thud(){const t=T();tone(t,110,.2,{f2:55,vol:.6});noise(t,.16,{type:'lowpass',f:700,vol:.4})},
     coin(){const t=T();tone(t,1320,.12,{vol:.12,type:'triangle'});tone(t+.06,1760,.16,{vol:.1,type:'triangle'})},
+    jackpot(){const t=T();[523,659,784,1047,1319].forEach((f,i)=>tone(t+i*.08,f,.2,{vol:.1,type:'square'}))},
     win(){const t=T();[523,659,784,1047].forEach((f,i)=>tone(t+i*.12,f,.35,{vol:.12,type:'triangle'}))},
   };
   function play(n,o){if(!ctx||!on)return;try{SYN[n]&&SYN[n](o)}catch(e){}}
@@ -543,15 +725,15 @@ const SFX=(()=>{
 const SPK=on=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M16 9l6 6M22 9l-6 6"/>'}</svg>`;
 const MUS=on=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>${on?'':'<path d="M3 3l18 18"/>'}</svg>`;
 
-/* ---------- every frame: the stone in the hands bobs, the pieces, where the hero looks ---------- */
+/* ---------- every frame: the stone above the door bobs, the torches, where the hero looks ---------- */
 let pointer=null;addEventListener('pointermove',e=>{pointer=[e.clientX,e.clientY]});
 function frame(){
   requestAnimationFrame(frame);
   if(held)placeHeld();
   torches(performance.now());
-  const s=L.heroH/HERO_UNITS,hy=L.gy-L.heroH*.8;
+  const hy=L.gy-L.heroH*.8;
   const tg=held?[heldPos().x,heldPos().y]:pointer;
-  H.look=tg?[Math.max(-1,Math.min(1,(tg[0]-L.hx)/220)),Math.max(-1,Math.min(1,(tg[1]-hy)/160))]:null;
+  H.look=tg?[Math.max(-1,Math.min(1,(tg[0]-H.x)/220)),Math.max(-1,Math.min(1,(tg[1]-hy)/160))]:null;
 }
 
 $('snd').innerHTML=SPK(true);$('snd').onclick=()=>{SFX.init();SFX.set(!SFX.on);$('snd').innerHTML=SPK(SFX.on)};
@@ -561,7 +743,8 @@ $('again').onclick=start;$('next').onclick=async()=>{$('next').disabled=true;awa
 if(KP.embedded){document.body.classList.add('inside');$('exit').style.visibility='hidden';KP.claimCorner&&KP.claimCorner()}
 addEventListener('resize',fit);
 start();requestAnimationFrame(frame);
-window.__warm={get L(){return L},get Q(){return Q},get phase(){return phase},get idx(){return idx},get mistakes(){return mistakes},get busy(){return busy},STONES:()=>STONES,choose:v=>{const b=[...document.querySelectorAll('.ans')].find(b=>+b.textContent===v);if(b)b.click()}};
+window.__warm={get L(){return L},get Q(){return Q},get phase(){return phase},get idx(){return idx},get mistakes(){return mistakes},get busy(){return busy},get chest(){return chest},STONES:()=>STONES,
+  choose:v=>{const b=[...document.querySelectorAll('.tile')].find(b=>+b.dataset.v===v&&!b.classList.contains('go'));if(b)b.click()},tapChest};
 </script>
 </body>
 </html>
