@@ -482,6 +482,8 @@ const GEN={
   thief(i){let a,b;do{a=i<3?rand(8,9):rand(5,9);b=rand(2,9)}while(a+b<11||a+b>18);const [x,y]=Math.random()<.5?[a,b]:[b,a];return {text:PLUS(x,y),ans:a+b,opts:row(a+b,1,10)}},
   // מגלשה: 11–18 minus a digit that crosses the ten: small slides first, then any
   slide(i){let N,k;do{N=rand(11,18);k=rand(2,9)}while(k<=N-10||N-k<1||(i<3&&k-(N-10)>2));return {text:MINUS(N,k),ans:N-k,opts:row(N-k,1,1)}},
+  // קפיצות: a two-digit number + a jump of 3–9 (reduction, then the thief or not, then gluing): no crossing the ten first, then crossing
+  jumps(i){let N,k;do{N=rand(11,79);k=rand(3,9)}while(N%10===0||(i<2?N%10+k>=10:N%10+k<10));return {text:PLUS(N,k),ans:N+k,opts:row(N+k,1,1)}},
 };
 function makeTest(){
   const gen=GEN[KEY]||GEN.stairs,seen=new Set(),out=[];

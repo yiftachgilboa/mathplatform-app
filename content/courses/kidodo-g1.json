@@ -425,6 +425,15 @@
         "practice": { "gameId": "portals", "href": "/practices/portals.html" },
         "test": { "page": "/practices/penalty-slide.html", "passScore": 0.8 }
       }
+    },
+    {
+      "id": "lesson-11", "key": "קפיצות", "tagline": "קופצים קפיצות של 3 עד 9: הקטנה, גנב והדבקה", "range": "חיבור עד 100",
+      "tint": "#E9DFFF", "deep": "#7656B4", "icon": "M5 3h14 M5 21h14 M12 3v2l5 2-10 3.5 10 3.5-10 3.5 5 2V21",
+      "stages": {
+        "interactive": { "page": "/practices/jumps-learn.html" },
+        "practice": { "gameId": "jumps", "href": "/practices/jumps.html" },
+        "test": { "page": "/practices/penalty-jumps.html", "passScore": 0.8 }
+      }
     }
   ]
 }
