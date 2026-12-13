@@ -17,11 +17,12 @@
 :root{--ink:#33373b;--kblue:#176fbe;--ok:#1FA36A;--bad:#EF5C55;--cream:#F7F3EC;--stone:#D4CDC3}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden}
-body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;background:#DFF3FF}
+body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;background:#2A283A}
 button{font-family:inherit;cursor:pointer;border:0;color:inherit}
-.bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;filter:saturate(1.15) brightness(.86) contrast(.94)}
+.bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
 .cloud{animation:cloudDrift linear infinite}
 @keyframes cloudDrift{from{transform:translateX(-220px)}to{transform:translateX(1300px)}}
+#held,#fly{filter:drop-shadow(0 3px 0 rgba(20,18,32,.5))}   /* the stone stands out of the dark temple */
 #scene{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block;direction:ltr;user-select:none;-webkit-user-select:none;overflow:visible}
 .ghost polygon{fill:#fff!important;stroke:#fff!important}
 .carve path{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -77,7 +78,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 /* end screen (same as the other games) */
 .center{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:max(70px,13dvh);gap:16px;text-align:center;z-index:80}
 .center[hidden]{display:none}
-.endscreen{background:rgba(255,255,255,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.endscreen{background:rgba(30,28,42,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .stars{display:flex;gap:14px;align-items:flex-end}
 .star{width:min(26vw,120px);aspect-ratio:100/96;animation:starIn .55s cubic-bezier(.3,1.6,.5,1) both}
 .star:nth-child(2){width:min(32vw,150px)}
@@ -163,21 +164,123 @@ function question(k,hard,not){
 
 /* ---------- art: the knowledge stone (the rock of the library, as in the course's panel), the icon carved in it ---------- */
 const CAM=LP.camera({a:.3});
-const ROCKS=[.5,.9,.2].map(rot=>{const l=LP.facets(LP.make.rock({size:100,h:1.05,seed:7,rot}),CAM),b=LP.bounds(l);return {svg:LP.polys(l),b}});
-const RB=ROCKS[0].b, ASPECT=RB.w/RB.h;
-const CRACKS=['M-30 -18 L-14 -6 L-18 6 L-6 16','M8 -24 L14 -10 L28 -4','M-4 2 L10 8 L8 22'];
+/* the warm-up stone (new art, awaiting approval): the library's rock cut into three pieces that fit together — seams from a point
+   near the middle. A mistake breaks it into the three; a fixed piece goes back. Centred on 0,0, 100 units wide */
+const CUTS=[{a:105,C:[-4,4]},{a:125,C:[-10,4]},{a:90,C:[2,6]}], GAP=1.8;   // per rock: three seams 120° apart from C — pieces of equal size
+function clipHalf(P,C,d,sg){const o=[];for(let i=0;i<P.length;i++){const A=P[i],B=P[(i+1)%P.length],
+  fa=sg*(d[0]*(A[1]-C[1])-d[1]*(A[0]-C[0])),fb=sg*(d[0]*(B[1]-C[1])-d[1]*(B[0]-C[0]));
+  if(fa>=0)o.push(A);if((fa>=0)!==(fb>=0)){const t=fa/(fa-fb);o.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t])}}return o}
+const ROCKS=[.5,.9,.2].map((rot,r)=>{
+  const l=LP.facets(LP.make.rock({size:100,h:1.05,seed:7,rot}),CAM),b=LP.bounds(l),k=100/b.w,ox=b.x+b.w/2,oy=b.y+b.h/2,C=CUTS[r].C,SEAMS=[0,120,240].map(d=>(CUTS[r].a+d)*Math.PI/180);
+  const pieces=[0,1,2].map(j=>{const a0=SEAMS[j],a1=SEAMS[(j+1)%3]+(j===2?Math.PI*2:0),d0=[Math.cos(a0),Math.sin(a0)],d1=[Math.cos(a1),Math.sin(a1)];
+    let svg='',A=0,sx=0,sy=0;
+    l.forEach(f=>{let P=f.pts.map(q=>[(q[0]-ox)*k,(q[1]-oy)*k]);P=clipHalf(clipHalf(P,C,d0,1),C,d1,-1);if(P.length<3)return;
+      for(let i=1;i<P.length-1;i++){const w=Math.abs((P[i][0]-P[0][0])*(P[i+1][1]-P[0][1])-(P[i+1][0]-P[0][0])*(P[i][1]-P[0][1]))/2;A+=w;sx+=w*(P[0][0]+P[i][0]+P[i+1][0])/3;sy+=w*(P[0][1]+P[i][1]+P[i+1][1])/3}
+      svg+=`<polygon points="${P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="${f.fill}" stroke="${f.fill}" stroke-width=".7" stroke-linejoin="round"/>`});
+    const m=(a0+a1)/2;return {svg,dir:[Math.cos(m),Math.sin(m)],c:A?[sx/A,sy/A]:[0,0]}});
+  const order=[0,1,2].sort((x,y)=>pieces[x].c[0]-pieces[y].c[0]);   // left to right on the screen: the order they are fixed in
+  return {pieces,order,h:b.h*k,fills:[...new Set(l.map(f=>f.fill))]}});
+const ASPECT=100/ROCKS[0].h;
+const CRACKS=['M-30 -18 L-14 -6 L-18 6 L-6 16'];
 const FLAME='M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1.1 2.6 2.3 3 0-3 .2-5.5.2-8z';
-/* one stone, centred on 0,0, 100 units wide (scale it by width / 100) */
+const CS=44, carveMarkup=icon=>`<g class="carve" transform="translate(${-CS/2} ${-CS/2+4}) scale(${CS/24})"><path class="lo" d="${icon}" transform="translate(0 .6)"/><path class="hi" d="${icon}"/></g>`;
+const pieceAt=(R,j)=>`<g transform="translate(${(R.pieces[j].dir[0]*GAP).toFixed(2)} ${(R.pieces[j].dir[1]*GAP).toFixed(2)})">${R.pieces[j].svg}</g>`;
+/* one whole stone: the three pieces with thin seams, the icon carved across them */
 function stoneMarkup(icon,{rock=0,cracks=0,ghost=false}={}){
-  const R=ROCKS[rock%ROCKS.length],b=R.b,k=100/b.w,cs=44;
-  const body=`<g transform="scale(${k.toFixed(4)}) translate(${(-b.x-b.w/2).toFixed(1)} ${(-b.y-b.h/2).toFixed(1)})">${R.svg}</g>`;
-  if(ghost)return `<g class="ghost" opacity=".32">${body}</g>`;
-  return body+`<g class="carve" transform="translate(${-cs/2} ${-cs/2+4}) scale(${cs/24})"><path class="lo" d="${icon}" transform="translate(0 .6)"/><path class="hi" d="${icon}"/></g>`+
-    CRACKS.slice(0,cracks).map(d=>`<path class="crack" d="${d}"/>`).join('');
+  const R=ROCKS[rock%ROCKS.length],body=[0,1,2].map(j=>pieceAt(R,j)).join('');
+  if(ghost)return `<g class="ghost" opacity=".14">${body}</g>`;
+  return body+carveMarkup(icon)+CRACKS.slice(0,cracks).map(d=>`<path class="crack" d="${d}"/>`).join('');
 }
 const stoneSvg=(icon,size,o)=>`<svg width="${size}" height="${(size/ASPECT).toFixed(1)}" viewBox="-52 ${(-52/ASPECT).toFixed(1)} 104 ${(104/ASPECT).toFixed(1)}" style="overflow:visible">${stoneMarkup(icon,o)}</svg>`;
-/* a piece that fell off: a small rock of the same stone */
-const PEB=[3,11,19].map(seed=>{const l=LP.facets(LP.make.rock({size:100,h:.8,seed,rot:seed*.3}),CAM),b=LP.bounds(l);return `<g transform="scale(${(100/b.w).toFixed(4)}) translate(${(-b.x-b.w/2).toFixed(1)} ${(-b.y-b.h/2).toFixed(1)})">${LP.polys(l)}</g>`});
+
+/* ---------- the temple (new art, awaiting approval): big dark stone blocks, two columns, torches that flicker, statues of our
+   animals in grey stone on plinths, moss. The statues and the moss change on every entry ---------- */
+function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}}
+const SEED=Math.floor(Math.random()*1e9);
+const hx2=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
+const rgb2=c=>'#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>{const A=hx2(a),B=hx2(b);return rgb2(A.map((v,i)=>v+(B[i]-v)*t))};
+const shade=(c,k)=>k>0?mix(c,'#FFFFFF',k):mix(c,'#000000',-k);
+const WALL=['#433F5A','#3D3A52','#3A4058','#47435E','#38364C','#3F4459'];   // purple / grey / blue-grey stone
+const MORTAR='#24222F', FLOOR=['#36344A','#3B3850','#33324A'], COL='#4D4A63';
+const MOSS=['#4A6B45','#57794A','#3E5B3F','#6A8A52'];
+const STATUE=['#3D3A50','#8C899F'];   // dark and light of the grey stone; each animal is recoloured between them by brightness
+const STATUE_MAKE=[()=>LP.make.critter({kind:'fox',size:100}),()=>LP.make.critter({kind:'bear',size:100}),()=>LP.make.critter({kind:'rabbit',size:100}),
+  ()=>LP.make.critter({kind:'monster',size:100}),()=>LP.make.bird({big:true,size:100}),()=>LP.make.hedgehog({size:100}),()=>LP.make.alien({size:100})];
+const stoneGrey=h=>{const c=hx2(h),l=(.3*c[0]+.59*c[1]+.11*c[2])/255;return mix(STATUE[0],STATUE[1],Math.min(1,.08+Math.pow(l,.85)*1.05))};
+const STATUES=(()=>{const R=rng(SEED+7),idx=[...STATUE_MAKE.keys()].sort(()=>R()-.5).slice(0,3);
+  return idx.map(i=>{const o=STATUE_MAKE[i](),b=LP.bounds(LP.facets(o,CAM));
+    const svg=(LP.draw(o,CAM)+LP.face(o,CAM)).replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g,stoneGrey);return {svg,b,flip:R()<.5}})})();
+const TORCH=[];   // the flames, moved every frame
+function drawTemple(){
+  const {W,H}=L,R=rng(SEED),fy=L.gy-Math.max(22,H*.055),ch=Math.max(46,Math.min(104,H*.125));
+  const cw=Math.max(40,Math.min(W*.1,H*.14));
+  let s=`<defs><linearGradient id="tdark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${MORTAR}" stop-opacity=".85"/><stop offset=".55" stop-color="${MORTAR}" stop-opacity="0"/></linearGradient>
+    <radialGradient id="tglow"><stop offset="0" stop-color="#FF9E42" stop-opacity=".34"/><stop offset=".45" stop-color="#FF9E42" stop-opacity=".1"/><stop offset="1" stop-color="#FF9E42" stop-opacity="0"/></radialGradient></defs>`;
+  s+=`<rect width="${W}" height="${H}" fill="${MORTAR}"/>`;
+  /* a block: a pillow of four faces round a point inside it, lit from the top-left */
+  const block=(x,y,w,h,c,g=3)=>{const x0=x+g,y0=y+g,x1=x+w-g,y1=y+h-g,px=x0+(x1-x0)*(.35+R()*.3),py=y0+(y1-y0)*(.35+R()*.3),P=(a,b)=>a.toFixed(1)+','+b.toFixed(1);
+    return `<polygon points="${P(x0,y0)} ${P(x1,y0)} ${P(px,py)}" fill="${shade(c,.07)}"/><polygon points="${P(x1,y0)} ${P(x1,y1)} ${P(px,py)}" fill="${shade(c,-.06)}"/>`+
+      `<polygon points="${P(x1,y1)} ${P(x0,y1)} ${P(px,py)}" fill="${shade(c,-.14)}"/><polygon points="${P(x0,y1)} ${P(x0,y0)} ${P(px,py)}" fill="${shade(c,.02)}"/>`};
+  const edges=[];   // block tops and bottoms: where moss can grow
+  for(let r=0,y=fy-ch;y>-ch;r++,y-=ch){let x=-R()*ch*1.2;while(x<W){const w=ch*(1.25+R()*1.1);s+=block(x,y,w,ch,WALL[Math.floor(R()*WALL.length)]);
+    edges.push({x:x+w*(.2+R()*.6),y:y+ch-3,down:false},{x:x+w*(.2+R()*.6),y:y+3,down:true});x+=w}}
+  s+=`<rect width="${W}" height="${fy.toFixed(1)}" fill="url(#tdark)"/>`;
+  /* the floor: slabs that widen toward us */
+  const vx=W/2,vy=fy-H*.9,rows=[.22,.33,.45];let y=fy;
+  rows.forEach((f,ri)=>{const h=(H-fy)*f+1,y1=y+h,n=Math.ceil(W/(ch*1.6))+2;
+    for(let i=-1;i<=n;i++){const X=t=>vx+((i+t)*ch*1.6-W*.05+ri*ch*.5-vx)*((y-vy)/(fy-vy)),X1=t=>vx+((i+t)*ch*1.6-W*.05+ri*ch*.5-vx)*((y1-vy)/(fy-vy));
+      const c=FLOOR[(i+ri+9)%FLOOR.length],a=X(0)+1.5,b=X(1)-1.5,c1=X1(1)-1.5,d=X1(0)+1.5,P=(u,v)=>u.toFixed(1)+','+v.toFixed(1);
+      s+=`<polygon points="${P(a,y+1.5)} ${P(b,y+1.5)} ${P(c1,y1-1.5)}" fill="${shade(c,.04)}"/><polygon points="${P(a,y+1.5)} ${P(c1,y1-1.5)} ${P(d,y1-1.5)}" fill="${shade(c,-.05)}"/>`}
+    y=y1});
+  s+=`<rect x="0" y="${(fy-4).toFixed(1)}" width="${W}" height="6" fill="${shade(WALL[1],-.25)}"/>`;
+  /* the columns at the two sides: drums of stone, each with a lit face, a middle and a shadow */
+  const column=cx=>{let g='';const top=-cw;for(let yy=fy+cw*.2,k=0;yy>top;k++){const h=cw*(1+((k*37+SEED)%5)*.06);const y0=yy-h,P=(a,b)=>a.toFixed(1)+','+b.toFixed(1),hw=cw/2;
+      g+=`<polygon points="${P(cx-hw,y0+2)} ${P(cx-hw*.35,y0+2)} ${P(cx-hw*.35,yy-2)} ${P(cx-hw,yy-2)}" fill="${shade(COL,.1)}"/>`+
+        `<polygon points="${P(cx-hw*.35,y0+2)} ${P(cx+hw*.4,y0+2)} ${P(cx+hw*.4,yy-2)} ${P(cx-hw*.35,yy-2)}" fill="${COL}"/>`+
+        `<polygon points="${P(cx+hw*.4,y0+2)} ${P(cx+hw,y0+2)} ${P(cx+hw,yy-2)} ${P(cx+hw*.4,yy-2)}" fill="${shade(COL,-.2)}"/>`;yy=y0}
+    const by=fy+cw*.2,P=(a,b)=>a.toFixed(1)+','+b.toFixed(1),bw=cw*.66;
+    g+=`<polygon points="${P(cx-bw,by)} ${P(cx+bw,by)} ${P(cx+bw,by+cw*.42)} ${P(cx-bw,by+cw*.42)}" fill="${shade(COL,-.12)}"/><polygon points="${P(cx-bw,by)} ${P(cx+bw,by)} ${P(cx+bw*.92,by-cw*.08)} ${P(cx-bw*.92,by-cw*.08)}" fill="${shade(COL,.16)}"/>`;
+    edges.push({x:cx-bw*.6,y:by,down:false,big:true},{x:cx+bw*.5,y:by,down:false,big:true});return g};
+  const cl=cw*.2,cr=W-cw*.2;
+  /* the statues: under the torches, between the column and the hero and between the hero and the tower; a third one on wide screens */
+  const slots=[(cl+cw/2+L.hx-L.heroH*.4)/2,(L.hx+L.heroH*.4+L.tx-L.sw*.8)/2];
+  const right=(L.tx+L.sw*.8+cr-cw/2)/2;if(cr-cw/2-(L.tx+L.sw*.8)>H*.16)slots.push(right);
+  const sh=Math.min(H*.17,ch*1.45),ph=sh*.34;
+  slots.forEach((x,k)=>{const st=STATUES[k%STATUES.length],sc=sh/st.b.h,pw=Math.max(st.b.w*sc*1.05,sh*.62),P=(a,b)=>a.toFixed(1)+','+b.toFixed(1),py=fy+3;
+    s+=`<ellipse cx="${x.toFixed(1)}" cy="${(L.gy-(L.gy-fy)*.15).toFixed(1)}" rx="${(pw*.9).toFixed(1)}" ry="${(ph*.16).toFixed(1)}" fill="${MORTAR}" opacity=".5"/>`;
+    s+=block(x-pw/2,py-ph,pw,ph,'#55526A',0)+`<polygon points="${P(x-pw/2-3,py-ph)} ${P(x+pw/2+3,py-ph)} ${P(x+pw/2,py-ph-5)} ${P(x-pw/2,py-ph-5)}" fill="#6B687F"/>`;
+    s+=`<g transform="translate(${x.toFixed(1)} ${(py-ph-5).toFixed(1)}) scale(${(st.flip?-sc:sc).toFixed(4)} ${sc.toFixed(4)}) translate(${(-st.b.x-st.b.w/2).toFixed(1)} ${(-st.b.y-st.b.h).toFixed(1)})">${st.svg}</g>`;
+    edges.push({x:x-pw*.3,y:py-ph+2,down:true},{x:x+pw*.35,y:py,down:false})});
+  /* moss: a few patches on the edges of blocks, the column bases and the plinths — in other places on every entry */
+  const MR=rng(SEED+3),pick=edges.filter(e=>e.y>H*.12&&e.x>4&&e.x<W-4).sort(()=>MR()-.5).slice(0,5+Math.floor(MR()*3));
+  pick.forEach(e=>{const m=ch*(e.big?.16:.12),n=6+Math.floor(MR()*5);
+    for(let i=0;i<n;i++){const x=e.x+(MR()-.5)*m*4,y=e.y+(MR()-.5)*m*.7,r=m*(.5+MR()*.6),c=MOSS[Math.floor(MR()*MOSS.length)],a=MR()*6;
+      s+=`<polygon points="${[0,1,2].map(q=>{const t=a+q*2.1+MR()*.4;return (x+Math.cos(t)*r).toFixed(1)+','+(y+Math.sin(t)*r*.6).toFixed(1)}).join(' ')}" fill="${c}"/>`}
+    if(e.down)for(let i=0;i<2+Math.floor(MR()*3);i++){const x=e.x+(MR()-.5)*m*3,l=m*(1.2+MR()*2.2),w=m*.28;
+      s+=`<polygon points="${(x-w).toFixed(1)},${e.y.toFixed(1)} ${(x+w).toFixed(1)},${e.y.toFixed(1)} ${(x+(MR()-.5)*w).toFixed(1)},${(e.y+l).toFixed(1)}" fill="${MOSS[i%2?0:2]}"/>`}});
+  /* the torches: on the wall above the statues; the flame and its light are moved every frame */
+  const ts=Math.max(22,Math.min(52,H*.06)),ty=Math.max(L.narrow?150:130,Math.min(fy-sh-ph-ts*2.6,fy*.42));
+  TORCH.length=0;let tg='';
+  slots.slice(0,2).forEach((x,k)=>{const P=(a,b)=>a.toFixed(1)+','+b.toFixed(1);
+    tg+=`<circle id="tglow${k}" cx="${x.toFixed(1)}" cy="${(ty-ts*.6).toFixed(1)}" r="${(ts*4.2).toFixed(1)}" fill="url(#tglow)"/>`+
+      `<polygon points="${P(x-ts*.1,ty+ts*.95)} ${P(x+ts*.1,ty+ts*.95)} ${P(x+ts*.13,ty)} ${P(x-ts*.13,ty)}" fill="#5A4632"/>`+
+      `<polygon points="${P(x-ts*.36,ty+ts*.5)} ${P(x+ts*.36,ty+ts*.5)} ${P(x+ts*.3,ty+ts*.7)} ${P(x-ts*.3,ty+ts*.7)}" fill="${shade(MORTAR,.12)}"/>`+
+      `<polygon points="${P(x-ts*.34,ty-ts*.05)} ${P(x+ts*.34,ty-ts*.05)} ${P(x+ts*.2,ty+ts*.2)} ${P(x-ts*.2,ty+ts*.2)}" fill="${shade(MORTAR,.2)}"/>`+
+      `<g id="tflame${k}"><polygon points="${P(-.42,0)} ${P(-.3,-.9)} ${P(0,-1.75)} ${P(.32,-.85)} ${P(.42,0)}" fill="#FF9E42"/><polygon points="${P(-.26,0)} ${P(-.16,-.7)} ${P(.04,-1.25)} ${P(.2,-.6)} ${P(.26,0)}" fill="#FFC531"/><polygon points="${P(-.12,0)} ${P(0,-.6)} ${P(.12,0)}" fill="#FFF0B8"/></g>`+
+      `<g id="tsparks${k}">${[0,1,2].map(()=>`<polygon points="0,-1 .7,0 0,1 -.7,0" fill="#FFD95A"/>`).join('')}</g>`;
+    TORCH.push({x,y:ty-ts*.04,s:ts,k})});
+  $('bg').setAttribute('viewBox',`0 0 ${W} ${H}`);$('bg').innerHTML=s+tg;
+  TORCH.forEach(t=>{t.fl=$('tflame'+t.k);t.gl=$('tglow'+t.k);t.sp=[...$('tsparks'+t.k).children]});
+}
+function torches(now){
+  const T=now/1000;
+  TORCH.forEach((t,i)=>{const f=1+.09*Math.sin(T*8.7+i*2)+.06*Math.sin(T*14.3+i*5)+.03*Math.sin(T*23+i),k=Math.sin(T*4.9+i*3)*.12;
+    t.fl.setAttribute('transform',`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) scale(${(t.s*.62/Math.sqrt(f)).toFixed(2)} ${(t.s*.62*f).toFixed(2)}) skewX(${(k*30).toFixed(1)})`);
+    t.gl.setAttribute('opacity',(.82+.18*Math.sin(T*6.1+i)*Math.sin(T*2.3+i*2)).toFixed(2));
+    t.sp.forEach((e,j)=>{const q=(T*.55+j/3+i*.37)%1,x=t.x+Math.sin(q*7+j*2+i)*t.s*.25,y=t.y-t.s*.9-q*t.s*2.2;
+      e.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(t.s*.07*(1-q*.6)).toFixed(2)})`);e.setAttribute('opacity',(q<.1?q*10:1-q).toFixed(2))})});
+}
 /* the tower: a dark foundation, the roof of two faces (the knowledge stone's head), in the blue of the logo */
 const BLUE={top:'#4F92CE',a:'#176FBE',b:'#1564AB',c:'#125896'};   // the logo's faces (design/README.md: the tower is blue)
 const roofMarkup=(w,h)=>`<polygon points="${-w/2},0 0,${-h} 0,0" fill="${BLUE.a}"/><polygon points="0,${-h} ${w/2},0 0,0" fill="${BLUE.b}"/><polygon points="${-w/2-4},0 ${w/2+4},0 ${w/2},6 ${-w/2},6" fill="${BLUE.c}"/>`;
@@ -198,7 +301,7 @@ function fit(){
   const heldW=Math.max(sw,Math.min(narrow?96:118,W*.22));
   L={W,H,narrow,ansH,gy,heroH,sh,sw,tx,hx,heldW,found:Math.max(12,sh*.24)};
   $('scene').setAttribute('viewBox',`0 0 ${W} ${H}`);
-  drawTower();placeHero();placeHeld();placeCard();placeAnswers();drawPebbles();
+  drawTemple();drawTower();placeHero();placeHeld();placeCard();placeAnswers();
 }
 const slotOf=i=>{const k=1-i*.035;return {x:L.tx,y:L.gy-L.found-L.sh*(i+.5)*.9,w:L.sw*k}};
 const heldPos=()=>({x:L.hx,y:L.gy-L.heroH-L.heldW/ASPECT*.5-8+Math.sin(performance.now()/520)*3});
@@ -227,14 +330,27 @@ LP.perform($('heroBody'),{a:.3,fps:30,mind:LP.mind({turn:.3}),make:p=>LP.hero(LO
   input:()=>({pose:H.pose,expression:H.expr,look:H.look,idle:H.idle,rot:H.rot})});
 function placeHero(){const s=L.heroH/HERO_UNITS;$('heroWrap').setAttribute('transform',`translate(${L.hx.toFixed(1)} ${L.gy.toFixed(1)}) scale(${s.toFixed(4)})`)}
 
-/* the stone in the hands (above the head): its cracks, how much of it came back */
-let held=null;   // {i, cracks, dim, shake, op}
-function placeHeld(){
+/* the stone in the hands (above the head): three pieces, each at home (t=0) or floating in a row at the same height (t=1) */
+let held=null;   // {i, rock, op, shake, t[3], lift[3], rot[3], icon, on, ps}
+function buildHeld(){
   const g=$('held');if(!held){g.innerHTML='';return}
-  const p=heldPos(),sx=held.shake?Math.sin(performance.now()/30)*held.shake:0;
-  g.setAttribute('transform',`translate(${(p.x+sx).toFixed(1)} ${p.y.toFixed(1)}) scale(${(L.heldW/100).toFixed(4)})`);
+  const R=ROCKS[held.rock];
+  g.innerHTML=[0,1,2].map(j=>`<g><ellipse cx="${R.pieces[j].c[0].toFixed(1)}" cy="${(R.pieces[j].c[1]+24).toFixed(1)}" rx="30" ry="8" fill="none" stroke="#FFD95A" stroke-width="6" opacity="0"/>${R.pieces[j].svg}</g>`).join('')+`<g>${carveMarkup(STONES[held.i].i)}</g>`;
+  held.els=[...g.children];
+}
+const pieceW=()=>L.heldW*.56;
+function rowX(k){const s=L.heldW/100,sp=s*66,w=pieceW(),cx=Math.max(sp+w/2+16,Math.min(L.W-sp-w/2-16,L.hx));return cx+(k-1)*sp}
+function placeHeld(){
+  const g=$('held');if(!held){if(g.innerHTML)g.innerHTML='';return}
+  if(!held.els)buildHeld();
+  const p=heldPos(),s=L.heldW/100,now=performance.now(),R=ROCKS[held.rock],sx=held.shake?Math.sin(now/30)*held.shake:0;
   g.setAttribute('opacity',held.op==null?1:held.op);
-  const key=held.i+'|'+held.cracks+'|'+held.rock;if(g.dataset.k!==key){g.dataset.k=key;g.innerHTML=stoneMarkup(STONES[held.i].i,{rock:held.rock,cracks:held.cracks})}
+  R.order.forEach((j,k)=>{const P=R.pieces[j],t=held.t[j],hx=p.x+(P.c[0]+P.dir[0]*GAP)*s,hy=p.y+(P.c[1]+P.dir[1]*GAP)*s,fx=rowX(k),fy=p.y;
+    const on=held.on===j,bob=t*(on?-Math.abs(Math.sin(now/260))*8:Math.sin(now/430+j*2)*3),shk=on&&held.ps?Math.sin(now/25)*4:0;
+    const x=hx+(fx-hx)*t+sx+shk,y=hy+(fy-hy)*t+bob-(held.lift[j]||0);
+    const el=held.els[j];el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(held.rot[j]*t).toFixed(1)}) scale(${s.toFixed(4)}) translate(${(-P.c[0]).toFixed(1)} ${(-P.c[1]).toFixed(1)})`);
+    el.firstChild.setAttribute('opacity',on?.9:0)});
+  const c=held.els[3];c.setAttribute('transform',`translate(${(p.x+sx).toFixed(1)} ${p.y.toFixed(1)}) scale(${(s*(.6+.4*held.icon)).toFixed(4)})`);c.setAttribute('opacity',held.icon.toFixed(2));
 }
 function placeCard(){
   const c=$('card'),p=heldPos(),r=c.getBoundingClientRect(),w=r.width||160,h=r.height||70;
@@ -247,16 +363,6 @@ function placeAnswers(){
   let x=Math.max(10,Math.min(L.W-w-10,L.hx-w/2));
   if(L.narrow)x=(L.W-w)/2;
   a.style.transform=`translate(${x.toFixed(0)}px,${(L.H-L.ansH-(L.narrow?14:18)).toFixed(0)}px)`;
-}
-
-/* the pieces on the ground in front of the hero; the one being fixed bounces */
-let pebs=[];   // {j,ox,lift,on,gone,rock}: a row in front of the hero's feet, always inside the screen
-const pebW=()=>L.heldW*.4;
-function pebX(j){const w=pebW(),sp=w*1.25,cx=Math.max(sp+w/2+6,Math.min(L.W-sp-w/2-6,L.hx));return cx+(j-1)*sp}
-const pebY=()=>L.gy+pebW()*.32;
-function drawPebbles(){
-  if(!pebs.length){$('pebbles').innerHTML='';return}
-  $('pebbles').innerHTML=pebs.map((p,j)=>p.gone?'':`<g transform="translate(${(pebX(p.j)+(p.ox||0)).toFixed(1)} ${(pebY()-(p.lift||0)).toFixed(1)}) scale(${(pebW()/100).toFixed(4)})"><g class="peb">${PEB[p.rock]}${p.on?`<ellipse cx="0" cy="34" rx="58" ry="12" fill="none" stroke="#FFD95A" stroke-width="7" opacity=".9"/>`:''}</g></g>`).join('');
 }
 
 /* ---------- the board and the answers ---------- */
@@ -299,7 +405,7 @@ function barStone(j){
 /* ---------- the game ---------- */
 function start(){
   STONES=LIST.map(s=>({...s,placed:false,weak:false}));idx=0;mistakes=0;firstTry=0;phase='ask';busy=true;roofOn=false;
-  $('roof').innerHTML='';$('end').hidden=true;pebs=[];held=null;buildBar();fit();
+  $('roof').innerHTML='';$('end').hidden=true;held=null;buildBar();fit();
   H.pose='stand';H.expr=null;H.idle=true;
   const first=!KP.learned('warmup');
   if(first)say('חימום! עונים על תרגיל מכל אבן, והאבן עולה למגדל.',true);
@@ -307,8 +413,8 @@ function start(){
 }
 function nextStone(){
   if(idx>=N){finishTower();return}
-  const st=STONES[idx];stoneMist=0;phase='ask';pebs=[];drawPebbles();
-  const h=held={i:idx,cracks:0,rock:idx,op:0,shake:0};
+  const st=STONES[idx];stoneMist=0;phase='ask';
+  const h=held={i:idx,rock:idx%ROCKS.length,op:0,shake:0,t:[0,0,0],lift:[0,0,0],rot:[U(-16,-6),U(-6,6),U(6,16)],icon:1,on:-1,ps:0};buildHeld();
   tween(380,q=>{h.op=q});   // its own object: a fast answer may send it up before it has faded in
   showQuestion(question(st.k,true),st.n);
   busy=false;
@@ -323,42 +429,43 @@ async function choose(v,btn){
   // a mistake: the answer falls, the stone cracks (first time) or the piece shakes; the next question is pressable at once
   mistakes++;stoneMist++;btn.classList.add('bad');SFX.play('wrong');H.expr='puzzled';setTimeout(()=>{if(H.expr==='puzzled')H.expr=null},1400);
   if(phase==='ask'){breakStone();return}
-  const p=pebs[peb];if(p){p.shake=1;setTimeout(()=>{p.shake=0},500)}
+  if(held){held.ps=1;setTimeout(()=>{if(held)held.ps=0},500)}
   if(stoneMist>=CFG.GIVE_UP){busy=true;await sleep(450);hideQuestion();await giveUp();return}
   await sleep(380);
   showQuestion(question(STONES[idx].k,false,Q.text),STONES[idx].n);
 }
-/* wrong on the stone: it shakes and cracks, three pieces fall to the ground; each one is an easy exercise of the same key */
+/* wrong on the stone: it shakes, breaks into its three pieces with a burst in the colours of the stone and the icon; the icon is gone.
+   The pieces float in a row where the stone was; each one is an easy exercise of the same key, and a right answer puts it back */
 function breakStone(){
   phase='repair';peb=0;pebDone=0;
-  const st=STONES[idx],learn=KP.learnedMap?KP.learnedMap('warmup'):{};
-  held.shake=5;SFX.play('crack');setTimeout(()=>{held.shake=0},420);
-  held.cracks=CFG.PEBBLES;
-  pebs=[0,1,2].map(j=>({j,ox:0,rock:j,gone:false,lift:0,on:false}));
-  pebs.forEach((p,j)=>{const h0=L.heroH+L.heldW*.4;p.lift=h0;tween(520+j*90,q=>{p.lift=h0*(1-q)*(1-q)+Math.sin(q*Math.PI)*18*(1-q)})});
-  pebs[0].on=true;
-  if(!learn.repair){learn.repair=true;say('האבן נסדקה. מחזירים את החתיכות בשלושה תרגילים קטנים.',true)}
+  const st=STONES[idx],h=held,R=ROCKS[h.rock],learn=KP.learnedMap?KP.learnedMap('warmup'):{};
+  h.shake=5;SFX.play('crack');
+  setTimeout(()=>{if(held!==h)return;h.shake=0;h.icon=0;SFX.play('burst');
+    const p=heldPos();burst(p.x,p.y,40,[...R.fills,'#3B3631','#F7F3EC'],L.heldW*1.5,L.heldW*.9,950,1.5);
+    tween(520,q=>{const e=easeOut(q);h.t=[e,e,e]}).then(()=>{if(held===h&&phase==='repair')h.on=R.order[peb]})},240);
+  if(!learn.repair){learn.repair=true;say('האבן התפרקה. מחזירים את החתיכות בשלושה תרגילים קטנים.',true)}
   else say(`${st.n}: ${st.t}`,false);
   setTimeout(()=>showQuestion(question(st.k,false,Q.text),st.n),300);
 }
 async function fixPiece(){
-  const p=pebs[peb];p.on=false;
-  const fx=pebX(p.j),to=heldPos();SFX.play('fix');
-  await tween(420,q=>{const e=easeIO(q);p.lift=(pebY()-to.y)*e+Math.sin(q*Math.PI)*30;p.ox=(to.x-fx)*e});
-  p.gone=true;held.cracks=Math.max(0,CFG.PEBBLES-(++pebDone));SFX.play('click');
-  if(pebDone>=CFG.PEBBLES){hideQuestion();pebs=[];await sleep(200);await placeStone();return}
-  peb++;pebs[peb].on=true;
+  const h=held,R=ROCKS[h.rock],j=R.order[peb];h.on=-1;SFX.play('fix');
+  const t0=h.t[j];await tween(420,q=>{h.t[j]=t0*(1-easeIO(q));h.lift[j]=Math.sin(q*Math.PI)*26});
+  h.lift[j]=0;h.t[j]=0;SFX.play('click');pebDone++;
+  if(pebDone>=CFG.PEBBLES){hideQuestion();SFX.play('fix');await tween(320,q=>{h.icon=easeOut(q)});const p=heldPos();burst(p.x,p.y,14,['#FFD95A','#FFF0B8','#F7F3EC'],L.heldW*.7,40,600);
+    await sleep(220);await placeStone();return}
+  peb++;h.on=R.order[peb];
   showQuestion(question(STONES[idx].k,false,Q.text),STONES[idx].n);busy=false;
 }
 /* too many mistakes on one stone: the pieces come back by themselves, the stone goes up with a thin crack; the next one comes */
 async function giveUp(){
-  for(let j=peb;j<pebs.length;j++){pebs[j].on=false;pebs[j].gone=true}
-  held.cracks=0;STONES[idx].weak=true;pebs=[];await placeStone();
+  const h=held,t0=[...h.t];h.on=-1;STONES[idx].weak=true;
+  await tween(420,q=>{const e=easeIO(q);h.t=t0.map(v=>v*(1-e));h.icon=e});
+  await placeStone();
 }
 /* the stone flies from the hands to its place in the tower */
 async function placeStone(){
   const i=idx,st=STONES[i],from=heldPos(),to=slotOf(i),w0=L.heldW;
-  const c=held.cracks;held=null;placeHeld();
+  const c=st.weak?1:0;held=null;placeHeld();
   H.pose='cheer';H.expr='joy';SFX.play('whoosh');
   const peak=Math.min(from.y,to.y)-Math.max(60,L.sh*1.2);
   flyer={i,draw:q=>{const e=easeIO(q),x=from.x+(to.x-from.x)*e,y=(1-e)*(1-e)*from.y+2*(1-e)*e*peak+e*e*to.y,w=w0+(to.w-w0)*e;
@@ -389,9 +496,9 @@ function end(){
 }
 
 /* ---------- small effects: dust when a stone lands, sparkles round the finished tower ---------- */
-function burst(x,y,n,colors,spread,up,ms){
+function burst(x,y,n,colors,spread,up,ms,sz=1){
   const g=$('fx');
-  for(let i=0;i<n;i++){const el=document.createElementNS('http://www.w3.org/2000/svg','polygon'),s=U(3,7);
+  for(let i=0;i<n;i++){const el=document.createElementNS('http://www.w3.org/2000/svg','polygon'),s=U(3,7)*sz;
     el.setAttribute('points',`0,${-s} ${s},0 0,${s} ${-s*.8},0`);el.setAttribute('fill',colors[i%colors.length]);g.appendChild(el);
     const vx=U(-1,1)*spread,vy=-U(.3,1)*up;
     tween(ms*U(.7,1),q=>{el.setAttribute('transform',`translate(${(x+vx*q).toFixed(1)} ${(y+vy*q+up*.9*q*q).toFixed(1)}) rotate(${(q*200).toFixed(0)})`);el.setAttribute('opacity',(1-q).toFixed(2))}).then(()=>el.remove())}
@@ -421,6 +528,7 @@ const SFX=(()=>{
     ok(){const t=T();tone(t,660,.12,{vol:.14,type:'triangle'});tone(t+.08,990,.18,{vol:.12,type:'triangle'})},
     wrong(){const t=T();tone(t,220,.22,{f2:150,vol:.16,type:'triangle'})},
     crack(){const t=T();noise(t,.12,{type:'highpass',f:2200,vol:.5});noise(t+.05,.18,{f:900,f2:300,q:2,vol:.35});tone(t,120,.12,{f2:70,vol:.4})},
+    burst(){const t=T();noise(t,.35,{f:1800,f2:400,q:.8,vol:.45});tone(t,180,.25,{f2:60,vol:.45});[0,.05,.1,.16].forEach(d=>tone(t+d,1200+Math.random()*900,.06,{vol:.06,type:'triangle'}))},
     fix(){const t=T();noise(t,.22,{f:500,f2:1500,q:1.5,vol:.18,a:.05})},
     click(){const t=T();tone(t,880,.08,{vol:.12,type:'triangle'});noise(t,.04,{type:'lowpass',f:1500,vol:.25})},
     whoosh(){const t=T();noise(t,.35,{f:400,f2:1600,q:1.5,vol:.22,a:.08})},
@@ -440,14 +548,12 @@ let pointer=null;addEventListener('pointermove',e=>{pointer=[e.clientX,e.clientY
 function frame(){
   requestAnimationFrame(frame);
   if(held)placeHeld();
-  if(pebs.length){pebs.forEach(p=>{if(p.on&&!p.shake)p.bob=Math.abs(Math.sin(performance.now()/260))*8;else p.bob=0});
-    const saved=pebs.map(p=>p.lift);pebs.forEach(p=>{p.lift=(p.lift||0)+(p.bob||0)+(p.shake?Math.sin(performance.now()/25)*3:0)});drawPebbles();pebs.forEach((p,j)=>{p.lift=saved[j]})}
+  torches(performance.now());
   const s=L.heroH/HERO_UNITS,hy=L.gy-L.heroH*.8;
   const tg=held?[heldPos().x,heldPos().y]:pointer;
   H.look=tg?[Math.max(-1,Math.min(1,(tg[0]-L.hx)/220)),Math.max(-1,Math.min(1,(tg[1]-hy)/160))]:null;
 }
 
-$('bg').innerHTML=LP.scenes.meadow();
 $('snd').innerHTML=SPK(true);$('snd').onclick=()=>{SFX.init();SFX.set(!SFX.on);$('snd').innerHTML=SPK(SFX.on)};
 let musicOn=true;$('mus').innerHTML=MUS(true);$('mus').onclick=()=>{SFX.init();musicOn=!musicOn;window.KidodoMusic&&KidodoMusic.set(musicOn);$('mus').innerHTML=MUS(musicOn)};
 document.addEventListener('pointerdown',()=>SFX.init(),{capture:true});
