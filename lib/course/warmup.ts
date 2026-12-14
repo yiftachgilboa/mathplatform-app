@@ -63,9 +63,9 @@ export const CHECK_ID = 'check'
 /** האבן של בדיקת הידע: זכוכית מגדלת (ממתינה לאישור) */
 export const CHECK_ICON = 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z M15.3 15.3L20.5 20.5'
 
-/** כל השיעורים שיש להם תרגילים, בסדר הקורס */
+/** השיעורים שבבדיקה: כל מי שיש לו תרגילים, בסדר הקורס — בלי הפירוק (יפתח, 15.12) */
 export function checkLessons(course: Course): Lesson[] {
-  return course.lessons.filter(l => exerciseKey(l) != null)
+  return course.lessons.filter(l => { const k = exerciseKey(l); return k != null && k !== 'decomp' })
 }
 
 /** כתובת בדיקת הידע: בעיטה לכל שיעור (k = התרגילים), ומספר השיעור (o) — להמלצה ״הרמה שלך מתאימה לשיעור N״ */

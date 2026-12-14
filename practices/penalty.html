@@ -464,10 +464,10 @@ const GEN=window.KidodoExercises.gen;
    right but slower than CHECK_MS = does not know it yet (the child sees a goal). Rounds of 5 kicks: a round with no miss = 5 more;
    after a round with a miss the recommendation is known — the chest comes, and the end screen recommends */
 const CHECK=new URLSearchParams(location.search).get('mode')==='check';
-const ORDER=['stairs','elevator','decomp','twins','reduction','descent','inversion','gluing','thief','slide','jumps'];
+const ORDER=['stairs','elevator','twins','reduction','descent','inversion','gluing','thief','slide','jumps'];
 let LIST=[];try{LIST=JSON.parse(new URLSearchParams(location.search).get('s')||'[]')}catch(e){}
 LIST=(Array.isArray(LIST)?LIST:[]).filter(l=>l&&GEN[l.k]).slice(0,20);
-if(CHECK&&!LIST.length)LIST=ORDER.map((k,i)=>({k,o:i+1}));
+if(CHECK&&!LIST.length)LIST=ORDER.map((k,i)=>({k,o:i+(i>1?2:1)}));
 function hardQ(k){
   for(let t=0;t<200;t++){const q=GEN[k](rand(3,4));q.opts=[...new Set(q.opts)];if(q.opts.length>=3&&q.opts.includes(q.ans))return q}
   const q=GEN[k](0);q.opts=[...new Set(q.opts)];return q;
@@ -520,7 +520,9 @@ async function setup(retry){
 async function choose(b){
   if(busy)return;busy=true;
   const q=test[idx],ok=b.v===q.ans,first=!q.tried;q.tried=true;
-  if(CHECK){if(!q.warm){q.asked=true;q.knew=ok&&performance.now()-qAt<=CFG.CHECK_MS;results.push(ok)}}
+  /* the check: only the first try counts (a miss on the bar). After a mistake the child goes on with the other balls — for the
+     experience — and the goal that comes then does not count: the mistake already says the lesson is not known yet */
+  if(CHECK){if(!q.warm&&first){q.asked=true;q.knew=ok&&performance.now()-qAt<=CFG.CHECK_MS;results.push(ok)}}
   else if(first){KP.answer(ok);results.push(ok)}           // only the first try counts; after a mistake the child tries again to learn
   answerBalls.forEach(o=>o.el.classList.remove('live'));
   if(flyEl){const e=flyEl,sh=flyShadow;flyEl=null;flyLast=null;flight=null;tween(300,t=>{e.setAttribute('opacity',1-t);sh.setAttribute('opacity',(1-t)*.3)}).then(()=>{e.remove();sh.remove()})}   // the last kicked ball goes with the others
@@ -547,7 +549,7 @@ async function choose(b){
   K.mood=ok?'unhappy':'happy';K.expr=ok?'puzzled':'joy';
   await sleep(1300);
   let retry=!ok;
-  if(CHECK&&!q.warm){   // the check: right or wrong, the next lesson comes (the warm-up kick is tried again until it goes in)
+  if(CHECK&&!q.warm&&ok){   // the check: once the ball is in, the next lesson comes (wrong = the same exercise with the balls left)
     retry=false;idx++;
     if(results.length>=kicks||idx>=test.length){
       if(idx>=test.length||test.some(t=>t.asked&&!t.knew)){end();return}   // the recommendation is known: no need to go on
@@ -675,6 +677,7 @@ function start(){
   if(start.n++)pickKeeper();          // a new keeper every game (the first one was picked at load)
   H.x=PX;H.z=PZ;H.pose='stand';H.rot=.6;H.idle=true;H.expr=null;
   busy=true;setup();
+  if(CHECK)setTimeout(()=>read('השוער מראה לכם תרגיל, בחרו בכדור עם התשובה הנכונה.'),600);
 }
 
 /* ---------- every frame: where everything is ---------- */
