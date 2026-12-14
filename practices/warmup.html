@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kidodo · חימום</title>
+<title>Kidodo · חזרה קצרה</title>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
 <script src="/practices/kidodo-practice.js"></script>
@@ -266,7 +266,14 @@ function drawTemple(){
       `<polygon points="${P(x-ts*.34,ty-ts*.05)} ${P(x+ts*.34,ty-ts*.05)} ${P(x+ts*.2,ty+ts*.2)} ${P(x-ts*.2,ty+ts*.2)}" fill="${shade(MORTAR,.2)}"/>`+
       `<g id="tflame${k}"><polygon points="${P(-.42,0)} ${P(-.3,-.9)} ${P(0,-1.75)} ${P(.32,-.85)} ${P(.42,0)}" fill="#FF9E42"/><polygon points="${P(-.26,0)} ${P(-.16,-.7)} ${P(.04,-1.25)} ${P(.2,-.6)} ${P(.26,0)}" fill="#FFC531"/><polygon points="${P(-.12,0)} ${P(0,-.6)} ${P(.12,0)}" fill="#FFF0B8"/></g>`+
       `<g id="tsparks${k}">${[0,1,2].map(()=>`<polygon points="0,-1 .7,0 0,1 -.7,0" fill="#FFD95A"/>`).join('')}</g>`;
-    TORCH.push({x,y:ty-ts*.04,s:ts,k});keep.push([x-ts*.8,ty-ts*2.2,x+ts*.8,ty+ts*1.3])});
+    TORCH.push({x,y:ty-ts*.04,s:ts,k});keep.push([x-ts*.8,ty-ts*2.2,x+ts*.8,ty+ts*1.3]);
+    s+=`<ellipse cx="${x.toFixed(1)}" cy="${(fy+(L.gy-fy)*.6).toFixed(1)}" rx="${(ts*3.4).toFixed(1)}" ry="${(ts*.8).toFixed(1)}" fill="url(#tglow)"/>`});   // warm light on the floor
+  /* banners (new art, awaiting approval): cloth in the brand's blue with an orange band and a golden tower of three stones,
+     hanging from a wooden rod high on the wall, where there is room at the sides */
+  const bnW=Math.max(34,Math.min(ch*.82,W*.07)),bnH=Math.min(H*.34,bnW*2.6),btop=Math.max(100,ch*.35);
+  const tl=TORCH.find(t=>t.k===0),tr=TORCH.find(t=>t.k===1);
+  const sides=[[L.cl+L.cw*.66+10,(tl?tl.x-ts*.7:D.x0-10)],[(tr?tr.x+ts*.7:D.x1+10),L.tx-L.podW/2-10]];
+  if(!L.narrow&&!L.short)sides.forEach(([a,b])=>{if(b-a<bnW+24)return;const x=(a+b)/2;s+=banner(x,btop,bnW,bnH);keep.push([x-bnW*.7,btop-12,x+bnW*.7,btop+bnH+12])});
   /* moss: a few patches on the edges of the wall's blocks, never on what the child looks at — in other places on every entry */
   const MR=rng(SEED+3),m0=ch*.12,free=e=>!keep.some(r=>e.x>r[0]-m0*2.5&&e.x<r[2]+m0*2.5&&e.y>r[1]-m0*2&&e.y<r[3]+m0*2);
   const pick=edges.filter(e=>e.y>H*.12&&e.y<fy-8&&e.x>4&&e.x<W-4&&free(e)).sort(()=>MR()-.5).slice(0,5+Math.floor(MR()*3));
@@ -278,6 +285,15 @@ function drawTemple(){
   $('bg').setAttribute('viewBox',`0 0 ${W} ${H}`);$('bg').innerHTML=s+tg;
   TORCH.forEach(t=>{t.fl=$('tflame'+t.k);t.gl=$('tglow'+t.k);t.sp=[...$('tsparks'+t.k).children]});
 }
+function banner(x,y,w,h){const P=(a,b)=>a.toFixed(1)+','+b.toFixed(1),hw=w/2,v=h*.16,c='#176FBE';
+  let g=`<polygon points="${P(x-hw,y)} ${P(x,y)} ${P(x,y+h-v*.4)} ${P(x-hw,y+h)}" fill="${mix(c,'#FFFFFF',.08)}"/><polygon points="${P(x,y)} ${P(x+hw,y)} ${P(x+hw,y+h)} ${P(x,y+h-v*.4)}" fill="${shade(c,-.18)}"/>`;
+  const by=y+h*.7,bb=h*.07;   // the orange band
+  g+=`<polygon points="${P(x-hw,by)} ${P(x,by)} ${P(x,by+bb)} ${P(x-hw,by+bb)}" fill="#FF9E42"/><polygon points="${P(x,by)} ${P(x+hw,by)} ${P(x+hw,by+bb)} ${P(x,by+bb)}" fill="${shade('#FF9E42',-.15)}"/>`;
+  const s=w*.2,cy=y+h*.38;[[0,1],[-1,0],[1,0]].forEach(([dx,dy])=>{const bx=x+dx*s*.55,yy=cy-dy*s*.95;   // the golden tower: two stones and one on top
+    g+=`<polygon points="${P(bx-s*.5,yy-s*.42)} ${P(bx+s*.5,yy-s*.42)} ${P(bx+s*.5,yy+s*.42)} ${P(bx-s*.5,yy+s*.42)}" fill="${GOLD.a}"/><polygon points="${P(bx-s*.5,yy-s*.42)} ${P(bx+s*.5,yy-s*.42)} ${P(bx+s*.38,yy-s*.25)} ${P(bx-s*.38,yy-s*.25)}" fill="${GOLD.top}"/>`});
+  g+=`<rect x="${(x-hw-w*.14).toFixed(1)}" y="${(y-w*.07).toFixed(1)}" width="${(w*1.28).toFixed(1)}" height="${(w*.12).toFixed(1)}" fill="${WOOD[1]}"/>`+
+    `<circle cx="${(x-hw-w*.14).toFixed(1)}" cy="${(y-w*.01).toFixed(1)}" r="${(w*.09).toFixed(1)}" fill="${GOLD.b}"/><circle cx="${(x+hw+w*.14).toFixed(1)}" cy="${(y-w*.01).toFixed(1)}" r="${(w*.09).toFixed(1)}" fill="${GOLD.b}"/>`;
+  return `<ellipse cx="${(x+4).toFixed(1)}" cy="${(y+h*.55).toFixed(1)}" rx="${(hw*1.15).toFixed(1)}" ry="${(h*.5).toFixed(1)}" fill="${MORTAR}" opacity=".35"/>`+g}
 /* a block of stone: a pillow of four faces round a point inside it, lit from the top-left */
 function pillow(x,y,w,h,c,R,g=3,mid){const x0=x+g,y0=y+g,x1=x+w-g,y1=y+h-g,px=x0+(x1-x0)*(mid?mid[0]:.35+R()*.3),py=y0+(y1-y0)*(mid?mid[1]:.35+R()*.3),P=(a,b)=>a.toFixed(1)+','+b.toFixed(1);
   return `<polygon points="${P(x0,y0)} ${P(x1,y0)} ${P(px,py)}" fill="${shade(c,.07)}"/><polygon points="${P(x1,y0)} ${P(x1,y1)} ${P(px,py)}" fill="${shade(c,-.06)}"/>`+
@@ -294,8 +310,10 @@ function torches(now){
 /* ---------- the door's stone, the engraving, the answer tiles (new art, awaiting approval) ---------- */
 /* the door is a slab of the wall's stone, a little lighter than the wall so the dark engraving reads */
 const SLAB=shade(mix(WALL[0],WALL[3],.5),.2), ENG_D=shade(SLAB,-.58), ENG_L=mix(SLAB,'#FFFFFF',.3);
+/* the door itself: light concrete, so it stands out of the dark wall (the stone's panel keeps the darker stone) */
+const DOORC=mix(SLAB,INK,.45), DOOR_L=mix(DOORC,'#FFFFFF',.5);
 /* the answer tiles: concrete, lighter than the door, a smooth face (no polygon lines under the number), the number engraved */
-const TFACE=mix(COL,INK,.42), TEDGE=shade(TFACE,-.3), T_D=shade(MORTAR,.06), T_L=mix(TFACE,'#FFFFFF',.5);
+const TFACE=GOLD.a, TEDGE=GOLD.d, T_D=shade(GOLD.d,-.55), T_L=GOLD.top;   // the answer tiles: gold, as the podium
 const SP=9;   // in the tower, the pieces wait this far apart (rock units) until the last one arrives
 const engT=(x,y,t,fs,d=ENG_D,l=ENG_L)=>{const a=`x="${x.toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="central"`;
   return `<text ${a} y="${(y+Math.max(1,fs*.05)).toFixed(1)}" fill="${l}">${t}</text><text ${a} y="${y.toFixed(1)}" fill="${d}">${t}</text>`};
@@ -311,7 +329,7 @@ const tileSvg=(v,w,h,ink)=>`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${
 /* the place for the answer: a dark socket in the shape of the tile, sunk into the door */
 function slotMarkup(x,y,w,h){const c=h*.2,P=ptsStr(cutPts(x,y,w,h,c));
   return `<polygon points="${P}" fill="${shade(SLAB,-.62)}"/><polygon points="${ptsStr([[x+c,y],[x+w-c,y],[x+w,y+c],[x,y+c]])}" fill="${MORTAR}" opacity=".6"/>`+
-    `<polyline points="${ptsStr([[x,y+h-c],[x+c,y+h],[x+w-c,y+h],[x+w,y+h-c]])}" fill="none" stroke="${ENG_L}" stroke-width="2"/>`}
+    `<polyline points="${ptsStr([[x,y+h-c],[x+c,y+h],[x+w-c,y+h],[x+w,y+h-c]])}" fill="none" stroke="${DOOR_L}" stroke-width="2"/>`}
 /* the exercise engraved in the door: numbers and signs, the answer's place a frame */
 function exOf(q){
   let toks=q.text.split(' ').filter(Boolean);if(!toks.includes('?'))toks=toks.concat(['=','?']);
@@ -351,7 +369,8 @@ function fit(){
   const tY=Math.min(gy-heroH*.55,fy-tH/2-8),tilesTop=tY-tH/2,exY=tilesTop-(short?9:16)-tH/2,g2=short?8:14,exTop=exY-tH/2-g2;
   const Emin=narrow||short?54:70,Emax=narrow?150:180;
   let n=1;while(fy-n*ch+ft+2*pad+Emin>exTop&&n<12)n++;
-  const y0=fy-n*ch,room=exTop-(y0+ft+pad),E=Math.min(Emax,room-pad*.5),ey=y0+ft+pad+(room-E)/2+E/2;
+  n++;   // one more row of blocks: it reads as a door
+  const y0=fy-n*ch,room=exTop-(y0+ft+pad),E=Math.min(Emax,room-pad*.5),ey=y0+ft+pad+(room-E)*.45+E/2;
   let dw=Math.max(minW,E+2*pad+2*ft,Math.min((fy-y0)*.62,narrow?0:1e9));
   let spanL=narrow?Math.max(colR+3,heroH*.36+heroH*.42+4):colR+10,statue=null;   // on a phone the hero waits in front of the column, the door right of it
   if(!narrow&&spanR-colR-stW-30-heroH*.5>=Math.max(dw,300)+20){statue={x:colR+12+stW/2,h:stH};spanL=colR+stW+30+heroH*.5}
@@ -381,7 +400,7 @@ function drawTower(){
   let s=`<ellipse cx="${tx}" cy="${(gy-2).toFixed(1)}" rx="${(podW*.62).toFixed(1)}" ry="7" fill="${MORTAR}" opacity=".6"/>`;
   s+=tier(podW,gy-pd*.46,pd*.46,GOLD.c,GOLD.top)+tier(podW*.8,gy-pd*.78,pd*.32,GOLD.b,GOLD.a)+tier(podW*.92,gy-pd,pd*.22,GOLD.c,GOLD.top);
   if(!towerGone)STONES.forEach((st,i)=>{const p=slotOf(i),R=ROCKS[i%ROCKS.length];
-    let g=st.placed?stoneMarkup(st.i,{rock:i,cracks:st.weak?1:0}):stoneMarkup(st.i,{rock:i,ghost:true});
+    let g=st.placed?stoneMarkup(st.i,{rock:i,cracks:st.weak?1:0}):'';
     if(!st.placed)st.got.forEach((on,j)=>{if(on){const d=R.pieces[j].dir;g+=`<g transform="translate(${(d[0]*SP*st.spread).toFixed(2)} ${(d[1]*SP*st.spread).toFixed(2)})">${R.pieces[j].svg}</g>`}});
     s+=`<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${(p.w/100).toFixed(4)})">${g}</g>`});
   $('tower').innerHTML=s;
@@ -390,15 +409,14 @@ function drawTower(){
 /* ---------- the secret door: a stone slab in a wooden frame, it slides into the wall and back ---------- */
 function slabMarkup(q){
   const S=L.slab,P=(a,b)=>a.toFixed(1)+','+b.toFixed(1);
-  let s=`<rect x="${S.x0}" y="${S.y0}" width="${(S.x1-S.x0).toFixed(1)}" height="${(S.y1-S.y0).toFixed(1)}" fill="${SLAB}"/>`+
-``;
+  let s=`<rect x="${S.x0}" y="${S.y0}" width="${(S.x1-S.x0).toFixed(1)}" height="${(S.y1-S.y0).toFixed(1)}" fill="${DOORC}"/>`;
   s+=panelMarkup(L.ex,L.ey,L.E);
-  if(q){const X=exOf(q);X.toks.forEach(t=>{s+=engT(t.cx,L.exY,t.t,X.fs)});const sl=X.slot;
+  if(q){const X=exOf(q);X.toks.forEach(t=>{s+=engT(t.cx,L.exY,t.t,X.fs,ENG_D,DOOR_L)});const sl=X.slot;
     s+=placed?tileMarkup(sl.x,sl.y,sl.w,sl.h,placed.v,placed.ink):slotMarkup(sl.x,sl.y,sl.w,sl.h)}
   /* a groove under the tiles: they sit in the door */
-  const gyv=L.tilesTop+L.tH+5;s+=`<rect x="${(S.x0+L.pad).toFixed(1)}" y="${gyv.toFixed(1)}" width="${(S.x1-S.x0-2*L.pad).toFixed(1)}" height="2" fill="${ENG_D}" opacity=".5"/><rect x="${(S.x0+L.pad).toFixed(1)}" y="${(gyv+2).toFixed(1)}" width="${(S.x1-S.x0-2*L.pad).toFixed(1)}" height="1.4" fill="${ENG_L}" opacity=".7"/>`;
+  const gyv=L.tilesTop+L.tH+5;s+=`<rect x="${(S.x0+L.pad).toFixed(1)}" y="${gyv.toFixed(1)}" width="${(S.x1-S.x0-2*L.pad).toFixed(1)}" height="2" fill="${ENG_D}" opacity=".5"/><rect x="${(S.x0+L.pad).toFixed(1)}" y="${(gyv+2).toFixed(1)}" width="${(S.x1-S.x0-2*L.pad).toFixed(1)}" height="1.4" fill="${DOOR_L}" opacity=".7"/>`;
   /* the edges of the slab: the light catches the top, the right side is in shade */
-  s+=`<rect x="${S.x0}" y="${S.y0}" width="${(S.x1-S.x0).toFixed(1)}" height="2.5" fill="${ENG_L}" opacity=".6"/><rect x="${(S.x1-3).toFixed(1)}" y="${S.y0}" width="3" height="${(S.y1-S.y0).toFixed(1)}" fill="${ENG_D}" opacity=".35"/>`;
+  s+=`<rect x="${S.x0}" y="${S.y0}" width="${(S.x1-S.x0).toFixed(1)}" height="2.5" fill="${DOOR_L}" opacity=".6"/><rect x="${(S.x1-3).toFixed(1)}" y="${S.y0}" width="3" height="${(S.y1-S.y0).toFixed(1)}" fill="${ENG_D}" opacity=".35"/>`;
   return s;
 }
 /* the knowledge stone engraved in the door: its outline and its icon, no fill (as the sun in the reference). Broken: three
@@ -560,7 +578,7 @@ function start(){
   $('end').hidden=true;held=null;clearTiles();buildBar();H0.moved=false;H.x=null;fit();
   H.pose='stand';H.expr=null;H.idle=true;H.rot=0;
   const first=!KP.learned('warmup');
-  if(first)say('חימום! בוחרים את האריח הנכון לקיר, והאבן עולה למגדל.',true);
+  if(first)say('חזרה קצרה! בוחרים את האריח הנכון לקיר, והאבן עולה למגדל.',true);
   setTimeout(nextStone,first?700:300);
 }
 /* the door turns: the next stone engraved in it, its exercise and the tiles */

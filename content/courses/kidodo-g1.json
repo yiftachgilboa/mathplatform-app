@@ -30,7 +30,7 @@
       "testSoon": "המבחן עוד בבנייה",
       "testDone": "סיימתי",
       "testFail": "לא עברתי (לבדיקה)",
-      "worldDone": "סיימנו את עולם ה{key}!", "warm": { "title": "אבן החימום", "number": "חימום", "stage": "משחק", "skip": "ויתור", "button": "חימום" },
+      "worldDone": "סיימנו את עולם ה{key}!", "warm": { "title": "אבן החזרה", "number": "חזרה קצרה", "stage": "משחק", "skip": "ויתור", "button": "חזרה קצרה" },
       "label": "המפה של הקורס"
     },
     "playVideo": "נגן את הסרטון",
