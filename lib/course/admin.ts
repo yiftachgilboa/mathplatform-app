@@ -22,12 +22,22 @@ export async function currentUser() {
 }
 
 /** אילו קורסים נקנו (parent_access: 'course:<id>') */
+/** עד שיש תשלום: כל מי שנרשם מקבל את הקורס (שורה אחת = ילד אחד). null = רק בתשלום. */
+export const FREE_COURSE: string | null = 'kidodo-g1'
+
 export async function purchasedCourses(parentId: string): Promise<string[]> {
-  const { data } = await adminClient()
+  const db = adminClient()
+  let { data } = await db
     .from('parent_access')
     .select('access_key, expires_at')
     .eq('parent_id', parentId)
     .like('access_key', 'course:%')
+  // חשבון בלי שום קורס → הקורס החינמי נפתח לו (פעם אחת; אחר כך יש שורה)
+  if (FREE_COURSE && data && data.length === 0) {
+    const row = { access_key: `course:${FREE_COURSE}`, expires_at: null }
+    const { error } = await db.from('parent_access').insert({ parent_id: parentId, access_key: row.access_key })
+    if (!error) data = [row]
+  }
   const now = Date.now()
   return (data ?? [])
     .filter(r => !r.expires_at || new Date(r.expires_at).getTime() > now)
