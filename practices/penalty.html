@@ -33,6 +33,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .pgem.off svg{filter:grayscale(1) brightness(1.25) contrast(.7);opacity:.75}
 .pgem.miss{background:var(--bad);box-shadow:0 0 0 2px var(--bad)}.pgem.miss svg{filter:grayscale(1) brightness(1.1);opacity:.7;transform:scale(.86)}
 .pgem.pop svg{animation:mpop .5s}
+.pgem.late{background:var(--ok);box-shadow:0 0 0 2px var(--ok)}.pgem.late svg{transform:scale(.86)}   /* the check: a goal on the 2nd/3rd try — green, for the fun (not counted) */
 @keyframes mpop{40%{transform:scale(1.4)}}
 .chestTop{display:inline-flex;flex:none;line-height:0}
 .chestTop svg{display:block;overflow:visible}
@@ -466,13 +467,13 @@ const GEN=window.KidodoExercises.gen;
 const CHECK=new URLSearchParams(location.search).get('mode')==='check';
 const ORDER=['stairs','elevator','twins','reduction','descent','inversion','gluing','thief','slide','jumps'];
 let LIST=[];try{LIST=JSON.parse(new URLSearchParams(location.search).get('s')||'[]')}catch(e){}
-LIST=(Array.isArray(LIST)?LIST:[]).filter(l=>l&&GEN[l.k]).slice(0,20);
+LIST=(Array.isArray(LIST)?LIST:[]).filter(l=>l&&GEN[l.k]&&l.k!=='decomp').slice(0,20);   // no decomposition (lesson 3) in the check
 if(CHECK&&!LIST.length)LIST=ORDER.map((k,i)=>({k,o:i+(i>1?2:1)}));
 function hardQ(k){
   for(let t=0;t<200;t++){const q=GEN[k](rand(3,4));q.opts=[...new Set(q.opts)];if(q.opts.length>=3&&q.opts.includes(q.ans))return q}
   const q=GEN[k](0);q.opts=[...new Set(q.opts)];return q;
 }
-let kicks=CFG.KICKS,qAt=0;   // kicks: the balls on the bar (in the check: this round's)
+let kicks=CFG.KICKS,qAt=0,late=[];   // late[j]: the check — kick j went in after a mistake (green on the bar, still not known)   // kicks: the balls on the bar (in the check: this round's)
 function makeTest(){
   if(CHECK)return [{text:'1 + 1',ans:2,opts:[1,2,3],warm:true},...LIST.map(l=>({...hardQ(l.k),k:l.k,o:l.o}))];
   const gen=GEN[KEY]||GEN.stairs,seen=new Set(),out=[];
@@ -491,7 +492,7 @@ function buildBar(){
 function drawKicks(){
   const done=results.length,els=$('pballs').children;
   $('pfill').style.width=done?`calc((100% - var(--g)) * ${done/kicks} + var(--g) / 2)`:0;
-  for(let j=0;j<els.length;j++){const c=j<done?(results[j]?'in':'miss'):'off';if(!els[j].classList.contains(c)){els[j].className='pgem '+c+(j<done?' pop':'')}}
+  for(let j=0;j<els.length;j++){const c=j<done?(results[j]?'in':late[j]?'late':'miss'):'off';if(!els[j].classList.contains(c)){els[j].className='pgem '+c+(j<done?' pop':'')}}
   if(done&&results[done-1]===true&&!drawKicks.seen[done]){drawKicks.seen[done]=1;const c=$('chestTop');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}
 }
 drawKicks.seen={};
@@ -522,7 +523,8 @@ async function choose(b){
   const q=test[idx],ok=b.v===q.ans,first=!q.tried;q.tried=true;
   /* the check: only the first try counts (a miss on the bar). After a mistake the child goes on with the other balls — for the
      experience — and the goal that comes then does not count: the mistake already says the lesson is not known yet */
-  if(CHECK){if(!q.warm&&first){q.asked=true;q.knew=ok&&performance.now()-qAt<=CFG.CHECK_MS;results.push(ok)}}
+  if(CHECK){if(!q.warm&&first){q.asked=true;q.knew=ok&&performance.now()-qAt<=CFG.CHECK_MS;results.push(ok)}
+    else if(!q.warm&&ok)late[results.length-1]=true}
   else if(first){KP.answer(ok);results.push(ok)}           // only the first try counts; after a mistake the child tries again to learn
   answerBalls.forEach(o=>o.el.classList.remove('live'));
   if(flyEl){const e=flyEl,sh=flyShadow;flyEl=null;flyLast=null;flight=null;tween(300,t=>{e.setAttribute('opacity',1-t);sh.setAttribute('opacity',(1-t)*.3)}).then(()=>{e.remove();sh.remove()})}   // the last kicked ball goes with the others
@@ -553,7 +555,7 @@ async function choose(b){
     retry=false;idx++;
     if(results.length>=kicks||idx>=test.length){
       if(idx>=test.length||test.some(t=>t.asked&&!t.knew)){end();return}   // the recommendation is known: no need to go on
-      results=[];kicks=Math.min(CFG.KICKS,test.length-idx);drawKicks.seen={};buildBar();   // 5 goals and no miss: 5 more
+      results=[];late=[];kicks=Math.min(CFG.KICKS,test.length-idx);drawKicks.seen={};buildBar();   // 5 goals and no miss: 5 more
     }
   }
   else if(ok&&++idx>=(CHECK?test.length:CFG.KICKS)){end();return}
@@ -672,7 +674,7 @@ async function tapChest(){
 $('wchest').onclick=tapChest;
 start.n=0;
 function start(){
-  test=makeTest();idx=0;results=[];used=new Set();kicks=CHECK?Math.min(CFG.KICKS,test.length-1):CFG.KICKS;$('end').hidden=true;doneReq=null;drawKicks.seen={};
+  test=makeTest();idx=0;results=[];late=[];used=new Set();kicks=CHECK?Math.min(CFG.KICKS,test.length-1):CFG.KICKS;$('end').hidden=true;doneReq=null;drawKicks.seen={};
   chest=null;tapHand(false);$('wchest').hidden=true;buildBar();
   if(start.n++)pickKeeper();          // a new keeper every game (the first one was picked at load)
   H.x=PX;H.z=PZ;H.pose='stand';H.rot=.6;H.idle=true;H.expr=null;

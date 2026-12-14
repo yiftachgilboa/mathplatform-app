@@ -508,9 +508,11 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       return true
     }
     if (go()) return
-    const later = () => { window.removeEventListener('pointerup', later); setTimeout(go, 200) }
+    // the tap that unlocks the sound may be ״התחל״ itself: then the game starts and the line is not said (two voices at once)
+    let t: ReturnType<typeof setTimeout> | undefined
+    const later = () => { window.removeEventListener('pointerup', later); t = setTimeout(go, 200) }
     window.addEventListener('pointerup', later)
-    checkStop.current = () => window.removeEventListener('pointerup', later)
+    checkStop.current = () => { window.removeEventListener('pointerup', later); clearTimeout(t) }
   }, [cui.say])
   useEffect(() => {
     if (!warm?.check || shopOpen || act || !shop || checkSaid.current) return
