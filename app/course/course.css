@@ -354,6 +354,26 @@
 .m-back{position:absolute;top:12px;right:12px;z-index:6;width:48px;height:48px;padding:0;border-radius:50%;border:0;
   display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(22,62,107,.14)}
 .m-back svg{width:22px;height:22px}
+/* זמני (להסיר לפני השקה): ליד ה-X בסרטון — התסריט של הסרטון בלשונית חדשה */
+.m-script{position:absolute;top:12px;right:70px;z-index:6;height:48px;padding:0 18px;border-radius:999px;display:grid;place-items:center;
+  font-size:17px;font-weight:500;text-decoration:none;color:var(--ink)!important;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(22,62,107,.14)}
+
+/* /course/scripts — תסריטי הסרטונים (זמני, לבדיקה) */
+.sc{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+.sc h1{font-size:28px;font-weight:500;margin:12px 0 6px}
+.sc-sub{color:var(--muted);margin:0 0 18px}
+.sc-map{display:inline-flex;align-items:center;min-height:44px}
+.sc-nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.sc-nav a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;text-decoration:none;color:var(--navy)}
+.sc-lesson{scroll-margin-top:16px;padding-top:20px;border-top:1px solid var(--line)}
+.sc-lesson h2{font-size:22px;font-weight:500;margin:0 0 12px}
+.sc-lesson h2 span{color:var(--muted);font-weight:400;font-size:17px;margin-left:6px}
+.sc-lesson ol{margin:0 0 24px;padding-right:28px}
+.sc-lesson li{margin-bottom:12px}
+.sc-lesson li::marker{color:var(--muted)}
+.sc-lesson li p{margin:0;font-size:19px;line-height:1.55}
+.sc-lesson code{display:block;font-size:13px;color:var(--muted);text-align:right}
+.sc-none{color:var(--muted);margin:0 0 24px}
 /* הלוח מימין מתחלף: הישן מתקפל למעלה, יד מכניסה את החדש מימין */
 .m-panel{position:relative;perspective:900px;overflow-x:clip}
 .m-panel[data-swap=fold] .m-lesson,.m-panel[data-swap=fold] .lp-lesson{transform-origin:50% 0;animation:mFold .6s cubic-bezier(.5,0,.75,0) forwards}

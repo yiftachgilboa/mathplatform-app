@@ -570,6 +570,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                 <button type="button" className="press m-back" onClick={() => finish()} aria-label={mui.back}>
                   <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
                 </button>
+                {act.stage === 1 && <a className="press m-script" href={`/course/scripts#${actLesson.id}`} target="_blank" rel="noopener">{mui.script}</a>}
                 {act.stage === 1 && (
                   <VideoStage lessonId={actLesson.id} src={mediaUrl(actLesson.stages.video?.src)} poster={mediaUrl(actLesson.stages.video?.poster)} tint={actLesson.tint}
                     playLabel={ui.playVideo} startLabel={ui.letsStart} soonLabel={ui.comingSoon} paused={shopOpen} autoStart resumeKey={videoKey(actLesson.id)}
