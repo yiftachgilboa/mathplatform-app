@@ -221,7 +221,9 @@
 .s-top .s-coins{font-size:24px;min-height:48px}
 .s-close{width:48px;height:48px;border-radius:50%;border:0;padding:0;background:#fff;color:var(--navy);display:flex;align-items:center;justify-content:center;flex:none}
 .s-body{flex:1;min-height:0;display:flex;flex-direction:column}
-.s-mirror{flex:0 1 36%;min-height:120px;display:flex;align-items:flex-end;justify-content:center;padding-top:8px}
+/* הדמות מדברת בחנות (אין מספיק מטבעות): בועה מעל הראש */
+.s-say{position:absolute;top:4px;left:0;right:0;z-index:2;width:max-content;max-width:min(320px,86vw);margin:0 auto;padding:10px 16px;background:#fff;border:2px solid #BFE8EC;border-radius:20px;font-size:18px;line-height:1.35;text-align:center;color:var(--ink);animation:pop .25s both}
+.s-mirror{position:relative;flex:0 1 36%;min-height:120px;display:flex;align-items:flex-end;justify-content:center;padding-top:8px}
 .s-hero{height:100%;width:100%;max-width:300px}
 .s-stage{flex:1 1 64%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding-bottom:16px;position:relative;container-type:inline-size}
 .s-stage>*{--bw:min(43cqw,32vh,260px);--ph:44px}
@@ -246,7 +248,6 @@
 .s-price s{font-size:20px;font-weight:500;color:var(--muted)}
 .s-box[data-poor] .s-price{color:var(--muted)}
 .s-shop .s-coins{user-select:none;-webkit-user-select:none;touch-action:manipulation}   /* דאבל־קליק = מטבעות לבדיקות, בלי לסמן טקסט */
-.s-missing{position:absolute;top:100%;white-space:nowrap;font-size:18px;font-weight:500;color:var(--ink-soft)}
 .s-arrow{display:none}
 
 /* התיבה שנקנתה: מחכה כמו תיבת האוצר במשחקים (chestCall) */

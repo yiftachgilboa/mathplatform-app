@@ -1439,7 +1439,7 @@
     if (outfit === 'wizard') obj.front = { group: 'armR', ref: egg, margin: rx * .3 };
     const r = o.rot || 0;
     obj.face = { c: [obj.x, obj.y, obj.z + zc], r: rx, browColor: lady ? '#5a2010' : det ? '#241a14' : outfit === 'wizard' ? '#f4f5f6' : hog ? '#3a1660' : outfit === 'kid' ? (o.browColor || '#3a271b') : '#4a1216', glasses: o.glasses, k: [.9, 1, rz / rx], f: [Math.sin(r), -Math.cos(r), 0], u: [Math.cos(r), Math.sin(r), 0],
-      style: 'buddy', eyeK: 1.4, lashes: lady, patch: pir && pir.patch, noMouth: outfit === 'wizard' || hog, noCheeks: hog, ring: hog ? '#4a2c1e' : undefined, mouthUp: det ? -.12 : undefined, brows: o.brows, gaze: o.gaze, blink: o.blink, talk: o.talk,
+      style: 'buddy', eyeK: 1.4, lashes: lady, patch: pir && pir.patch, patchColor: pir && pir.patchColor, noMouth: outfit === 'wizard' || hog, noCheeks: hog, ring: hog ? '#4a2c1e' : undefined, mouthUp: det ? -.12 : undefined, brows: o.brows, gaze: o.gaze, blink: o.blink, talk: o.talk,
       expr: o.expression || (det ? 'squint' : null) || poseExpression[o.pose || 'stand'] || 'happy' };
     return obj;
   };
@@ -1450,12 +1450,12 @@
   // flat face layer on the low-poly head (eyes, brows, mouth, cheeks)
   // a pirate's eye patch: two straps tied at its upper edges (one to the side of the head, one up over the forehead toward
   // inner), then the patch over their ends, with a small shine. c = the eye, rx/ry = the patch, s = the face's scale
-  function patchSvg(c, rx, ry, s, inner) {
-    const f1 = n => n.toFixed(1), K = '#1c1d21', w = f1(s * .05);
+  function patchSvg(c, rx, ry, s, inner, color) { // color: the patch's own colour (the shop's patch); the straps stay dark
+    const f1 = n => n.toFixed(1), K = '#1c1d21', P = color || K, w = f1(s * .05);
     const line = (x1, y1, x2, y2) => `<path d="M${f1(x1)},${f1(y1)} L${f1(x2)},${f1(y2)}" fill="none" stroke="${K}" stroke-width="${w}" stroke-linecap="round"/>`;
     return line(c[0] - inner * rx * .85, c[1] - ry * .45, c[0] - inner * (rx + s * .3), c[1] - ry * .2 - s * .12)
       + line(c[0] + inner * rx * .55, c[1] - ry * .8, c[0] + inner * (rx * .55 + s * .42), c[1] - ry * .8 - s * .5)
-      + `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1(rx)}" ry="${f1(ry)}" fill="${K}"/><ellipse cx="${f1(c[0] - rx * .32)}" cy="${f1(c[1] - ry * .38)}" rx="${f1(rx * .28)}" ry="${f1(ry * .16)}" fill="#474a52"/>`;
+      + `<ellipse cx="${f1(c[0])}" cy="${f1(c[1])}" rx="${f1(rx)}" ry="${f1(ry)}" fill="${P}"/><ellipse cx="${f1(c[0] - rx * .32)}" cy="${f1(c[1] - ry * .38)}" rx="${f1(rx * .28)}" ry="${f1(ry * .16)}" fill="${color ? '#ffffff' : '#474a52'}" opacity="${color ? .35 : 1}"/>`;
   }
   function face(obj, cam) {
     const F = obj.face; if (!F) return '';
@@ -1631,7 +1631,7 @@
       return P(`M${f1(x)},${f1(y)} l${f1(dx)},${f1(-s * .05)} M${f1(x - e.inner * s * .02)},${f1(y + s * .04)} l${f1(dx)},${f1(-s * .01)}`, .04); }).join('');
     // F.patch 'L' | 'R': a pirate's eye patch over one eye (the screen-left / right one when facing the camera) and its strap
     if (F.patch) { const e = both[F.patch === 'R' ? 1 : 0];
-      if (e.vis) { const r = s * .15 * kE; out += patchSvg([e[0], e[1] + r * .1], r * 1.15, r * 1.05, s, e.inner); } }
+      if (e.vis) { const r = s * .15 * kE; out += patchSvg([e[0], e[1] + r * .1], r * 1.15, r * 1.05, s, e.inner, F.patchColor); } }
     return `<g class="face">${out}${glasses()}</g>`;
   }
 
@@ -2427,7 +2427,7 @@
     // pieces from the games' characters (shop, 14.12.2026): pirate hats, an eye patch, a striped shirt; the detective's coat
     const pirHat = hatK === 'tricorn' || hatK === 'bandana', patch = kind('glasses') === 'patch', stripes = kind('shirt') === 'stripes';
     const pirate = pirHat || patch || stripes ? { hat: pirHat ? hatK : undefined, hatMat: pirHat ? dye(L.hat.color || '#33373b') : undefined, trim: mat.gold,
-      patch: patch ? 'R' : undefined, stripes: stripes ? mat.white : undefined, rows: stripes } : undefined;
+      patch: patch ? 'R' : undefined, patchColor: patch ? L.glasses.color : undefined, stripes: stripes ? mat.white : undefined, rows: stripes } : undefined;
     const coat = kind('shirt') === 'coat';
     return make.buddy(Object.assign({ outfit: 'kid', size: 100, shirt: m('shirt'), pants: m('pants'), shoe: m('shoes'), hair: m('hair'),
       browColor: L.hair && L.hair.color ? browOf(L.hair.color) : undefined, pirate, trench: coat, coat: coat ? m('shirt') : undefined,

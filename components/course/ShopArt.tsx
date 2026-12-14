@@ -41,7 +41,7 @@ export function ItemArt({ slot, kind, color }: { slot: string; kind?: string; co
   </>)
   else if (slot === 'glasses' && kind === 'patch') body = (<>   {/* רטייה של פיראטים */}
     <path d="M8 34l104 34" stroke={dark} strokeWidth="6" strokeLinecap="round" />
-    <ellipse cx="70" cy="62" rx="26" ry="22" fill={dark} /><ellipse cx="62" cy="54" rx="7" ry="5" fill="#fff" opacity=".25" />
+    <ellipse cx="70" cy="62" rx="26" ry="22" fill={color} /><ellipse cx="62" cy="54" rx="7" ry="5" fill="#fff" opacity=".35" />
   </>)
   else if (slot === 'glasses') body = (
     <g fill={color} fillOpacity=".22" stroke={color} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round">
