@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kidodo · מבחן הפנדלים</title>
+<title>Kidodo · מבחן הפנדלים / בדיקת ידע</title>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
 <script src="/practices/kidodo-practice.js"></script>
@@ -54,6 +54,12 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .hand{position:fixed;left:0;top:0;z-index:200;pointer-events:none;opacity:0;filter:drop-shadow(0 4px 4px rgba(20,10,40,.4))}
 .coinp{position:fixed;left:0;top:0;pointer-events:none;z-index:1001;will-change:transform,opacity;line-height:0}
 @media(prefers-reduced-motion:reduce){.wchest.idle svg{animation:none}}
+/* the knowledge check: the recommendation on the end screen */
+.rec{max-width:min(520px,88vw);background:#fff;border-radius:14px;padding:12px 18px;font-size:clamp(18px,4.6vw,24px);line-height:1.35;font-weight:500;box-shadow:0 5px 0 rgba(23,111,190,.18)}
+.rec[hidden]{display:none}
+#end.check{gap:10px}
+#end.check .star{width:min(17vw,78px)}#end.check .star:nth-child(2){width:min(21vw,98px)}   /* smaller stars: room for the recommendation above the button */
+#end.check .again{display:none}
 /* end screen (same as the other games) */
 .center{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:max(70px,13dvh);gap:16px;text-align:center;z-index:80}
 .center[hidden]{display:none}
@@ -101,6 +107,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 <div class="hand" id="hand"></div>
 <div class="center endscreen" id="end" hidden>
   <div class="stars" id="stars" dir="ltr"></div>
+  <p class="rec rise" id="rec" hidden style="animation-delay:.9s"></p>
   <div class="rise" style="margin-top:14px;animation-delay:1s" id="badgeWrap"></div>
   <div class="endbtns rise" style="animation-delay:1.2s">
     <button class="endbtn again" id="again" aria-label="שוב" title="שוב"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
@@ -113,6 +120,7 @@ const CFG={
   KICKS:5, PASS:4,                  // 5 kicks; 4 right answers pass the lesson
   FLY_T:[.62,.82],                  // seconds from the kick to the goal line
   RUN_SPEED:3.4,                    // m/s, the hero's run to the ball
+  CHECK_MS:15000,                   // the knowledge check: right but slower than this (hidden from the child) = does not know it yet
 };
 const KP=window.KidodoPractice||{answer(){},complete:()=>Promise.resolve(),next(){location.reload()},exit(){history.back()}};
 const LOOK=(KP.look&&KP.look())||{};
@@ -450,7 +458,23 @@ function planShot(ok,bx){
 const KEY=(new URLSearchParams(location.search).get('key'))||((location.pathname.match(/penalty-(\w+)\.html/)||[])[1])||'stairs';
 /* the exercises of every key: public/practices/kidodo-exercises.js (shared with the warm-up) */
 const GEN=window.KidodoExercises.gen;
+/* ?mode=check — the knowledge check (lesson 0, once, on the first visit to the map; Yiftach 15.12.2026).
+   A warm-up kick first, 1 + 1, for the fun (not on the bar, not counted). Then one hard exercise from every lesson, in the
+   course's order (?s=[{k,o}]: the exercises' key and the lesson's number). Wrong = the keeper saves it and the next lesson comes;
+   right but slower than CHECK_MS = does not know it yet (the child sees a goal). Rounds of 5 kicks: a round with no miss = 5 more;
+   after a round with a miss the recommendation is known — the chest comes, and the end screen recommends */
+const CHECK=new URLSearchParams(location.search).get('mode')==='check';
+const ORDER=['stairs','elevator','decomp','twins','reduction','descent','inversion','gluing','thief','slide','jumps'];
+let LIST=[];try{LIST=JSON.parse(new URLSearchParams(location.search).get('s')||'[]')}catch(e){}
+LIST=(Array.isArray(LIST)?LIST:[]).filter(l=>l&&GEN[l.k]).slice(0,20);
+if(CHECK&&!LIST.length)LIST=ORDER.map((k,i)=>({k,o:i+1}));
+function hardQ(k){
+  for(let t=0;t<200;t++){const q=GEN[k](rand(3,4));q.opts=[...new Set(q.opts)];if(q.opts.length>=3&&q.opts.includes(q.ans))return q}
+  const q=GEN[k](0);q.opts=[...new Set(q.opts)];return q;
+}
+let kicks=CFG.KICKS,qAt=0;   // kicks: the balls on the bar (in the check: this round's)
 function makeTest(){
+  if(CHECK)return [{text:'1 + 1',ans:2,opts:[1,2,3],warm:true},...LIST.map(l=>({...hardQ(l.k),k:l.k,o:l.o}))];
   const gen=GEN[KEY]||GEN.stairs,seen=new Set(),out=[];
   for(let t=0;out.length<CFG.KICKS&&t<500;t++){const q=gen(out.length);if(seen.has(q.text))continue;seen.add(q.text);
     q.opts=[...new Set(q.opts)];if(q.opts.length<3||!q.opts.includes(q.ans))continue;out.push(q)}
@@ -460,13 +484,13 @@ let test,idx,results,busy,answerBalls=[],flight=null,flyEl=null,flyShadow=null,f
 const MINI=`<svg viewBox="-52 -52 104 104">${BALL_SVG}</svg>`;
 /* the top bar: one ball per kick on the way to the chest — colour = a goal, red = missed, grey = still to come */
 function buildBar(){
-  $('pballs').innerHTML=Array.from({length:CFG.KICKS},(_,j)=>`<div class="pgem off" style="inset-inline-start:calc((100% - var(--g)) * ${(j+1)/CFG.KICKS} + var(--g) / 2)">${MINI}</div>`).join('');
+  $('pballs').innerHTML=Array.from({length:kicks},(_,j)=>`<div class="pgem off" style="inset-inline-start:calc((100% - var(--g)) * ${(j+1)/kicks} + var(--g) / 2)">${MINI}</div>`).join('');
   $('pfill').style.width=0;$('treasure').style.visibility='';
   $('chestTop').innerHTML=chestSvg(0,innerWidth<560?42:54);
 }
 function drawKicks(){
   const done=results.length,els=$('pballs').children;
-  $('pfill').style.width=done?`calc((100% - var(--g)) * ${done/CFG.KICKS} + var(--g) / 2)`:0;
+  $('pfill').style.width=done?`calc((100% - var(--g)) * ${done/kicks} + var(--g) / 2)`:0;
   for(let j=0;j<els.length;j++){const c=j<done?(results[j]?'in':'miss'):'off';if(!els[j].classList.contains(c)){els[j].className='pgem '+c+(j<done?' pop':'')}}
   if(done&&results[done-1]===true&&!drawKicks.seen[done]){drawKicks.seen[done]=1;const c=$('chestTop');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}
 }
@@ -491,12 +515,13 @@ async function setup(retry){
   SIGN.op=1;SIGN.rot=0;SIGN.dx=0;SIGN.dy=-420;SFX.play('sign');
   await tween(520,q=>{SIGN.dy=-420*(1-backOut(q))});
   answerBalls.forEach(b=>b.el.classList.add('live'));
-  busy=false;
+  busy=false;qAt=performance.now();
 }
 async function choose(b){
   if(busy)return;busy=true;
   const q=test[idx],ok=b.v===q.ans,first=!q.tried;q.tried=true;
-  if(first){KP.answer(ok);results.push(ok)}           // only the first try counts; after a mistake the child tries again to learn
+  if(CHECK){if(!q.warm){q.asked=true;q.knew=ok&&performance.now()-qAt<=CFG.CHECK_MS;results.push(ok)}}
+  else if(first){KP.answer(ok);results.push(ok)}           // only the first try counts; after a mistake the child tries again to learn
   answerBalls.forEach(o=>o.el.classList.remove('live'));
   if(flyEl){const e=flyEl,sh=flyShadow;flyEl=null;flyLast=null;flight=null;tween(300,t=>{e.setAttribute('opacity',1-t);sh.setAttribute('opacity',(1-t)*.3)}).then(()=>{e.remove();sh.remove()})}   // the last kicked ball goes with the others
   if(ok)answerBalls.filter(o=>o!==b).forEach(o=>tween(300,t=>{o.op=1-t}));
@@ -521,10 +546,18 @@ async function choose(b){
   H.rot=0;H.pose=ok?'cheer':'think';H.expr=ok?'joy':'puzzled';
   K.mood=ok?'unhappy':'happy';K.expr=ok?'puzzled':'joy';
   await sleep(1300);
-  if(ok&&++idx>=CFG.KICKS){end();return}
+  let retry=!ok;
+  if(CHECK&&!q.warm){   // the check: right or wrong, the next lesson comes (the warm-up kick is tried again until it goes in)
+    retry=false;idx++;
+    if(results.length>=kicks||idx>=test.length){
+      if(idx>=test.length||test.some(t=>t.asked&&!t.knew)){end();return}   // the recommendation is known: no need to go on
+      results=[];kicks=Math.min(CFG.KICKS,test.length-idx);drawKicks.seen={};buildBar();   // 5 goals and no miss: 5 more
+    }
+  }
+  else if(ok&&++idx>=(CHECK?test.length:CFG.KICKS)){end();return}
   H.expr=null;
   const back=runPath(route(PX,PZ,true)).then(()=>{H.pose='stand';H.rot=.6;H.idle=true});
-  await Promise.all([setup(!ok),back]);
+  await Promise.all([setup(retry),back]);
 }
 /* the hero's run: in front of the balls (closer to the camera) — on a wide screen first a step forward from the side;
    upright phone: straight from behind (passes between the balls) */
@@ -602,10 +635,23 @@ function end(){
   setTimeout(()=>{if(chest&&chest.state==='wait')tapHand(true)},4400);
 }
 let doneReq=null;
-function finish(){const n=results.filter(Boolean).length;if(!doneReq)doneReq=KP.complete({passed:n>=CFG.PASS,correct:n,wrong:CFG.KICKS-n,stars:starCount(n)});return doneReq}
+/* the knowledge check: the lesson that fits = the first lesson the child did not know (knew them all: the last one) */
+function checkLevel(){const a=test.filter(t=>t.asked),miss=a.find(t=>!t.knew);return (miss||a[a.length-1]||{o:1}).o||1}
+function recText(){const n=checkLevel();return n>1?`נראה שהרמה שלך מתאימה לשיעור ${n}, אבל אני ממליץ להתחיל מההתחלה.`:'בואו נתחיל מההתחלה, מהשיעור הראשון.'}
+let heVoice=null;
+function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/hila|carmit|female|woman/i.test(v.name))||hv.find(v=>!/avri|asaf|male/i.test(v.name))||hv[0]||null}catch(e){}}
+if('speechSynthesis' in window){loadVoice();try{speechSynthesis.addEventListener('voiceschanged',loadVoice)}catch(e){}}
+function read(text){if(!SFX.on||!('speechSynthesis' in window)||!(heVoice||window.KidodoVoice))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+function finish(){
+  if(CHECK){if(!doneReq){const a=test.filter(t=>t.asked);
+      try{if(parent!==window)parent.postMessage({kidodo:'check',level:checkLevel(),known:a.filter(t=>t.knew).map(t=>t.k),asked:a.map(t=>t.k),stopped:idx<test.length},location.origin)}catch(e){}
+      doneReq=KP.complete({passed:true,correct:a.filter(t=>t.knew).length,wrong:a.filter(t=>!t.knew).length,stars:3})}
+    return doneReq}
+  const n=results.filter(Boolean).length;if(!doneReq)doneReq=KP.complete({passed:n>=CFG.PASS,correct:n,wrong:CFG.KICKS-n,stars:starCount(n)});return doneReq}
 async function tapChest(){
   if(!chest||chest.state!=='wait')return;chest.state='open';tapHand(false);try{localStorage.setItem(chestKey,'1')}catch(e){}
-  SFX.init();SFX.play('jackpot');const n=results.filter(Boolean).length;if(n>=CFG.PASS)SFX.play('win');
+  SFX.init();SFX.play('jackpot');const n=CHECK?CFG.KICKS:results.filter(Boolean).length;if(n>=CFG.PASS)SFX.play('win');
   finish();
   const b=$('wchest');b.className='wchest';b.style.animation='none';
   tween(500,t=>{b.innerHTML=chestSvg(lidAt(t*.5),chest.cs)});
@@ -615,14 +661,16 @@ async function tapChest(){
   // the end screen
   $('treasure').style.visibility='hidden';
   $('stars').innerHTML=[0,1,2].map(i=>`<div class="star" style="animation-delay:${.15+i*.35}s">${STAR(i<starCount(n))}</div>`).join('');
-  const bw=$('badgeWrap');bw.innerHTML='<div></div>';KP.coinBadge&&KP.coinBadge(bw.firstChild);
+  const bw=$('badgeWrap');bw.innerHTML='<div></div>';if(!CHECK&&KP.coinBadge)KP.coinBadge(bw.firstChild);
+  const rc=$('rec');rc.hidden=!CHECK;if(CHECK){rc.textContent=recText();setTimeout(()=>read(recText()),900)}   // the check: no coins, the recommendation (read aloud)
+  $('end').classList.toggle('check',CHECK);   // once: no second round of the check (no ״again″), smaller stars
   $('end').hidden=false;
   for(let i=0;i<3;i++)setTimeout(()=>SFX.play(i<starCount(n)?'coin':'bounce'),150+i*350);
 }
 $('wchest').onclick=tapChest;
 start.n=0;
 function start(){
-  test=makeTest();idx=0;results=[];used=new Set();$('end').hidden=true;doneReq=null;drawKicks.seen={};
+  test=makeTest();idx=0;results=[];used=new Set();kicks=CHECK?Math.min(CFG.KICKS,test.length-1):CFG.KICKS;$('end').hidden=true;doneReq=null;drawKicks.seen={};
   chest=null;tapHand(false);$('wchest').hidden=true;buildBar();
   if(start.n++)pickKeeper();          // a new keeper every game (the first one was picked at load)
   H.x=PX;H.z=PZ;H.pose='stand';H.rot=.6;H.idle=true;H.expr=null;
@@ -668,7 +716,7 @@ $('again').onclick=start;$('next').onclick=async()=>{$('next').disabled=true;awa
 if(KP.embedded){$('exit').style.visibility='hidden';KP.claimCorner&&KP.claimCorner()}   // in the course its enlarge button takes that corner
 addEventListener('resize',fit);
 fit();start();requestAnimationFrame(frame);
-window.__pen={makeTest,KEY,get KSPEC(){return KSPEC},tapChest,get chest(){return chest},SFX,shotSounds,DBG,K,H,SIGN,planShot,simulate,ZONES,get flight(){return flight},get test(){return test},get idx(){return idx},get busy(){return busy},get balls(){return answerBalls}};
+window.__pen={makeTest,KEY,CHECK,checkLevel,recText,get kicks(){return kicks},get results(){return results},choose,get KSPEC(){return KSPEC},tapChest,get chest(){return chest},SFX,shotSounds,DBG,K,H,SIGN,planShot,simulate,ZONES,get flight(){return flight},get test(){return test},get idx(){return idx},get busy(){return busy},get balls(){return answerBalls}};
 </script>
 </body>
 </html>

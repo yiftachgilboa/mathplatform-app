@@ -489,28 +489,40 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   // ״השלב״ במפה = מה שהחץ מצביע עליו. שותקת כשפעילות / החנות / ההזמנה לחנות / סיום עולם / החזרה הקצרה על המסך
   const guide = useGuide({ enabled: !!shop, course, childId, state, lessonIdx, stage: arrow, name: childName,
     covered: shopOpen || !!act || !!warm || !!worldDone || !!nudge || nudgeWait || !!swap, busy: !!act, pending, skipTips: MAP_SKIP_TIPS })
-  // בדיקת הידע: כשהמפה פנויה (אחרי החנות של הכניסה הראשונה) הדמות מזמינה למקדש — בועה + הקראה, פעם אחת
+  // בדיקת הידע: כשהמפה פנויה (אחרי החנות של הכניסה הראשונה) הדמות מזמינה למגרש — בועה + הקראה, פעם אחת
   const [checkLine, setCheckLine] = useState<string | null>(null)
   const [checkTalk, setCheckTalk] = useState(false)
   const checkStop = useRef<() => void>(() => {})
   const checkSaid = useRef(false)
+  // מקריא את משפט ההזמנה. לפני נגיעה ראשונה בעמוד (למשל מיד אחרי הכניסה) הדפדפן לא מרשה קול — אז בנגיעה הבאה
+  const sayCheck = useCallback(() => {
+    checkStop.current()
+    setCheckLine(cui.say)
+    let muted = false
+    try { muted = localStorage.getItem('kidodo-guide-muted') === '1' } catch { /* */ }
+    if (muted) return
+    const go = () => {
+      const stop = speak(cui.say, () => setCheckTalk(false))
+      if (!stop) return false
+      setCheckTalk(true); checkStop.current = () => { stop(); setCheckTalk(false) }
+      return true
+    }
+    if (go()) return
+    const later = () => { window.removeEventListener('pointerup', later); setTimeout(go, 200) }
+    window.addEventListener('pointerup', later)
+    checkStop.current = () => window.removeEventListener('pointerup', later)
+  }, [cui.say])
   useEffect(() => {
     if (!warm?.check || shopOpen || act || !shop || checkSaid.current) return
-    const t = setTimeout(() => {
-      checkSaid.current = true
-      setCheckLine(cui.say)
-      let muted = false
-      try { muted = localStorage.getItem('kidodo-guide-muted') === '1' } catch { /* */ }
-      const stop = muted ? null : speak(cui.say, () => setCheckTalk(false))
-      if (stop) { setCheckTalk(true); checkStop.current = () => { stop(); setCheckTalk(false) } }
-    }, 700)
+    const t = setTimeout(() => { checkSaid.current = true; sayCheck() }, 700)
     return () => clearTimeout(t)
-  }, [warm?.check, shopOpen, act, shop, cui.say])
+  }, [warm?.check, shopOpen, act, shop, sayCheck])
   useEffect(() => () => checkStop.current(), [])
   const idle = useIdleAct(!!shop && !shopOpen && !act && !guide.talking && !checkTalk)
   const heroProps = shop && {
     shop, act: moodAct ?? idle, calm: !!act || shopOpen, onShop: openShop, talking: nudgeTalk || guide.talking || checkTalk, call: !!nudge,
-    onHero: () => { setHappy(n => n + 1); if (!act && !nudge) guide.show({ type: 'remind' }) },
+    // בזמן שבדיקת הידע מחכה הדמות חוזרת על ההזמנה (לא ״מתחילים בסרטון״ — השיעור הראשון עוד לא התחיל)
+    onHero: () => { setHappy(n => n + 1); if (!act && !nudge) { if (warm?.check) sayCheck(); else guide.show({ type: 'remind' }) } },
     bubble: act ? null
       : nudge ? <GuideBubble key={nudge} text={nudge} muted={false} muteLabel={ui.guide.mute} unmuteLabel={ui.guide.unmute} onMute={muteNudge} />
       : checkLine && warm?.check ? <GuideBubble key="check" text={checkLine} muted={guide.muted} muteLabel={ui.guide.mute} unmuteLabel={ui.guide.unmute} onMute={() => { checkStop.current(); guide.toggleMute() }} />
@@ -626,7 +638,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                 )}
                 {act.stage === WARM && (
                   <PracticeStage key={act.lessonId} src={act.lessonId === CHECK_ID ? checkUrl(course, childId) : warmupUrl(course, warmList.current, childId)} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
-                    tint="#F7F3EC" paused={shopOpen} autoPlay onWeak={k => { warmWeak.current = k }} onCheck={r => { checkRes.current = r }}
+                    tint={act.lessonId === CHECK_ID ? undefined : '#F7F3EC'} paused={shopOpen} autoPlay onWeak={k => { warmWeak.current = k }} onCheck={r => { checkRes.current = r }}
                     onComplete={() => { ok.current = true }} onNext={() => { ok.current = true; finish() }} />
                 )}
                 {act.stage === TEST && srcOf(TEST) && (

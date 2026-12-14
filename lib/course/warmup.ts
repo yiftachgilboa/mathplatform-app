@@ -57,7 +57,7 @@ export function warmDone(map: MapSave, lessons: Lesson[] | null, at = Date.now()
   return { ...map, warm: { day: today(), at: next } }
 }
 
-// ---- בדיקת ידע (שיעור 0, 14.12.2026, יפתח): פעם אחת, בכניסה הראשונה למפה. אותו משחק במצב ?mode=check ----
+// ---- בדיקת ידע (שיעור 0, יפתח): פעם אחת, בכניסה הראשונה למפה. מבחן הפנדלים במצב ?mode=check (15.12.2026; לפני כן המקדש) ----
 /** המזהה של לוח בדיקת הידע (בפעילות במפה הוא רץ בשלב WARM, כמו החזרה) */
 export const CHECK_ID = 'check'
 /** האבן של בדיקת הידע: זכוכית מגדלת (ממתינה לאישור) */
@@ -68,8 +68,8 @@ export function checkLessons(course: Course): Lesson[] {
   return course.lessons.filter(l => exerciseKey(l) != null)
 }
 
-/** כתובת בדיקת הידע: אבן מכל שיעור, ומספר השיעור (o) — להמלצה ״הרמה שלך מתאימה לשיעור N״ */
+/** כתובת בדיקת הידע: בעיטה לכל שיעור (k = התרגילים), ומספר השיעור (o) — להמלצה ״הרמה שלך מתאימה לשיעור N״ */
 export function checkUrl(course: Course, childId: string): string {
-  const s = checkLessons(course).map(l => ({ k: exerciseKey(l), i: l.icon, n: fill(course.ui.map.key, { key: l.key }), t: l.tagline, o: course.lessons.indexOf(l) + 1 }))
-  return `/practices/warmup.html?${new URLSearchParams({ childId, mode: 'check', s: JSON.stringify(s) })}`
+  const s = checkLessons(course).map(l => ({ k: exerciseKey(l), o: course.lessons.indexOf(l) + 1 }))
+  return `/practices/penalty.html?${new URLSearchParams({ childId, mode: 'check', s: JSON.stringify(s) })}`
 }
