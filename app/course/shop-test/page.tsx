@@ -13,6 +13,8 @@ import { shareLook, type ShopReply } from '@/lib/shop/client'
 export default function ShopTestPage() {
   const [shop, setShop] = useState<ShopState>({ coins: SHOP.startCoins, look: {}, pending: null, gifts: 0, started: true })
   const [open, setOpen] = useState(true)
+  // ?first=1 — כניסה ראשונה לחנות (הדמות אומרת לבחור קופסה, יד, ואחרי הקנייה הראשונה — יד על ה-X)
+  const [first] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('first'))
   const [happy, setHappy] = useState(0)
   const [game, setGame] = useState(false)
   const act = useHeroPose(happy)
@@ -45,7 +47,7 @@ export default function ShopTestPage() {
           {game && <section className="c-stage"><PracticeStage src="/practices/climb.html?childId=shop-test" enlargeLabel="להגדיל" shrinkLabel="להקטין" startLabel="בואו נתחיל" paused={open} onComplete={() => {}} onNext={() => {}} /></section>}
         </main>
       </div>
-      {open && <Shop shop={shop} onAction={onAction} onClose={() => { setOpen(false); setHappy(n => n + 1) }} />}
+      {open && <Shop shop={shop} first={first} onAction={onAction} onClose={() => { setOpen(false); setHappy(n => n + 1) }} />}
     </>
   )
 }

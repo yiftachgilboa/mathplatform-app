@@ -613,7 +613,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
           )}
         </main>
       </div>
-      {shopOpen && shop && <Shop shop={shop} onAction={onShop} onClose={() => { setShopOpen(false); setHappy(n => n + 1) }} />}
+      {shopOpen && shop && <Shop shop={shop} first={!!initialShop && !initialShop.started} onAction={onShop} onClose={() => { setShopOpen(false); setHappy(n => n + 1) }} />}
     </div>
   )
 }

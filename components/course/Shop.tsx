@@ -18,8 +18,10 @@ type Action = { action: 'buy'; box: string } | { action: 'decide'; take: boolean
  * הפריט מוגרל ונשמר בשרת (shop.pending), כך שהילד לא בוחר פריט. דאבל־קליק על המטבעות = מטבעות לבדיקות (להסיר לפני השקה).
  * המסך לא מחכה לשרת: הקופסה מופיעה מיד והפריט מגיע ברקע; וי/איקס משפיעים מיד. הבקשות נשלחות זו אחרי זו.
  */
-export default function Shop({ shop, onAction, onClose }: {
+export default function Shop({ shop, first = false, onAction, onClose }: {
   shop: ShopState
+  /** כניסה ראשונה: הדמות אומרת לבחור קופסה (ויד אם לא בוחרים), ואחרי הקנייה הראשונה — יד על ה-X ו״בואו נתחיל את המסע״ */
+  first?: boolean
   /** decide: העמוד מעדכן את הדמות מיד, עוד לפני התשובה */
   onAction: (a: Action) => Promise<ShopReply | null>
   onClose: () => void
@@ -41,15 +43,13 @@ export default function Shop({ shop, onAction, onClose }: {
   // אין מספיק מטבעות: הדמות אומרת (בועה + הקראה, אם הדיבור לא מושתק) ללכת להשיג עוד
   const [say, setSay] = useState<string | null>(null)
   const sayStop = useRef<{ stop: (() => void) | null; t?: ReturnType<typeof setTimeout>; last: number }>({ stop: null, last: -1 })
-  const tooPoor = useCallback(() => {
-    tone(220, .15, 'sine', .07)
+  // הדמות אומרת משפט: בועה + הקראה (אם הדיבור לא מושתק). force = מחליף משפט שכבר נאמר
+  const talk = useCallback((text: string, force = false) => {
     const s = sayStop.current
-    if (s.stop || s.t) return   // כבר אומרת
-    let i = Math.floor(Math.random() * SHOP_UI.poor.length)
-    if (i === s.last) i = (i + 1) % SHOP_UI.poor.length
-    s.last = i
+    if (!force && (s.stop || s.t)) return   // כבר אומרת
+    s.stop?.(); clearTimeout(s.t); s.t = undefined
     // הבועה נשארת לפחות זמן קריאה, גם אם ההקראה נגמרה מהר (או לא הייתה)
-    const text = SHOP_UI.poor[i], until = performance.now() + Math.max(3500, text.length * 75)
+    const until = performance.now() + Math.max(3500, text.length * 75)
     const done = () => { s.stop = null; s.t = setTimeout(() => { s.t = undefined; setSay(null) }, Math.max(900, until - performance.now())) }
     setSay(text); setPose('stand')
     let muted = false
@@ -57,6 +57,15 @@ export default function Shop({ shop, onAction, onClose }: {
     s.stop = muted ? null : speak(text, done)
     if (!s.stop) done()
   }, [])
+  const tooPoor = useCallback(() => {
+    tone(220, .15, 'sine', .07)
+    const s = sayStop.current
+    if (s.stop || s.t) return
+    let i = Math.floor(Math.random() * SHOP_UI.poor.length)
+    if (i === s.last) i = (i + 1) % SHOP_UI.poor.length
+    s.last = i
+    talk(SHOP_UI.poor[i])
+  }, [talk])
   useEffect(() => () => { sayStop.current.stop?.(); clearTimeout(sayStop.current.t) }, [])
 
   useEffect(() => {
@@ -65,6 +74,21 @@ export default function Shop({ shop, onAction, onClose }: {
     later(() => setPose('stand'), 2200)
     return () => { alive.current = false; list.forEach(clearTimeout) }
   }, [later])
+
+  // כניסה ראשונה: 'pick' = עוד לא קנו (״תבחרו קופסה״, יד על הקופסה אחרי 5 שניות בלי בחירה); 'done' = הקנייה הראשונה נגמרה (יד על ה-X)
+  const [guide, setGuide] = useState<'pick' | 'done' | null>(first ? 'pick' : null)
+  const [boxHand, setBoxHand] = useState(false)
+  useEffect(() => {
+    if (!first) return
+    const t = setTimeout(() => talk(SHOP_UI.firstPick), 700)
+    return () => clearTimeout(t)
+  }, [first, talk])
+  const pickIdle = guide === 'pick' && phase === 'browse'
+  useEffect(() => {
+    if (!pickIdle) return
+    const t = setTimeout(() => setBoxHand(true), 5000)
+    return () => { clearTimeout(t); setBoxHand(false) }
+  }, [pickIdle])
 
   // קופסה ששולמה ולא הוחלט עליה (הילד יצא באמצע): הבחירה הבאה כבר שולמה, בכל צבע
   const prepaid = !!shop.pending
@@ -140,6 +164,10 @@ export default function Shop({ shop, onAction, onClose }: {
       ;[523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'triangle', .08, i * .1))
       later(() => setPose('stand'), 2200)
     } else tone(330, .2, 'sine', .07)
+    if (guide === 'pick') {
+      setGuide('done')
+      later(() => talk(SHOP_UI.firstDone, true), take ? 1600 : 500)
+    }
     const r = await send({ action: 'decide', take })
     if (alive.current && (!r || r.result === 'error')) setError(true)
   }
@@ -150,6 +178,7 @@ export default function Shop({ shop, onAction, onClose }: {
       <div className="s-top">
         <button type="button" className="press s-close" onClick={close} aria-label={ui.close} title={ui.close}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+          {guide === 'done' && <TapHand />}
         </button>
         <CoinPill coins={shop.coins} onDoubleClick={() => { tone(988, .12); send({ action: 'bonus' }) }} />
       </div>
@@ -159,7 +188,7 @@ export default function Shop({ shop, onAction, onClose }: {
 
         <div className="s-stage">
           {phase === 'browse' ? (
-            <Carousel list={list} start={box} coins={shop.coins} onBuy={buy} onPoor={tooPoor} />
+            <Carousel list={list} start={box} coins={shop.coins} hint={boxHand} onBuy={buy} onPoor={tooPoor} />
           ) : (
             <div className="s-reveal">
              <div className="s-grow">
@@ -202,7 +231,7 @@ const SIDE = 3   // כמה קופסאות מציירים מכל צד של המר
  * קרוסלה מעגלית ואינסופית: חצים, גרירה, גלגלת או מקשי חצים. התיבה במרכז גדולה; לחיצה עליה קונה, לחיצה על אחרת מביאה אותה למרכז.
  * pos = מקום וירטואלי (מספר שלם בלי גבול); הקופסה במקום i היא list[i mod אורך]. התנועה היא transform, כך שהבחירה מתחלפת מיד.
  */
-function Carousel({ list, start, coins, onBuy, onPoor }: { list: BoxCard[]; start: string | null; coins: number; onBuy: (id: string) => void; onPoor: () => void }) {
+function Carousel({ list, start, coins, hint = false, onBuy, onPoor }: { list: BoxCard[]; start: string | null; coins: number; hint?: boolean; onBuy: (id: string) => void; onPoor: () => void }) {
   const ui = SHOP_UI
   const at = (i: number) => list[((i % list.length) + list.length) % list.length]
   const [pos, setPos] = useState(() => Math.max(0, list.findIndex(b => b.id === start)))
@@ -235,6 +264,17 @@ function Carousel({ list, start, coins, onBuy, onPoor }: { list: BoxCard[]; star
   }, [place])
 
   const go = (i: number) => setPos(i)
+  // יד על קופסה: רק על קופסה שאפשר לקנות — אם זו שבמרכז יקרה מדי, עוברים לקרובה שאפשר
+  useEffect(() => {
+    if (!hint) return
+    const ok = (i: number) => { const b = at(i); return b.gift || b.price <= coins }
+    if (ok(pos)) return
+    for (let d = 1; d < list.length; d++) {
+      if (ok(pos + d)) return setPos(pos + d)
+      if (ok(pos - d)) return setPos(pos - d)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- רק כשהיד מופיעה
+  }, [hint])
 
   function down(e: React.PointerEvent) {
     blockClick.current = false
@@ -295,6 +335,7 @@ function Carousel({ list, start, coins, onBuy, onPoor }: { list: BoxCard[]; star
                   else onBuy(b.id)
                 }}>
                 <GiftChestStill color={b.color} gift={b.gift} />
+                {hint && sel && <TapHand />}
                 <span className="s-price" dir="ltr">
                   {b.gift ? <span dir="rtl">{ui.gift}</span> : <><CoinIcon size={34} />{b.price}</>}
                 </span>

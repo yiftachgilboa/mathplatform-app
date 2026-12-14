@@ -359,7 +359,7 @@ export default function CourseClient({ course, childId, childName, avatar, initi
       </div>
       {guide.point && <GuideHand key={JSON.stringify(guide.point) + guide.id} point={guide.point} />}
 
-      {shopOpen && shop && <Shop shop={shop} onAction={onShop} onClose={closeShop} />}
+      {shopOpen && shop && <Shop shop={shop} first={firstTime} onAction={onShop} onClose={closeShop} />}
 
       {celebrate && (
         <div role="dialog" aria-modal="true" aria-label={fill(ui.mastered, { key: celebrate.key })} onClick={closeCelebration}
