@@ -1,7 +1,7 @@
 // שרת בלבד — ארנק וחנות (טבלאות coin_ledger, child_shop; פונקציות ב-supabase/migrations/20261123_shop.sql).
 import { adminClient } from '@/lib/course/admin'
 import { randomUUID } from 'crypto'
-import { GIFT_BOX, SHOP, rollItem, type Look, type PendingItem, type RewardKind, type ShopState } from './config'
+import { GIFT_BOX, SHOP, boxPrice, rollItem, type Look, type PendingItem, type RewardKind, type ShopState } from './config'
 
 /** מצב הארנק והחנות של ילד. null = הטבלאות עוד לא קיימות / שגיאה (הקורס עובד בלי חנות). */
 export async function loadShop(childId: string): Promise<ShopState | null> {
@@ -104,73 +104,34 @@ export async function startShop(childId: string) {
 export type BuyResult = 'ok' | 'pending' | 'poor' | 'nogift' | 'error'
 
 /**
- * פתיחת קופסה — בלי תשלום: הפריט מוגרל עם מחיר ומחכה ב-pending. משלמים רק בוי (decide).
- * אם כבר יש פריט שמחכה (הילד יצא באמצע) — הוא מתחלף. קופסת מתנה יורדת מהמלאי (shop_buy, מחיר 0).
+ * פתיחת קופסה = התשלום (מחיר הצבע, boxes[].price). הפריט מוגרל ומחכה ב-pending עד וי / איקס.
+ * אם כבר יש קופסה משולמת שלא הוחלט עליה (הילד יצא באמצע) — היא מתחלפת בקופסה שנבחרה, בלי תשלום נוסף.
  * state = מצב הילד שכבר נטען (המצב החדש מחושב ממנו, בלי לטעון שוב)
  */
 export async function buyBox(childId: string, boxId: string, state: ShopState | null): Promise<{ result: BuyResult; shop: ShopState | null }> {
   const item = state && rollItem(boxId, state.look)
   if (!item) return { result: 'error', shop: state }
-  const db = adminClient()
   if (state.pending) {
-    const { error } = await db.from('child_shop').update({ pending: item, updated_at: new Date().toISOString() })
+    const { error } = await adminClient().from('child_shop').update({ pending: item, updated_at: new Date().toISOString() })
       .eq('child_id', childId).not('pending', 'is', null)
     if (error) { console.error('[shop] swap', error.message); return { result: 'error', shop: state } }
     return { result: 'ok', shop: { ...state, pending: item } }
   }
-  if (boxId === GIFT_BOX) {
-    const { data, error } = await db.rpc('shop_buy', { p_child: childId, p_price: 0, p_item: item, p_gift: true })
-    if (error) { console.error('[shop] gift', error.message); return { result: 'error', shop: state } }
-    if (data !== 'ok') return { result: data as BuyResult, shop: await loadShop(childId) }
-    return { result: 'ok', shop: { ...state, pending: item, gifts: state.gifts - 1 } }
-  }
-  const row = await db.from('child_shop').upsert({ child_id: childId }, { onConflict: 'child_id', ignoreDuplicates: true })
-  const { error } = row.error ? row : await db.from('child_shop').update({ pending: item, updated_at: new Date().toISOString() }).eq('child_id', childId)
-  if (error) { console.error('[shop] open', error.message); return { result: 'error', shop: state } }
-  return { result: 'ok', shop: { ...state, pending: item } }
+  const gift = boxId === GIFT_BOX, price = boxPrice(boxId)
+  const { data, error } = await adminClient().rpc('shop_buy', { p_child: childId, p_price: price, p_item: item, p_gift: gift })
+  if (error) { console.error('[shop] buy', error.message); return { result: 'error', shop: state } }
+  if (data !== 'ok') return { result: data as BuyResult, shop: await loadShop(childId) }
+  return { result: 'ok', shop: { ...state, pending: item, coins: state.coins - price, gifts: state.gifts - (gift ? 1 : 0) } }
 }
 
-/** מוסיף delta ליתרה, רק אם היא עדיין מה שנקרא (כמה ניסיונות). שתי פעולות במקביל לא דורסות זו את זו */
-async function moveCoins(childId: string, delta: number, ref: string): Promise<'ok' | 'poor' | 'error'> {
-  const db = adminClient()
-  for (let n = 0; n < 4; n++) {
-    const { data: child, error } = await db.from('children').select('coins').eq('id', childId).maybeSingle()
-    if (error || !child) return 'error'
-    const coins = child.coins ?? 0
-    if (coins + delta < 0) return 'poor'
-    const upd = await db.from('children').update({ coins: coins + delta }).eq('id', childId).eq('coins', coins).select('id')
-    if (upd.error) return 'error'
-    if (!upd.data?.length) continue   // השתנה בינתיים — שוב
-    const led = await db.from('coin_ledger').insert({ child_id: childId, amount: delta, ref })
-    if (led.error) console.error('[shop] ledger', led.error.message)
-    return 'ok'
-  }
-  return 'error'
-}
-
-/**
- * וי (קונים: משלמים את מחיר הפריט ואז הוא נלבש) / איקס (הפריט נעלם, בלי תשלום).
- * מחזיר את המראה אחרי ההחלטה; 'poor' = אין מספיק מטבעות (לא נגבה כלום והפריט עדיין מחכה); null בשגיאה
- */
-export async function decide(childId: string, take: boolean): Promise<Look | 'poor' | null> {
-  const db = adminClient()
-  let paid = 0
-  if (take) {
-    const { data: row, error } = await db.from('child_shop').select('pending').eq('child_id', childId).maybeSingle()
-    if (error) { console.error('[shop] decide', error.message); return null }
-    const p = row?.pending as PendingItem | null
-    const price = Math.max(0, Math.round(p?.price ?? 0))
-    if (p && price > 0) {
-      const r = await moveCoins(childId, -price, 'buy:' + randomUUID())
-      if (r !== 'ok') return r === 'poor' ? 'poor' : null
-      paid = price
-    }
-  }
-  const { data, error } = await db.rpc('shop_decide', { p_child: childId, p_take: take })
-  if (error) {
-    console.error('[shop] decide', error.message)
-    if (paid) await moveCoins(childId, paid, 'refund:' + randomUUID())   // לא נלבש — מחזירים
-    return null
-  }
+/** וי / איקס. מחזיר את המראה אחרי ההחלטה, או null בשגיאה */
+export async function decide(childId: string, take: boolean): Promise<Look | null> {
+  const { data, error } = await adminClient().rpc('shop_decide', { p_child: childId, p_take: take })
+  if (error) { console.error('[shop] decide', error.message); return null }
   return data as Look
+}
+
+/** לבדיקות בלבד (דאבל־קליק על המטבעות בחנות): testCoins מטבעות. להסיר לפני השקה */
+export async function testBonus(childId: string) {
+  try { return await award(childId, SHOP.testCoins, 'test:' + randomUUID()) } catch (e) { console.error('[shop] bonus', e); return false }
 }

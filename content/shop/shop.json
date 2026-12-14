@@ -1,6 +1,6 @@
 {
   "startCoins": 100,
-  "itemPrice": { "min": 100, "max": 900, "step": 10 },
+  "testCoins": 1000,
   "nudgeAfter": 3,
 
   "rewards": {
@@ -17,14 +17,14 @@
   "giftBoxes": { "video": 0, "interactive": 0, "practice": 0, "enrichment": 0, "test": 0, "mastery": 0 },
 
   "boxes": [
-    { "id": "red",    "name": "אדומה",  "color": "#ef5c55", "shades": ["#ef5c55", "#d63a45"] },
-    { "id": "orange", "name": "כתומה",  "color": "#f58b2e", "shades": ["#f58b2e", "#f7a54a"] },
-    { "id": "yellow", "name": "צהובה",  "color": "#f2c431", "shades": ["#f2c431", "#f7d95c"] },
-    { "id": "green",  "name": "ירוקה",  "color": "#4fae55", "shades": ["#4fae55", "#8cc63f"] },
-    { "id": "teal",   "name": "טורקיז", "color": "#2aa8a0", "shades": ["#2aa8a0", "#4cc7c0"] },
-    { "id": "blue",   "name": "כחולה",  "color": "#4776c0", "shades": ["#4776c0", "#4aa3e0"] },
-    { "id": "purple", "name": "סגולה",  "color": "#8a5fc4", "shades": ["#8a5fc4", "#a984dd"] },
-    { "id": "pink",   "name": "ורודה",  "color": "#ee77ab", "shades": ["#ee77ab", "#f59ac2"] }
+    { "id": "red", "price": 120,    "name": "אדומה",  "color": "#ef5c55", "shades": ["#ef5c55", "#d63a45"] },
+    { "id": "orange", "price": 150, "name": "כתומה",  "color": "#f58b2e", "shades": ["#f58b2e", "#f7a54a"] },
+    { "id": "yellow", "price": 140, "name": "צהובה",  "color": "#f2c431", "shades": ["#f2c431", "#f7d95c"] },
+    { "id": "green", "price": 90,  "name": "ירוקה",  "color": "#4fae55", "shades": ["#4fae55", "#8cc63f"] },
+    { "id": "teal", "price": 60,   "name": "טורקיז", "color": "#2aa8a0", "shades": ["#2aa8a0", "#4cc7c0"] },
+    { "id": "blue", "price": 110,   "name": "כחולה",  "color": "#4776c0", "shades": ["#4776c0", "#4aa3e0"] },
+    { "id": "purple", "price": 100, "name": "סגולה",  "color": "#8a5fc4", "shades": ["#8a5fc4", "#a984dd"] },
+    { "id": "pink", "price": 130,   "name": "ורודה",  "color": "#ee77ab", "shades": ["#ee77ab", "#f59ac2"] }
   ],
   "items": [
     { "slot": "shirt",   "name": "חולצה",   "weight": 3 },
@@ -55,7 +55,7 @@
     "gift": "מתנה",
     "missing": "עוד {n}",
     "open": "לפתוח!",
-    "take": "לקנות",
+    "take": "לקחת",
     "leave": "לוותר",
     "nudge": [
       "יש לכם {n} מטבעות! גלו מה מסתתר בקופסאות — אולי תרצו לקנות משהו.",

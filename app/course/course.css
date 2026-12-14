@@ -244,6 +244,8 @@
 .s-chest{width:88%;height:auto;display:block;overflow:visible;transform-origin:50% 100%;filter:drop-shadow(0 7px 0 rgba(23,80,130,.14))}
 .s-price{display:inline-flex;align-items:center;gap:8px;height:var(--ph);font-size:40px;font-weight:500;line-height:1.1;color:#9B6A00}
 .s-price s{font-size:20px;font-weight:500;color:var(--muted)}
+.s-box[data-poor] .s-price{color:var(--muted)}
+.s-shop .s-coins{user-select:none;-webkit-user-select:none;touch-action:manipulation}   /* דאבל־קליק = מטבעות לבדיקות, בלי לסמן טקסט */
 .s-missing{position:absolute;top:100%;white-space:nowrap;font-size:18px;font-weight:500;color:var(--ink-soft)}
 .s-arrow{display:none}
 
@@ -274,11 +276,6 @@
 /* ירוק הפלטה של הקורס (--success), ואדום של ספריית הארט */
 .s-yes{background:var(--success)}
 .s-no{background:#EF5C55}
-/* המחיר של הפריט, מתחת לתיבה. אין מספיק — המחיר והווי אפורים, ו״עוד N״ */
-.s-cost{position:absolute;top:calc(100% + 4px);left:-50%;right:-50%;display:flex;flex-direction:column;align-items:center;animation:pop .25s .2s both}
-.s-cost .s-missing{position:static}
-.s-cost[data-poor] .s-price{color:var(--muted)}
-.s-choice .s-yes[data-poor]{background:#C5CCD6;animation:pop .25s .15s both}
 
 @media (min-width:700px){
   .c-herostrip{display:none}
