@@ -469,8 +469,9 @@ const ORDER=['stairs','elevator','twins','reduction','descent','inversion','glui
 let LIST=[];try{LIST=JSON.parse(new URLSearchParams(location.search).get('s')||'[]')}catch(e){}
 LIST=(Array.isArray(LIST)?LIST:[]).filter(l=>l&&GEN[l.k]&&l.k!=='decomp').slice(0,20);   // no decomposition (lesson 3) in the check
 if(CHECK&&!LIST.length)LIST=ORDER.map((k,i)=>({k,o:i+(i>1?2:1)}));
-function hardQ(k){
-  for(let t=0;t<200;t++){const q=GEN[k](rand(3,4));q.opts=[...new Set(q.opts)];if(q.opts.length>=3&&q.opts.includes(q.ans))return q}
+const HARD=window.KidodoExercises.hard||{};
+function hardQ(k){   // the hardest exercise of the lesson (kidodo-exercises.js); a key without one: the test's harder kicks
+  for(let t=0;t<200;t++){const q=HARD[k]?HARD[k]():GEN[k](rand(3,4));q.opts=[...new Set(q.opts)];if(q.opts.length>=3&&q.opts.includes(q.ans))return q}
   const q=GEN[k](0);q.opts=[...new Set(q.opts)];return q;
 }
 let kicks=CFG.KICKS,qAt=0,late=[];   // late[j]: the check — kick j went in after a mistake (green on the bar, still not known)   // kicks: the balls on the bar (in the check: this round's)

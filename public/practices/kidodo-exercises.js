@@ -2,6 +2,7 @@
  * and the warm-up (a stone from every key already learned). Served as is (not built) — edit here.
  *   KidodoExercises.gen.<key>(i) → { text, ans, opts }  i = 0–2 easier, 3–4 harder (the test's five kicks)
  *   keys: stairs elevator decomp twins reduction descent inversion gluing thief slide jumps
+ *   KidodoExercises.hard.<key>() → the hardest exercise of the key (the knowledge check)
  *   KidodoExercises.keyOfTest(page) → the key of a lesson from its test page (penalty.html = stairs, penalty-<key>.html)
  */
 (function () {
@@ -44,5 +45,24 @@ const GEN={
   // קפיצות: a two-digit number + a jump of 3–9 (reduction, then the thief or not, then gluing): no crossing the ten first, then crossing
   jumps(i){let N,k;do{N=rand(11,79);k=rand(3,9)}while(N%10===0||(i<2?N%10+k>=10:N%10+k<10));return {text:PLUS(N,k),ans:N+k,opts:row(N+k,1,1)}},
 };
-window.KidodoExercises={gen:GEN,row,keyOfTest:p=>((String(p||'').match(/penalty-(\w+)\.html/)||[])[1])||(/penalty\.html/.test(p||'')?'stairs':null)};
+/* the knowledge check (lesson 0): the hardest exercise of every key (Yiftach 15.12.2026: 9 + 1 is much easier than 4 + 7 —
+   the further from consecutive numbers and from 9/10, the bigger the challenge). Still the lesson's own trick, never beyond it */
+const pick=a=>a[rand(0,a.length-1)];
+const HARD={
+  stairs(){const k=3,n=rand(11,17);return {text:PLUS(n,k),ans:n+k,opts:row(n+k,1,1)}},                  // 15 + 3
+  elevator(){const k=3,big=rand(11,16);return {text:PLUS(k,big),ans:big+k,opts:row(big+k,1,2)}},         // 3 + 14
+  twins(){const a=rand(3,6);return {text:`10 = ${a} + ?`,ans:10-a,opts:row(10-a,1,1)}},                   // 10 = 4 + ?
+  reduction(){const r=rand(0,2);
+    if(r===0){const a=rand(2,4),b=rand(3,9-a);return {text:PLUS(a*10,b*10),ans:(a+b)*10,opts:row((a+b)*10,10,10,90)}}          // 30 + 50
+    if(r===1){const a=rand(2,4),b=rand(3,9-a);return {text:PLUS(a*100,b*100),ans:(a+b)*100,opts:row((a+b)*100,100,100,900)}}  // 300 + 500
+    const u=rand(2,3),k=rand(5,9-u),a=rand(1,2)*10+u;return {text:PLUS(a,k),ans:a+k,opts:row(a+k,1,1)}},                     // 23 + 6
+  descent(){const k=3,N=rand(14,19);return {text:MINUS(N,k),ans:N-k,opts:row(N-k,1,0)}},                 // 17 − 3
+  inversion(){const d=rand(3,4),lo=rand(11,19-d);return {text:MINUS(lo+d,lo),ans:d,opts:row(d,1,1)}},     // 16 − 12
+  gluing(){const n=rand(3,8),t=Math.random()<.3?100:rand(3,8)*10,ans=t+n,side=+(String(t)+n),sum=String(t).split('').reduce((x,c)=>x+ +c,0)+n;   // 7 + 40: the digit first
+    const opts=[...new Set([ans,side,sum])];while(opts.length<3)opts.push(ans+10*opts.length);return {text:PLUS(n,t),ans,opts:opts.sort((x,y)=>x-y)}},
+  thief(){let a,b;do{a=rand(4,8);b=rand(4,8)}while(a+b<11);return {text:PLUS(a,b),ans:a+b,opts:row(a+b,1,10)}},   // 4 + 7, 6 + 8: no 9
+  slide(){let N,k;do{N=rand(11,14);k=rand(5,8)}while(k-(N-10)<4);return {text:MINUS(N,k),ans:N-k,opts:row(N-k,1,1)}},   // 12 − 7: a long slide
+  jumps(){let N,k;do{N=rand(2,7)*10+rand(3,7);k=rand(6,8)}while(N%10+k<11);return {text:PLUS(N,k),ans:N+k,opts:row(N+k,1,1)}},   // 46 + 7
+};
+window.KidodoExercises={gen:GEN,hard:HARD,row,keyOfTest:p=>((String(p||'').match(/penalty-(\w+)\.html/)||[])[1])||(/penalty\.html/.test(p||'')?'stairs':null)};
 })();
