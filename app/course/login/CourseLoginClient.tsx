@@ -32,7 +32,11 @@ export default function CourseLoginClient({ next, ui, kid }: Props) {
   const [error, setError] = useState('')
 
   const callback = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`
-  const parentOnly = () => { document.cookie = 'kidodo_child=; path=/; max-age=0' }
+  // kidodo_next: Supabase עלול להחזיר בלי ?next (רשימת הכתובות המותרות) — ה-callback קורא משם
+  const parentOnly = () => {
+    document.cookie = 'kidodo_child=; path=/; max-age=0'
+    document.cookie = `kidodo_next=${encodeURIComponent(next)}; path=/; max-age=900; samesite=lax`
+  }
 
   async function google() {
     setBusy(true); setError(''); parentOnly()
