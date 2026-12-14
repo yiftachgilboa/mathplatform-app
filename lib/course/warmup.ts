@@ -45,7 +45,7 @@ export function warmupLessons(course: Course, state: CourseState, map: MapSave |
 
 /** כתובת המשחק: בלי courseId/lessonId — כלום לא נשמר בשרת (בלי מטבעות, בלי דוח); childId — לדמות ולטוטוריאל */
 export function warmupUrl(course: Course, lessons: Lesson[], childId: string): string {
-  const s = lessons.map(l => ({ k: exerciseKey(l), i: l.icon, n: fill(course.ui.map.key, { key: l.key }), t: l.tagline }))
+  const s = lessons.map(l => ({ k: exerciseKey(l), i: l.icon, n: fill(course.ui.map.key, { key: l.key }), t: l.tagline, r: l.trick }))
   return `/practices/warmup.html?${new URLSearchParams({ childId, s: JSON.stringify(s) })}`
 }
 

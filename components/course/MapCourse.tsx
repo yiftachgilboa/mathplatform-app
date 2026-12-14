@@ -17,7 +17,7 @@ import WorldMap from './WorldMap'
 import LessonPath from './LessonPath'
 import LessonMini from './LessonMini'
 import LessonPathLP from './LessonPathLP'
-import { WARM, WARM_ID, WARM_ICON, today, warmDone, warmupLessons, warmupUrl } from '@/lib/course/warmup'
+import { WARM, WARM_ID, WARM_ICON, exerciseKey, today, warmDone, warmupLessons, warmupUrl } from '@/lib/course/warmup'
 
 type Activity = { lessonId: string; stage: number; started: number }
 
@@ -94,7 +94,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
 
   // ---- חימום: בכניסה הראשונה של היום, אם יש שיעור שכבר נלמד (lib/course/warmup.ts). ״ויתור״ = עד מחר ----
   const wui = mui.warm
-  const [warm, setWarm] = useState<{ forced: boolean } | null>(null)
+  // weak: הבדיקה נגמרה, והשיעורים האלה צריכים חיזוק (ההתנסות שלהם) — הלוח מציע ״חיזוק״ מתחת לבדיקה
+  const [warm, setWarm] = useState<{ forced: boolean; weak?: string[] } | null>(null)
+  const warmWeak = useRef<string[]>([])
   const warmChecked = useRef(false)
   const warmList = useRef<ReturnType<typeof warmupLessons>>([])
   useEffect(() => {
@@ -216,11 +218,11 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     else fetch('/api/course/time', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {})
   })
 
-  const srcOf = (stage: number) => {
-    const st = lesson.stages
+  const srcOf = (stage: number, of: typeof lesson = lesson) => {
+    const st = of.stages
     const page = stage === 2 ? st.interactive?.page : stage === 3 ? (st.practice?.href ?? (st.practice ? `/games/${st.practice.gameId}` : undefined)) : stage === TEST ? st.test?.page : undefined
     if (!page) return null
-    return practiceUrl(page, childId, course.courseId, lesson.id) + (stage === 3 ? '&courseStage=3' : stage === TEST ? '&courseStage=5' : '')
+    return practiceUrl(page, childId, course.courseId, of.id) + (stage === 3 ? '&courseStage=3' : stage === TEST ? '&courseStage=5' : '')
   }
   useEffect(() => {   // טעינה מוקדמת של מה שיתחיל ב״התחל״
     const s = srcOf(arrow)
@@ -248,7 +250,12 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     if (!learned) { setLearned(true); try { localStorage.setItem(learnedKey, '1') } catch { /* */ } }
     ok.current = false
     testRes.current = undefined
+    if (warm?.weak?.length) {   // החיזוק: ההתנסות של השיעור הראשון שצריך חיזוק
+      setAct({ lessonId: warm.weak[0], stage: 2, started: performance.now() })
+      return
+    }
     if (warm) {
+      warmWeak.current = []
       warmList.current = warmupLessons(course, state, map, warm.forced)
       setAct({ lessonId: WARM_ID, stage: WARM, started: performance.now() })
       return
@@ -260,10 +267,18 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   function skipWarm() {
     if (act || swap) return
     tapStage()
+    if (warm?.weak) { endWarm(); return }   // הבדיקה כבר נעשתה: מוותרים רק על החיזוק
     setMap(m => m && warmDone(m, null))
     swapPending.current = true
     setWarm(null)
     setTimeout(swapPanel, 30)
+  }
+  /** החזרה נגמרה (בדיקה, ואם צריך חיזוק): צעד במפה, והלוח מתחלף לשיעור כשהדמות מגיעה */
+  function endWarm() {
+    swapPending.current = true
+    setWarm(null)
+    setMap(m => m && { ...warmDone(m, warmList.current), steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id] })
+    setHappy(n => n + 1)
   }
   /** כפתור ״חימום״ בכותרת: פותח את החימום מתי שרוצים (גם אחרי שנעשה היום) */
   function openWarm() {
@@ -291,13 +306,17 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   /** סוף פעילות: הדמות צועדת, החץ חוזר למה שהמערכת בוחרת. עבר מבחן ← העולם הושלם */
   function finish(passedTest?: boolean) {
     if (!act) return
-    if (act.stage === WARM) {   // החימום נגמר = צעד במפה, והלוח מתחלף לשיעור כשהדמות מגיעה; יצא באמצע = נשארים, החימום עוד מחכה
+    if (act.stage === WARM) {   // הבדיקה נגמרה: בלי טעויות חוזרות = צעד במפה; אבנים שצריכות חיזוק = ״חיזוק״ בלוח. יצא באמצע = נשארים
       if (ok.current) {
-        swapPending.current = true
-        setWarm(null)
-        setMap(m => m && { ...warmDone(m, warmList.current), steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id] })
-        setHappy(n => n + 1)
+        const weak = warmWeak.current.map(k => warmList.current.find(l => exerciseKey(l) === k)?.id).filter((id): id is string => !!id && !!course.lessons.find(l => l.id === id)?.stages.interactive?.page)
+        if (weak.length) setWarm(w => w && { ...w, weak })
+        else endWarm()
       }
+      setAct(null)
+      return
+    }
+    if (warm?.weak) {   // החיזוק נגמר (או יצא ממנו באמצע — אז נשארים, החיזוק עוד מחכה)
+      if (ok.current) endWarm()
       setAct(null)
       return
     }
@@ -409,6 +428,13 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     onNext: si >= 0 && si < stages.length - 1 && !act && !swap ? () => { tapStage(); setPick(stages[si + 1]) } : undefined,
   }
   const panelLesson = course.lessons.find(l => l.id === shownId) ?? lesson
+  // לוח החזרה: ״בדיקה״, ואחריה ״חיזוק״ כשצריך. ״מעבר לשיעור N״ — השיעור שבו הילד עצר
+  const boostLesson = warm?.weak?.length ? course.lessons.find(l => l.id === warm.weak![0]) : undefined
+  const warmStages = boostLesson ? [TEST, 2] : [TEST]
+  const warmLabels: Record<number, string> = { [TEST]: wui.stage, 2: boostLesson ? fill(wui.boost, { key: boostLesson.key }) : '' }
+  const warmDoneSt = boostLesson ? [TEST] : []
+  const warmArrow = boostLesson ? 2 : TEST
+  const warmSkip = fill(wui.skip, { n: lessonNo })
   const actLesson = act ? course.lessons.find(l => l.id === act.lessonId) ?? lesson : null
   const worldLesson = worldDone ? course.lessons.find(l => l.id === worldDone) : null
 
@@ -422,13 +448,13 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
           {heroProps && <HeroCard {...heroProps} />}
           <div className="m-panel" data-swap={swap ?? undefined}>
             {shownId === WARM_ID ? (lpui ? (
-              <LessonPathLP key={WARM_ID} title={wui.title} number={wui.number} icon={WARM_ICON} stages={[3]} labels={{ 3: wui.stage }}
-                done={[]} arrow={3} progress={0} progressLabel={mui.progress} onPick={() => {}}
-                skip={warm && !act && !swap ? { label: wui.skip, onSkip: skipWarm } : undefined} />
+              <LessonPathLP key={WARM_ID} title={wui.title} number={wui.number} icon={WARM_ICON} stages={warmStages} labels={warmLabels}
+                done={warmDoneSt} arrow={warmArrow} progress={0} progressLabel={mui.progress} onPick={() => {}}
+                skip={warm && !act && !swap ? { label: warmSkip, onSkip: skipWarm } : undefined} />
             ) : (
-              <LessonPath key={WARM_ID} title={wui.title} number={wui.number} stages={[3]} labels={{ 3: wui.stage }} done={[]} arrow={3} progress={0}
+              <LessonPath key={WARM_ID} title={wui.title} number={wui.number} stages={warmStages} labels={warmLabels} done={warmDoneSt} arrow={warmArrow} progress={0}
                 progressLabel={mui.progress} tint="#F7F3EC" deep="#FF9E42" onPick={() => {}}
-                nav={{ prevLabel: '', nextLabel: wui.skip, onNext: warm && !act && !swap ? skipWarm : undefined }} />
+                nav={{ prevLabel: '', nextLabel: warmSkip, onNext: warm && !act && !swap ? skipWarm : undefined }} />
             )) : lpui ? (
               <LessonPathLP key={panelLesson.id} title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })} icon={panelLesson.icon}
                 stages={pathStages(panelLesson)} labels={mui.stages}
@@ -460,8 +486,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
         <main className="c-main">
           {/* טלפון: הכרטיס המצומצם מעל המפה (המלא נשאר למטה) */}
           {warm ? (
-            <LessonMini number={wui.number} title={wui.title} stageLabel={wui.stage} done={false} progress={0} progressLabel={mui.progress}
-              tint="#F7F3EC" deep="#FF9E42" lesson={{}} stage={{}} skip={!act && !swap ? { label: wui.skip, onSkip: skipWarm } : undefined} />
+            <LessonMini number={wui.number} title={wui.title} stageLabel={warmLabels[warmArrow]} done={false} progress={0} progressLabel={mui.progress}
+              tint="#F7F3EC" deep="#FF9E42" lesson={{}} stage={{}} skip={!act && !swap ? { label: warmSkip, onSkip: skipWarm } : undefined} />
           ) : (
             <LessonMini number={fill(mui.lesson, { n: lessonNo })} title={fill(mui.key, { key: lesson.key })} stageLabel={(mui.stages as Record<string, string>)[arrow]}
               done={done.includes(arrow)} progress={progress} progressLabel={mui.progress} tint={lesson.tint} deep={lesson.deep}
@@ -481,13 +507,14 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                     playLabel={ui.playVideo} startLabel={ui.letsStart} soonLabel={ui.comingSoon} paused={shopOpen} autoStart resumeKey={videoKey(actLesson.id)}
                     onComplete={() => succeed(1)} onEnded={() => { succeed(1); setTimeout(() => finish(), 900) }} />
                 )}
-                {(act.stage === 2 || act.stage === 3) && srcOf(act.stage) && (
-                  <PracticeStage key={act.lessonId + act.stage} src={srcOf(act.stage)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
-                    tint={actLesson.tint} paused={shopOpen} autoPlay onAnswer={c => onAnswer(act.lessonId, act.stage, c)} onComplete={() => succeed(act.stage)} onNext={() => { succeed(act.stage); finish() }} />
+                {(act.stage === 2 || act.stage === 3) && srcOf(act.stage, actLesson) && (
+                  <PracticeStage key={act.lessonId + act.stage} src={srcOf(act.stage, actLesson)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
+                    tint={actLesson.tint} paused={shopOpen} autoPlay onAnswer={c => onAnswer(act.lessonId, act.stage, c)} onComplete={() => act.lessonId === lesson.id ? succeed(act.stage) : void (ok.current = true)}
+                    onNext={() => { if (act.lessonId === lesson.id) succeed(act.stage); else ok.current = true; finish() }} />
                 )}
                 {act.stage === WARM && (
                   <PracticeStage key={WARM_ID} src={warmupUrl(course, warmList.current, childId)} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
-                    tint="#F7F3EC" paused={shopOpen} autoPlay onComplete={() => { ok.current = true }} onNext={() => { ok.current = true; finish() }} />
+                    tint="#F7F3EC" paused={shopOpen} autoPlay onWeak={k => { warmWeak.current = k }} onComplete={() => { ok.current = true }} onNext={() => { ok.current = true; finish() }} />
                 )}
                 {act.stage === TEST && srcOf(TEST) && (
                   <PracticeStage key={act.lessonId + act.stage} src={srcOf(TEST)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}

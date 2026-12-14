@@ -144,10 +144,10 @@ const CYAN='#2EB6EA', CYAN_L='#BFE8EC', CYAN_W='#DFF3FF';   // the magic glow (t
 
 /* ---------- the stones: from the course (?s=[{k,i,n,t}] — key, carved icon, name, the lesson's sentence), in the lessons' order:
    the first lesson is the foundation. Opened on its own: four demo stones ---------- */
-const DEMO=[{k:'stairs',i:'M3 20h5v-5h5v-5h5V5h3',n:'אבן המדרגות',t:'עולים צעד אחר צעד עד 10'},
-  {k:'elevator',i:'M6 3h12v18H6z M9.5 9l2.5-2.5L14.5 9 M9.5 15l2.5 2.5 2.5-2.5',n:'אבן המעלית',t:'קופצים למספר הגדול וממשיכים לספור'},
-  {k:'decomp',i:'M3 8h6v8H3z M15 8h6v8h-6z M12 4v16',n:'אבן הפירוק',t:'כל מספר אפשר לפרק לחלקים'},
-  {k:'twins',i:'M3 7h18v10H3z M9 7v10 M15 7v10 M17 12h1',n:'אבן ההשלמה',t:'כמה חסר כדי להגיע ל־10'}];
+const DEMO=[{k:'stairs',i:'M3 20h5v-5h5v-5h5V5h3',n:'אבן המדרגות',t:'עולים צעד אחר צעד עד 10',r:'טריק המדרגות: המדרגה שעומדים עליה לא נספרת. מתחילים לספור מהמדרגה הבאה.'},
+  {k:'elevator',i:'M6 3h12v18H6z M9.5 9l2.5-2.5L14.5 9 M9.5 15l2.5 2.5 2.5-2.5',n:'אבן המעלית',t:'קופצים למספר הגדול וממשיכים לספור',r:'טריק המעלית: קופצים למספר הגדול, ומשם עולים את המספר הקטן.'},
+  {k:'decomp',i:'M3 8h6v8H3z M15 8h6v8h-6z M12 4v16',n:'אבן הפירוק',t:'כל מספר אפשר לפרק לחלקים',r:'טריק הפירוק: שני החלקים ביחד הם המספר כולו. מהחלק שיש, כמה חסר עד המספר?'},
+  {k:'twins',i:'M3 7h18v10H3z M9 7v10 M15 7v10 M17 12h1',n:'אבן ההשלמה',t:'כמה חסר כדי להגיע ל־10',r:'טריק ההשלמה: לכל מספר יש תאום, וביחד הם עשר.'}];
 let LIST=null;try{LIST=JSON.parse(new URLSearchParams(location.search).get('s')||'null')}catch(e){}
 if(!Array.isArray(LIST)||!LIST.length)LIST=DEMO;
 LIST=LIST.filter(s=>s&&EX.gen[s.k]).slice(0,8);if(!LIST.length)LIST=DEMO;
@@ -645,6 +645,8 @@ async function wrong(v,sl,q){
   if(phase==='ask'){breakStone();await sleep(620);await slideDoor(question(STONES[idx].k,false,q.text));return}
   if(held){held.ps=1;setTimeout(()=>{if(held)held.ps=0},500)}
   if(stoneMist>=CFG.GIVE_UP){await sleep(450);clearTiles();await giveUp();return}
+  /* the second mistake on the same stone: the hero reminds the lesson's trick (forgetting is common: this is a check) */
+  if(stoneMist===2&&STONES[idx].r){H.pose='cheer';setTimeout(()=>{if(H.pose==='cheer')H.pose='stand'},700);say(STONES[idx].r,true)}
   await sleep(260);await slideDoor(question(STONES[idx].k,false,q.text));
 }
 /* wrong on the stone: the engraving shakes and breaks into its three pieces, with a burst in the colours of the stone; the icon is gone.
@@ -674,7 +676,7 @@ async function fixPiece(){
 async function assemble(i){
   const st=STONES[i];SFX.play('fix');H.pose='cheer';H.expr='joy';
   await tween(520,q=>{st.spread=1-easeIO(q);drawTower()});
-  st.placed=true;drawTower();const p=slotOf(i);magic(p.x,p.y,p.w*.6);landed(i);
+  st.placed=true;st.miss=stoneMist;drawTower();const p=slotOf(i);magic(p.x,p.y,p.w*.6);landed(i);
   await sleep(620);H.pose='stand';H.expr=null;idx++;nextStone();
 }
 /* too many mistakes on one stone: the pieces left come out by themselves, the stone is put together with a thin crack; the next one comes */
@@ -750,7 +752,10 @@ $('wchest').onclick=tapChest;
 const starCount=()=>mistakes<=CFG.STAR3?3:mistakes<=CFG.STAR2?2:1;
 const STAR=on=>`<svg width="100%" height="100%" viewBox="0 0 100 96"><polygon points="50,2 63,34 98,36 71,58 80,94 50,74 20,94 29,58 2,36 37,34" fill="${on?'#FFC531':'#D9DEE6'}"/><polygon points="50,2 63,34 98,36 71,58 50,52" fill="${on?'#FFD95A':'#E6EAF0'}"/><polygon points="50,52 71,58 80,94 50,74" fill="${on?'#E9A913':'#C5CCD6'}"/><polygon points="50,52 29,58 20,94 50,74" fill="${on?'#F2B21B':'#CDD3DC'}"/></svg>`;
 let doneReq=null;
-function finish(){if(!doneReq)doneReq=KP.complete({stars:starCount(),correct:firstTry,wrong:mistakes});return doneReq}
+/* the course gets the stones that needed the trick (two mistakes or more), most mistakes first: it offers their practice as reinforcement */
+function weakKeys(){return STONES.filter(s=>(s.miss||0)>=2).sort((a,b)=>b.miss-a.miss).map(s=>s.k)}
+function finish(){if(!doneReq){try{if(parent!==window)parent.postMessage({kidodo:'weak',k:weakKeys()},location.origin)}catch(e){}
+  doneReq=KP.complete({stars:starCount(),correct:firstTry,wrong:mistakes})}return doneReq}
 function end(){
   finish();$('treasure').style.visibility='hidden';
   $('stars').innerHTML=[0,1,2].map(i=>`<div class="star" style="animation-delay:${.15+i*.35}s">${STAR(i<starCount())}</div>`).join('');
@@ -838,7 +843,7 @@ if(KP.embedded){document.body.classList.add('inside');$('exit').style.visibility
 addEventListener('resize',fit);
 start();requestAnimationFrame(frame);
 window.__warm={get L(){return L},get Q(){return Q},get phase(){return phase},get idx(){return idx},get mistakes(){return mistakes},get busy(){return busy},get chest(){return chest},STONES:()=>STONES,
-  choose:v=>{const t=TILES.find(t=>t.v===v);if(t)choose(t)},get tiles(){return TILES.length},tapChest};
+  choose:v=>{const t=TILES.find(t=>t.v===v);if(t)choose(t)},get tiles(){return TILES.length},weakKeys,tapChest};
 </script>
 </body>
 </html>

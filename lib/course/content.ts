@@ -20,6 +20,8 @@ export type Lesson = {
   id: string
   key: string
   tagline: string
+  /** החזרה הקצרה: הדמות מזכירה את הטריק אחרי שתי טעויות באותה אבן */
+  trick?: string
   range?: string
   tint: string
   deep: string

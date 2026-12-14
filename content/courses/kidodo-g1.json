@@ -30,7 +30,7 @@
       "testSoon": "המבחן עוד בבנייה",
       "testDone": "סיימתי",
       "testFail": "לא עברתי (לבדיקה)",
-      "worldDone": "סיימנו את עולם ה{key}!", "warm": { "title": "אבן החזרה", "number": "חזרה קצרה", "stage": "משחק", "skip": "ויתור", "button": "חזרה קצרה" },
+      "worldDone": "סיימנו את עולם ה{key}!", "warm": { "title": "אבן החזרה", "number": "חזרה קצרה", "stage": "בדיקה", "boost": "חיזוק: {key}", "skip": "מעבר לשיעור {n}", "button": "חזרה קצרה" },
       "label": "המפה של הקורס"
     },
     "playVideo": "נגן את הסרטון",
@@ -322,7 +322,7 @@
   ],
   "lessons": [
     {
-      "id": "lesson-03", "key": "מדרגות", "tagline": "עולים צעד אחר צעד עד 10", "range": "עד 10",
+      "id": "lesson-03", "key": "מדרגות", "tagline": "עולים צעד אחר צעד עד 10", "trick": "טריק המדרגות: המדרגה שעומדים עליה לא נספרת. מתחילים לספור מהמדרגה הבאה.", "range": "עד 10",
       "tint": "#FFF0B8", "deep": "#9B6A00", "icon": "M3 20h5v-5h5v-5h5V5h3",
       "stages": {
         "video": { "src": "lessons/03/explain-v2.mp4", "poster": "lessons/03/explain.webp" },
@@ -332,7 +332,7 @@
       }
     },
     {
-      "id": "lesson-04", "key": "מעלית", "tagline": "קופצים למספר הגדול וממשיכים לספור", "range": "עד 10 ועד 20",
+      "id": "lesson-04", "key": "מעלית", "tagline": "קופצים למספר הגדול וממשיכים לספור", "trick": "טריק המעלית: קופצים למספר הגדול, ומשם עולים את המספר הקטן.", "range": "עד 10 ועד 20",
       "tint": "#E9DFFF", "deep": "#7656B4", "icon": "M6 3h12v18H6z M9.5 9l2.5-2.5L14.5 9 M9.5 15l2.5 2.5 2.5-2.5",
       "stages": {
         "video": { "src": "lessons/04/explain.mp4", "poster": "lessons/04/explain.webp" },
@@ -344,7 +344,7 @@
     {
       "id": "lesson-01",
       "key": "פירוק",
-      "tagline": "כל מספר אפשר לפרק לחלקים",
+      "tagline": "כל מספר אפשר לפרק לחלקים", "trick": "טריק הפירוק: שני החלקים ביחד הם המספר כולו. מהחלק שיש, כמה חסר עד המספר?",
       "range": "עד 10",
       "tint": "#DFF3FF",
       "deep": "#176FBE",
@@ -357,7 +357,7 @@
       }
     },
     {
-      "id": "lesson-02", "key": "השלמה", "tagline": "כמה חסר כדי להגיע ל־10", "range": "לעשר",
+      "id": "lesson-02", "key": "השלמה", "tagline": "כמה חסר כדי להגיע ל־10", "trick": "טריק ההשלמה: לכל מספר יש תאום, וביחד הם עשר.", "range": "לעשר",
       "tint": "#DFF6EE", "deep": "#23866E", "icon": "M3 7h18v10H3z M9 7v10 M15 7v10 M17 12h1",
       "stages": {
         "video": { "src": "lessons/02/explain.mp4", "poster": "lessons/02/explain.webp" },
@@ -367,7 +367,7 @@
       }
     },
     {
-      "id": "lesson-05", "key": "הקטנה", "tagline": "מחשבים בקטן ומגדילים", "range": "עשרת שנייה, עשרות",
+      "id": "lesson-05", "key": "הקטנה", "tagline": "מחשבים בקטן ומגדילים", "trick": "טריק ההקטנה: מסתירים את העשר, מחשבים בקטן, ומחזירים את העשר.", "range": "עשרת שנייה, עשרות",
       "tint": "#DFF3FF", "deep": "#176FBE", "icon": "M10.5 4.5a6 6 0 1 0 0 12a6 6 0 1 0 0-12z M15 15l5.5 5.5 M7.5 10.5h6",
       "stages": {
         "video": { "src": "lessons/05/explain.mp4", "poster": "lessons/05/explain.webp" },
@@ -377,7 +377,7 @@
       }
     },
     {
-      "id": "lesson-07", "key": "ירידה", "tagline": "בחיסור, יורדים קומה קומה", "range": "עד 20",
+      "id": "lesson-07", "key": "ירידה", "tagline": "בחיסור, יורדים קומה קומה", "trick": "טריק הירידה: יורדים קומה אחת בכל פעם. הקומה שעומדים עליה לא נספרת.", "range": "עד 20",
       "tint": "#FFF0B8", "deep": "#9B6A00", "icon": "M5 4v16 M5 4h3c0 9 4 14 12 14",
       "stages": {
         "video": { "src": "lessons/07/explain.mp4", "poster": "lessons/07/explain.webp" },
@@ -387,7 +387,7 @@
       }
     },
     {
-      "id": "lesson-06", "key": "היפוך", "tagline": "בחיסור של מספרים קרובים, בודקים כמה קומות ביניהם", "range": "עד 20",
+      "id": "lesson-06", "key": "היפוך", "tagline": "בחיסור של מספרים קרובים, בודקים כמה קומות ביניהם", "trick": "טריק ההיפוך: לא יורדים. בודקים כמה קומות יש בין שני המספרים.", "range": "עד 20",
       "tint": "#DFF6EE", "deep": "#23866E", "icon": "M7 20V4 M3 8l4-4 4 4 M17 4v16 M13 16l4 4 4-4",
       "stages": {
         "video": { "src": "lessons/06/explain.mp4", "poster": "lessons/06/explain.webp" },
@@ -397,7 +397,7 @@
       }
     },
     {
-      "id": "lesson-08", "key": "הדבקה", "tagline": "10 ו־4 זה 14", "range": "10 + מספר בודד",
+      "id": "lesson-08", "key": "הדבקה", "tagline": "10 ו־4 זה 14", "trick": "טריק ההדבקה: האפס של העשר הוא מקום ריק. מדביקים בו את המספר הקטן.", "range": "10 + מספר בודד",
       "tint": "#E9DFFF", "deep": "#7656B4", "icon": "M9 15l6-6 M10.5 6l1.5-1.5a4 4 0 0 1 5.66 5.66L16 11.8 M13.5 18L12 19.5a4 4 0 0 1-5.66-5.66L8 12.2",
       "stages": {
         "video": { "src": "lessons/08/explain.mp4", "poster": "lessons/08/explain.webp" },
@@ -407,7 +407,7 @@
       }
     },
     {
-      "id": "lesson-09", "key": "גנב", "tagline": "לוקחים מהשכן כדי להשלים לעשר", "range": "שבירת עשרת בחיבור",
+      "id": "lesson-09", "key": "גנב", "tagline": "לוקחים מהשכן כדי להשלים לעשר", "trick": "טריק הגנב: המספר הגדול גונב מהשני את מה שחסר לו עד עשר. עשר ועוד מה שנשאר.", "range": "שבירת עשרת בחיבור",
       "tint": "#DFF3FF", "deep": "#176FBE", "icon": "M3 10c4-3 14-3 18 0v3c-4 3-14 3-18 0z M8.5 10.5v2 M15.5 10.5v2",
       "stages": {
         "video": { "src": "lessons/09/explain.mp4", "poster": "lessons/09/explain.webp" },
@@ -417,7 +417,7 @@
       }
     },
     {
-      "id": "lesson-10", "key": "מגלשה", "tagline": "גולשים לעשר ומשם ממשיכים", "range": "שבירת עשרת בחיסור",
+      "id": "lesson-10", "key": "מגלשה", "tagline": "גולשים לעשר ומשם ממשיכים", "trick": "טריק המגלשה: קודם גולשים עד עשר, ואז גולשים את מה שנשאר.", "range": "שבירת עשרת בחיסור",
       "tint": "#DFF6EE", "deep": "#23866E", "icon": "M4 20V6 M8 20V6 M4 10h4 M4 14h4 M8 6c5 0 7 4 9 8s2 6 4 6",
       "stages": {
         "video": { "src": "lessons/10/explain.mp4", "poster": "lessons/10/explain.webp" },
@@ -427,7 +427,7 @@
       }
     },
     {
-      "id": "lesson-11", "key": "קפיצות", "tagline": "קופצים קפיצות של 3 עד 9: הקטנה, גנב והדבקה", "range": "חיבור עד 100",
+      "id": "lesson-11", "key": "קפיצות", "tagline": "קופצים קפיצות של 3 עד 9: הקטנה, גנב והדבקה", "trick": "טריק הקפיצות: מסתירים את העשרות, קופצים בקטן, ומדביקים את העשרות בחזרה.", "range": "חיבור עד 100",
       "tint": "#E9DFFF", "deep": "#7656B4", "icon": "M5 3h14 M5 21h14 M12 3v2l5 2-10 3.5 10 3.5-10 3.5 5 2V21",
       "stages": {
         "interactive": { "page": "/practices/jumps-learn.html" },
