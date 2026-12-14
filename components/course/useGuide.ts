@@ -5,7 +5,7 @@ import type { CourseState } from '@/lib/course/progress'
 import { guideText, type GuideEvent, type GuidePoint, type TipKey } from '@/lib/course/guide'
 import { canSpeak, speak } from '@/lib/course/speak'
 
-const SETTLE = 600            // מחכים רגע אחרי מעבר, שהמסך יתייצב (וגם הכתובת בטעינה)
+const SETTLE = 250            // מחכים רגע אחרי מעבר, שהמסך יתייצב (וגם הכתובת בטעינה). היה 600 — הדיבור התחיל מאוחר
 const CLOSE_AFTER = 30_000    // בועה שלא הוקראה (הדפדפן לא הרשה קול) נסגרת לבד
 const CLOSE_SAID = 1_200      // הדמות סיימה לדבר → הבועה נסגרת אחרי רגע
 const MUTE_KEY = 'kidodo-guide-muted'   // ההשתקה נשמרת במכשיר עד שמשחררים אותה
@@ -54,10 +54,10 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
   const show = useCallback(async (ev: GuideEvent) => {
     if (!enabled) return
     quiet()
-    // קודם מצב מעודכן של הילד (עד 1.5 שניות), ורק אז מדברים
+    // קודם מצב מעודכן של הילד (עד 0.8 שנייה), ורק אז מדברים
     const mine = ++turn.current
     if (pending.current) {
-      await Promise.race([pending.current, new Promise(r => setTimeout(r, 1500))])
+      await Promise.race([pending.current, new Promise(r => setTimeout(r, 800))])
       await new Promise(r => setTimeout(r, 50))   // שהמצב החדש ייכנס לעמוד
       if (mine !== turn.current) return           // בינתיים נסגר או הוחלף
     }
@@ -132,7 +132,7 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
     }
     const go = () => { if (!dead && say(msg.text)) off() }
     const later = () => { clearTimeout(timer); timer = setTimeout(go, 300) }
-    timer = setTimeout(go, 250)
+    timer = setTimeout(go, 0)
     if (!canSpeak()) window.addEventListener('pointerup', later)
     if (!window.speechSynthesis?.getVoices().length) window.speechSynthesis?.addEventListener?.('voiceschanged', later)
     return off

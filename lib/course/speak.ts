@@ -29,6 +29,22 @@ if (typeof window !== 'undefined') {
   for (const t of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(t, open, { capture: true, once: true })
 }
 
+/** אותו ניקוי כמו cleanText ב-app/api/tts/route.ts וב-scripts/voice.mjs — אותו משפט = אותו קובץ */
+function cleanText(t: string) {
+  return t.replace(/[\u200e\u200f\u2066-\u2069]/g, '').replace(/[״"׳]/g, '')
+    .replace(/\s+/g, ' ').replace(/\s+([!?.,:])/g, '$1').trim()
+}
+const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL
+/** כתובת ההקלטה ב-Supabase (kidodo-media/tts/el/jessica/<sha1>.mp3), או null אם אין איך לחשב (אז דרך /api/tts) */
+async function recordingUrl(text: string): Promise<string | null> {
+  try {
+    if (!BASE || !crypto?.subtle) return null
+    const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(cleanText(text)))
+    const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('')
+    return `${BASE}/storage/v1/object/public/kidodo-media/tts/el/jessica/${hex}.mp3`
+  } catch { return null }
+}
+
 /** הדפדפן מרשה קול רק אחרי נגיעה ראשונה בעמוד */
 export function canSpeak() {
   return !navigator.userActivation || navigator.userActivation.hasBeenActive
@@ -48,7 +64,10 @@ export function speak(text: string, onEnd: () => void, hide?: string): (() => vo
     const end = () => { if (!over) { over = true; clearTimeout(timer); onEnd() } }
     let timer = setTimeout(end, text.length * 130 + 6000)   // יש דפדפנים שלא מודיעים על הסוף
 
+    let onDevice = false   // אין הקלטה: הנגן מודיע פעמיים (error וגם play נדחה) — קול הדפדפן מתחיל פעם אחת, לא מתחיל מחדש
     const device = () => {
+      if (onDevice) return
+      onDevice = true
       const s = window.speechSynthesis
       if (!voice || !s || over) return end()
       s.cancel()
@@ -60,15 +79,22 @@ export function speak(text: string, onEnd: () => void, hide?: string): (() => vo
       s.speak(u)
       stopNow = () => s.cancel()
     }
-    const fromCloud = () => {
+    const fromCloud = async () => {
       if (over) return
       if (!cloud) return device()
-      const said = hide ? text.split(hide).join('') : text
+      const said = (hide ? text.split(hide).join('') : text).trim()
+      // ישר לקובץ ב-Supabase (אותו שם כמו בשרת: sha1 של המשפט הנקי) — בלי הסיבוב דרך /api/tts ו-302, שעיכב את תחילת הדיבור
+      const direct = await recordingUrl(said)
+      if (over) return
       const a = audio()
       a.onended = end
-      a.onerror = device
-      a.src = `/api/tts?v=jessica&t=${encodeURIComponent(said.trim())}`
-      a.play().catch(device)
+      a.onerror = () => {
+        // אין הקלטה: השרת רושם את המשפט כחסר (יוקלט ב-npm run voice), ובינתיים קול הדפדפן
+        if (direct && !onDevice) fetch(`/api/tts?v=jessica&t=${encodeURIComponent(said)}`).catch(() => {})
+        device()
+      }
+      a.src = direct ?? `/api/tts?v=jessica&t=${encodeURIComponent(said)}`
+      a.play().catch(e => { if ((e as Error)?.name !== 'AbortError') a.onerror?.(new Event('error')) })
       stopNow = () => { a.onended = a.onerror = null; a.pause() }
       clearTimeout(timer)
       timer = setTimeout(end, said.length * 130 + 6000)
