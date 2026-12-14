@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Course } from '@/lib/course/content'
 import type { CourseState } from '@/lib/course/progress'
-import { guideText, type GuideEvent, type GuidePoint } from '@/lib/course/guide'
+import { guideText, type GuideEvent, type GuidePoint, type TipKey } from '@/lib/course/guide'
 import { canSpeak, speak } from '@/lib/course/speak'
 
 const SETTLE = 600            // מחכים רגע אחרי מעבר, שהמסך יתייצב (וגם הכתובת בטעינה)
@@ -18,10 +18,12 @@ const REMIND_AFTER = 60_000   // בלי נגיעה, בלי משחק פתוח: ת
  * נפתחת בכניסה, במעבר שיעור או שלב, בסיום שלב, בחזרה מהחנות, בנגיעה בדמות, ופעם אחת כשהילד תקוע.
  * נסגרת כשהדמות מסיימת לדבר, אחרי זמן קריאה כשהקול מושתק, לבד אחרי 30 שניות אם לא הוקראה, בנגיעה בשלב, וכשמשחק או סרטון מתחילים (busy).
  */
-export function useGuide({ enabled, course, childId, state, lessonIdx, stage, name, covered, busy, pending }: {
+export function useGuide({ enabled, course, childId, state, lessonIdx, stage, name, covered, busy, pending, skipTips }: {
   enabled: boolean; course: Course; childId: string; state: CourseState; lessonIdx: number; stage: number; name: string; covered: boolean; busy: boolean
   /** רענון של מצב הילד מהשרת שעוד בדרך */
   pending: React.RefObject<Promise<void> | null>
+  /** הסברים שלא מתאימים לעמוד הזה (במפה: ״המשולש הכחול״ — שם מתחילים ב״התחל״ על התחנה) */
+  skipTips?: readonly TipKey[]
 }) {
   const [msg, setMsg] = useState<{ text: string; id: number } | null>(null)
   const [talking, setTalking] = useState(false)
@@ -40,6 +42,8 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
   useEffect(() => { live.current = { course, state, lessonIdx, stage, name } })
   const stopRef = useRef<(() => void) | null>(null)
   const justDone = useRef<number | null>(null)
+  const justFailed = useRef(false)
+  const skip = useRef(skipTips)
   const reminded = useRef('')
   const turn = useRef(0)
   const seen = useRef<{ lesson: number; stage: number } | null>(null)
@@ -62,7 +66,7 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
     const tipsKey = `kidodo-guide-tips:${childId}`
     let seen: string[] = []
     try { seen = JSON.parse(localStorage.getItem(tipsKey) ?? '[]') } catch {}
-    const { text, tips, point: p } = guideText(l.course, l.state, l.lessonIdx, l.stage, l.name, ev, new Set(seen))
+    const { text, tips, point: p } = guideText(l.course, l.state, l.lessonIdx, l.stage, l.name, ev, new Set([...seen, ...(skip.current ?? [])]))
     if (tips.length) try { localStorage.setItem(tipsKey, JSON.stringify([...seen, ...tips])) } catch {}
     setMsg(m => ({ text, id: (m?.id ?? 0) + 1 }))
     setPoint(p)
@@ -70,6 +74,8 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
 
   /** שלב הושלם: השבח נאמר במעבר לשלב הבא */
   const noteDone = useCallback((s: number) => { justDone.current = s }, [])
+  /** מבחן שלא עבר: נאמר כשחוזרים לקורס (במפה — כשהמבחן נסגר) */
+  const noteFail = useCallback(() => { justFailed.current = true }, [])
 
   const say = useCallback((text: string) => {
     if (mutedRef.current) return false
@@ -102,11 +108,13 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
     const t = setTimeout(() => {
       const was = seen.current
       seen.current = { lesson: lessonIdx, stage }
-      const just = justDone.current
+      const just = justDone.current, failed = justFailed.current
       justDone.current = null
+      justFailed.current = false
       if (!was) return show({ type: 'hello' })
       if (was.lesson !== lessonIdx) return show({ type: 'lesson' })
-      if (was.stage === stage) return show({ type: 'remind' })
+      if (failed) return show({ type: 'testFail' })
+      if (was.stage === stage) return show(just === stage ? { type: 'done', stage } : { type: 'remind' })
       show({ type: 'stage', done: just === was.stage ? just : undefined })
     }, SETTLE)
     return () => clearTimeout(t)
@@ -172,5 +180,5 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
     return () => { clearTimeout(t); window.removeEventListener('pointerdown', off) }
   }, [point, covered, busy])
 
-  return { text: msg?.text ?? null, id: msg?.id ?? 0, talking, muted, point, show, close, noteDone, toggleMute }
+  return { text: msg?.text ?? null, id: msg?.id ?? 0, talking, muted, point, show, close, noteDone, noteFail, toggleMute }
 }

@@ -11,6 +11,7 @@ import { afterDecide, shareLook, shopAction, tone, type ShopReply } from '@/lib/
 import CourseHeader from './CourseHeader'
 import { GuideBubble, HeroCard, HeroStrip, flyCoins, useHeroPose } from './HeroCard'
 import { useIdleAct } from './Hero'
+import { useGuide } from './useGuide'
 import Shop from './Shop'
 import VideoStage, { videoPos } from './VideoStage'
 import PracticeStage from './PracticeStage'
@@ -186,8 +187,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const nudgeKey = `kidodo-shop-nudge:${childId}`
   const [nudge, setNudge] = useState<string | null>(null)
   const [nudgeTalk, setNudgeTalk] = useState(false)
+  const [nudgeWait, setNudgeWait] = useState(false)   // ההזמנה בדרך (אחרי שהמטבעות מגיעים): בועת ההדרכה מחכה
   const nudgeOff = useRef<() => void>(() => {})
-  const stopNudge = useCallback(() => { nudgeOff.current(); nudgeOff.current = () => {}; setNudge(null); setNudgeTalk(false) }, [])
+  const stopNudge = useCallback(() => { nudgeOff.current(); nudgeOff.current = () => {}; setNudge(null); setNudgeTalk(false); setNudgeWait(false) }, [])
   const openShop = useCallback(() => {
     stopNudge()
     try { localStorage.setItem(nudgeKey, '0') } catch { /* */ }
@@ -208,12 +210,14 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     let n = 0
     try { n = (Number(localStorage.getItem(nudgeKey)) || 0) + 1; localStorage.setItem(nudgeKey, String(n)) } catch { /* */ }
     if (n < SHOP.nudgeAfter) return
+    setNudgeWait(true)
     const t = setTimeout(() => {   // אחרי שהמטבעות של הפעילות הגיעו לארנק
       let i = Math.floor(Math.random() * SHOP_UI.nudge.length)
       if (i === nudgeLast.current) i = (i + 1) % SHOP_UI.nudge.length
       nudgeLast.current = i
       const text = fill(SHOP_UI.nudge[i], { n: coinsRef.current })
       setNudge(text)
+      setNudgeWait(false)
       sayNudge(text)
     }, 2_000)
     nudgeOff.current = () => clearTimeout(t)
@@ -232,8 +236,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   // eslint-disable-next-line react-hooks/exhaustive-deps -- רק בכניסה
   }, [])
 
-  // ---- רענון מהשרת (משחקים שומרים את עצמם) ----
-  const refresh = useCallback(async () => {
+  // ---- רענון מהשרת (משחקים שומרים את עצמם). pending: הדמות מחכה לו לפני שהיא אומרת מה הלאה ----
+  const pending = useRef<Promise<void> | null>(null)
+  const fetchState = useCallback(async () => {
     if (test) return
     const res = await fetch(`/api/course/progress?childId=${childId}&courseId=${course.courseId}`, { cache: 'no-store' }).catch(() => null)
     if (!res?.ok) return
@@ -241,6 +246,11 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     setState(rest)
     takeShop(fresh)
   }, [test, childId, course.courseId, takeShop])
+  const refresh = useCallback(() => {
+    const p = fetchState().catch(() => {}).finally(() => { if (pending.current === p) pending.current = null })
+    pending.current = p
+    return p
+  }, [fetchState])
 
   // ---- הפעילות ----
   const [act, setAct] = useState<Activity | null>(null)
@@ -390,6 +400,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     })
     setPick(null)
     setAct(null)
+    if (success) guide.noteDone(act.stage)
+    else if (act.stage === TEST && engaged) guide.noteFail()
     if (act.stage !== TEST || gameTest) refresh()
     if (success && act.stage >= 2 && act.stage <= 4) countPractice()   // סיום התנסות / משחק ← נספר; השלישי ← הדמות מזמינה לחנות
     if (success && act.stage === TEST) setLessonPick(null)
@@ -452,10 +464,17 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   useEffect(() => { if (act) stopNudge() }, [act, stopNudge])
 
   // ---- הדמות בפינה ----
-  const idle = useIdleAct(!!shop && !shopOpen && !act)
+  // בועת ההדרכה (כמו בעמוד השיעור): שלום, באיזה שיעור, מה עושים עכשיו, שבח על שלב שנגמר, תזכורת.
+  // ״השלב״ במפה = מה שהחץ מצביע עליו. שותקת כשפעילות / החנות / ההזמנה לחנות / סיום עולם / החזרה הקצרה על המסך
+  const guide = useGuide({ enabled: !!shop, course, childId, state, lessonIdx, stage: arrow, name: childName,
+    covered: shopOpen || !!act || !!warm || !!worldDone || !!nudge || nudgeWait || !!swap, busy: !!act, pending, skipTips: MAP_SKIP_TIPS })
+  const idle = useIdleAct(!!shop && !shopOpen && !act && !guide.talking)
   const heroProps = shop && {
-    shop, act: moodAct ?? idle, calm: !!act || shopOpen, onShop: openShop, onHero: () => setHappy(n => n + 1), talking: nudgeTalk, call: !!nudge,
-    bubble: nudge && !act && <GuideBubble key={nudge} text={nudge} muted={false} muteLabel={ui.guide.mute} unmuteLabel={ui.guide.unmute} onMute={muteNudge} />,
+    shop, act: moodAct ?? idle, calm: !!act || shopOpen, onShop: openShop, talking: nudgeTalk || guide.talking, call: !!nudge,
+    onHero: () => { setHappy(n => n + 1); if (!act && !nudge) guide.show({ type: 'remind' }) },
+    bubble: act ? null
+      : nudge ? <GuideBubble key={nudge} text={nudge} muted={false} muteLabel={ui.guide.mute} unmuteLabel={ui.guide.unmute} onMute={muteNudge} />
+      : guide.text && <GuideBubble key={guide.id} text={guide.text} muted={guide.muted} muteLabel={ui.guide.mute} unmuteLabel={ui.guide.unmute} onMute={guide.toggleMute} />,
   }
 
   const lessonNo = course.lessons.findIndex(l => l.id === lesson.id) + 1
@@ -599,6 +618,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
 }
 
 const CLASSIC_KEY = 'kidodo-ui-classic'
+/** הסברים מעמוד השיעור שלא נכונים במפה: ״לוחצים על המשולש הכחול״ (במפה — ״התחל״ על התחנה) */
+const MAP_SKIP_TIPS = ['play'] as const
 
 /** צלילים: לחיצה על תחנה (שני צלילים עולים) ועל שלב / שיעור (נקישה רכה) */
 function tapStation() { tone(660, .1, 'triangle', .06); tone(990, .14, 'triangle', .05, .07) }
