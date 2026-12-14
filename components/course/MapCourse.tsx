@@ -5,10 +5,11 @@ import { currentLessonIndex, windowAccuracy, type CourseState } from '@/lib/cour
 import { useActivityTime } from './useActivityTime'
 import { clearMap, loadMap, pathStages, recommend, saveMap, TEST, type MapSave } from '@/lib/course/path'
 import { practiceUrl, prefetch, PRACTICE_ASSETS, warmSpeech } from '@/lib/course/practice'
-import { GIFT_BOX, SHOP, boxPrice, rollItem, type ShopState } from '@/lib/shop/config'
+import { SHOP, SHOP_UI, mockShop, type ShopState } from '@/lib/shop/config'
+import { speak } from '@/lib/course/speak'
 import { afterDecide, shareLook, shopAction, tone, type ShopReply } from '@/lib/shop/client'
 import CourseHeader from './CourseHeader'
-import { HeroCard, HeroStrip, flyCoins, useHeroPose } from './HeroCard'
+import { GuideBubble, HeroCard, HeroStrip, flyCoins, useHeroPose } from './HeroCard'
 import { useIdleAct } from './Hero'
 import Shop from './Shop'
 import VideoStage, { videoPos } from './VideoStage'
@@ -175,17 +176,55 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     }
     // עמוד הבדיקה: חנות בזיכרון, כמו /course/shop-test
     const cur = shop ?? { coins: SHOP.startCoins, look: {}, pending: null, gifts: 0, started: true }
-    let result = 'ok', next = cur
-    if (a.action === 'buy' && typeof a.box === 'string') {
-      const gift = a.box === GIFT_BOX
-      if (cur.pending) next = { ...cur, pending: rollItem(a.box, cur.look) }
-      else if (!gift && cur.coins < boxPrice) result = 'poor'
-      else next = { ...cur, pending: rollItem(a.box, cur.look), coins: cur.coins - (gift ? 0 : boxPrice), gifts: cur.gifts - (gift ? 1 : 0) }
-    }
-    if (a.action === 'decide') next = afterDecide(cur, a.take === true)
+    const { result, shop: next } = mockShop(cur, a)
     setShop(next)
     return { result, shop: next }
   }, [test, childId, course.courseId, shop])
+
+  // ---- הזמנה לחנות: לא אחרי כל פעילות, אלא אחרי nudgeAfter (3) התנסויות / משחקים מכל סוג (נספר במכשיר) ----
+  // הדמות אומרת כמה מטבעות יש ומזמינה לקופסאות (בועה + הקראה), כפתור החנות פועם, ובסוף הדיבור החנות נפתחת
+  const nudgeKey = `kidodo-shop-nudge:${childId}`
+  const [nudge, setNudge] = useState<string | null>(null)
+  const [nudgeTalk, setNudgeTalk] = useState(false)
+  const nudgeOff = useRef<() => void>(() => {})
+  const stopNudge = useCallback(() => { nudgeOff.current(); nudgeOff.current = () => {}; setNudge(null); setNudgeTalk(false) }, [])
+  const openShop = useCallback(() => {
+    stopNudge()
+    try { localStorage.setItem(nudgeKey, '0') } catch { /* */ }
+    setShopOpen(true)
+  }, [stopNudge, nudgeKey])
+  const nudgeLast = useRef(-1)
+  const sayNudge = useCallback((text: string) => {
+    let muted = false
+    try { muted = localStorage.getItem('kidodo-guide-muted') === '1' } catch { /* */ }
+    let timer = setTimeout(openShop, 30_000)
+    const later = (ms: number) => { clearTimeout(timer); timer = setTimeout(openShop, ms) }
+    const stop = muted ? null : speak(text, () => { setNudgeTalk(false); later(700) })
+    if (stop) setNudgeTalk(true)
+    else later(Math.max(4_000, text.length * 75))   // מושתק / אין קול: זמן קריאה
+    nudgeOff.current = () => { clearTimeout(timer); stop?.() }
+  }, [openShop])
+  const countPractice = useCallback(() => {
+    let n = 0
+    try { n = (Number(localStorage.getItem(nudgeKey)) || 0) + 1; localStorage.setItem(nudgeKey, String(n)) } catch { /* */ }
+    if (n < SHOP.nudgeAfter) return
+    const t = setTimeout(() => {   // אחרי שהמטבעות של הפעילות הגיעו לארנק
+      let i = Math.floor(Math.random() * SHOP_UI.nudge.length)
+      if (i === nudgeLast.current) i = (i + 1) % SHOP_UI.nudge.length
+      nudgeLast.current = i
+      const text = fill(SHOP_UI.nudge[i], { n: coinsRef.current })
+      setNudge(text)
+      sayNudge(text)
+    }, 2_000)
+    nudgeOff.current = () => clearTimeout(t)
+  }, [nudgeKey, sayNudge])
+  const muteNudge = useCallback(() => {
+    try { localStorage.setItem('kidodo-guide-muted', '1') } catch { /* */ }
+    nudgeOff.current(); setNudgeTalk(false)
+    const t = setTimeout(openShop, 2_500)
+    nudgeOff.current = () => clearTimeout(t)
+  }, [openShop])
+  useEffect(() => () => nudgeOff.current(), [])
 
   // כניסה ראשונה: ישר לחנות (יצירת הדמות), כמו בעמוד הקורס
   useEffect(() => {
@@ -352,7 +391,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     setPick(null)
     setAct(null)
     if (act.stage !== TEST || gameTest) refresh()
-    if (success && (act.stage === 2 || act.stage === 3)) setShopOpen(true)   // סיום התנסות / תרגול ← ישר לחנות (הדמות צועדת כשחוזרים)
+    if (success && act.stage >= 2 && act.stage <= 4) countPractice()   // סיום התנסות / משחק ← נספר; השלישי ← הדמות מזמינה לחנות
     if (success && act.stage === TEST) setLessonPick(null)
     if (success && act.stage === TEST) {
       setWorldDone(act.lessonId); setCheer(true)
@@ -409,10 +448,14 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     setShownId(course.lessons[0].id)
   }
 
+  // פעילות חדשה התחילה לפני שהחנות נפתחה: ההזמנה נעצרת (המונה נשאר — היא תחזור בסיום הבא)
+  useEffect(() => { if (act) stopNudge() }, [act, stopNudge])
+
   // ---- הדמות בפינה ----
   const idle = useIdleAct(!!shop && !shopOpen && !act)
   const heroProps = shop && {
-    shop, act: moodAct ?? idle, calm: !!act || shopOpen, onShop: () => setShopOpen(true), onHero: () => setHappy(n => n + 1),
+    shop, act: moodAct ?? idle, calm: !!act || shopOpen, onShop: openShop, onHero: () => setHappy(n => n + 1), talking: nudgeTalk, call: !!nudge,
+    bubble: nudge && !act && <GuideBubble key={nudge} text={nudge} muted={false} muteLabel={ui.guide.mute} unmuteLabel={ui.guide.unmute} onMute={muteNudge} />,
   }
 
   const lessonNo = course.lessons.findIndex(l => l.id === lesson.id) + 1

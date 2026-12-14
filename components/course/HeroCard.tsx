@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { SHOP_UI, boxPrice, type ShopState } from '@/lib/shop/config'
-import { fill } from '@/lib/course/content'
+import { SHOP_UI, type ShopState } from '@/lib/shop/config'
 import { LiveHero, type Act, type HeroPose } from './Hero'
 import { CoinPill } from './Shop'
 import { StoreIcon } from './ShopArt'
@@ -29,13 +28,12 @@ type HeroProps = {
   onHero: () => void
   /** בועת ההוראות */
   bubble?: React.ReactNode
-  /** אחרי סיום משחק: כפתור החנות גדל וקטן ב־2% (מזמין לבזבז את המטבעות) */
+  /** הדמות מזמינה לחנות: כפתור החנות גדל וקטן ב־2% */
   call?: boolean
 }
 
-/** מחשב: כרטיס הדמות מעל תפריט השיעורים — דמות, מטבעות, כפתור חנות (באותו גודל) ובר לקופסה הבאה */
+/** מחשב: כרטיס הדמות מעל תפריט השיעורים — דמות, מטבעות וכפתור חנות (באותו גודל) */
 export function HeroCard({ shop, act, talking, calm, onShop, onHero, bubble, call }: HeroProps) {
-  const left = Math.max(0, boxPrice - shop.coins)
   return (
     <div className="c-herocard">
       <button type="button" className="press c-herobtn" onClick={onHero} aria-label={SHOP_UI.myHero}><LiveHero look={shop.look} act={act} talking={talking} calm={calm} className="c-hero" /></button>
@@ -44,12 +42,6 @@ export function HeroCard({ shop, act, talking, calm, onShop, onHero, bubble, cal
         <CoinPill coins={shop.coins} id="c-coins-desk" />
         <ShopButton onClick={onShop} call={call} />
       </div>
-      {boxPrice > 0 && (
-        <div className="goal">
-          <span className="bar"><b style={{ width: `${Math.min(100, Math.round(shop.coins / boxPrice * 100))}%` }} /></span>
-          <span>{left > 0 ? fill(SHOP_UI.goal, { n: left }) : SHOP_UI.goalReached}</span>
-        </div>
-      )}
     </div>
   )
 }

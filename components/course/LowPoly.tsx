@@ -32,25 +32,30 @@ const NS = 'http://www.w3.org/2000/svg'
 
 /** מצייר אובייקט לתוך svg עם מאגר פוליגונים קבוע. all = הכול, face = רק שכבת הפנים (זול). */
 export function painter(LP: any, el: SVGSVGElement, tilt: number) {
-  const g = document.createElementNS(NS, 'g'), fg = document.createElementNS(NS, 'g')
-  const pool: SVGPolygonElement[] = []
-  el.replaceChildren(g, fg)
+  // שכבות: הפוליגונים, הפנים, ומעליהם מה שמסומן over (כובעי פיראטים — כמו LP.drawLayered)
+  const g = document.createElementNS(NS, 'g'), fg = document.createElementNS(NS, 'g'), og = document.createElementNS(NS, 'g')
+  const pools: SVGPolygonElement[][] = [[], []]
+  el.replaceChildren(g, fg, og)
   const cam = LP.camera({ a: tilt })
   const face = (o: any) => { if (o.face) fg.innerHTML = LP.face(o, cam) }
-  const all = (o: any) => {
-    const list = LP.facets(o, cam)
+  const fillLayer = (layer: SVGGElement, pool: SVGPolygonElement[], list: any[]) => {
     for (let i = 0; i < Math.max(list.length, pool.length); i++) {
       let p = pool[i]
       if (!p) {
         p = document.createElementNS(NS, 'polygon')
         p.setAttribute('stroke-width', '.7'); p.setAttribute('stroke-linejoin', 'round')
-        g.appendChild(p); pool.push(p)
+        layer.appendChild(p); pool.push(p)
       }
       const f = list[i]
       if (!f) { p.setAttribute('points', ''); continue }
       p.setAttribute('points', f.pts.map((q: number[]) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '))
       p.setAttribute('fill', f.fill); p.setAttribute('stroke', f.fill)
     }
+  }
+  const all = (o: any) => {
+    const list = LP.facets(o, cam)
+    fillLayer(g, pools[0], list.filter((f: any) => !f.over))
+    fillLayer(og, pools[1], list.filter((f: any) => f.over))
     face(o)
   }
   return { all, face }

@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BOXES, GIFT_BOX, SHOP_UI, boxColor, boxPrice, fullPrice, itemName, type PendingItem, type ShopState } from '@/lib/shop/config'
-import { tone, type ShopReply } from '@/lib/shop/client'
+import { BOXES, GIFT_BOX, SHOP_UI, boxColor, itemName, type PendingItem, type ShopState } from '@/lib/shop/config'
+import { cashRegister, tone, type ShopReply } from '@/lib/shop/client'
 import { fill } from '@/lib/course/content'
 import Hero, { useIdleAct, type HeroPose } from './Hero'
 import { GiftChest, GiftChestStill, TapHand, chestBurst } from './GiftChest'
@@ -11,9 +11,10 @@ type Phase = 'browse' | 'closed' | 'opening' | 'item'
 type Action = { action: 'buy'; box: string } | { action: 'decide'; take: boolean }
 
 /**
- * החנות (גרסת בדיקת קונספט): שורת קופסאות הפתעה שגוללים, מחיר מתחת לכל אחת.
- * קונים ← התיבה מחכה (כמו במשחקים; אחרי 3 שניות יד מראה ללחוץ) ← נפתחת ← יוצא פריט בצבע הקופסה ← וי (הדמות לובשת) או איקס (הפריט נעלם).
- * הפריט מוגרל ונשמר בשרת (shop.pending), כך שהילד לא בוחר פריט.
+ * החנות (גרסת בדיקת קונספט): שורת קופסאות הפתעה שגוללים. פתיחת קופסה חינם.
+ * בוחרים קופסה ← התיבה מחכה (כמו במשחקים; אחרי 3 שניות יד מראה ללחוץ) ← נפתחת ← יוצא פריט בצבע הקופסה, ומתחתיו המחיר
+ * ← וי = קונים (רק כאן משלמים; צליל קופה, והדמות לובשת) או איקס (הפריט נעלם, בלי תשלום). אין מספיק מטבעות — הווי אפור ו״עוד N״.
+ * הפריט והמחיר מוגרלים ונשמרים בשרת (shop.pending), כך שהילד לא בוחר פריט.
  * המסך לא מחכה לשרת: הקופסה מופיעה מיד והפריט מגיע ברקע; וי/איקס משפיעים מיד. הבקשות נשלחות זו אחרי זו.
  */
 export default function Shop({ shop, onAction, onClose }: {
@@ -44,11 +45,9 @@ export default function Shop({ shop, onAction, onClose }: {
     return () => { alive.current = false; list.forEach(clearTimeout) }
   }, [later])
 
-  // קופסה שנקנתה ולא נפתחה (הילד יצא באמצע): הבחירה הבאה כבר שולמה, בכל צבע
-  const prepaid = !!shop.pending
   const list = [
-    ...(shop.gifts > 0 ? [{ id: GIFT_BOX, label: ui.giftName, color: boxColor(GIFT_BOX), price: 0, gift: true }] : []),
-    ...BOXES.map(b => ({ id: b.id, label: fill(ui.boxName, { name: b.name }), color: b.color, price: prepaid ? 0 : boxPrice, gift: false })),
+    ...(shop.gifts > 0 ? [{ id: GIFT_BOX, label: ui.giftName, color: boxColor(GIFT_BOX), gift: true }] : []),
+    ...BOXES.map(b => ({ id: b.id, label: fill(ui.boxName, { name: b.name }), color: b.color, gift: false })),
   ]
 
   // בקשה אחת בכל פעם, לפי הסדר (קנייה לא תעקוף החלטה שעוד בדרך). onAction נקרא דרך ref כדי לקבל תמיד את הגרסה העדכנית
@@ -60,7 +59,7 @@ export default function Shop({ shop, onAction, onClose }: {
     return p.catch(() => null)
   }
 
-  // יציאה אחרי שההפתעה נראתה = ויתור (אחרת אפשר היה לצאת ולהגריל שוב). לפני הפתיחה — הקופסה נשארת משולמת
+  // יציאה אחרי שההפתעה נראתה = ויתור (בלי תשלום)
   const close = () => {
     if (phase === 'item' || phase === 'opening') send({ action: 'decide', take: false })
     onClose()
@@ -109,16 +108,19 @@ export default function Shop({ shop, onAction, onClose }: {
     setTapped(true)
   }
 
+  // אין מספיק מטבעות לפריט: הווי לא קונה
+  const missing = item ? Math.max(0, item.price - shop.coins) : 0
   async function choose(take: boolean) {
     if (phase !== 'item') return
+    if (take && missing > 0) { tone(220, .15, 'sine', .07); return }
     setPhase('browse'); setItem(null)
-    if (take) {
+    if (take) {   // רק עכשיו משלמים
+      cashRegister()
       setPose('cheer')
-      ;[523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'triangle', .08, i * .1))
       later(() => setPose('stand'), 2200)
     } else tone(330, .2, 'sine', .07)
     const r = await send({ action: 'decide', take })
-    if (alive.current && (!r || r.result === 'error')) setError(true)
+    if (alive.current && (!r || r.result === 'error' || r.result === 'poor')) setError(true)
   }
 
   const color = boxColor(box ?? ''), gift = box === GIFT_BOX
@@ -136,7 +138,7 @@ export default function Shop({ shop, onAction, onClose }: {
 
         <div className="s-stage">
           {phase === 'browse' ? (
-            <Carousel list={list} start={box} coins={shop.coins} onBuy={buy} />
+            <Carousel list={list} start={box} onBuy={buy} />
           ) : (
             <div className="s-reveal">
              <div className="s-grow">
@@ -147,14 +149,21 @@ export default function Shop({ shop, onAction, onClose }: {
               </button>
               {phase === 'item' && item && (
                   <div className="s-choice">
-                    <button type="button" className="press s-yes" onClick={() => choose(true)} aria-label={ui.take} title={ui.take}>
+                    <button type="button" className="press s-yes" data-poor={missing > 0 || undefined} onClick={() => choose(true)}
+                      aria-label={missing > 0 ? fill(ui.missing, { n: missing }) : `${ui.take}, ${item.price} ${ui.coins}`} title={ui.take}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                     </button>
-                    <div className="s-item-art" role="img" aria-label={itemName(item.slot)} style={{ '--c': item.color } as React.CSSProperties}><ItemArt slot={item.slot} kind={item.kind} color={item.color} /></div>
+                    <div className="s-item-art" role="img" aria-label={itemName(item.slot, item.kind)} style={{ '--c': item.color } as React.CSSProperties}><ItemArt slot={item.slot} kind={item.kind} color={item.color} /></div>
                     <button type="button" className="press s-no" onClick={() => choose(false)} aria-label={ui.leave} title={ui.leave}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" aria-hidden><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>
                     </button>
                   </div>
+              )}
+              {phase === 'item' && item && (
+                <div className="s-cost" data-poor={missing > 0 || undefined}>
+                  <span className="s-price" dir="ltr">{item.price > 0 ? <><CoinIcon size={34} />{item.price}</> : <span dir="rtl">{ui.gift}</span>}</span>
+                  {missing > 0 && <span className="s-missing">{fill(ui.missing, { n: missing })}</span>}
+                </div>
               )}
              </div>
             </div>
@@ -170,7 +179,7 @@ export function CoinPill({ coins, id }: { coins: number; id?: string }) {
   return <span className="s-coins" id={id} dir="ltr" aria-label={`${coins} ${SHOP_UI.coins}`}><CoinIcon size={26} /><span key={coins} className="s-num">{coins}</span></span>
 }
 
-type BoxCard = { id: string; label: string; color: string; price: number; gift: boolean }
+type BoxCard = { id: string; label: string; color: string; gift: boolean }
 
 const STEP = .86 // המרחק בין קופסאות, ביחס לרוחב הקופסה הגדולה
 const SIDE = 3   // כמה קופסאות מציירים מכל צד של המרכז (רואים אחת מכל צד; השאר שקופות, לתנועה)
@@ -179,7 +188,7 @@ const SIDE = 3   // כמה קופסאות מציירים מכל צד של המר
  * קרוסלה מעגלית ואינסופית: חצים, גרירה, גלגלת או מקשי חצים. התיבה במרכז גדולה; לחיצה עליה קונה, לחיצה על אחרת מביאה אותה למרכז.
  * pos = מקום וירטואלי (מספר שלם בלי גבול); הקופסה במקום i היא list[i mod אורך]. התנועה היא transform, כך שהבחירה מתחלפת מיד.
  */
-function Carousel({ list, start, coins, onBuy }: { list: BoxCard[]; start: string | null; coins: number; onBuy: (id: string) => void }) {
+function Carousel({ list, start, onBuy }: { list: BoxCard[]; start: string | null; onBuy: (id: string) => void }) {
   const ui = SHOP_UI
   const at = (i: number) => list[((i % list.length) + list.length) % list.length]
   const [pos, setPos] = useState(() => Math.max(0, list.findIndex(b => b.id === start)))
@@ -260,22 +269,18 @@ function Carousel({ list, start, coins, onBuy }: { list: BoxCard[]; start: strin
       <div ref={row} className="s-row" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
         <div ref={track} className="s-track">
           {Array.from({ length: SIDE * 2 + 1 }, (_, k) => pos - SIDE + k).map(i => {
-            const b = at(i), sel = i === pos, missing = b.gift ? 0 : b.price - coins
+            const b = at(i), sel = i === pos
             return (
-              <button key={i} type="button" className="s-box" data-sel={sel || undefined} data-near={Math.abs(i - pos) === 1 || undefined} data-poor={missing > 0 || undefined} tabIndex={sel ? 0 : -1}
+              <button key={i} type="button" className="s-box" data-sel={sel || undefined} data-near={Math.abs(i - pos) === 1 || undefined} tabIndex={sel ? 0 : -1}
                 style={{ left: `calc(var(--bw) * ${STEP * i})` }}
-                aria-label={`${b.label}, ${b.gift ? ui.gift : `${b.price} ${ui.coins}`}`}
+                aria-label={b.gift ? `${b.label}, ${ui.gift}` : b.label}
                 onClick={() => {
                   if (blockClick.current) return
                   if (!sel) go(i)
-                  else if (missing > 0) tone(220, .15, 'sine', .07)
                   else onBuy(b.id)
                 }}>
                 <GiftChestStill color={b.color} gift={b.gift} />
-                <span className="s-price" dir="ltr">
-                  {b.gift ? <span dir="rtl">{ui.gift}</span> : <><CoinIcon size={34} />{b.price}{b.price < fullPrice && <s>{fullPrice}</s>}</>}
-                </span>
-                {missing > 0 && <span className="s-missing">{fill(ui.missing, { n: missing })}</span>}
+                <span className="s-price" dir="ltr">{b.gift && <span dir="rtl">{ui.gift}</span>}</span>
               </button>
             )
           })}

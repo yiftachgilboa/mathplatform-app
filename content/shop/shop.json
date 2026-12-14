@@ -1,7 +1,7 @@
 {
-  "testMode": true,
   "startCoins": 100,
-  "boxPricePractices": 10,
+  "itemPrice": { "min": 100, "max": 900, "step": 10 },
+  "nudgeAfter": 3,
 
   "rewards": {
     "video":        { "first": 5,  "repeat": 0,  "repeatPerDay": 0 },
@@ -32,7 +32,14 @@
     { "slot": "shoes",   "name": "נעליים",  "weight": 2 },
     { "slot": "hair",    "name": "שיער",    "weight": 2 },
     { "slot": "glasses", "name": "משקפיים", "weight": 3, "kinds": ["round", "square"] },
-    { "slot": "hat",     "name": "כובע",    "weight": 3, "kinds": ["cap", "party", "crown"] }
+    { "slot": "hat",     "name": "כובע",    "weight": 3, "kinds": ["cap", "party", "crown"] },
+    { "slot": "hat",     "name": "כובע פיראטים", "weight": 2, "kinds": ["tricorn", "bandana"] },
+    { "slot": "hat",     "name": "כובע בלשים",   "weight": 1, "kinds": ["fedora"] },
+    { "slot": "hat",     "name": "כובע קוסמים",  "weight": 1, "kinds": ["wizard"] },
+    { "slot": "hat",     "name": "אוזני חיה",    "weight": 2, "kinds": ["bear", "fox", "rabbit"] },
+    { "slot": "glasses", "name": "רטייה",        "weight": 1, "kinds": ["patch"] },
+    { "slot": "shirt",   "name": "חולצת פסים",   "weight": 1, "kinds": ["stripes"] },
+    { "slot": "shirt",   "name": "מעיל בלשים",   "weight": 1, "kinds": ["coat"] }
   ],
 
   "ui": {
@@ -48,10 +55,13 @@
     "gift": "מתנה",
     "missing": "עוד {n}",
     "open": "לפתוח!",
-    "take": "לקחת",
+    "take": "לקנות",
     "leave": "לוותר",
-    "goal": "עוד {n} לקופסה",
-    "goalReached": "אפשר לקנות קופסה!",
+    "nudge": [
+      "יש לכם {n} מטבעות! גלו מה מסתתר בקופסאות — אולי תרצו לקנות משהו.",
+      "צברתם {n} מטבעות. בואו נציץ בקופסאות, אולי יש שם משהו שתרצו לקנות.",
+      "{n} מטבעות אצלכם! מה מסתתר בקופסאות? אולי משהו שתרצו לקנות."
+    ],
     "error": "משהו השתבש, נסו שוב"
   }
 }

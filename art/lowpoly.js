@@ -1102,10 +1102,44 @@
     return obj;
   };
 
-  // hats for the head-body character: kind cap | party | crown, mat = the hat's material
+  // a fedora: a wide brim (dips at the front), a band, a crown with a crease. k = width scale (1 = the detective's head), hb = the brim's height
+  function fedora(H, k, ry, hb, felt, band, sd) {
+    const dip = p => [p[0], p[1], p[2] + Math.pow(Math.abs(p[0]) / (.46 * H * k), 2) * .02 * H + p[1] * .2];
+    const crown = drum(9, [[.262 * H * k, 0], [.25 * H * k, .13 * H], [.18 * H * k, .2 * H]], felt, sd + 2, rng(sd + 3), null, null, { ry: .95, jr: .03 });
+    crown.v = crown.v.map(p => (p[2] > .15 * H ? [p[0], p[1], p[2] - Math.max(0, .06 * H - Math.abs(p[0]) * .5 / k)] : p));
+    return [cylinder(12, .97, felt, sd).scale(.5 * H * k, .46 * H * k, .05 * H).map(dip).move(0, ry * .04, hb),
+      noCaps(drum(9, [[.275 * H * k, 0], [.265 * H * k, .09 * H]], band, sd + 1, rng(sd), null, null, { ry: .92, clean: true })).move(0, ry * .08, hb + .02 * H),
+      crown.move(0, ry * .08, hb + .1 * H)];
+  }
+
+  // hats for the head-body character, mat = the hat's material. kind: cap | party | crown;
+  // shop items from the games' characters (14.12.2026): fedora (the detective's), wizard (the wizard's), animal ears bear | fox | rabbit
   function hatMeshes(hat, H, rx, ry, rz, zc, seed) {
     const m = hat.mat || mat.shirt, sd = seed * 37 + 120, rand = rng(sd), top = zc + rz;
     const ball = (x, y, z, r, mm, k) => icosphere(0, mm, sd + k).scale(r * H).move(x, y, z);
+    if (hat.kind === 'fedora') return fedora(H, rx / (.335 * H), ry, zc + rz * .62, m, mat.felt, sd);
+    if (hat.kind === 'wizard') { // a tall pointed hat that bends back, on a wide brim (as the wizard's)
+      const hb = zc + rz * .74;
+      return [cylinder(10, .95, m, sd).scale(.46 * H, .42 * H, .035 * H).move(0, ry * .05, hb),
+        cone(7, m, sd + 1, rand, .55).scale(.27 * H, .25 * H, .62 * H).map(p => [p[0], p[1] + Math.pow(p[2] / (.62 * H), 2) * .2 * H, p[2]]).move(0, ry * .05, hb)];
+    }
+    if (hat.kind === 'bear' || hat.kind === 'fox' || hat.kind === 'rabbit') { // ears on the head, as the animals' (make.critter)
+      const out = [];
+      [-1, 1].forEach((sx, i) => {
+        if (hat.kind === 'bear') {
+          out.push(icosphere(1, m, sd + i).scale(.15 * H, .08 * H, .15 * H).move(sx * rx * .7, ry * .1, zc + rz * .88));
+          out.push(icosphere(0, mat.pink, sd + 4 + i).scale(.08 * H, .03 * H, .08 * H).move(sx * rx * .7, ry * .1 - .07 * H, zc + rz * .88));
+        } else if (hat.kind === 'fox') {
+          out.push(cone(4, m, sd + i, rand, .5).scale(.1 * H, .05 * H, .22 * H).map(p => [p[0] + sx * p[2] * .3, p[1], p[2]]).move(sx * rx * .55, ry * .05, zc + rz * .7));
+        } else {
+          const b = [sx * rx * .32, ry * .05, zc + rz * .85], tp = [b[0] + sx * .08 * H, b[1] + .05 * H, b[2] + .42 * H];
+          out.push(limb(b, tp, .065 * H, .03 * H, m, sd + i, 5));
+          const inner = limb([b[0], b[1] - .03 * H, b[2] + .04 * H], [tp[0], tp[1] - .03 * H, tp[2] - .04 * H], .038 * H, .014 * H, mat.pink, sd + 4 + i, 4);
+          inner.bias = H * .05; out.push(inner);
+        }
+      });
+      return out;
+    }
     if (hat.kind === 'cap') {
       const dome = icosphere(1, m, sd), cut = new Set();
       dome.v = dome.v.map((p, i) => { const z0 = .5 - .16 * p[1]; if (p[2] < z0) { cut.add(i); return [p[0], p[1], z0]; } return p; });
@@ -1242,7 +1276,7 @@
     const H = o.size || 160, seed = o.seed || 1, d = clampD(o.detail == null ? 1 : o.detail), outfit = o.outfit;
     const P = Object.assign({ legL: 0, legR: 0, kneeL: 0, kneeR: 0, armL: 0, armR: 0, elbowL: .2, elbowR: .2, sideL: .25, sideR: .25, bob: 0 },
       (poses[o.pose || 'stand'] || poses.stand)(o.t || 0, o));
-    const det = outfit === 'detective', lady = det && !!o.lady, coat = o.coat || (lady ? mat.trenchLady : mat.trench), felt = o.felt || mat.felt;
+    const det = outfit === 'detective', trench = det || !!o.trench, lady = det && !!o.lady, coat = o.coat || (lady ? mat.trenchLady : mat.trench), felt = o.felt || mat.felt;
     // o.pirate (the pirates game): { hat: 'tricorn' | 'bandana', hatMat, trim, patch: 'L' | 'R', peg: 'L' | 'R', stripes: mat }
     // — a pirate hat instead of the fedora / hair tuft, a flat eye patch, a wooden leg, a striped shirt (kid); no flashlight
     const pir = o.pirate || null;
@@ -1271,16 +1305,18 @@
         ball(knee, .052 * H, legM, seed * 37 + 90 + s), ball(hip, .075 * H, legM, seed * 37 + 92 + s)]);
     });
     // the head-body
-    const egg = icosphere(Math.max(d, 1), base, seed * 37 + 10).jitter(.03, rng(seed * 37 + 11)).scale(rx, ry, rz).move(0, 0, zc);
+    const egg = icosphere(Math.max(d, outfit === 'kid' && pir && pir.rows ? 2 : 1), base, seed * 37 + 10).jitter(.03, rng(seed * 37 + 11)).scale(rx, ry, rz).move(0, 0, zc);
     if (!outfit) egg.patch = { mat: o.faceMat || mat.buddyFace, dir: [0, -1, .15], th: .66 }; // light face oval
     if (outfit === 'wizard') egg.patch = { mat: skin, dir: [0, -1, .3], th: .62 };
     if (hog) egg.patch = { mat: o.faceMat || mat.hedgeFace, dir: [0, -1, -.1], th: .6 };
     if (outfit === 'kid') egg.bands = [{ z: zc - rz * .66, mat: pants }, { z: zc - rz * .24, mat: shirt }]; // clothes as bands below the face
-    if (outfit === 'kid' && pir && pir.stripes) egg.bands = [{ z: zc - rz * .66, mat: pants }, { z: zc - rz * .53, mat: shirt }, { z: zc - rz * .4, mat: pir.stripes }, { z: zc - rz * .24, mat: shirt }];
+    if (outfit === 'kid' && pir && pir.stripes) egg.bands = pir.rows // the shop's striped shirt (pir.rows): two stripes on a finer egg
+      ? [{ z: zc - rz * .66, mat: pants }, { z: zc - rz * .57, mat: pir.stripes }, { z: zc - rz * .47, mat: shirt }, { z: zc - rz * .37, mat: pir.stripes }, { z: zc - rz * .24, mat: shirt }]
+      : [{ z: zc - rz * .66, mat: pants }, { z: zc - rz * .53, mat: shirt }, { z: zc - rz * .4, mat: pir.stripes }, { z: zc - rz * .24, mat: shirt }];
     if (det) egg.bands = [{ z: zc - rz * .22, mat: coat }];
     meshes.push(egg);
     let tip = null;
-    if (det) { // the coat: a skirt that widens down, a belt with a buckle, collar wings, buttons
+    if (trench) { // the coat (the detective's, or the kid's shop coat — o.trench): a skirt that widens down, a belt with a buckle, collar wings, buttons
       const z1 = zc - rz * .3, z0 = .13 * H + P.bob * H, rB = rx * .99, sd = seed * 37 + 200;
       const put = (m, k) => { m.group = 'coat'; m.order = k; m.bias = rz * .3; meshes.push(m); };
       const zb = z1 - (z1 - z0) * .3, rb = rB + (rx * 1.14 - rB) * .3;
@@ -1288,7 +1324,7 @@
       put(noCaps(drum(9, [[rb * 1.04, zb - .04 * H], [rb * 1.02, zb + .04 * H]], felt, sd + 1, rng(sd), null, null, { ry: .9, clean: true, offAll: .25 })), 1);
       put(box(.1 * H, .03 * H, .1 * H, mat.gold, sd + 2, .1).move(0, -rb * .95, zb - .05 * H), 2);
       [-1, 1].forEach((sx, i) => put(icosphere(0, felt, sd + 4 + i).scale(.024 * H).move(sx * .1 * H, -rx * 1.02, zb - .12 * H), 3));
-      if (!lady) put(limb([0, -ry * .97, zc - rz * .18], [0, -rb * .95, zb + .05 * H], .05 * H, .035 * H, mat.flag, sd + 8, 5), 3); // tie
+      if (det && !lady) put(limb([0, -ry * .97, zc - rz * .18], [0, -rb * .95, zb + .05 * H], .05 * H, .035 * H, mat.flag, sd + 8, 5), 3); // tie
       // lapels: two wings from the chin outward, standing up at the cheeks
       [-1, 1].forEach((sx, i) => {
         const L = new Mesh(coat, sd + 10 + i), v = [[.06, -1.04, -.5], [.46, -.93, -.06], [1.0, -.5, .1], [1.0, -.62, -.3], [.2, -1.02, -.16]].map(q => L.add([sx * q[0] * rx, q[1] * ry * 1.02, zc + q[2] * rz]));
@@ -1360,7 +1396,8 @@
       const snout = limb(s0, s1, .14 * H, .05 * H, o.faceMat || mat.hedgeFace, sd + 210, 6); snout.bias = rz * .9; meshes.push(snout);
       const nose = icosphere(0, mat.hedgeFeet, sd + 211).scale(.075 * H, .06 * H, .062 * H).move(s1[0], s1[1] - .015 * H, s1[2] + .015 * H); nose.bias = rz; meshes.push(nose);
     }
-    if (pir && pir.hat) pirateHat(pir.hat, pir.hatMat || mat.dark, pir.trim || mat.gold, { rx, ry, rz, zc, y: 0 }, seed).forEach((m, i) => { m.group = 'hat'; m.order = i; m.bias = rz * 1.3; meshes.push(m); });
+    // the bandana's knot and tails hang at the back: sorted by depth with the head (in the 'hat' group they were drawn over the face)
+    if (pir && pir.hat) pirateHat(pir.hat, pir.hatMat || mat.dark, pir.trim || mat.gold, { rx, ry, rz, zc, y: 0 }, seed).forEach((m, i) => { if (pir.hat === 'bandana' && !m.overFace) { m.bias = 0; meshes.push(m); return; } m.group = 'hat'; m.order = i; m.bias = rz * 1.3; meshes.push(m); });
     else if (hat) hatMeshes(hat, H, rx, ry, rz, zc, seed).forEach((m, i) => { m.group = 'hat'; m.order = i; m.bias = rz * 1.2; meshes.push(m); });
     if (outfit === 'wizard') {
       const beard = limb([0, -ry * .8, zc - rz * .12], [0, -ry * .98, zc - rz * 1.05], .19 * H, .01 * H, o.beard || mat.white, seed * 37 + 60, 7);
@@ -1388,13 +1425,7 @@
       const nose = icosphere(0, skin, sd + 3).scale(.05 * H, .05 * H, .045 * H).move(0, -ry * 1.07, mz + .075 * H); nose.group = 'stache'; nose.order = 3; nose.bias = rz * .9; meshes.push(nose);
       // fedora: a wide brim (dips at the front), a band, a crown with a crease
       if (!(pir && pir.hat)) {
-      const hb = zc + rz * .6, hatPart = (m, k) => { m.group = 'hat'; m.order = k; m.bias = rz * 1.3; meshes.push(m); };
-      const dip = p => [p[0], p[1], p[2] + Math.pow(Math.abs(p[0]) / (.46 * H), 2) * .02 * H + p[1] * .2];
-      hatPart(cylinder(12, .97, felt, sd + 5).scale(.5 * H, .46 * H, .05 * H).map(dip).move(0, ry * .04, hb), 0);
-      hatPart(noCaps(drum(9, [[.275 * H, 0], [.265 * H, .09 * H]], mat.gemRed, sd + 6, rng(sd), null, null, { ry: .92, clean: true })).move(0, ry * .08, hb + .02 * H), 1);
-      const crown = drum(9, [[.262 * H, 0], [.25 * H, .13 * H], [.18 * H, .2 * H]], felt, sd + 7, rng(sd + 8), null, null, { ry: .95, jr: .03 });
-      crown.v = crown.v.map(p => (p[2] > .15 * H ? [p[0], p[1], p[2] - Math.max(0, .06 * H - Math.abs(p[0]) * .5)] : p));
-      hatPart(crown.move(0, ry * .08, hb + .1 * H), 2);
+      fedora(H, 1, ry, zc + rz * .6, felt, mat.gemRed, sd + 5).forEach((m, k) => { m.group = 'hat'; m.order = k; m.bias = rz * 1.3; meshes.push(m); });
       }
     }
     const obj = place(meshes, Object.assign({ rot: 0 }, o), .3 * H, { ordered: 'depth' });
@@ -2387,14 +2418,20 @@
   }
 
   // ---------- the child's own hero ----------
-  // look = { shirt|pants|shoes|hair: {color}, glasses|hat: {kind, color} } — every slot optional; an empty look is the
+  // look = { shirt|pants|shoes|hair: {color}, glasses|hat: {kind, color} } (shirt kind: stripes | coat; glasses kind: round | square | patch) — every slot optional; an empty look is the
   // default hero. Every game and page draws the child's character through this one function.
   function hero(look, o) {
     const L = look || {}, m = k => (L[k] && L[k].color ? dye(L[k].color) : undefined);
     const browOf = c => { const [h, s, l] = toHsl(c); return fromHsl(h, s, Math.min(l * .6, .34)); };
+    const kind = k => L[k] && L[k].kind, hatK = kind('hat');
+    // pieces from the games' characters (shop, 14.12.2026): pirate hats, an eye patch, a striped shirt; the detective's coat
+    const pirHat = hatK === 'tricorn' || hatK === 'bandana', patch = kind('glasses') === 'patch', stripes = kind('shirt') === 'stripes';
+    const pirate = pirHat || patch || stripes ? { hat: pirHat ? hatK : undefined, hatMat: pirHat ? dye(L.hat.color || '#33373b') : undefined, trim: mat.gold,
+      patch: patch ? 'R' : undefined, stripes: stripes ? mat.white : undefined, rows: stripes } : undefined;
+    const coat = kind('shirt') === 'coat';
     return make.buddy(Object.assign({ outfit: 'kid', size: 100, shirt: m('shirt'), pants: m('pants'), shoe: m('shoes'), hair: m('hair'),
-      browColor: L.hair && L.hair.color ? browOf(L.hair.color) : undefined,
-      glasses: L.glasses, hat: L.hat && L.hat.kind ? { kind: L.hat.kind, mat: dye(L.hat.color || '#ef5c55') } : undefined }, o));
+      browColor: L.hair && L.hair.color ? browOf(L.hair.color) : undefined, pirate, trench: coat, coat: coat ? m('shirt') : undefined,
+      glasses: patch ? undefined : L.glasses, hat: hatK && !pirHat ? { kind: hatK, mat: dye(L.hat.color || '#ef5c55') } : undefined }, o));
   }
 
   // the colours the hero wears now (look from the shop) — for particles when the hero bursts, and anything else that should match

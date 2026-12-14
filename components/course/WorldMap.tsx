@@ -321,8 +321,11 @@ const FRAMES = new Map<string, Frame>()
 function frameOf(LP: any, key: string, make: () => any): Frame {
   let f = FRAMES.get(key)
   if (!f) {
-    const cam = LP.camera({ a: TILT }), o = make(), list = LP.facets(o, cam)
-    f = { pts: list.map((p: any) => p.pts.map((q: number[]) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')), fill: list.map((p: any) => p.fill), face: o.face ? LP.face(o, cam) : '' }
+    const cam = LP.camera({ a: TILT }), o = make(), all = LP.facets(o, cam), list = all.filter((p: any) => !p.over)
+    // מה שמסומן over (כובעי פיראטים) מצויר מעל הפנים, כמו LP.drawLayered
+    const over = all.filter((p: any) => p.over)
+    f = { pts: list.map((p: any) => p.pts.map((q: number[]) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')), fill: list.map((p: any) => p.fill),
+      face: (o.face ? LP.face(o, cam) : '') + (over.length ? LP.polys(over) : '') }
     if (key[0] === 'x') return f            // פריים חי (נפנוף, חגיגה) — לא נשמר
     if (FRAMES.size > 400) FRAMES.clear()
     FRAMES.set(key, f)

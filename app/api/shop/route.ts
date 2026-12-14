@@ -5,8 +5,8 @@ import { buyBox, decide, loadShop, startShop } from '@/lib/shop/wallet'
 /**
  * POST { childId, courseId, action, … } → { result, shop } (decide: { result, look })
  *   start           — כניסה ראשונה לחנות (מטבעות פתיחה, פעם אחת)
- *   buy    { box }  — קונה קופסה; הפריט מוגרל בשרת ומחכה ב-shop.pending
- *   decide { take } — וי (נלבש) / איקס (נעלם)
+ *   buy    { box }  — פותח קופסה (בלי תשלום); הפריט מוגרל בשרת עם מחיר ומחכה ב-shop.pending
+ *   decide { take } — וי (משלמים את המחיר והפריט נלבש) / איקס (נעלם, בלי תשלום). result 'poor' = אין מספיק מטבעות
  */
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}))
@@ -21,7 +21,8 @@ export async function POST(req: Request) {
   if (b.action === 'buy') return NextResponse.json(await buyBox(childId, String(b.box ?? ''), state))
   if (b.action === 'decide') {
     const look = await decide(childId, b.take === true)
-    return NextResponse.json({ result: look ? 'ok' : 'error', shop: null, look })
+    const result = look === 'poor' ? 'poor' : look ? 'ok' : 'error'
+    return NextResponse.json({ result, shop: result === 'error' ? null : await loadShop(childId) })
   }
   if (b.action === 'start') {
     const ok = await startShop(childId)

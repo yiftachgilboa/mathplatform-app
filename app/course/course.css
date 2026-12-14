@@ -244,7 +244,6 @@
 .s-chest{width:88%;height:auto;display:block;overflow:visible;transform-origin:50% 100%;filter:drop-shadow(0 7px 0 rgba(23,80,130,.14))}
 .s-price{display:inline-flex;align-items:center;gap:8px;height:var(--ph);font-size:40px;font-weight:500;line-height:1.1;color:#9B6A00}
 .s-price s{font-size:20px;font-weight:500;color:var(--muted)}
-.s-box[data-poor] .s-price{color:var(--muted)}
 .s-missing{position:absolute;top:100%;white-space:nowrap;font-size:18px;font-weight:500;color:var(--ink-soft)}
 .s-arrow{display:none}
 
@@ -275,6 +274,11 @@
 /* ירוק הפלטה של הקורס (--success), ואדום של ספריית הארט */
 .s-yes{background:var(--success)}
 .s-no{background:#EF5C55}
+/* המחיר של הפריט, מתחת לתיבה. אין מספיק — המחיר והווי אפורים, ו״עוד N״ */
+.s-cost{position:absolute;top:calc(100% + 4px);left:-50%;right:-50%;display:flex;flex-direction:column;align-items:center;animation:pop .25s .2s both}
+.s-cost .s-missing{position:static}
+.s-cost[data-poor] .s-price{color:var(--muted)}
+.s-choice .s-yes[data-poor]{background:#C5CCD6;animation:pop .25s .15s both}
 
 @media (min-width:700px){
   .c-herostrip{display:none}
@@ -289,9 +293,6 @@
   .c-herocard .info{display:flex;flex-direction:column;align-items:stretch;justify-content:center;align-self:center;gap:calc(12*var(--u));width:max-content;min-width:calc(150*var(--u));margin:0 auto}
   .c-herocard .s-coins,.c-herocard .c-shopbtn{width:100%;height:max(44px,calc(52*var(--u)));min-height:0;justify-content:center}
   .c-herocard .s-coins{font-size:calc(23*var(--u))}
-  .c-herocard .goal{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:calc(16*var(--u));color:var(--ink-soft)}
-  .c-herocard .bar{flex:1;height:calc(9*var(--u));border-radius:999px;background:#fff;overflow:hidden}
-  .c-herocard .bar b{display:block;height:100%;border-radius:999px;background:#F1C43E;transition:width .6s}
   /* הבועה צמודה לדמות (מכסה את המטבעות והחנות) והכי גבוה בעמוד, כדי להסתיר מעט מהשלב. החץ לפה מצויר ב-GuideBubble */
   .c-herocard .c-bubble{top:calc(-88*var(--u));right:calc(142*var(--u));left:auto;width:min(calc(680*var(--u)),50vw);
     padding:calc(20*var(--u)) calc(24*var(--u)) calc(20*var(--u)) 66px;min-height:calc(118*var(--u));border-radius:calc(26*var(--u));animation-name:bubbleSide;transform-origin:100% 100%}
@@ -471,7 +472,6 @@
 .ui-lp .c-herocard .s-coins,.ui-lp .c-herocard .c-shopbtn{border:0;border-radius:0;--lp-c:10px}
 .ui-lp .c-herocard .s-coins{background:#fff;box-shadow:inset 0 -4px 0 var(--lp-stone)}
 .ui-lp .c-herocard .c-shopbtn{box-shadow:inset 0 -4px 0 #D3C2F5}
-.ui-lp .c-herocard .bar{background:#fff}
 
 /* הלוח */
 .lp-lesson{--lp-c:20px;background:var(--lp-cream);box-shadow:inset 0 -6px 0 var(--lp-stone);padding:14px 18px 22px;margin:0 16px;display:flex;flex-direction:column;gap:12px}

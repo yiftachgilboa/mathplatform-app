@@ -3,8 +3,8 @@ import { useCallback, useLayoutEffect, useState } from 'react'
 import Shop from '@/components/course/Shop'
 import PracticeStage from '@/components/course/PracticeStage'
 import { HeroCard, HeroStrip, useHeroPose } from '@/components/course/HeroCard'
-import { GIFT_BOX, SHOP, boxPrice, practiceReward, rollItem, type ShopState } from '@/lib/shop/config'
-import { afterDecide, shareLook, type ShopReply } from '@/lib/shop/client'
+import { SHOP, mockShop, practiceReward, type ShopState } from '@/lib/shop/config'
+import { shareLook, type ShopReply } from '@/lib/shop/client'
 
 /**
  * זמני — עמוד בדיקה של קונספט החנות: בלי כניסה ובלי שמירה (הכול בזיכרון הדף).
@@ -20,14 +20,7 @@ export default function ShopTestPage() {
   useLayoutEffect(() => { shareLook('shop-test', shop.look) }, [shop.look])
 
   const onAction = useCallback(async (a: { action: string; box?: string; take?: boolean }): Promise<ShopReply> => {
-    let result = 'ok', next = shop
-    if (a.action === 'buy' && a.box) {
-      const gift = a.box === GIFT_BOX
-      if (shop.pending) next = { ...shop, pending: rollItem(a.box, shop.look) }
-      else if (!gift && shop.coins < boxPrice) result = 'poor'
-      else next = { ...shop, pending: rollItem(a.box, shop.look), coins: shop.coins - (gift ? 0 : boxPrice), gifts: shop.gifts - (gift ? 1 : 0) }
-    }
-    if (a.action === 'decide') next = afterDecide(shop, a.take === true)
+    const { result, shop: next } = mockShop(shop, a)
     setShop(next)
     await new Promise(r => setTimeout(r, 400))   // מדמה את זמן השרת
     return { result, shop: next }
@@ -45,6 +38,7 @@ export default function ShopTestPage() {
         <main className="c-main">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             <button type="button" className="press c-light" style={btn} onClick={() => { setShop(s => ({ ...s, coins: s.coins + practiceReward })); setHappy(n => n + 1) }}>סיימתי תרגול (+{practiceReward})</button>
+            <button type="button" className="press c-light" style={btn} onClick={() => setShop(s => ({ ...s, coins: s.coins + 500 }))}>+500 מטבעות</button>
             <button type="button" className="press c-light" style={btn} onClick={() => setShop(s => ({ ...s, gifts: s.gifts + 1 }))}>קופסת מתנה על יעד</button>
             <button type="button" className="press c-light" style={btn} onClick={() => setGame(g => !g)}>{game ? 'לסגור את המשחק' : 'לראות את הדמות במשחק'}</button>
           </div>
