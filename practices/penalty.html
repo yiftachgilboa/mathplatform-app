@@ -531,7 +531,7 @@ async function choose(b){
   if(flyEl){const e=flyEl,sh=flyShadow;flyEl=null;flyLast=null;flight=null;tween(300,t=>{e.setAttribute('opacity',1-t);sh.setAttribute('opacity',(1-t)*.3)}).then(()=>{e.remove();sh.remove()})}   // the last kicked ball goes with the others
   if(ok)answerBalls.filter(o=>o!==b).forEach(o=>tween(300,t=>{o.op=1-t}));
   // the keeper throws the sign away and gets ready in the middle
-  K.mode='ready';const sx=sg();
+  K.mode='ready';K.th=0;const sx=sg();
   SFX.play('whoosh');tween(520,t=>{SIGN.dx=sx*260*t;SIGN.dy=-380*t+300*t*t;SIGN.rot=sx*260*t;SIGN.op=1-t*t}).then(()=>{SIGN.op=0});
   setTimeout(()=>{K.pose='ready'},180);
   const kx0=K.x;tween(450,t=>{K.x=kx0*(1-easeIO(t))});
@@ -690,7 +690,7 @@ const lookFrom=(x,y,tx,ty)=>[Math.max(-1,Math.min(1,(tx-x)/220)),Math.max(-1,Mat
 function frame(now){
   requestAnimationFrame(frame);
   if(K.mode==='idle'&&now>K.nextStep){K.target=U(-1,1);K.nextStep=now+U(1600,3200)}
-  if(K.mode==='idle'){const dx=K.target-K.x,st=Math.sign(dx)*Math.min(Math.abs(dx),.018);K.x+=st;K.walkPh+=Math.abs(st);K.lift=Math.abs(dx)>.01?.07*Math.abs(Math.sin(K.walkPh*Math.PI/.3)):0}
+  if(K.mode==='idle'){const dx=K.target-K.x,st=Math.sign(dx)*Math.min(Math.abs(dx),.018);K.x+=st;K.walkPh+=Math.abs(st);K.lift=0;K.th=Math.abs(dx)>.01?.035*Math.sin(K.walkPh*Math.PI/.3):K.th*.8}   // walks side to side with the sign, feet on the ground: a little rock from foot to foot, no hops (Yiftach)
   let fl=null;
   if(flight){
     const t=DBG.t!=null?DBG.t:(now-flight.t0)/1000,fr=flight.sim.frames,i=Math.min(fr.length-1,Math.floor(t*60)),a=fr[i],b=fr[Math.min(fr.length-1,i+1)],u=Math.max(0,Math.min(1,t*60-i));
