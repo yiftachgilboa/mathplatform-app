@@ -4,14 +4,12 @@ import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
 const GRADES = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳']
-const AVATARS = ['🦁', '🐯', '🦊', '🐻', '🐼', '🦄', '🐸', '🐧']
 
 export default function OnboardingPage() {
   const router = useRouter()
-  const [step, setStep] = useState(0) // 0, 1, 2
+  const [step, setStep] = useState(0) // 0 שם, 1 כיתה (בלי אימוג׳י: הדמות היא דמות הבסיס, ומשתנה בחנות)
   const [childName, setChildName] = useState('')
   const [selectedGrade, setSelectedGrade] = useState<number | null>(null)
-  const [selectedAvatar, setSelectedAvatar] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -48,7 +46,7 @@ export default function OnboardingPage() {
       const res = await fetch('/api/children', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: childName, grade: Number(selectedGrade), avatar: selectedAvatar }),
+        body: JSON.stringify({ name: childName, grade: Number(selectedGrade) }),
       })
       const json = await res.json()
       if (!res.ok) {
@@ -168,7 +166,7 @@ export default function OnboardingPage() {
               marginBottom: '32px',
             }}
           >
-            {[0, 1, 2].map((i) => (
+            {[0, 1].map((i) => (
               <div
                 key={i}
                 style={{
@@ -196,14 +194,6 @@ export default function OnboardingPage() {
                 name={childName}
                 selected={selectedGrade}
                 onSelect={setSelectedGrade}
-                onNext={() => goTo(2)}
-              />
-            )}
-            {step === 2 && (
-              <StepAvatar
-                name={childName}
-                selected={selectedAvatar}
-                onSelect={setSelectedAvatar}
                 onFinish={handleFinish}
                 loading={loading}
                 error={error}
@@ -299,12 +289,16 @@ function StepGrade({
   name,
   selected,
   onSelect,
-  onNext,
+  onFinish,
+  loading,
+  error,
 }: {
   name: string
   selected: number | null
   onSelect: (g: number) => void
-  onNext: () => void
+  onFinish: () => void
+  loading: boolean
+  error: string
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -354,95 +348,15 @@ function StepGrade({
         })}
       </div>
 
-      <NextButton disabled={selected === null} onClick={onNext}>
-        המשך
+      {error && <p role="alert" style={{ margin: 0, textAlign: 'center', color: '#f87171' }}>{error}</p>}
+      <NextButton disabled={selected === null || loading} onClick={onFinish}>
+        {loading ? <span className="ob-spinner" /> : 'בואו נתחיל'}
       </NextButton>
     </div>
   )
 }
 
 /* ── Step 3: Avatar ── */
-function StepAvatar({
-  name,
-  selected,
-  onSelect,
-  onFinish,
-  loading,
-  error,
-}: {
-  name: string
-  selected: string | null
-  onSelect: (a: string) => void
-  onFinish: () => void
-  loading: boolean
-  error: string
-}) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <h1
-        style={{
-          fontSize: '24px',
-          fontWeight: 800,
-          color: 'var(--color-text-primary)',
-          margin: 0,
-          textAlign: 'center',
-        }}
-      >
-        בחר/י אווטאר ל{name}
-      </h1>
-
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: '12px',
-        }}
-      >
-        {AVATARS.map((emoji) => {
-          const active = selected === emoji
-          return (
-            <button
-              key={emoji}
-              className="ob-avatar-btn"
-              onClick={() => onSelect(emoji)}
-              style={{
-                padding: '16px 0',
-                borderRadius: 'var(--radius-button)',
-                border: `1.5px solid ${active ? 'var(--color-accent)' : 'var(--color-card-border)'}`,
-                background: active ? 'var(--color-accent-dim)' : 'transparent',
-                fontSize: '32px',
-                lineHeight: 1,
-                cursor: 'pointer',
-                boxShadow: active ? '0 0 10px var(--color-accent-glow)' : 'none',
-              }}
-            >
-              {emoji}
-            </button>
-          )
-        })}
-      </div>
-
-      {error && (
-        <p
-          style={{
-            textAlign: 'center',
-            fontSize: '13px',
-            color: '#f87171',
-            margin: '0',
-          }}
-        >
-          {error}
-        </p>
-      )}
-
-      <NextButton disabled={selected === null || loading} onClick={onFinish}>
-        {loading ? <span className="ob-spinner" /> : 'בואו נתחיל! 🚀'}
-      </NextButton>
-    </div>
-  )
-}
-
-/* ── Shared next button ── */
 function NextButton({
   children,
   disabled,

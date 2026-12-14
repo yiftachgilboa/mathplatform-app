@@ -4,20 +4,23 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import StarsBackground from './StarsBackground'
+import Hero from '@/components/course/Hero'
+import type { Look } from '@/lib/shop/config'
 
 const GRADE_LABELS: Record<number, string> = {
   1: 'כיתה א׳', 2: 'כיתה ב׳', 3: 'כיתה ג׳',
   4: 'כיתה ד׳', 5: 'כיתה ה׳', 6: 'כיתה ו׳',
 }
 
-type Child = { id: string; name: string; grade: number; avatar: string }
+type Child = { id: string; name: string; grade: number; avatar: string; look?: Look }
 
 interface Props {
   userEmail: string | null
   accessCode: string | null
+  looks: Record<string, Look>
 }
 
-export default function SelectChildClient({ userEmail, accessCode }: Props) {
+export default function SelectChildClient({ userEmail, accessCode, looks }: Props) {
   const router = useRouter()
   const [children, setChildren] = useState<Child[]>([])
   const [loading, setLoading] = useState(true)
@@ -47,15 +50,17 @@ export default function SelectChildClient({ userEmail, accessCode }: Props) {
         .eq('parent_id', user.id)
         .order('created_at', { ascending: true })
 
-      setChildren(data ?? [])
+      setChildren((data ?? []).map(c => ({ ...c, look: looks[c.id] ?? {} })))
       setLoading(false)
     }
     load()
-  }, [router])
+  }, [router, looks])
 
   return (
     <>
       <style>{`
+        .sc-hero { width: 96px; height: 112px; display: block; }
+        .sc-hero svg { width: 100%; height: 100%; display: block; }
         @keyframes twinkle {
           0%, 100% { opacity: 0.15; transform: scale(1); }
           50%       { opacity: 1;    transform: scale(1.5); }
@@ -353,7 +358,8 @@ function ChildCard({ child, onClick, onDelete }: { child: Child; onClick: () => 
           fontFamily: 'var(--font-primary)',
         }}
       >
-        <span style={{ fontSize: '64px', lineHeight: 1 }}>{child.avatar}</span>
+        {/* דמות הבסיס + מה שהילד לבש בחנות (במקום אימוג׳י) */}
+        <span className="sc-hero"><Hero look={child.look ?? {}} /></span>
         <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
           {child.name}
         </span>

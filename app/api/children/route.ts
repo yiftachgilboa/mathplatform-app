@@ -14,9 +14,10 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await req.json()
-  const { name, grade, avatar } = body as { name: string; grade: number; avatar: string }
+  // avatar: אופציונלי — ילד חדש מקבל את דמות הבסיס (LP.hero), והמראה משתנה בחנות
+  const { name, grade, avatar = '' } = body as { name: string; grade: number; avatar?: string }
 
-  if (!name?.trim() || !grade || !avatar) {
+  if (!name?.trim() || !grade) {
     return NextResponse.json({ error: 'חסרים פרטים' }, { status: 400 })
   }
 
