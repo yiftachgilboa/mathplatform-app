@@ -329,7 +329,7 @@
     "test": { "passScore": 0.9, "questions": 10 }
   },
   "avatars": [
-    { "id": "char-01", "img": "/course/kidodo-mascot.webp", "name": "דודו" }
+    { "id": "char-01", "img": "/course/kid.webp", "name": "דודו" }
   ],
   "lessons": [
     {
