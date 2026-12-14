@@ -267,16 +267,22 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   function skipWarm() {
     if (act || swap) return
     tapStage()
-    if (warm?.weak) { endWarm(); return }   // הבדיקה כבר נעשתה: מוותרים רק על החיזוק
+    if (warm?.weak) { endWarm(false); return }   // הבדיקה כבר נעשתה (והצעד שלה): מוותרים על החיזוק, בלי צעד
     setMap(m => m && warmDone(m, null))
     swapPending.current = true
     setWarm(null)
     setTimeout(swapPanel, 30)
   }
   /** החזרה נגמרה (בדיקה, ואם צריך חיזוק): צעד במפה, והלוח מתחלף לשיעור כשהדמות מגיעה */
-  function endWarm() {
+  function endWarm(step = true) {
     swapPending.current = true
     setWarm(null)
+    setMap(m => m && (step ? { ...warmDone(m, warmList.current), steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id] } : warmDone(m, warmList.current)))
+    if (step) setHappy(n => n + 1)
+    else setTimeout(swapPanel, 30)
+  }
+  /** כל פעילות שהסתיימה בחזרה (הבדיקה, החיזוק) = צעד במפה, כמו בשיעור */
+  function warmStep() {   // הבדיקה נעשתה היום: גם אם יוצאים לפני החיזוק, היא לא מוצעת שוב עד מחר
     setMap(m => m && { ...warmDone(m, warmList.current), steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id] })
     setHappy(n => n + 1)
   }
@@ -309,7 +315,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     if (act.stage === WARM) {   // הבדיקה נגמרה: בלי טעויות חוזרות = צעד במפה; אבנים שצריכות חיזוק = ״חיזוק״ בלוח. יצא באמצע = נשארים
       if (ok.current) {
         const weak = warmWeak.current.map(k => warmList.current.find(l => exerciseKey(l) === k)?.id).filter((id): id is string => !!id && !!course.lessons.find(l => l.id === id)?.stages.interactive?.page)
-        if (weak.length) setWarm(w => w && { ...w, weak })
+        if (weak.length) { setWarm(w => w && { ...w, weak }); warmStep() }   // הבדיקה נגמרה = צעד, והחיזוק מחכה בלוח
         else endWarm()
       }
       setAct(null)
