@@ -84,7 +84,7 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
     const stop = speak(text, () => {
       stopRef.current = null; setTalking(false)
       setTimeout(() => { if (mine === turn.current && !stopRef.current) close() }, CLOSE_SAID)
-    }, live.current.name || undefined)   // שם הילד לא נשלח לקול בענן
+    })   // בלי שם הילד בבועה: אותו משפט (ואותה הקלטה) לכל ילד. hide לא נשלח — ילד בשם ״יופי״ היה מוחק מילה מהמשפט
     if (!stop) return false
     stopRef.current = stop
     setTalking(true)
