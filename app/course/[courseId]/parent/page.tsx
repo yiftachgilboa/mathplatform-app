@@ -15,7 +15,7 @@ export default async function ParentReportPage({ params, searchParams }: {
 
   const base = `/course/${courseId}/parent`
   const user = await currentUser()
-  if (!user) redirect(`/login?next=${base}`)
+  if (!user) redirect(`/course/login?next=${base}`)
 
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   if (!purchased.includes(courseId)) redirect('/course/no-access')

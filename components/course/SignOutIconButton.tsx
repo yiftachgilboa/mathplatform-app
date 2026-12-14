@@ -1,11 +1,11 @@
 'use client'
 import { createClient } from '@/lib/supabase/client'
 
-/** כפתור יציאה עגול (אייקון בלבד) → signOut → /login */
+/** כפתור יציאה עגול (אייקון בלבד) → signOut → /course/login */
 export default function SignOutIconButton({ label, size = 46 }: { label: string; size?: number }) {
   async function signOut() {
     await createClient().auth.signOut()
-    window.location.href = '/login?next=/course'
+    window.location.href = '/course/login'
   }
   return (
     <button type="button" onClick={signOut} aria-label={label} title={label} className="press c-light"

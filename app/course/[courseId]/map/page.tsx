@@ -16,7 +16,7 @@ export default async function MapPage({ params, searchParams }: {
   if (!course) notFound()
 
   const user = await currentUser()
-  if (!user) redirect(`/login?next=/course/${courseId}/map`)
+  if (!user) redirect(`/course/login?next=/course/${courseId}/map`)
 
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   if (!purchased.includes(courseId)) redirect('/course/no-access')

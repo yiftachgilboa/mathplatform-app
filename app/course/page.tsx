@@ -12,7 +12,7 @@ async function lessonHref(courseId: string, childId: string) {
 
 export default async function CoursePage({ searchParams }: { searchParams: Promise<{ child?: string }> }) {
   const user = await currentUser()
-  if (!user) redirect('/login?next=/course')
+  if (!user) redirect('/course/login?next=/course')
 
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   if (purchased.length === 0) redirect('/course/no-access')

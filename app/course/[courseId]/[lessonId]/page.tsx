@@ -17,7 +17,7 @@ export default async function LessonPage({ params, searchParams }: {
   if (lessonIdx === -1) notFound()
 
   const user = await currentUser()
-  if (!user) redirect('/login?next=/course')
+  if (!user) redirect('/course/login?next=/course')
 
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   if (!purchased.includes(courseId)) redirect('/course/no-access')

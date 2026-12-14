@@ -10,7 +10,7 @@ export default async function WelcomePage({ params }: { params: Promise<{ course
   if (!course) notFound()
 
   const user = await currentUser()
-  if (!user) redirect(`/login?next=/course/${courseId}/welcome`)
+  if (!user) redirect(`/course/login?next=/course/${courseId}/welcome`)
 
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   const seats = purchased.filter(id => id === courseId).length
