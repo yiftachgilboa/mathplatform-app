@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Course } from '@/lib/course/content'
 import type { CourseState } from '@/lib/course/progress'
 import { guideText, type GuideEvent, type GuidePoint, type TipKey } from '@/lib/course/guide'
-import { canSpeak, speak } from '@/lib/course/speak'
+import { canSpeak, speakParts } from '@/lib/course/speak'
 
 const SETTLE = 250            // מחכים רגע אחרי מעבר, שהמסך יתייצב (וגם הכתובת בטעינה). היה 600 — הדיבור התחיל מאוחר
 const CLOSE_AFTER = 30_000    // בועה שלא הוקראה (הדפדפן לא הרשה קול) נסגרת לבד
@@ -25,7 +25,7 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
   /** הסברים שלא מתאימים לעמוד הזה (במפה: ״המשולש הכחול״ — שם מתחילים ב״התחל״ על התחנה) */
   skipTips?: readonly TipKey[]
 }) {
-  const [msg, setMsg] = useState<{ text: string; id: number } | null>(null)
+  const [msg, setMsg] = useState<{ text: string; parts: string[]; id: number } | null>(null)
   const [talking, setTalking] = useState(false)
   /** על מה היד מצביעה (ההמלצה של הבועה). נשאר אחרי שהבועה נסגרת, עד הנגיעה הבאה בעמוד */
   const [point, setPoint] = useState<GuidePoint | null>(null)
@@ -66,9 +66,9 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
     const tipsKey = `kidodo-guide-tips:${childId}`
     let seen: string[] = []
     try { seen = JSON.parse(localStorage.getItem(tipsKey) ?? '[]') } catch {}
-    const { text, tips, point: p } = guideText(l.course, l.state, l.lessonIdx, l.stage, l.name, ev, new Set([...seen, ...(skip.current ?? [])]))
+    const { text, parts, tips, point: p } = guideText(l.course, l.state, l.lessonIdx, l.stage, l.name, ev, new Set([...seen, ...(skip.current ?? [])]))
     if (tips.length) try { localStorage.setItem(tipsKey, JSON.stringify([...seen, ...tips])) } catch {}
-    setMsg(m => ({ text, id: (m?.id ?? 0) + 1 }))
+    setMsg(m => ({ text, parts, id: (m?.id ?? 0) + 1 }))
     setPoint(p)
   }, [enabled, quiet, pending, childId])
 
@@ -77,11 +77,11 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
   /** מבחן שלא עבר: נאמר כשחוזרים לקורס (במפה — כשהמבחן נסגר) */
   const noteFail = useCallback(() => { justFailed.current = true }, [])
 
-  const say = useCallback((text: string) => {
+  const say = useCallback((parts: string[]) => {
     if (mutedRef.current) return false
     const mine = turn.current
     // onEnd = ההקראה נגמרה מעצמה (לא הושתקה) → הבועה נסגרת, אם לא נפתחה בינתיים אחרת
-    const stop = speak(text, () => {
+    const stop = speakParts(parts, () => {
       stopRef.current = null; setTalking(false)
       setTimeout(() => { if (mine === turn.current && !stopRef.current) close() }, CLOSE_SAID)
     })   // בלי שם הילד בבועה: אותו משפט (ואותה הקלטה) לכל ילד. hide לא נשלח — ילד בשם ״יופי״ היה מוחק מילה מהמשפט
@@ -97,7 +97,7 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
     setMuted(m)
     try { if (m) localStorage.setItem(MUTE_KEY, '1'); else localStorage.removeItem(MUTE_KEY) } catch {}
     if (m) quiet()
-    else if (msg) say(msg.text)
+    else if (msg) say(msg.parts)
   }, [msg, quiet, say])
 
   // מה פותח בועה: כניסה, שיעור, שלב, או חזרה ממסך שכיסה את הקורס
@@ -130,7 +130,7 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
       window.removeEventListener('pointerup', later)
       window.speechSynthesis?.removeEventListener?.('voiceschanged', later)
     }
-    const go = () => { if (!dead && say(msg.text)) off() }
+    const go = () => { if (!dead && say(msg.parts)) off() }
     const later = () => { clearTimeout(timer); timer = setTimeout(go, 300) }
     timer = setTimeout(go, 0)
     if (!canSpeak()) window.addEventListener('pointerup', later)

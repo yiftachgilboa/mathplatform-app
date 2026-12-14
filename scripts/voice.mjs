@@ -175,6 +175,38 @@ function numberWords() {
   return out
 }
 
+/* ---------- 1d. the hero's bubble on the course page and the map (lib/course/guide.ts, ui.guide in content/courses/*.json).
+ * The bubble is said sentence by sentence (speakParts in lib/course/speak.ts), each from its own recording, so every
+ * sentence is recorded ahead with every value it can get: the lesson number with its key, the key alone, a stage label.
+ * Sentences with {cur} together with {key} (jumping ahead / back — rare) are left to the missing notes, or they would
+ * cost ~30k credits; {cur} alone is the lesson numbers. */
+function guideSentences() {
+  const out = []
+  const dir = path.join(ROOT, 'content', 'courses')
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.json'))) {
+    const course = JSON.parse(readFileSync(path.join(dir, f), 'utf8'))
+    const g = course.ui?.guide
+    if (!g) continue
+    const lessons = course.lessons.map((l, i) => ({ n: i + 1, key: l.key }))
+    const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m))
+    const add = t => {
+      const ph = new Set((t.match(/\{\w+\}/g) ?? []).map(x => x.slice(1, -1)))
+      let vals = [{}]
+      if (ph.has('n') || ph.has('key')) vals = lessons.map(l => ({ n: l.n, key: l.key }))
+      if (ph.has('cur')) { if (ph.has('key') || ph.has('n')) return; vals = lessons.map(l => ({ cur: l.n })) }
+      if (ph.has('stage')) vals = vals.flatMap(v => course.ui.stages.map(stage => ({ ...v, stage })))
+      for (const v of vals) {
+        const text = fill(t, v)
+        if (/\{\w+\}/.test(text)) continue   // a value this list does not know (name, pct) — noted when said
+        out.push({ v: 'jessica', text: cleanText(spokenNumbers(text)), from: `${f} (ui.guide)` })
+      }
+    }
+    const walk = v => { if (typeof v === 'string') add(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk) }
+    for (const [k, v] of Object.entries(g)) if (k !== 'mute' && k !== 'unmute') walk(v)
+  }
+  return out
+}
+
 /* ---------- storage ---------- */
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } })
 async function list(folder) {
@@ -249,7 +281,7 @@ async function recordCut(id, marked, local) {
 
 /* ---------- run ---------- */
 const want = new Map()   // key v/hash → { v, text, from, missing? }
-for (const s of [...gameSentences(), ...templateSentences(), ...pieceSentences(), ...numberWords()]) want.set(`${s.v}/${sha1(s.text)}`, s)
+for (const s of [...gameSentences(), ...templateSentences(), ...pieceSentences(), ...numberWords(), ...guideSentences()]) want.set(`${s.v}/${sha1(s.text)}`, s)
 const notes = {}
 for (const v of Object.keys(VOICE_NAMES)) {
   notes[v] = (await list(`tts/missing/${v}`)).filter(n => n.endsWith('.txt'))

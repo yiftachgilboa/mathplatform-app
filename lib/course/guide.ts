@@ -41,7 +41,7 @@ function pick(list: string[] | string): string {
  * הטקסט לבועה, וההסברים שנאמרו בו (useGuide זוכר אותם, כדי שלא יחזרו).
  * seen = הסברים שהילד כבר שמע.
  */
-export function guideText(course: Course, state: CourseState, lessonIdx: number, stage: number, name: string, ev: GuideEvent, seen: ReadonlySet<string> = new Set()): { text: string; tips: TipKey[]; point: GuidePoint | null } {
+export function guideText(course: Course, state: CourseState, lessonIdx: number, stage: number, name: string, ev: GuideEvent, seen: ReadonlySet<string> = new Set()): { text: string; parts: string[]; tips: TipKey[]; point: GuidePoint | null } {
   const g = course.ui.guide
   const lesson = course.lessons[lessonIdx]
   const stages = availableStages(lesson)
@@ -60,7 +60,9 @@ export function guideText(course: Course, state: CourseState, lessonIdx: number,
     name, key: lesson.key, n: lessonIdx + 1, cur: cur + 1, curPct: cur >= 0 ? meterValue(state, course.lessons[cur].id) : 0, pct, goal,
     pass: Math.round(course.mastery.test.passScore * 100),
   }
-  const say = (t: string[] | string, more: Record<string, string | number> = {}) => fill(pick(t), { ...vars, ...more })
+  // כל משפט שנבחר נשמר בנפרד: הבועה מוקראת משפט־משפט, מהקלטה של כל אחד (אותה הקלטה בכל צירוף)
+  const bits: string[] = []
+  const say = (t: string[] | string, more: Record<string, string | number> = {}) => { const b = fill(pick(t), { ...vars, ...more }); bits.push(b); return b }
   const label = (s: number) => course.ui.stages[s - 1]
   // ממליצים ללחוץ על משהו ← היד מצביעה עליו
   let point: GuidePoint | null = null
@@ -135,7 +137,15 @@ export function guideText(course: Course, state: CourseState, lessonIdx: number,
       return out(done.includes(stage) && next ? goTo(next) : todo())
   }
 
-  function out(...parts: string[]) { return { text: join(...parts), tips, point } }
+  function out(...parts: string[]) {
+    const text = join(...parts)
+    // רק משפטים שנכנסו לבועה, בסדר שבו הם בה
+    let from = 0
+    const said: string[] = []
+    for (const b of bits) { const i = b ? text.indexOf(b, from) : -1; if (i >= 0) { said.push(b); from = i + b.length } }
+    // בדיקת ביטחון: אם החלקים לא מרכיבים בדיוק את הבועה — מקריאים אותה בשלמותה
+    return { text, parts: said.length && join(...said) === text ? said : [text], tips, point }
+  }
 }
 
 function join(...parts: string[]) { return parts.filter(Boolean).join(' ') }

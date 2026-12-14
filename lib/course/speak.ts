@@ -106,3 +106,26 @@ export function speak(text: string, onEnd: () => void, hide?: string): (() => vo
     return null
   }
 }
+
+/**
+ * מקריא כמה משפטים ברצף, כל אחד מההקלטה שלו (בועת הדמות: פתיחה + באיזה שיעור + מה עושים).
+ * כך כל צירוף נשמע בקול של הדמות בלי להקליט את הצירוף עצמו; משפט שחסר — קול הדפדפן רק לו, ונרשם להקלטה.
+ * onEnd פעם אחת, אחרי האחרון (לא אם הושתק). null אם אי אפשר להקריא.
+ */
+export function speakParts(parts: string[], onEnd: () => void): (() => void) | null {
+  const list = parts.map(p => p.trim()).filter(Boolean)
+  if (list.length < 2) return speak(list[0] ?? '', onEnd)
+  let over = false, i = 0
+  let stop: (() => void) | null = null
+  const next = () => {
+    if (over) return
+    if (i >= list.length) { over = true; onEnd(); return }
+    stop = speak(list[i++], next)
+    if (!stop) { over = true; onEnd() }   // הדפדפן הפסיק להרשות קול באמצע
+  }
+  stop = speak(list[i++], next)
+  if (!stop) return null
+  // ההקלטות הבאות נטענות כבר עכשיו, שלא יהיה רווח בין משפט למשפט
+  if (cloud !== false) for (const p of list.slice(1)) recordingUrl(spokenNumbers(p).trim()).then(u => { if (u) fetch(u).catch(() => {}) })
+  return () => { if (!over) { over = true; stop?.() } }
+}
