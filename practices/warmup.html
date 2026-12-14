@@ -635,6 +635,8 @@ async function right(sx,sy){
   placed={v:Q.ans,ink:CYAN};$('slab').innerHTML=slabMarkup(Q);
   burst(sx,sy,10,[CYAN,CYAN_L,CYAN_W],L.tH*.9,L.tH*.6,700,.9);
   clearTiles();goHome();
+  /* right on a whole stone after a mistake: no glow and no flight to the tower — the stone breaks into its three pieces here */
+  if(phase==='ask'&&stoneMist&&!CHECK){KP.learn(KEY);await sleep(380);breakStone();await sleep(620);await slideDoor(question(STONES[idx].k,false,Q.text));return}
   if(phase==='ask'){if(!stoneMist)firstTry++;KP.learn(KEY);
     const h=held,i=idx,st=STONES[i];
     if(CHECK){st.knew=!stoneMist&&performance.now()-qAt<=CFG.CHECK_MS;st.done=true;missRun=st.knew?0:missRun+1}
@@ -658,13 +660,15 @@ async function wrong(v,sl,q){
   const x0=sl.x+sl.w/2,y0=sl.y+sl.h/2,y1=L.gy-6;SFX.play('crack');
   tween(620,e=>{setTile(t,x0+e*22,y0+(y1-y0)*e*e,1);t.style.transform=`rotate(${(e*38).toFixed(0)}deg)`;t.style.opacity=(1-Math.max(0,e-.6)/.4).toFixed(2)}).then(()=>{t.remove();dust(x0+22,y1,sl.w)});
   goHome();
-  if(CHECK){q.opts=q.opts.filter(o=>o!==v);await sleep(420);showTiles(q);busy=false;lastAct=performance.now();return}   // the same exercise, one tile less
-  if(phase==='ask'){breakStone();await sleep(620);await slideDoor(question(STONES[idx].k,false,q.text));return}
-  if(held){held.ps=1;setTimeout(()=>{if(held)held.ps=0},500)}
-  if(stoneMist>=CFG.GIVE_UP){await sleep(450);clearTiles();await giveUp();return}
+  /* (Yiftach) a mistake never changes the exercise: the chosen tile falls, the others stay, and the child goes on (no getting stuck).
+     The game knows: on a whole stone, the stone breaks into its pieces only after the right answer (see right()) */
+  q.opts=q.opts.filter(o=>o!==v);
+  if(CHECK){await sleep(420);showTiles(q);busy=false;lastAct=performance.now();return}
+  if(phase!=='ask'&&held){held.ps=1;setTimeout(()=>{if(held)held.ps=0},500)}
+  if(phase!=='ask'&&stoneMist>=CFG.GIVE_UP){await sleep(450);clearTiles();await giveUp();return}
   /* the second mistake on the same stone: the hero reminds the lesson's trick (forgetting is common: this is a check) */
   if(stoneMist===2&&STONES[idx].r){H.pose='cheer';setTimeout(()=>{if(H.pose==='cheer')H.pose='stand'},700);say(STONES[idx].r,true)}
-  await sleep(260);await slideDoor(question(STONES[idx].k,false,q.text));
+  await sleep(420);showTiles(q);busy=false;lastAct=performance.now();
 }
 /* wrong on the stone: the engraving shakes and breaks into its three pieces, with a burst in the colours of the stone; the icon is gone.
    The pieces stay engraved in the door, a little apart; each one is an easy exercise of the same key */
