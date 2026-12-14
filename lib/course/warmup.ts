@@ -56,3 +56,20 @@ export function warmDone(map: MapSave, lessons: Lesson[] | null, at = Date.now()
   for (const l of lessons ?? []) next[l.id] = at
   return { ...map, warm: { day: today(), at: next } }
 }
+
+// ---- בדיקת ידע (שיעור 0, 14.12.2026, יפתח): פעם אחת, בכניסה הראשונה למפה. אותו משחק במצב ?mode=check ----
+/** המזהה של לוח בדיקת הידע (בפעילות במפה הוא רץ בשלב WARM, כמו החזרה) */
+export const CHECK_ID = 'check'
+/** האבן של בדיקת הידע: זכוכית מגדלת (ממתינה לאישור) */
+export const CHECK_ICON = 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z M15.3 15.3L20.5 20.5'
+
+/** כל השיעורים שיש להם תרגילים, בסדר הקורס */
+export function checkLessons(course: Course): Lesson[] {
+  return course.lessons.filter(l => exerciseKey(l) != null)
+}
+
+/** כתובת בדיקת הידע: אבן מכל שיעור, ומספר השיעור (o) — להמלצה ״הרמה שלך מתאימה לשיעור N״ */
+export function checkUrl(course: Course, childId: string): string {
+  const s = checkLessons(course).map(l => ({ k: exerciseKey(l), i: l.icon, n: fill(course.ui.map.key, { key: l.key }), t: l.tagline, o: course.lessons.indexOf(l) + 1 }))
+  return `/practices/warmup.html?${new URLSearchParams({ childId, mode: 'check', s: JSON.stringify(s) })}`
+}

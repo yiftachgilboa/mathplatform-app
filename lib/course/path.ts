@@ -75,6 +75,8 @@ export type MapSave = {
   last: Last | null
   /** החימום: היום שבו הוצע ונעשה / ויתרו עליו (לא מוצע שוב עד מחר), ומתי כל שיעור חומם (lib/course/warmup.ts) */
   warm?: { day?: string; at?: Record<string, number> }
+  /** בדיקת הידע (שיעור 0): נעשתה / דילגו עליה — לא מוצעת שוב. level = השיעור שהרמה מתאימה לו */
+  check?: { at: number; level?: number; known?: string[]; stopped?: boolean; skipped?: boolean }
 }
 
 const keyOf = (courseId: string, childId: string) => `kidodo-map:${courseId}:${childId}`

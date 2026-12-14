@@ -22,5 +22,14 @@ export function cleanMap(v: unknown): MapSave | null {
       if (k.length < 40 && typeof v === 'number' && Number.isFinite(v)) at[k] = v
     warm = { day, at }
   }
-  return { steps, worlds: m.worlds as string[], last, ...(warm ? { warm } : {}) }
+  let check: MapSave['check']
+  const c = m.check as Record<string, unknown> | null | undefined
+  if (c && typeof c === 'object' && typeof c.at === 'number' && Number.isFinite(c.at)) {
+    check = { at: c.at }
+    if (Number.isInteger(c.level) && (c.level as number) > 0 && (c.level as number) < 100) check.level = c.level as number
+    if (Array.isArray(c.known)) check.known = c.known.filter((k): k is string => typeof k === 'string' && k.length < 40).slice(0, 40)
+    if (c.stopped === true) check.stopped = true
+    if (c.skipped === true) check.skipped = true
+  }
+  return { steps, worlds: m.worlds as string[], last, ...(warm ? { warm } : {}), ...(check ? { check } : {}) }
 }

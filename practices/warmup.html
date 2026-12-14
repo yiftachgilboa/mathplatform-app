@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kidodo · חזרה קצרה</title>
+<title>Kidodo · חזרה קצרה / בדיקת ידע</title>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
 <script src="/practices/kidodo-practice.js"></script>
@@ -75,6 +75,8 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 .center[hidden]{display:none}
 .endscreen{background:rgba(30,28,42,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .stars{display:flex;gap:14px;align-items:flex-end}
+.rec{max-width:min(520px,88vw);background:#fff;border-radius:14px;padding:12px 18px;font-size:clamp(18px,4.6vw,24px);line-height:1.35;font-weight:500;box-shadow:0 5px 0 rgba(23,111,190,.18)}
+.rec[hidden]{display:none}
 .star{width:min(26vw,120px);aspect-ratio:100/96;animation:starIn .55s cubic-bezier(.3,1.6,.5,1) both}
 .star:nth-child(2){width:min(32vw,150px)}
 @keyframes starIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
@@ -118,6 +120,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 <div class="hand" id="hand"></div>
 <div class="center endscreen" id="end" hidden>
   <div class="stars" id="stars" dir="ltr"></div>
+  <p class="rec rise" id="rec" hidden style="animation-delay:.9s"></p>
   <div class="endbtns rise" style="animation-delay:1.2s">
     <button class="endbtn again" id="again" aria-label="שוב" title="שוב" data-hop="self"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
     <button class="endbtn next" id="next" aria-label="המשך" title="המשך" data-hop="self"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
@@ -131,7 +134,15 @@ const CFG={
   STAR3:1, STAR2:4,   // mistakes in the game: 0–1 = 3 stars, 2–4 = 2, more = 1
   GLOW_MS:2000,
   SLOW:1.5,           // the hero and the door move this much slower than a quick game, so the child enjoys the animation       // the finished tower glows this long, then bursts and the chest is there
+  CHECK_MS:15000,     // the knowledge check: right in more than this (hidden from the child) = does not know it yet
+  CHECK_STOP:2,       // the knowledge check stops after this many stones in a row that the child does not know
 };
+/* ?mode=check — the knowledge check (lesson 0, once, on the first visit to the map; 14.12.2026): one stone from every lesson,
+   in the lessons' order. A mistake does not change the exercise: the wrong tile drops out and the child picks again, so he can
+   always guess and finish. The time to the right answer is measured without showing it. Two stones in a row that the child
+   does not know = the check stops: the tower turns into the chest anyway (a success), and the end screen recommends */
+const CHECK=new URLSearchParams(location.search).get('mode')==='check';
+const KEY=CHECK?'check':'warmup';
 const KP=window.KidodoPractice||{answer(){},complete:()=>Promise.resolve(),next(){location.reload()},exit(){history.back()},learned:()=>false,learn(){}};
 const EX=window.KidodoExercises;
 const LOOK=(KP.look&&KP.look())||{};
@@ -150,7 +161,7 @@ const DEMO=[{k:'stairs',i:'M3 20h5v-5h5v-5h5V5h3',n:'אבן המדרגות',t:'�
   {k:'twins',i:'M3 7h18v10H3z M9 7v10 M15 7v10 M17 12h1',n:'אבן ההשלמה',t:'כמה חסר כדי להגיע ל־10',r:'טריק ההשלמה: לכל מספר יש תאום, וביחד הם עשר.'}];
 let LIST=null;try{LIST=JSON.parse(new URLSearchParams(location.search).get('s')||'null')}catch(e){}
 if(!Array.isArray(LIST)||!LIST.length)LIST=DEMO;
-LIST=LIST.filter(s=>s&&EX.gen[s.k]).slice(0,8);if(!LIST.length)LIST=DEMO;
+LIST=LIST.filter(s=>s&&EX.gen[s.k]).slice(0,CHECK?12:8);if(!LIST.length)LIST=DEMO;
 const N=LIST.length;
 
 /* a question of a key: hard (the test's last two kicks) for the stone, easy (the first three) for its pieces */
@@ -387,7 +398,7 @@ function fit(){
 const slotOf=i=>{const k=1-i*.035;return {x:L.tx,y:L.gy-L.pd-L.sh*(i+.5)*.9,w:L.sw*k}};
 
 /* ---------- state ---------- */
-let STONES,idx,phase,busy,mistakes,firstTry,Q,placed,peb,pebDone,stoneMist,towerGone=false,chest=null;
+let STONES,idx,phase,busy,mistakes,firstTry,Q,placed,peb,pebDone,stoneMist,towerGone=false,chest=null,qAt=0,missRun=0,stopped=false;
 const H={pose:'stand',expr:null,look:null,idle:true,rot:0,x:0,hop:0};
 const H0={moved:false};
 function setHome(hx){if(!H0.moved||H.x==null)H.x=hx}
@@ -469,7 +480,7 @@ async function slideDoor(q,nh){
   if(Q||held)await tween(520*CFG.SLOW,t=>setPanel(easeIO(t)*w));else setPanel(w);
   Q=q;placed=null;if(nh)held=nh;$('slab').innerHTML=slabMarkup(Q);drawEmblem();showTiles(q);
   SFX.play('door');
-  await tween(560*CFG.SLOW,t=>setPanel((1-easeOut(t))*w));setPanel(0);SFX.play('thud');busy=false;lastAct=performance.now();
+  await tween(560*CFG.SLOW,t=>setPanel((1-easeOut(t))*w));setPanel(0);SFX.play('thud');busy=false;lastAct=performance.now();if(nh)qAt=lastAct;
 }
 
 /* ---------- the answer tiles: in the door at the height of the hero's hands (part of the slab, so they slide with it) ---------- */
@@ -577,8 +588,10 @@ function start(){
   Q=null;placed=null;chest=null;tapHand(false);$('wchest').hidden=true;$('treasure').style.visibility='';$('towerGlowS').setAttribute('stdDeviation',0);$('tower').removeAttribute('filter');
   $('end').hidden=true;held=null;clearTiles();buildBar();H0.moved=false;H.x=null;fit();
   H.pose='stand';H.expr=null;H.idle=true;H.rot=0;
-  const first=!KP.learned('warmup');
-  if(first)say('חזרה קצרה! בוחרים את האריח הנכון לקיר, והאבן עולה למגדל.',true);
+  missRun=0;stopped=false;
+  const first=!KP.learned(KEY);
+  if(CHECK)say('בדיקת ידע! בוחרים את האריח הנכון, והאבן עולה למגדל.',true);
+  else if(first)say('חזרה קצרה! בוחרים את האריח הנכון לקיר, והאבן עולה למגדל.',true);
   setTimeout(nextStone,first?700:300);
 }
 /* the door turns: the next stone engraved in it, its exercise and the tiles */
@@ -622,12 +635,15 @@ async function right(sx,sy){
   placed={v:Q.ans,ink:CYAN};$('slab').innerHTML=slabMarkup(Q);
   burst(sx,sy,10,[CYAN,CYAN_L,CYAN_W],L.tH*.9,L.tH*.6,700,.9);
   clearTiles();goHome();
-  if(phase==='ask'){if(!stoneMist)firstTry++;KP.learn('warmup');
+  if(phase==='ask'){if(!stoneMist)firstTry++;KP.learn(KEY);
     const h=held,i=idx,st=STONES[i];
+    if(CHECK){st.knew=!stoneMist&&performance.now()-qAt<=CFG.CHECK_MS;st.done=true;missRun=st.knew?0:missRun+1}
     magic(L.ex,L.ey,L.eW*.6);await tween(420,t=>{h.glow=easeOut(t)});await sleep(260);
     H.pose='cheer';H.expr='joy';
     await emerge(i);st.placed=true;drawTower();landed(i);
-    await sleep(380);H.pose='stand';H.expr=null;idx++;nextStone();return}
+    await sleep(380);H.pose='stand';H.expr=null;idx++;
+    if(CHECK&&missRun>=CFG.CHECK_STOP&&idx<N){stopped=true;finishTower();return}   // the conclusions are clear: no more frustration
+    nextStone();return}
   await fixPiece();
 }
 /* a whole stone (or the last piece of one) lands in the tower */
@@ -642,6 +658,7 @@ async function wrong(v,sl,q){
   const x0=sl.x+sl.w/2,y0=sl.y+sl.h/2,y1=L.gy-6;SFX.play('crack');
   tween(620,e=>{setTile(t,x0+e*22,y0+(y1-y0)*e*e,1);t.style.transform=`rotate(${(e*38).toFixed(0)}deg)`;t.style.opacity=(1-Math.max(0,e-.6)/.4).toFixed(2)}).then(()=>{t.remove();dust(x0+22,y1,sl.w)});
   goHome();
+  if(CHECK){q.opts=q.opts.filter(o=>o!==v);await sleep(420);showTiles(q);busy=false;lastAct=performance.now();return}   // the same exercise, one tile less
   if(phase==='ask'){breakStone();await sleep(620);await slideDoor(question(STONES[idx].k,false,q.text));return}
   if(held){held.ps=1;setTimeout(()=>{if(held)held.ps=0},500)}
   if(stoneMist>=CFG.GIVE_UP){await sleep(450);clearTiles();await giveUp();return}
@@ -693,7 +710,7 @@ async function finishTower(){
   await tween(CFG.GLOW_MS,t=>{S.setAttribute('stdDeviation',(2+t*9+Math.sin(t*Math.PI*8)*2).toFixed(1));S.setAttribute('flood-opacity',Math.min(1,t*2.5).toFixed(2))});
   T.removeAttribute('filter');S.setAttribute('stdDeviation',0);
   SFX.play('burst');SFX.play('magic');
-  STONES.forEach((st,i)=>{const p=slotOf(i),R=ROCKS[i%ROCKS.length];burst(p.x,p.y,22,[...R.fills,GOLD.top,GOLD.a,'#FFFFFF'],p.w*1.6,p.w*1.1,1100,1.4)});
+  STONES.forEach((st,i)=>{if(!st.placed)return;const p=slotOf(i),R=ROCKS[i%ROCKS.length];burst(p.x,p.y,22,[...R.fills,GOLD.top,GOLD.a,'#FFFFFF'],p.w*1.6,p.w*1.1,1100,1.4)});
   towerGone=true;drawTower();
   await sleep(260);
   H.pose='stand';showChest();
@@ -749,17 +766,23 @@ async function tapChest(){
   await sleep(3200);clearInterval(iv);end();
 }
 $('wchest').onclick=tapChest;
-const starCount=()=>mistakes<=CFG.STAR3?3:mistakes<=CFG.STAR2?2:1;
+const starCount=()=>CHECK?3:mistakes<=CFG.STAR3?3:mistakes<=CFG.STAR2?2:1;   // the check: always a success
 const STAR=on=>`<svg width="100%" height="100%" viewBox="0 0 100 96"><polygon points="50,2 63,34 98,36 71,58 80,94 50,74 20,94 29,58 2,36 37,34" fill="${on?'#FFC531':'#D9DEE6'}"/><polygon points="50,2 63,34 98,36 71,58 50,52" fill="${on?'#FFD95A':'#E6EAF0'}"/><polygon points="50,52 71,58 80,94 50,74" fill="${on?'#E9A913':'#C5CCD6'}"/><polygon points="50,52 29,58 20,94 50,74" fill="${on?'#F2B21B':'#CDD3DC'}"/></svg>`;
 let doneReq=null;
 /* the course gets the stones that needed the trick (two mistakes or more), most mistakes first: it offers their practice as reinforcement */
 function weakKeys(){return STONES.filter(s=>(s.miss||0)>=2).sort((a,b)=>b.miss-a.miss).map(s=>s.k)}
-function finish(){if(!doneReq){try{if(parent!==window)parent.postMessage({kidodo:'weak',k:weakKeys()},location.origin)}catch(e){}
+/* the knowledge check: the lesson that fits = the first stone the child did not know (all known: the last lesson) */
+function checkLevel(){const i=STONES.findIndex(s=>!s.knew);const st=STONES[i<0?N-1:i];return st.o||(i<0?N:i+1)}
+function recText(){const n=checkLevel();return n>1?`נראה שהרמה שלך מתאימה לשיעור ${n}, אבל אני ממליץ להתחיל מההתחלה.`:'בואו נתחיל מההתחלה, מהשיעור הראשון.'}
+function finish(){if(!doneReq){try{if(parent!==window){
+    if(CHECK)parent.postMessage({kidodo:'check',level:checkLevel(),known:STONES.filter(s=>s.knew).map(s=>s.k),asked:STONES.filter(s=>s.done).map(s=>s.k),stopped},location.origin);
+    else parent.postMessage({kidodo:'weak',k:weakKeys()},location.origin)}}catch(e){}
   doneReq=KP.complete({stars:starCount(),correct:firstTry,wrong:mistakes})}return doneReq}
 function end(){
   finish();$('treasure').style.visibility='hidden';
   $('stars').innerHTML=[0,1,2].map(i=>`<div class="star" style="animation-delay:${.15+i*.35}s">${STAR(i<starCount())}</div>`).join('');
   $('end').hidden=false;
+  if(CHECK){const r=$('rec');r.textContent=recText();r.hidden=false;setTimeout(()=>{say(recText(),true);$('bubble').classList.add('off')},900)}   // read aloud; the text is on the end screen, not twice
   for(let i=0;i<3;i++)setTimeout(()=>SFX.play(i<starCount()?'coin':'thud'),150+i*350);
 }
 

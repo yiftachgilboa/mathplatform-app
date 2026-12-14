@@ -19,7 +19,7 @@ import WorldMap from './WorldMap'
 import LessonPath from './LessonPath'
 import LessonMini from './LessonMini'
 import LessonPathLP from './LessonPathLP'
-import { WARM, WARM_ID, WARM_ICON, exerciseKey, today, warmDone, warmupLessons, warmupUrl } from '@/lib/course/warmup'
+import { WARM, WARM_ID, WARM_ICON, CHECK_ID, CHECK_ICON, checkLessons, checkUrl, exerciseKey, today, warmDone, warmupLessons, warmupUrl } from '@/lib/course/warmup'
 
 type Activity = { lessonId: string; stage: number; started: number }
 
@@ -97,19 +97,24 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   // ---- חימום: בכניסה הראשונה של היום, אם יש שיעור שכבר נלמד (lib/course/warmup.ts). ״ויתור״ = עד מחר ----
   const wui = mui.warm
   // weak: הבדיקה נגמרה, והשיעורים האלה צריכים חיזוק (ההתנסות שלהם) — הלוח מציע ״חיזוק״ מתחת לבדיקה
-  const [warm, setWarm] = useState<{ forced: boolean; weak?: string[] } | null>(null)
+  // check: בדיקת הידע (שיעור 0) — פעם אחת, בכניסה הראשונה למפה; אותו לוח ואותו משחק (?mode=check)
+  const [warm, setWarm] = useState<{ forced: boolean; weak?: string[]; check?: boolean } | null>(null)
+  const cui = mui.check
+  const checkRes = useRef<{ level: number; known: string[]; stopped: boolean } | null>(null)
   const warmWeak = useRef<string[]>([])
   const warmChecked = useRef(false)
   const warmList = useRef<ReturnType<typeof warmupLessons>>([])
   useEffect(() => {
     if (!map || warmChecked.current) return
     warmChecked.current = true
-    if (map.warm?.day !== today() && warmupLessons(course, state, map).length) setWarm({ forced: false })
+    const fresh = !map.check && map.steps === 0 && !state.mastered.length && !Object.values(state.done).some(d => d?.length)
+    if (fresh && checkLessons(course).length) setWarm({ forced: false, check: true })
+    else if (map.warm?.day !== today() && warmupLessons(course, state, map).length) setWarm({ forced: false })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- רק כשהמפה נטענה (הכניסה)
   }, [map])
 
   // ---- הלוח מימין: אחרי מבחן הוא מתחלף רק כשהדמות הגיעה לעולם החדש (מתקפל למעלה, יד מכניסה את החדש) ----
-  const panelTarget = warm ? WARM_ID : lesson.id
+  const panelTarget = warm ? (warm.check ? CHECK_ID : WARM_ID) : lesson.id
   const [shownId, setShownId] = useState(lesson.id)
   const [swap, setSwap] = useState<'fold' | 'in' | null>(null)
   const swapPending = useRef(false)
@@ -303,6 +308,12 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       setAct({ lessonId: warm.weak[0], stage: 2, started: performance.now() })
       return
     }
+    if (warm?.check) {
+      checkRes.current = null
+      setCheckLine(null); checkStop.current()
+      setAct({ lessonId: CHECK_ID, stage: WARM, started: performance.now() })
+      return
+    }
     if (warm) {
       warmWeak.current = []
       warmList.current = warmupLessons(course, state, map, warm.forced)
@@ -317,7 +328,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     if (act || swap) return
     tapStage()
     if (warm?.weak) { endWarm(false); return }   // הבדיקה כבר נעשתה (והצעד שלה): מוותרים על החיזוק, בלי צעד
-    setMap(m => m && warmDone(m, null))
+    if (warm?.check) { setCheckLine(null); checkStop.current() }
+    setMap(m => m && (warm?.check ? { ...m, check: { at: Date.now(), skipped: true } } : warmDone(m, null)))
     swapPending.current = true
     setWarm(null)
     setTimeout(swapPanel, 30)
@@ -361,6 +373,15 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   /** סוף פעילות: הדמות צועדת, החץ חוזר למה שהמערכת בוחרת. עבר מבחן ← העולם הושלם */
   function finish(passedTest?: boolean) {
     if (!act) return
+    if (act.stage === WARM && warm?.check) {   // בדיקת הידע נגמרה: צעד במפה, והתוצאה נשמרת (לא מוצעת שוב). יצא באמצע = נשארת
+      if (ok.current) {
+        const r = checkRes.current
+        endWarm()
+        setMap(m => m && { ...m, check: { at: Date.now(), ...(r ? { level: r.level, known: r.known, stopped: r.stopped } : {}) } })
+      }
+      setAct(null)
+      return
+    }
     if (act.stage === WARM) {   // הבדיקה נגמרה: בלי טעויות חוזרות = צעד במפה; אבנים שצריכות חיזוק = ״חיזוק״ בלוח. יצא באמצע = נשארים
       if (ok.current) {
         const weak = warmWeak.current.map(k => warmList.current.find(l => exerciseKey(l) === k)?.id).filter((id): id is string => !!id && !!course.lessons.find(l => l.id === id)?.stages.interactive?.page)
@@ -468,12 +489,31 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   // ״השלב״ במפה = מה שהחץ מצביע עליו. שותקת כשפעילות / החנות / ההזמנה לחנות / סיום עולם / החזרה הקצרה על המסך
   const guide = useGuide({ enabled: !!shop, course, childId, state, lessonIdx, stage: arrow, name: childName,
     covered: shopOpen || !!act || !!warm || !!worldDone || !!nudge || nudgeWait || !!swap, busy: !!act, pending, skipTips: MAP_SKIP_TIPS })
-  const idle = useIdleAct(!!shop && !shopOpen && !act && !guide.talking)
+  // בדיקת הידע: כשהמפה פנויה (אחרי החנות של הכניסה הראשונה) הדמות מזמינה למקדש — בועה + הקראה, פעם אחת
+  const [checkLine, setCheckLine] = useState<string | null>(null)
+  const [checkTalk, setCheckTalk] = useState(false)
+  const checkStop = useRef<() => void>(() => {})
+  const checkSaid = useRef(false)
+  useEffect(() => {
+    if (!warm?.check || shopOpen || act || !shop || checkSaid.current) return
+    const t = setTimeout(() => {
+      checkSaid.current = true
+      setCheckLine(cui.say)
+      let muted = false
+      try { muted = localStorage.getItem('kidodo-guide-muted') === '1' } catch { /* */ }
+      const stop = muted ? null : speak(cui.say, () => setCheckTalk(false))
+      if (stop) { setCheckTalk(true); checkStop.current = () => { stop(); setCheckTalk(false) } }
+    }, 700)
+    return () => clearTimeout(t)
+  }, [warm?.check, shopOpen, act, shop, cui.say])
+  useEffect(() => () => checkStop.current(), [])
+  const idle = useIdleAct(!!shop && !shopOpen && !act && !guide.talking && !checkTalk)
   const heroProps = shop && {
-    shop, act: moodAct ?? idle, calm: !!act || shopOpen, onShop: openShop, talking: nudgeTalk || guide.talking, call: !!nudge,
+    shop, act: moodAct ?? idle, calm: !!act || shopOpen, onShop: openShop, talking: nudgeTalk || guide.talking || checkTalk, call: !!nudge,
     onHero: () => { setHappy(n => n + 1); if (!act && !nudge) guide.show({ type: 'remind' }) },
     bubble: act ? null
       : nudge ? <GuideBubble key={nudge} text={nudge} muted={false} muteLabel={ui.guide.mute} unmuteLabel={ui.guide.unmute} onMute={muteNudge} />
+      : checkLine && warm?.check ? <GuideBubble key="check" text={checkLine} muted={guide.muted} muteLabel={ui.guide.mute} unmuteLabel={ui.guide.unmute} onMute={() => { checkStop.current(); guide.toggleMute() }} />
       : guide.text && <GuideBubble key={guide.id} text={guide.text} muted={guide.muted} muteLabel={ui.guide.mute} unmuteLabel={ui.guide.unmute} onMute={guide.toggleMute} />,
   }
 
@@ -499,7 +539,10 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   // לוח החזרה: ״בדיקה״, ואחריה ״חיזוק״ כשצריך. ״מעבר לשיעור N״ — השיעור שבו הילד עצר
   const boostLesson = warm?.weak?.length ? course.lessons.find(l => l.id === warm.weak![0]) : undefined
   const warmStages = boostLesson ? [TEST, 2] : [TEST]
-  const warmLabels: Record<number, string> = { [TEST]: wui.stage, 2: boostLesson ? fill(wui.boost, { key: boostLesson.key }) : '' }
+  // the panel goes by what it shows (after the check it stays until the hero arrives, when warm is already null)
+  const isCheck = warm ? !!warm.check : shownId === CHECK_ID
+  const warmLabels: Record<number, string> = { [TEST]: isCheck ? cui.stage : wui.stage, 2: boostLesson ? fill(wui.boost, { key: boostLesson.key }) : '' }
+  const wTitle = isCheck ? cui.title : wui.title, wNumber = isCheck ? cui.number : wui.number
   const warmDoneSt = boostLesson ? [TEST] : []
   const warmArrow = boostLesson ? 2 : TEST
   const warmSkip = fill(wui.skip, { n: lessonNo })
@@ -515,12 +558,12 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
         <div className="c-side">
           {heroProps && <HeroCard {...heroProps} />}
           <div className="m-panel" data-swap={swap ?? undefined}>
-            {shownId === WARM_ID ? (lpui ? (
-              <LessonPathLP key={WARM_ID} title={wui.title} number={wui.number} icon={WARM_ICON} stages={warmStages} labels={warmLabels}
+            {shownId === WARM_ID || shownId === CHECK_ID ? (lpui ? (
+              <LessonPathLP key={shownId} title={wTitle} number={wNumber} icon={isCheck ? CHECK_ICON : WARM_ICON} stages={warmStages} labels={warmLabels}
                 done={warmDoneSt} arrow={warmArrow} progress={0} progressLabel={mui.progress} onPick={() => {}}
                 skip={warm && !act && !swap ? { label: warmSkip, onSkip: skipWarm } : undefined} />
             ) : (
-              <LessonPath key={WARM_ID} title={wui.title} number={wui.number} stages={warmStages} labels={warmLabels} done={warmDoneSt} arrow={warmArrow} progress={0}
+              <LessonPath key={shownId} title={wTitle} number={wNumber} stages={warmStages} labels={warmLabels} done={warmDoneSt} arrow={warmArrow} progress={0}
                 progressLabel={mui.progress} tint="#F7F3EC" deep="#FF9E42" onPick={() => {}}
                 nav={{ prevLabel: '', nextLabel: warmSkip, onNext: warm && !act && !swap ? skipWarm : undefined }} />
             )) : lpui ? (
@@ -554,7 +597,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
         <main className="c-main">
           {/* טלפון: הכרטיס המצומצם מעל המפה (המלא נשאר למטה) */}
           {warm ? (
-            <LessonMini number={wui.number} title={wui.title} stageLabel={warmLabels[warmArrow]} done={false} progress={0} progressLabel={mui.progress}
+            <LessonMini number={wNumber} title={wTitle} stageLabel={warmLabels[warmArrow]} done={false} progress={0} progressLabel={mui.progress}
               tint="#F7F3EC" deep="#FF9E42" lesson={{}} stage={{}} skip={!act && !swap ? { label: warmSkip, onSkip: skipWarm } : undefined} />
           ) : (
             <LessonMini number={fill(mui.lesson, { n: lessonNo })} title={fill(mui.key, { key: lesson.key })} stageLabel={(mui.stages as Record<string, string>)[arrow]}
@@ -582,8 +625,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                     onNext={() => { if (act.lessonId === lesson.id) succeed(act.stage); else ok.current = true; finish() }} />
                 )}
                 {act.stage === WARM && (
-                  <PracticeStage key={WARM_ID} src={warmupUrl(course, warmList.current, childId)} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
-                    tint="#F7F3EC" paused={shopOpen} autoPlay onWeak={k => { warmWeak.current = k }} onComplete={() => { ok.current = true }} onNext={() => { ok.current = true; finish() }} />
+                  <PracticeStage key={act.lessonId} src={act.lessonId === CHECK_ID ? checkUrl(course, childId) : warmupUrl(course, warmList.current, childId)} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
+                    tint="#F7F3EC" paused={shopOpen} autoPlay onWeak={k => { warmWeak.current = k }} onCheck={r => { checkRes.current = r }}
+                    onComplete={() => { ok.current = true }} onNext={() => { ok.current = true; finish() }} />
                 )}
                 {act.stage === TEST && srcOf(TEST) && (
                   <PracticeStage key={act.lessonId + act.stage} src={srcOf(TEST)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
