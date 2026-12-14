@@ -52,7 +52,8 @@ function gameSentences() {
     grab(/^function numHe\(n\)\{[\s\S]*?^\}/m)
     grab(/^const toSpeech=.*$/m)
     let toSpeech = t => t
-    try { toSpeech = vm.runInNewContext(parts.join('\n') + '\ntoSpeech') } catch (e) { console.warn('  ', f, ': toSpeech not read —', e.message) }
+    // a page without its own toSpeech (warmup, penalty…) speaks its text as is
+    if (/const toSpeech=/.test(src)) try { toSpeech = vm.runInNewContext(parts.join('\n') + '\ntoSpeech') } catch (e) { console.warn('  ', f, ': toSpeech not read —', e.message) }
     const add = (who, text) => {
       if (!/[א-ת]/.test(text) || /\$\{/.test(text)) return
       out.push({ v: who === 'det' ? 'george' : 'jessica', text: cleanText(spokenNumbers(toSpeech(text))), from: f })
