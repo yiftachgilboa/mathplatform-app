@@ -31,5 +31,15 @@ export function cleanMap(v: unknown): MapSave | null {
     if (c.stopped === true) check.stopped = true
     if (c.skipped === true) check.skipped = true
   }
-  return { steps, worlds: m.worlds as string[], last, ...(warm ? { warm } : {}), ...(check ? { check } : {}) }
+  let games: MapSave['games']
+  const g = m.games as Record<string, unknown> | null | undefined
+  if (g && typeof g === 'object') {
+    const day = typeof g.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.day) ? g.day : undefined
+    const main = Array.isArray(g.main) ? g.main.filter((k): k is string => typeof k === 'string' && k.length < 40).slice(0, 40) : []
+    const at: Record<string, number> = {}
+    if (g.at && typeof g.at === 'object') for (const [k, v] of Object.entries(g.at as Record<string, unknown>).slice(0, 60))
+      if (k.length < 80 && typeof v === 'number' && Number.isFinite(v)) at[k] = v
+    games = { day, main, at }
+  }
+  return { steps, worlds: m.worlds as string[], last, ...(warm ? { warm } : {}), ...(check ? { check } : {}), ...(games ? { games } : {}) }
 }

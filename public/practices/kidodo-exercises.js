@@ -64,5 +64,12 @@ const HARD={
   slide(){let N,k;do{N=rand(11,14);k=rand(5,8)}while(k-(N-10)<4);return {text:MINUS(N,k),ans:N-k,opts:row(N-k,1,1)}},   // 12 − 7: a long slide
   jumps(){let N,k;do{N=rand(2,7)*10+rand(3,7);k=rand(6,8)}while(N%10+k<11);return {text:PLUS(N,k),ans:N+k,opts:row(N+k,1,1)}},   // 46 + 7
 };
-window.KidodoExercises={gen:GEN,hard:HARD,row,keyOfTest:p=>((String(p||'').match(/penalty-(\w+)\.html/)||[])[1])||(/penalty\.html/.test(p||'')?'stairs':null)};
+/* the games in the rotation (lib/course/games.ts): a game opened with ?key=<key> takes its exercises from here — only the numbers change.
+   KidodoExercises.key = that key (null = the game's own exercises). ask(i) → {toks, ans, opts}: toks = the exercise in parts,
+   '?' = where the answer goes (no '?' = the answer comes after '='). The same exercise twice in a row is skipped */
+const urlKey=(()=>{try{const k=new URLSearchParams(location.search).get('key');return k&&GEN[k]?k:null}catch(e){return null}})();
+let lastText='';
+function ask(i,key=urlKey){const g=GEN[key];let e,n=0;do{e=g(Math.max(0,Math.min(4,i)))}while(e.text===lastText&&++n<20);lastText=e.text;
+  return {toks:e.text.split(' '),ans:e.ans,opts:e.opts}}
+window.KidodoExercises={gen:GEN,hard:HARD,row,key:urlKey,ask,keyOfTest:p=>((String(p||'').match(/penalty-(\w+)\.html/)||[])[1])||(/penalty\.html/.test(p||'')?'stairs':null)};
 })();

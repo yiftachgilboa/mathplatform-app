@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { fill, mediaUrl, type Course } from '@/lib/course/content'
 import { currentLessonIndex, windowAccuracy, type CourseState } from '@/lib/course/progress'
 import { useActivityTime } from './useActivityTime'
+import { gamePlayed, pickGame } from '@/lib/course/games'
 import { clearMap, loadMap, pathStages, recommend, saveMap, TEST, type MapSave } from '@/lib/course/path'
 import { practiceUrl, prefetch, PRACTICE_ASSETS, warmSpeech } from '@/lib/course/practice'
 import { SHOP, SHOP_UI, mockShop, type ShopState } from '@/lib/shop/config'
@@ -21,7 +22,8 @@ import LessonMini from './LessonMini'
 import LessonPathLP from './LessonPathLP'
 import { WARM, WARM_ID, WARM_ICON, CHECK_ID, CHECK_ICON, checkLessons, checkUrl, exerciseKey, today, warmDone, warmupLessons, warmupUrl } from '@/lib/course/warmup'
 
-type Activity = { lessonId: string; stage: number; started: number }
+/** game: שלב 3 — המשחק שנבחר בהתחלה (lib/course/games.ts), כדי שלא יתחלף באמצע */
+type Activity = { lessonId: string; stage: number; started: number; game?: { page: string; key: string | null } }
 
 /**
  * עמוד הילד: מפה + ״התחל״. המערכת בוחרת מה עושים (סרטון / התנסות / תרגול / מבחן), הילד רק מתחיל,
@@ -272,17 +274,17 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     else fetch('/api/course/time', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {})
   })
 
-  const srcOf = (stage: number, of: typeof lesson = lesson) => {
+  const srcOf = (stage: number, of: typeof lesson = lesson, game = stage === 3 ? pickGame(course, of, map) : null) => {
     const st = of.stages
-    const page = stage === 2 ? st.interactive?.page : stage === 3 ? (st.practice?.href ?? (st.practice ? `/games/${st.practice.gameId}` : undefined)) : stage === TEST ? st.test?.page : undefined
+    const page = stage === 2 ? st.interactive?.page : stage === 3 ? game?.page : stage === TEST ? st.test?.page : undefined
     if (!page) return null
-    return practiceUrl(page, childId, course.courseId, of.id) + (stage === 3 ? '&courseStage=3' : stage === TEST ? '&courseStage=5' : '')
+    return practiceUrl(page, childId, course.courseId, of.id) + (stage === 3 ? '&courseStage=3' + (game?.key ? `&key=${game.key}` : '') : stage === TEST ? '&courseStage=5' : '')
   }
   useEffect(() => {   // טעינה מוקדמת של מה שיתחיל ב״התחל״
     const s = srcOf(arrow)
     if (s?.startsWith('/practices/')) prefetch([s, ...PRACTICE_ASSETS])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [arrow, lesson.id])
+  }, [arrow, lesson.id, map?.games])
 
   // ---- האצבע על התחנה: עד הלחיצה הראשונה (פעם אחת לכל ילד), אחר כך רק אחרי 15 שניות בלי לחיצה ----
   const learnedKey = `kidodo-map-learned:${childId}`
@@ -320,7 +322,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       setAct({ lessonId: WARM_ID, stage: WARM, started: performance.now() })
       return
     }
-    setAct({ lessonId: lesson.id, stage: arrow, started: performance.now() })
+    setAct({ lessonId: lesson.id, stage: arrow, started: performance.now(), ...(arrow === 3 ? { game: pickGame(course, lesson, map) ?? undefined } : {}) })
   }
 
   /** ״ויתור״: החימום לא מוצע שוב עד מחר; הלוח מתחלף לשיעור */
@@ -417,7 +419,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       if (!m) return m
       const steps = m.steps + (engaged ? 1 : 0)
       const worlds = [...m.worlds.slice(0, steps), nextLesson.id]
-      return { steps, worlds, last: { lessonId: act.lessonId, stage: act.stage, ok: success } }
+      const next = { ...m, steps, worlds, last: { lessonId: act.lessonId, stage: act.stage, ok: success } }
+      const of = course.lessons.find(l => l.id === act.lessonId)
+      return success && act.game && of ? gamePlayed(next, of, act.game.page) : next
     })
     setPick(null)
     setAct(null)
@@ -633,8 +637,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                     playLabel={ui.playVideo} startLabel={ui.letsStart} soonLabel={ui.comingSoon} paused={shopOpen} autoStart resumeKey={videoKey(actLesson.id)}
                     onComplete={() => succeed(1)} onEnded={() => { succeed(1); setTimeout(() => finish(), 900) }} />
                 )}
-                {(act.stage === 2 || act.stage === 3) && srcOf(act.stage, actLesson) && (
-                  <PracticeStage key={act.lessonId + act.stage} src={srcOf(act.stage, actLesson)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
+                {(act.stage === 2 || act.stage === 3) && srcOf(act.stage, actLesson, act.game) && (
+                  <PracticeStage key={act.lessonId + act.stage} src={srcOf(act.stage, actLesson, act.game)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
                     tint={actLesson.tint} paused={shopOpen} autoPlay onAnswer={c => onAnswer(act.lessonId, act.stage, c)} onComplete={() => act.lessonId === lesson.id ? succeed(act.stage) : void (ok.current = true)}
                     onNext={() => { if (act.lessonId === lesson.id) succeed(act.stage); else ok.current = true; finish() }} />
                 )}

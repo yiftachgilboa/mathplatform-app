@@ -449,5 +449,9 @@
         "test": { "page": "/practices/penalty-jumps.html", "passScore": 0.8 }
       }
     }
+  ],
+  "rotation": [
+    { "href": "/practices/pop.html", "keys": "all" },
+    { "href": "/practices/pirates.html", "keys": "all", "same": ["/practices/pirates-add.html"] }
   ]
 }

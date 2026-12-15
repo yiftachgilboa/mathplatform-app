@@ -29,6 +29,9 @@ export type Lesson = {
   stages: LessonStages
 }
 
+/** משחק בסבב של שלב 3 (lib/course/games.ts). keys = המפתחות שהוא יודע לשחק ('all' = כל מפתח שיש לו תרגילים); same = עמודים שהם אותו משחק */
+export type RotationGame = { href: string; keys: string[] | 'all'; same?: string[] }
+
 export type Avatar = { id: string; img: string; name: string }
 
 export type Mastery = {
@@ -46,6 +49,8 @@ export type Course = {
   mastery: Mastery
   avatars: Avatar[]
   lessons: Lesson[]
+  /** המשחקים בסבב של שלב 3 (lib/course/games.ts) */
+  rotation?: RotationGame[]
 }
 
 const COURSES: Record<string, Course> = {

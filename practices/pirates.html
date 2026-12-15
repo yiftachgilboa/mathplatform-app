@@ -9,6 +9,7 @@
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
 <script src="/practices/kidodo-practice.js"></script>
+<script src="/practices/kidodo-exercises.js"></script>
 <script src="../art/lowpoly.js"></script>
 <style>
 :root{--ink:#33373b;--kblue:#176fbe;--coral:#EF5C55;--sky:#2EB6EA;--ok:#1FA36A}
@@ -204,14 +205,18 @@ function makeAddQ(){
   do{s=rand(3,9);const small=rand(1,Math.min(3,s-2)), big=s-small;[a,b]=Math.random()<.5?[big,small]:[small,big];k++}while(a+'+'+b===lastEx&&k<20);
   lastEx=a+'+'+b;
   const lo=Math.max(2,Math.min(8,s-rand(0,2)));
-  return {a,b,op:'+',ans:s,opts:[lo,lo+1,lo+2],id:Math.random()};
+  return {toks:[a,'+',b],ans:s,opts:[lo,lo+1,lo+2],id:Math.random()};
 }
+/* in the rotation (?key=…, lib/course/games.ts): the exercises of that key — two ships on each step of difficulty */
+const EX_KEY=window.KidodoExercises&&KidodoExercises.key;
+let exN=0;
 function makeQ(){
+  if(EX_KEY)return {...KidodoExercises.ask(exN++>>1),id:Math.random()};
   if(ADD)return makeAddQ();
   let a,b,d,k=0;
   do{d=pickD();b=Math.random()<.4?rand(5,9-d):rand(10,19-d);a=b+d;k++}while(a+'-'+b===lastEx&&k<20);
   lastEx=a+'-'+b;
-  return {a,b,op:'−',ans:d,opts:[1,2,3],id:Math.random()};
+  return {toks:[a,'−',b],ans:d,opts:[1,2,3],id:Math.random()};
 }
 /* every answer has its colour and its power: red = fire, yellow = lightning, light blue = ice */
 const POWERS=[{c:'#EF5C55',d:'#A8322C',kind:'fire',cols:['#FFD23F','#FF8C1A','#EF5C55','#FFF3B0']},
@@ -465,7 +470,7 @@ function App(){
     if(!again){setFallen([]);g.qT0=performance.now();g.wrongQ=0}
     pace();
     if(again)return;
-    if(tut.current&&g.stats.answers===0){say(`מפוצצים ספינות בתשובה נכונה. כמה זה ${exTxt(question)}?`);setHint('answer')}
+    if(tut.current&&g.stats.answers===0){say(`מפוצצים ספינות בתשובה נכונה. ${exAsk(question)}`);setHint('answer')}
     else{hush();setCaption('')}
   }
   let idN=useRef(0);
@@ -496,7 +501,7 @@ function App(){
     const g=G.current;if(!q||g.phase!=='ask'||fallen.includes(v))return;
     audio();sfx.tap();setHint(h=>h==='answer'?null:h);
     const ok=v===q.ans, ms=Math.round(performance.now()-g.askT0);g.stats.answers++;
-    KP.answer(ok);log('ANSWER',{exercise:`${q.a}${q.op}${q.b}`,chosen:v,correct:ok,ms});
+    KP.answer(ok);log('ANSWER',{exercise:q.toks.join(''),chosen:v,correct:ok,ms});
     const a=g.boats[0], el=a&&els.current[a.id];
     if(ok){
       g.stats.correct++;g.solved.push((performance.now()-g.qT0)/1000);
@@ -628,7 +633,8 @@ function App(){
                   <BoatArt d={d} w={z.bw} h={z.bh}/>
                   <div ref={setEl(b.id,'flag')} className="flag" style={{left:d.geo.flag[0]*z.bw,top:d.geo.flag[1]*z.bh}}>
                     <div className={'cloth'+(withQ?'':' blank')} style={{background:d.flag,fontSize:flagFont}} dir="ltr">
-                      {withQ?<><span>{q.a}</span><span>{q.op}</span><span>{q.b}</span>{chosen!=null&&<><span>=</span><span className="a">{q.ans}</span></>}</>:<span className="skull">☠</span>}</div></div>
+                      {withQ?(q.toks.includes('?')?q.toks.map((t,i)=>t!=='?'?<span key={i}>{t}</span>:chosen!=null?<span key={i} className="a">{q.ans}</span>:<span key={i}>?</span>)
+                        :<>{q.toks.map((t,i)=><span key={i}>{t}</span>)}{chosen!=null&&<><span>=</span><span className="a">{q.ans}</span></>}</>):<span className="skull">☠</span>}</div></div>
                   <div className="pirate" style={{left:d.geo.deck[0]*z.bw-z.pw/2,top:d.geo.deck[1]*z.bh-z.ph,width:z.pw,height:z.ph}}>
                     <Pirate d={d} w={z.pw} h={z.ph} input={pirInput}/></div>
                   {BOAT[d.kind].front&&<div className="bfront"><BoatArt d={d} w={z.bw} h={z.bh} front/></div>}
@@ -674,8 +680,10 @@ function numHe(n){
   if(n<1000){const h=HUND[n/100|0],r=n%100;return !r?h:r<20||r%10===0?`${h} ו${numHe(r)}`:`${h} ${numHe(r)}`}
   return String(n);
 }
-const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/\s*−\s*/g,' פחות ').replace(/\s*\+\s*/g,' ועוד ').replace(/\d+/g,m=>numHe(+m));
-const exTxt=q=>`⁦${q.a} ${q.op||'−'} ${q.b}⁩`;
+const toSpeech=t=>t.replace(/⁦([^⁩]*)⁩/g,(m,x)=>x.replace(/\?/g,'כמה')).replace(/[⁦-⁩]/g,'').replace(/\s*−\s*/g,' פחות ').replace(/\s*\+\s*/g,' ועוד ').replace(/\s*=\s*/g,' זה ').replace(/\d+/g,m=>numHe(+m));
+const exTxt=q=>`⁦${q.toks.join(' ')}⁩`;
+/* the question aloud: ״כמה זה 12 − 3?״, or with the missing number in the middle ״10 = 4 + ?״ (read aloud ״…ועוד כמה״) */
+const exAsk=q=>q.toks.includes('?')?`⁦${q.toks.join('\u00a0')}⁩`:`כמה זה ${exTxt(q)}?`;
 
 /* ---------- sound: everything made in code (Web Audio), no files ---------- */
 let heVoice=null, actx=null, soundOn=true, voiceOn=true, noiseBuf=null;

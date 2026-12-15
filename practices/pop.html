@@ -9,6 +9,7 @@
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
 <script src="/practices/kidodo-practice.js"></script>
+<script src="/practices/kidodo-exercises.js"></script>
 <script src="../art/lowpoly.js"></script>
 <style>
 :root{--ink:#33373b;--kblue:#176fbe;--coral:#EF5C55;--sky:#2EB6EA;--ok:#1FA36A}
@@ -167,10 +168,13 @@ function pair(kind){if(kind==='u'){const u=rand(1,7);return [10+u,rand(1,9-u),1]
   const x=rand(2,7),y=rand(1,9-x),p=kind==='t'?10:100;return [x*p,y*p,p]}
 /* the three answers: consecutive, in steps of 1 / 10 / 100 (as the exercise), the right one first / middle / last */
 let lastEx='';
+/* in the rotation (?key=…, lib/course/games.ts): the exercises of that key — two monsters on each step of difficulty */
+const EX_KEY=window.KidodoExercises&&KidodoExercises.key;
 function makeQ(level){
+  if(EX_KEY)return {...KidodoExercises.ask(level>>1),level,id:Math.random()};
   let a,b,p,k=0;do{[a,b,p]=pair(LEVELS[Math.min(level,LEVELS.length-1)]);k++}while(a+'+'+b===lastEx&&k<20);lastEx=a+'+'+b;
   const ans=a+b, cap=p===1?20:p*10, s0=Math.max(p,Math.min(ans-rand(0,2)*p,cap-2*p));   // the answers stay in range (up to 20 / 100 / 1000)
-  return {a,b,ans,level,opts:[s0,s0+p,s0+2*p],id:Math.random()};
+  return {toks:[a,'+',b],ans,level,opts:[s0,s0+p,s0+2*p],id:Math.random()};
 }
 /* every answer has its colour and its super power: yellow = lightning, red = fire, light blue = ice */
 const POWERS=[{c:'#F2B705',d:'#A87C00',kind:'bolt',cols:['#FFE45C','#FFF6B8','#fff','#F2B705']},
@@ -188,8 +192,10 @@ function numHe(n){
   if(n<1000){const h=HUND[n/100|0],r=n%100;return !r?h:r<20||r%10===0?`${h} ו${numHe(r)}`:`${h} ${numHe(r)}`}
   return String(n);
 }
-const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/\s*\+\s*/g,' ועוד ').replace(/\d+/g,m=>numHe(+m));
-const exTxt=q=>`⁦${q.a} + ${q.b}⁩`;
+const toSpeech=t=>t.replace(/⁦([^⁩]*)⁩/g,(m,x)=>x.replace(/\?/g,'כמה')).replace(/[⁦-⁩]/g,'').replace(/\s*\+\s*/g,' ועוד ').replace(/\s*−\s*/g,' פחות ').replace(/\s*=\s*/g,' זה ').replace(/\d+/g,m=>numHe(+m));
+const exTxt=q=>`⁦${q.toks.join(' ')}⁩`;
+/* the question aloud: ״כמה זה 12 + 3?״, or with the missing number in the middle ״10 = 4 + ?״ (read aloud ״…ועוד כמה״) */
+const exAsk=q=>q.toks.includes('?')?`⁦${q.toks.join('\u00a0')}⁩`:`כמה זה ${exTxt(q)}?`;
 
 /* ---------- sound: everything made in code (Web Audio), no files ---------- */
 let heVoice=null, actx=null, soundOn=true, voiceOn=true, noiseBuf=null;
@@ -613,7 +619,7 @@ function App(){
     pace();
     if(again)return;
     // the tutorial (first time only): the first exercise is read aloud, and a finger moves by the right answer
-    if(tut.current&&g.stats.answers===0){say(`מפוצצים מפלצות בתשובה נכונה. כמה זה ${exTxt(question)}?`);setHint('answer')}
+    if(tut.current&&g.stats.answers===0){say(`מפוצצים מפלצות בתשובה נכונה. ${exAsk(question)}`);setHint('answer')}
     else{hush();setCaption('')}
   }
   function newEnemy(f){
@@ -635,7 +641,7 @@ function App(){
     const g=G.current;if(!q||g.phase!=='ask'||fallen.includes(v))return;
     audio();sfx.tap();setHint(h=>h==='answer'?null:h);g.first=false;
     const ok=v===q.ans, ms=Math.round(performance.now()-g.askT0);g.stats.answers++;
-    KP.answer(ok);log('ANSWER',{exercise:`${q.a}+${q.b}`,chosen:v,correct:ok,ms,hearts});
+    KP.answer(ok);log('ANSWER',{exercise:q.toks.join(''),chosen:v,correct:ok,ms,hearts});
     if(ok){
       g.stats.correct++;
       g.solved.push((performance.now()-g.qT0)/1000);   // the time this exercise took, mistakes included
@@ -787,7 +793,9 @@ function App(){
               <Furniture it={it} S={Math.round(hs*({sofa:.62,wardrobe:.95,table:.8,dresser:.85})[it.k])} x={Math.round(W*it.x)} y={WY(f)+Math.round(fh*.02)}/></div>))}
             {/* what the exercise is shown on: a lamp that comes down from the ceiling, or a picture on the wall; empty between exercises */}
             {floorsArr.filter(f=>f<FLOORS).map(f=>{const L=layout[f]||{},on=f===floor&&q&&(phase==='ask'||phase==='shoot'||phase==='caught'),cx=Math.round(L.ex==='frame'?TX+TW*(L.wf||.5):W*.5);
-              const body=on?<span className="ext" key={q.id}><span>{q.a}</span><span>+</span><span>{q.b}</span><span>=</span>{chosen!=null?<span className="a" key="a">{q.ans}</span>:<span className="q">?</span>}</span>:<span className="ext empty">{'\u00a0'}</span>;
+              const ans=chosen!=null?<span className="a" key="a">{q.ans}</span>:<span className="q" key="q">?</span>;
+              const body=on?<span className="ext" key={q.id}>{q.toks.includes('?')?q.toks.map((t,i)=>t==='?'?ans:<span key={i}>{t}</span>)
+                :<>{q.toks.map((t,i)=><span key={i}>{t}</span>)}<span>=</span>{ans}</>}</span>:<span className="ext empty">{'\u00a0'}</span>;
               return L.ex==='frame'?<div key={'X'+f} ref={on?exRef:null} className={'frame'+(f===floor?'':' dark')} style={{left:cx,top:WY(f)-fh+Math.round(fh*.2),fontSize:exFs}}>{body}</div>
                 :<div key={'X'+f} ref={on?exRef:null} className={'lamp'+(f===floor?'':' dark')} style={{left:cx,top:WY(f)-fh+Math.round(fh*.12),fontSize:exFs}}>
                   <i className="cord" style={{height:on?Math.round(fh*.12):Math.round(fh*.03)}}/><div className="shade">{body}</div></div>})}
