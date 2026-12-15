@@ -8,7 +8,7 @@ export default function CourseHeader({ hello, avatar, avatarLabel, logoutLabel, 
   parentHref?: string; parentLabel?: string
   /** מסך הורה ככפתור ברור (עמוד הילד — המפה), גם בטלפון */
   parentButton?: boolean
-  /** ״חימום״ ליד ״מסך הורה״: פותח את החימום מתי שרוצים (יפתח, לבדיקה) */
+  /** ״חימום״ ליד ״מסך הורה״: פותח את החימום מתי שרוצים (יפתח, לבדיקה). בטלפון אין לו מקום — הוא בכרטיס השיעור (LessonMini) */
   warmLabel?: string; onWarm?: () => void
 }) {
   return (
@@ -26,7 +26,7 @@ export default function CourseHeader({ hello, avatar, avatarLabel, logoutLabel, 
         <span className="hello">{hello}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
-        {onWarm && <button type="button" onClick={onWarm} className="press c-light c-parentbtn">{warmLabel}</button>}
+        {onWarm && <button type="button" onClick={onWarm} className="press c-light c-parentbtn c-warmbtn">{warmLabel}</button>}
         {parentHref && <a href={parentHref} className={parentButton ? 'press c-light c-parentbtn' : 'c-parent'}>{parentLabel}</a>}
         {/* מעבר לאפליקציה (אותו חשבון, בלי כניסה נוספת) */}
         <a href={platformHref} aria-label={platformLabel} title={platformLabel} className="press c-light"

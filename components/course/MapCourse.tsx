@@ -632,7 +632,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
           ) : (
             <LessonMini number={fill(mui.lesson, { n: lessonNo })} title={fill(mui.key, { key: lesson.key })} stageLabel={(mui.stages as Record<string, string>)[arrow]}
               done={done.includes(arrow)} progress={progress} progressLabel={mui.progress} tint={lesson.tint} deep={lesson.deep}
-              lesson={lessonNav} stage={stageNav} onStart={() => pickAndStart(arrow)} />
+              lesson={lessonNav} stage={stageNav} onStart={() => pickAndStart(arrow)}
+              skip={!act && !swap ? { label: wui.button, onSkip: openWarm } : undefined} />
           )}
           <section ref={stageRef} className="c-stage m-stage">
             {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act || shopOpen}

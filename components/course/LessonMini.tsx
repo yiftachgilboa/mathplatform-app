@@ -11,7 +11,7 @@ export default function LessonMini({ number, title, stageLabel, done, progress, 
   lesson: { onPrev?: () => void; onNext?: () => void }
   stage: { onPrev?: () => void; onNext?: () => void }
   onStart: () => void
-  /** החימום: ״ויתור״ בשורה העליונה */
+  /** בקצה השורה העליונה: ״חזרה קצרה״, ובזמן החזרה — ״מעבר לשיעור N״ */
   skip?: { label: string; onSkip: () => void }
 }) {
   const sl = useSwipe(lesson.onPrev, lesson.onNext), ss = useSwipe(stage.onPrev, stage.onNext)
