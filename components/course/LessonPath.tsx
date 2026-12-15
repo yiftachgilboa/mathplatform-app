@@ -3,9 +3,9 @@ import { useSwipe } from './useSwipe'
 
 /**
  * עמוד הילד — לוח השיעור (מתחת לדמות): שם המפתח ומספר השיעור (לא כפתור), רשימת השלבים ובר.
- * החץ מסמן את מה שיתחיל ב״התחל״. לחיצה על שלב מזיזה את החץ — בשביל הורה / ילד גדול, ולכן זה לא נראה כמו כפתור.
+ * החץ מסמן את מה שיתחיל בלחיצה על התחנה. לחיצה על שלב מתחילה אותו מיד.
  */
-export default function LessonPath({ title, number, stages, labels, done, arrow, progress, progressLabel, tint, deep, onPick, onToggle, nav, stageSwipe }: {
+export default function LessonPath({ title, number, stages, labels, done, arrow, progress, progressLabel, tint, deep, onPick, nav, stageSwipe }: {
   title: string
   number: string
   stages: number[]
@@ -18,8 +18,6 @@ export default function LessonPath({ title, number, stages, labels, done, arrow,
   tint: string
   deep: string
   onPick: (stage: number) => void
-  /** לבדיקה: דאבל־קליק מסמן שהשלב נעשה / מחזיר */
-  onToggle?: (stage: number) => void
   /** שיעור קודם / הבא — טקסט שקט מתחת לשלבים */
   nav?: { prevLabel: string; nextLabel: string; onPrev?: () => void; onNext?: () => void }
   /** גרירה לרוחב על רשימת השלבים: שלב קודם / הבא */
@@ -37,7 +35,7 @@ export default function LessonPath({ title, number, stages, labels, done, arrow,
         {stages.map(s => (
           <li key={s}>
             <button type="button" className="m-step" data-cur={s === arrow || undefined} data-done={done.includes(s) || undefined}
-              aria-current={s === arrow ? 'step' : undefined} onClick={() => onPick(s)} onDoubleClick={() => onToggle?.(s)}>
+              aria-current={s === arrow ? 'step' : undefined} onClick={() => onPick(s)}>
               <span className="m-arrow" aria-hidden>◀</span>
               {done.includes(s) && (
                 <svg className="m-check" viewBox="0 0 20 20" aria-hidden><circle cx="10" cy="10" r="10" fill="#58C9AD" /><path d="M5.5 10.3l3 3 6-6.3" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>

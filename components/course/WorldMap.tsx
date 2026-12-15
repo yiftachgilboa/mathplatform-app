@@ -72,42 +72,29 @@ const rockAt = (x: number, y: number) => noise(x / 120 + 30, y / 120, 2) * .8 + 
 /** סף היער לפי העולם: במדבר ובסלעים מעט עצים, ביער הרבה */
 const FOREST_TH: Record<string, number> = { forest: .5, meadow: .57, hills: .56, ice: .56, webwood: .57, desert: .66, rocky: .64, crystal: .64 }
 
-// ---------- אובייקט גדול לקטע (לא בכל קטע, ולא אותו סוג פעמיים ברצף): הר, אגם או מבנה ----------
-type FeatKind = 'mountain' | 'lake' | 'landmark'
+// ---------- ציון דרך לקטע (לא בכל קטע, ולא אותו סוג פעמיים ברצף): אגם קטן או מבנה קטן ----------
+// בלי הרים ובלי מבנים ענקיים (יפתח, 15.12.2026): השביל והדמות במרכז, והנוף רק מלווה אותם.
+type FeatKind = 'lake' | 'landmark'
 type Feat = { kind: FeatKind; x: number; y: number; rx: number; ry: number; side: number }
-/** מקום העיקול הקרוב (השביל בקצה הנדנוד), ב״יחידות תחנה״ */
-const bendNear = (j: number) => { const k = Math.round((j * .9 + .6 - Math.PI / 2) / Math.PI); return (Math.PI / 2 + k * Math.PI - .6) / .9 }
 function rawKind(j: number): FeatKind | null {
   if (j < 1) return null
   const h = hash(j, 101)
-  // הר רק בתוך עיקול (שם יש לו מקום בלי להסתיר את השביל), ושם ברוב הפעמים; בשאר הקטעים אגם או מבנה
-  return Math.abs(bendNear(j) - j) <= .55 && h < .65 ? 'mountain' : h < .3 ? 'lake' : h < .58 ? 'landmark' : null
+  return h < .3 ? 'lake' : h < .62 ? 'landmark' : null
 }
 function featureAt(j: number): Feat | null {
   const kind = rawKind(j)
   if (!kind || rawKind(j - 1) === kind || rawKind(j - 2) === kind) return null
   const r = (n: number) => hash(j, 200 + n)
-  let y = py(j) + (r(3) - .5) * 50
-  if (kind === 'mountain') {
-    // הר רק בתוך עיקול — איפה שהשביל בקצה הנדנוד שלו ויש מקום בצד השני (אחרת ההר מסתיר את השביל ונדחק החוצה)
-    y = py(bendNear(j)) + 20
-  }
+  const y = py(j) + (r(3) - .5) * 50
   const rx0 = roadX(y), open = rx0 < W / 2 ? 1 : -1       // הצד הרחב של השביל
-  if (kind === 'mountain') {
-    const side = open   // תמיד בצד הרחב — בצד הצר ההר נדחק החוצה ונשאר ממנו פס
-    // הבסיס מתחיל קצת אחרי השביל ונמשך אל מחוץ למפה
-    let near = side > 0 ? -Infinity : Infinity
-    for (let yy = y - 50; yy <= y + 50; yy += 10) near = side > 0 ? Math.max(near, roadX(yy)) : Math.min(near, roadX(yy))
-    const inner = near + side * (CLEAR + 30), outer = side > 0 ? W + 90 : -90
-    return { kind, x: (inner + outer) / 2, y, rx: Math.abs(outer - inner) / 2, ry: 34, side }
-  }
   const edge = rx0 + open * CLEAR, span = open > 0 ? W - edge : edge
   if (kind === 'lake') {
-    const rx = Math.min(95, 55 + r(2) * 40, span / 2 - 20)
+    const rx = Math.min(80, 50 + r(2) * 30, span / 2 - 30)
     if (rx < 40) return null
-    return { kind, x: edge + open * (rx + 18 + r(4) * Math.max(0, span - rx * 2 - 40)), y, rx, ry: rx * .42, side: open }
+    return { kind, x: edge + open * (rx + 34 + r(4) * Math.max(0, span - rx * 2 - 64)), y, rx, ry: rx * .42, side: open }
   }
-  return { kind, x: edge + open * 150, y: py(j) + 12, rx: 150, ry: 45, side: open }
+  // מבנה: באמצע השטח הפתוח, שלם בתוך המפה, עם קרחת סביבו
+  return { kind, x: edge + open * span * .52, y: py(j) - 8, rx: LANDMARK_W * .7, ry: 44, side: open }
 }
 /** האם עצם (המלבן שלו על המסך, הרגליים ב-baseY) מסתיר חלק מהשביל שמאחוריו */
 function coversRoad(b: Box, baseY: number, pad: number) {
@@ -122,19 +109,15 @@ function shadowCam(cam: any) {
   return { ...cam, L: [a * k / n, b * k / n, c / n] }
 }
 type Box = { x0: number; y0: number; x1: number; y1: number }
-/** big: האובייקט הגדול של הקטע (הר, מבנה) — גבוה מספיק כדי להיראות גם מקטעים שבערפל */
-type Item = { y: number; svg: string; box: Box; shadow: string; big?: boolean }
+type Item = { y: number; svg: string; box: Box; shadow: string }
 type Seg = { flat: string; items: Item[] }
 
 // ---------- קנה מידה: גובה יעד ביחידות המפה לכל סוג עצם (הדמות ≈ 39) ----------
-// עץ ≈ פי 2 מהדמות, בית ≈ פי 2.5 מעץ, גורד שחקים ≈ פי 2 מבית, הרים — ענקיים. הגודל נמדד מהציור עצמו.
-const TREE = 85
-const TALL_H: Record<string, number> = { tree: TREE, pine: TREE * 1.05, cactus: TREE * .62, palm: TREE * 1.15 }
-const LANDMARK_H: Record<string, number> = {
-  house: TREE * 2.5, stumpHouse: TREE * 2.3, mushroomHouse: TREE * 2.3, igloo: TREE * 1.7, ruin: TREE * 2.4,
-  stepTemple: TREE * 2.6, dome: TREE * 2.6, tower: TREE * 3.4, officeTower: TREE * 5, palm: TREE * 1.3,
-}
-const LANDMARK_W = 300     // רוחב מקסימלי למבנה רחב (מקדש, איגלו)
+// עץ ≈ פי 2 מהדמות; מבנה הוא ציון דרך קטן — קצת יותר מעץ, אף פעם לא גוש שממלא את המסך.
+const TREE = 78
+const TALL_H: Record<string, number> = { tree: TREE, pine: TREE * 1.05, cactus: TREE * .68, palm: TREE * 1.15 }
+const LANDMARK_H: Record<string, number> = { tower: TREE * 1.75, officeTower: TREE * 1.9, igloo: TREE * .9, palm: TREE * 1.3 }
+const LANDMARK_W = 120     // רוחב מקסימלי למבנה רחב (מקדש, איגלו)
 const unit = new Map<string, { h: number; w: number }>()
 /** הגובה והרוחב של עצם בגודל 100 (נמדד פעם אחת לכל סוג) */
 function unitOf(LP: any, key: string, mk: () => any) {
@@ -146,7 +129,7 @@ function unitOf(LP: any, key: string, mk: () => any) {
 
 /**
  * הקישוטים של קטע אחד (מחצי תחנה לפני ועד חצי אחרי). פיזור על רשת עם רעש, לפי שדות רציפים:
- * יער צפוף עם קצוות פרועים, מסלעות, שטחים פתוחים עם פרחים בקבוצות קטנות — ובחלק מהקטעים הר, אגם או מבנה.
+ * חורשות בצדדים, רצועה פתוחה לאורך השביל, מסלעות ופרחים בקבוצות קטנות — ובחלק מהקטעים אגם או מבנה קטן.
  * כל פריט נפרד (עם ה-y וה-box שלו): הסדר לפי עומק, ומה שעומד לפני הדמות/חיה מצויר שוב מעליה.
  */
 const SP = 34
@@ -164,9 +147,9 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
   }
   const th = FOREST_TH[w.biome] ?? .52
   const stony = w.biome === 'desert' || w.biome === 'rocky' ? LP.mat.sandstone : undefined
-  const rocky = stony ?? (w.biome === 'hills' ? LP.mat.sandstone : undefined)
   const pick = (list: any[]) => list[Math.floor(rand() * list.length)]
-  const raw: { x: number; y: number; obj: any; big?: boolean }[] = []
+  const raw: { x: number; y: number; obj: any }[] = []
+  let mark: { y: number; box: Box } | null = null   // המבנה של הקטע: שום עץ לא עומד לפניו
   let flat = ''
   const y0 = py(i - .5), y1 = py(i + .5)
   const feats = [featureAt(i - 1), featureAt(i), featureAt(i + 1)]
@@ -199,37 +182,10 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
   const desert = w.biome === 'desert'
   const rockTh = w.biome === 'desert' || w.biome === 'rocky' || w.biome === 'crystal' ? .64 : .7
 
-  // האובייקט הגדול של הקטע
+  // ציון הדרך של הקטע
   const f = feats[1]
-  if (f?.kind === 'mountain') {
-    // מסיב רחב: שורת פסגות מאחור ושורת כתפיים נמוכה לפניה, רובו מחוץ למפה — מסגרת, לא פירמידה באמצע
-    // ההר צריך ניגוד לאדמה: בשלג האבן של הקרח נבלעת בלבן — שם סלע אפור (של היום) עם שלג בפסגות; במדבר אבן החול נבלעת בחול — שם הסלע האדום של המדבר
-    const mat = w.biome === 'ice' ? LP.themes.day.mat.stone : w.biome === 'desert' ? LP.mat.mountain : rocky ?? LP.mat.stone, snow = w.biome === 'ice' ? .72 : w.biome === 'hills' ? .55 : false
-    const h = TREE * (2.8 + rand() * .7)
-    const back = LP.make.ridge({ width: h * 3.6, h, count: 3, seed: i + 3, snow, mat })
-    const front = LP.make.ridge({ width: h * 2.4, h: h * .5, count: 3, seed: i + 11, snow: false, mat })
-    const bOf = (o: any) => LP.bounds(LP.facets(o, LP.camera({ a: TILT, ox: 0, oy: 0 })))
-    const bb = bOf(back), fb = bOf(front), fy = f.y + 26
-    // הקצה הפנימי של שורת הכתפיים מתחיל קצת אחרי השביל; הפסגות נראות, והמסיב נמשך אל מחוץ למפה
-    const inner = f.x - f.side * f.rx
-    let x = inner + f.side * h * .3 - (f.side > 0 ? fb.x : fb.x + fb.w) + f.side * 10
-    const covers = (x: number) => coversRoad({ x0: x + bb.x, x1: x + bb.x + bb.w, y0: f.y + bb.y, y1: f.y + bb.y + bb.h }, f.y, 10)
-      || coversRoad({ x0: x - f.side * h * .3 + fb.x, x1: x - f.side * h * .3 + fb.x + fb.w, y0: fy + fb.y, y1: fy + fb.y + fb.h }, fy, 10)
-    for (let k = 0; k < 60 && covers(x); k++) x += f.side * 8
-    raw.push({ x, y: f.y, obj: back, big: true })
-    raw.push({ x: x - f.side * h * .3, y: fy, obj: front, big: true })
-    // הרגל של ההר מצד השביל: מפולת סלעים, ולפניה רצועת עצים מאותו מין שמסתירה את הבסיס
-    const foot = x - f.side * h * .3 + (f.side > 0 ? fb.x : fb.x + fb.w)
-    pile(foot - f.side * 8, fy + 14, 30 + rand() * 12, mat)
-    if (tall.length) {
-      const t = tallAt(foot, fy)
-      for (let k = 0; k < (desert ? 2 : 6); k++) {
-        const xx = foot + f.side * (10 + k * 26 + rand() * 10), yy = fy + 34 + rand() * 26
-        if (Math.abs(xx - roadX(yy)) > CLEAR + 14) raw.push({ x: xx, y: yy, obj: t.make({ size: tallSize(t, .78 + rand() * .2), seed: seed() }) })
-      }
-    }
-  } else if (f?.kind === 'lake') {
-    flat += LP.draw(LP.make.water({ rx: f.rx, ry: f.ry, seed: i + 1 }), LP.camera({ a: TILT, ox: f.x, oy: f.y }))
+  if (f?.kind === 'lake') {
+    flat += LP.draw(LP.make.water({ rx: f.rx, ry: f.ry * 2.2, seed: i + 1 }), LP.camera({ a: TILT, ox: f.x, oy: f.y }))
     // סלעים וצמחים על החוף
     for (let k = 0; k < 5; k++) {
       const a = rand() * 6.283, x = f.x + Math.cos(a) * (f.rx + 6), y = f.y + Math.sin(a) * (f.ry + 4)
@@ -239,13 +195,15 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
   } else if (f?.kind === 'landmark') {
     const [mk, opt] = w.landmark
     const u = unitOf(LP, 'lm:' + mk + JSON.stringify(opt), () => LP.make[mk]({ size: 100, seed: 3, ...opt }))
-    const size = 100 * Math.min((LANDMARK_H[mk] ?? TREE * 2.5) / u.h, mk === 'tower' || mk === 'officeTower' ? Infinity : LANDMARK_W / u.w)
+    const size = 100 * Math.min((LANDMARK_H[mk] ?? TREE * 1.45) / u.h, LANDMARK_W / u.w)
     const obj = LP.make[mk]({ size, seed: i + 1, ...opt })
     const bb = LP.bounds(LP.facets(obj, LP.camera({ a: TILT, ox: 0, oy: 0 })))
-    // מתחיל ליד השביל וזז החוצה עד שאינו מסתיר אותו (גם קצת מחוץ למפה)
-    let x = roadX(f.y) + f.side * (CLEAR + bb.w / 2 + 6)
-    for (let k = 0; k < 60 && coversRoad({ x0: x + bb.x, x1: x + bb.x + bb.w, y0: f.y + bb.y, y1: f.y + bb.y + bb.h }, f.y, 8); k++) x += f.side * 8
-    raw.push({ x, y: f.y, obj, big: true })
+    // שלם בתוך המפה, ואם הוא מסתיר את השביל — בלי מבנה בקטע הזה
+    const x = Math.max(14 - bb.x, Math.min(W - 14 - bb.x - bb.w, f.x))
+    if (!coversRoad({ x0: x + bb.x, x1: x + bb.x + bb.w, y0: f.y + bb.y, y1: f.y + bb.y + bb.h }, f.y, 12)) {
+      raw.push({ x, y: f.y, obj })
+      mark = { y: f.y, box: { x0: x + bb.x, x1: x + bb.x + bb.w, y0: f.y + bb.y, y1: f.y + bb.y + bb.h } }
+    }
   }
 
   // פיזור: כל נקודת רשת שייכת לקטע שה-y שלה נופל בו
@@ -255,13 +213,13 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
     const d = Math.abs(x - roadX(y)), r = hash(gx * 7, gy * 11 + 3)
     // קרחת סביב כל תחנה: היער מתרחק, והתחנה עומדת בשטח פתוח
     const j = Math.round((y - TOP) / GAP), sd = Math.hypot(x - px(j), (y - py(j)) * 1.5)
-    const fo = forestAt(x, y) - Math.max(0, 1 - sd / 110) * .35
+    const fo = forestAt(x, y) - Math.max(0, 1 - sd / 120) * .35 - Math.max(0, 1 - d / 120) * .16   // ורצועה פתוחה לאורך השביל
     if (fo > th) {
       // יער: בפנים צפוף וגבוה, בקצה דליל ונמוך
       const inner = fo > th + .07
       // קקטוסים לא גדלים צפוף כמו עצים
-      const dens = desert ? [.15, .06] : [.66, .3]
-      if (r > (inner ? dens[0] : dens[1]) || !tall.length || d < CLEAR + 14 || blocked(x, y, 10)) {
+      const dens = desert ? [.15, .06] : [.46, .2]
+      if (r > (inner ? dens[0] : dens[1]) || !tall.length || d < CLEAR + 26 || blocked(x, y, 10)) {
         if (!inner && under.length && d > CLEAR + 6 && r < .35 && !blocked(x, y, 4)) { const s = pick(under); raw.push({ x, y, obj: s.make({ size: s.size * 62, seed: seed() }) }) }
         continue
       }
@@ -277,7 +235,7 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
     }
     // פתוח: עץ בודד או זוג (אותו מין, השני קטן יותר), ופרחים/שיחים רק באשכולות
     if (d < CLEAR + 4 || blocked(x, y, 4)) continue
-    if (r > (desert ? .975 : .93) && tall.length && d > CLEAR + 14) {
+    if (r > (desert ? .975 : .955) && tall.length && d > CLEAR + 14) {
       const t = tallAt(x, y)
       raw.push({ x, y, obj: t.make({ size: tallSize(t, .75 + rand() * .2), seed: seed() }) })
       if (!desert && rand() < .45) { const xx = x + (rand() < .5 ? -1 : 1) * (18 + rand() * 10), yy = y + 6 + rand() * 8; if (Math.abs(xx - roadX(yy)) > CLEAR + 14) raw.push({ x: xx, y: yy, obj: t.make({ size: tallSize(t, .58 + rand() * .12), seed: seed() }) }) }
@@ -291,22 +249,24 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
     const cam = LP.camera({ a: TILT, ox: it.x, oy: it.y })
     const list = LP.facets(it.obj, cam)
     const bb = LP.bounds(list), box = { x0: bb.x, y0: bb.y, x1: bb.x + bb.w, y1: bb.y + bb.h }
+    if (mark && it.y > mark.y && overlap(box, mark.box)) continue
     if (coversRoad(box, it.y, 4)) continue      // שום דבר לא עומד לפני השביל ומסתיר אותו (ואת הדמות שהולכת עליו)
-    items.push({ y: it.y, svg: LP.polys(list), box, shadow: LP.castShadow(it.obj, shadowCam(cam)), big: it.big })   // צל מוטל על הקרקע, לכיוון האור
+    items.push({ y: it.y, svg: LP.polys(list), box, shadow: LP.castShadow(it.obj, shadowCam(cam)) })   // צל מוטל על הקרקע, לכיוון האור
   }
   theme(LP, 'day')
   return { flat, items }
 }
 
-/** כתמי אדמה בהירים (מראה low poly לאדמה) */
+/** אדמה: כתמים רחבים ורכים בגוון קרוב (עקומות, בלי פינות) — עומק עדין, לא צורות שמתחרות בשביל */
 function patches(i: number, c: Colors): string {
-  let seed = i * 9301 + 49297
-  const r = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280)
   let out = ''
   for (let k = 0; k < 2; k++) {
-    const cx = r() * W, cy = py(i) + (r() - .5) * GAP, rx = 70 + r() * 90, ry = 26 + r() * 22
-    const pts = Array.from({ length: 6 }, (_, j) => { const t = j / 6 * 6.283 + r() * .4; return `${(cx + Math.cos(t) * rx).toFixed(0)},${(cy + Math.sin(t) * ry).toFixed(0)}` }).join(' ')
-    out += `<polygon points="${pts}" fill="${k ? c.light : c.dark}" opacity="${k ? .45 : .18}"/>`
+    const r = (n: number) => hash(i * 2 + k, 400 + n)
+    const cx = r(0) * W, cy = py(i) + (r(1) - .5) * GAP, rx = 110 + r(2) * 110, ry = 34 + r(3) * 26, n = 7
+    const p = Array.from({ length: n }, (_, j) => { const t = j / n * 6.283, q = .78 + r(10 + j) * .4; return [cx + Math.cos(t) * rx * q, cy + Math.sin(t) * ry * q] })
+    const mid = (a: number[], b: number[]) => `${((a[0] + b[0]) / 2).toFixed(0)} ${((a[1] + b[1]) / 2).toFixed(0)}`
+    const d = p.map((a, j) => `Q${a[0].toFixed(0)} ${a[1].toFixed(0)} ${mid(a, p[(j + 1) % n])}`).join('')
+    out += `<path d="M${mid(p[n - 1], p[0])}${d}Z" fill="${k ? c.light : c.dark}" opacity="${k ? .3 : .12}"/>`
   }
   return out
 }
@@ -458,10 +418,10 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     }
     return s
   }
-  /** הקטעים סביב תחנה st: מה שבנוי, ומהקטעים שבערפל — רק האובייקטים הגדולים (הם גבוהים ונראים מעל הערפל) */
+  /** הקטעים סביב תחנה st: מה שבנוי, ועוד קטע אחד שצמרות העצים שלו מציצות מעל תחילת הערפל */
   const itemsOf = (st: number) => {
     const g = geom(st, H), wAt = worldFor(st), out: Item[] = []
-    for (let i = g.lo; i <= g.hi + 3; i++) for (const it of segOf(i, wAt(i)).items) if (i <= g.hi || it.big) out.push(it)
+    for (let i = g.lo; i <= g.hi + 1; i++) out.push(...segOf(i, wAt(i)).items)
     return out.sort((a, c) => a.y - c.y)
   }
   const worldsKey = worlds.join(',')
@@ -607,8 +567,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
       ? (window as any).requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 600) as unknown as number
     const cancel = (h: number) => 'cancelIdleCallback' in window ? (window as any).cancelIdleCallback(h) : clearTimeout(h)
     const lk = JSON.stringify(look)
-    // הקטעים שהצעד הבא צריך (גם הגדולים שבערפל) ופריימי ההליכה
-    const jobs: (() => void)[] = [1, 2, 3, 4].map(d => () => segOf(hi + d, worldAt(hi + d)))
+    // הקטעים שהצעד הבא צריך ופריימי ההליכה
+    const jobs: (() => void)[] = [1, 2].map(d => () => segOf(hi + d, worldAt(hi + d)))
     const rots = new Set<number>()
     for (let u = steps; u <= steps + 1; u += .05) rots.add(walkRot(u))
     for (const rot of rots) for (let fk = 0; fk < STEP_FRAMES; fk++) jobs.push(() => frameOf(LP, lk + 'walk' + fk + 'happy' + rot, () => LP.hero(look, { size: 100, pose: 'walk', t: fk / STEP_FRAMES / 1.5, rot, expression: 'happy' })))
@@ -640,6 +600,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     for (const b of bands) ground += patches(b.i, colorOf(b.id))
     for (let i = g.lo; i <= g.hi; i++) ground += segOf(i, wAt(i)).flat
     const line = (extra: string) => `<polyline points="${road}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`
+    // שוליים רכים: האדמה בהירה יותר ליד השביל, והעין נמשכת אליו
+    ground += line(`stroke="#fff" stroke-opacity=".07" stroke-width="${ROAD_W + 30}"`)
     ground += line(`stroke="#000" stroke-opacity=".07" stroke-width="${ROAD_W + 4}" transform="translate(0 3)"`)
     ground += line(`stroke="#e6d9b2" stroke-width="${ROAD_W + 3}"`) + line(`stroke="#fbf3da" stroke-width="${ROAD_W - 3}"`)
     for (let i = g.lo; i <= g.hi; i++) ground += nodeSvg(i, i < st ? 'done' : i === st ? 'cur' : 'next')

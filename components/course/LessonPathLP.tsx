@@ -22,6 +22,7 @@ export default function LessonPathLP({ title, number, icon, stages, labels, done
   progress: number
   progressLabel: string
   onPick: (stage: number) => void
+  /** לבדיקה: דאבל־קליק על העיגול שליד השלב מסמן שנעשה / מחזיר (לחיצה על האריח עצמו מתחילה) */
   onToggle?: (stage: number) => void
   nav?: { prevLabel: string; nextLabel: string; onPrev?: () => void; onNext?: () => void }
   stageSwipe?: { onPrev?: () => void; onNext?: () => void }
@@ -45,7 +46,7 @@ export default function LessonPathLP({ title, number, icon, stages, labels, done
             return (
               <li key={s} data-state={state}>
                 <button type="button" className="press lp-tile" aria-current={s === arrow ? 'step' : undefined}
-                  onClick={() => onPick(s)} onDoubleClick={() => onToggle?.(s)}>
+                  onClick={() => onPick(s)}>
                   <span className="lp-face">
                     <svg className="lp-ico" viewBox="0 0 24 24" aria-hidden><path d={STAGE_ICON[s] ?? STAGE_ICON[1]} /></svg>
                     <span className="lp-label">{labels[s]}</span>
@@ -56,7 +57,7 @@ export default function LessonPathLP({ title, number, icon, stages, labels, done
                     )}
                   </span>
                 </button>
-                <span className="lp-dot" aria-hidden>
+                <span className="lp-dot" aria-hidden onDoubleClick={() => onToggle?.(s)}>
                   {state === 'done' && <svg viewBox="0 0 20 20"><path d="M5.5 10.3l3 3 6-6.3" /></svg>}
                 </span>
               </li>

@@ -300,9 +300,10 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     return () => { clearTimeout(t); window.removeEventListener('pointerdown', touch) }
   }, [act, worldDone, map?.steps])
 
-  function start() {
+  /** stage: השלב שנבחר בלוח / בכרטיס; בלי — מה שהחץ מסמן (לחיצה על התחנה) */
+  function start(stage = arrow) {
     tapStation()
-    if (warm || arrow === 2 || arrow === 3) warmSpeech()   // רק בלחיצה הדפדפן מרשה קול
+    if (warm || stage === 2 || stage === 3) warmSpeech()   // רק בלחיצה הדפדפן מרשה קול
     if (!learned) { setLearned(true); try { localStorage.setItem(learnedKey, '1') } catch { /* */ } }
     ok.current = false
     testRes.current = undefined
@@ -322,7 +323,18 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       setAct({ lessonId: WARM_ID, stage: WARM, started: performance.now() })
       return
     }
-    setAct({ lessonId: lesson.id, stage: arrow, started: performance.now(), ...(arrow === 3 ? { game: pickGame(course, lesson, map) ?? undefined } : {}) })
+    setAct({ lessonId: lesson.id, stage, started: performance.now(), ...(stage === 3 ? { game: pickGame(course, lesson, map) ?? undefined } : {}) })
+  }
+
+  /** בחירת שלב בלוח מימין (או נגיעה בכרטיס בטלפון) = מתחילים אותו מיד, בלי לחיצה נוספת על המפה (יפתח, 15.12.2026) */
+  const stageRef = useRef<HTMLElement>(null)
+  function pickAndStart(stage: number) {
+    if (act || swap || worldDone || shopOpen) return
+    if (!warm) setPick(stage)
+    start(stage)
+    // טלפון: הלוח המלא מתחת למפה — גוללים אל הפעילות
+    const top = stageRef.current?.getBoundingClientRect().top ?? 0
+    if (top < 0) stageRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 
   /** ״ויתור״: החימום לא מוצע שוב עד מחר; הלוח מתחלף לשיעור */
@@ -436,7 +448,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     } else if (success) setHappy(n => n + 1)
   }
 
-  /** לבדיקה: דאבל־קליק על שלב בלוח מסמן שהוא נעשה, ועוד דאבל־קליק מחזיר. מבחן = השיעור הושג ועוברים לעולם הבא (חזרה — ״איפוס״) */
+  /** לבדיקה: דאבל־קליק על העיגול שליד שלב בלוח מסמן שהוא נעשה, ועוד דאבל־קליק מחזיר. מבחן = השיעור הושג ועוברים לעולם הבא (חזרה — ״איפוס״) */
   useEffect(() => {
     if (act) return
     const v = videoPos(videoKey(lesson.id))
@@ -578,11 +590,11 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
           <div className="m-panel" data-swap={swap ?? undefined}>
             {shownId === WARM_ID || shownId === CHECK_ID ? (lpui ? (
               <LessonPathLP key={shownId} title={wTitle} number={wNumber} icon={isCheck ? CHECK_ICON : WARM_ICON} stages={warmStages} labels={warmLabels}
-                done={warmDoneSt} arrow={warmArrow} progress={0} progressLabel={mui.progress} onPick={() => {}}
+                done={warmDoneSt} arrow={warmArrow} progress={0} progressLabel={mui.progress} onPick={s => { if (warm && s === warmArrow) pickAndStart(s) }}
                 skip={warm && !act && !swap ? { label: warmSkip, onSkip: skipWarm } : undefined} />
             ) : (
               <LessonPath key={shownId} title={wTitle} number={wNumber} stages={warmStages} labels={warmLabels} done={warmDoneSt} arrow={warmArrow} progress={0}
-                progressLabel={mui.progress} tint="#F7F3EC" deep="#FF9E42" onPick={() => {}}
+                progressLabel={mui.progress} tint="#F7F3EC" deep="#FF9E42" onPick={s => { if (warm && s === warmArrow) pickAndStart(s) }}
                 nav={{ prevLabel: '', nextLabel: warmSkip, onNext: warm && !act && !swap ? skipWarm : undefined }} />
             )) : lpui ? (
               <LessonPathLP key={panelLesson.id} title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })} icon={panelLesson.icon}
@@ -590,14 +602,14 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                 done={panelLesson.id === lesson.id ? done : [...(state.done[panelLesson.id] ?? []), ...(state.mastered.includes(panelLesson.id) ? [TEST] : [])]}
                 arrow={panelLesson.id === lesson.id ? arrow : state.mastered.includes(panelLesson.id) ? TEST : recommend(panelLesson, state.done[panelLesson.id] ?? [], null)}
                 progress={panelLesson.id === lesson.id ? progress : state.mastered.includes(panelLesson.id) ? 1 : 0} progressLabel={mui.progress}
-                onPick={s => { if (panelLesson.id === lesson.id && !act && !swap) { tapStage(); setPick(s) } }}
+                onPick={s => { if (!warm && panelLesson.id === lesson.id) pickAndStart(s) }}
                 onToggle={panelLesson.id === lesson.id ? (s => !act && !swap && toggleDone(s)) : undefined}
                 nav={panelLesson.id === lesson.id ? { prevLabel: mui.prevLesson, nextLabel: mui.nextLesson, ...lessonNav } : undefined}
                 stageSwipe={panelLesson.id === lesson.id ? stageNav : undefined} />
             ) : panelLesson.id === lesson.id ? (
               <LessonPath key={lesson.id} title={fill(mui.key, { key: lesson.key })} number={fill(mui.lesson, { n: lessonNo })} stages={stages}
                 labels={mui.stages} done={done} arrow={arrow} progress={progress} progressLabel={mui.progress}
-                tint={lesson.tint} deep={lesson.deep} onPick={s => { if (!act && !swap) { tapStage(); setPick(s) } }} onToggle={s => !act && !swap && toggleDone(s)}
+                tint={lesson.tint} deep={lesson.deep} onPick={s => { if (!warm) pickAndStart(s) }}
                 nav={{ prevLabel: mui.prevLesson, nextLabel: mui.nextLesson, ...lessonNav }} stageSwipe={stageNav} />
             ) : (   // השיעור שהסתיים, עד שהדמות מגיעה לעולם החדש
               <LessonPath key={panelLesson.id} title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })}
@@ -615,17 +627,17 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
         <main className="c-main">
           {/* טלפון: הכרטיס המצומצם מעל המפה (המלא נשאר למטה) */}
           {warm ? (
-            <LessonMini number={wNumber} title={wTitle} stageLabel={warmLabels[warmArrow]} done={false} progress={0} progressLabel={mui.progress}
+            <LessonMini number={wNumber} title={wTitle} stageLabel={warmLabels[warmArrow]} done={false} progress={0} progressLabel={mui.progress} onStart={() => pickAndStart(warmArrow)}
               tint="#F7F3EC" deep="#FF9E42" lesson={{}} stage={{}} skip={!act && !swap ? { label: warmSkip, onSkip: skipWarm } : undefined} />
           ) : (
             <LessonMini number={fill(mui.lesson, { n: lessonNo })} title={fill(mui.key, { key: lesson.key })} stageLabel={(mui.stages as Record<string, string>)[arrow]}
               done={done.includes(arrow)} progress={progress} progressLabel={mui.progress} tint={lesson.tint} deep={lesson.deep}
-              lesson={lessonNav} stage={stageNav} />
+              lesson={lessonNav} stage={stageNav} onStart={() => pickAndStart(arrow)} />
           )}
-          <section className="c-stage m-stage">
+          <section ref={stageRef} className="c-stage m-stage">
             {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act || shopOpen}
               onNext={!act && !worldDone && !swap ? () => { tapStation(); setMap(m => m && { ...m, steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], last: null }) } : undefined}
-              onArrive={swapPanel} startLabel={mui.start} onStart={act || worldDone ? undefined : start} hand={!act && !worldDone && (!learned || idleHand)} />}
+              onArrive={swapPanel} startLabel={mui.start} onStart={act || worldDone ? undefined : () => start()} hand={!act && !worldDone && (!learned || idleHand)} />}
             {act && actLesson ? (
               <div className="m-act panel-in">
                 <button type="button" className="press m-back" onClick={() => finish()} aria-label={mui.back}>
