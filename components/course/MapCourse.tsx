@@ -384,7 +384,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     }
   }
 
-  /** סוף פעילות (נגמרה או נסגרה): הדמות צועדת, ומה שנבחר בלוח — שלב ושיעור — נשאר נבחר (יפתח, 16.12.2026). עבר מבחן ← העולם הושלם */
+  /** סוף פעילות: הדמות צועדת. הצליח ← השלב שאחרי זה שנעשה (גם אם דילגו על קודמים); נסגר באמצע ← נשארים בו. עבר מבחן ← העולם הושלם, וממשיכים לשיעור הבא (יפתח, 16.12.2026) */
   function finish(passedTest?: boolean) {
     if (!act) return
     if (act.stage === WARM && warm?.check) {   // בדיקת הידע נגמרה: צעד במפה, והתוצאה נשמרת (לא מוצעת שוב). יצא באמצע = נשארת
@@ -426,9 +426,10 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
         body: JSON.stringify({ childId, courseId: course.courseId, lessonId: act.lessonId, correct: success ? 1 : 0, total: 1 }) })
         .then(() => refresh()).catch(() => {})
     }
-    // בחרו שיעור אחר מהשיעור הלינארי ← נשארים בו (ובעולם שלו), גם אחרי מבחן
+    // בחרו שיעור אחר מהשיעור הלינארי ← נשארים בו (ובעולם שלו), ואחרי מבחן ← השיעור שאחריו
     const away = lessonPick != null && lessonPick !== currentLessonIndex(course, state)
-    const nextLesson = away ? lesson : course.lessons[currentLessonIndex(course, { ...state, mastered })]
+    const awayIdx = success && act.stage === TEST ? Math.min(lessonIdx + 1, course.lessons.length - 1) : lessonIdx
+    const nextLesson = course.lessons[away ? awayIdx : currentLessonIndex(course, { ...state, mastered })]
     setMap(m => {
       if (!m) return m
       const steps = m.steps + (engaged ? 1 : 0)
@@ -442,7 +443,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     else if (act.stage === TEST && engaged) guide.noteFail()
     if (act.stage !== TEST || gameTest) refresh()
     if (success && act.stage >= 2 && act.stage <= 4) countPractice()   // סיום התנסות / משחק ← נספר; השלישי ← הדמות מזמינה לחנות
-    if (success && act.stage === TEST && !away) { setPick(null); setLessonPick(null) }   // השיעור הלינארי הושלם ← השיעור הבא, מההתחלה
+    if (success && act.stage === TEST) { setPick(null); setLessonPick(away ? awayIdx : null) }   // השיעור הבא, מההתחלה
+    else if (success) setPick(stages.find(s => s > act.stage) ?? null)
+    else if (!(act.stage === TEST && engaged)) setPick(act.stage)   // מבחן שלא עבר: כמו קודם (מה שנבחר, או ההמלצה)
     if (success && act.stage === TEST) {
       setWorldDone(act.lessonId); setCheer(true)
       setTimeout(() => { setWorldDone(null); setCheer(false) }, 3200)
