@@ -558,12 +558,10 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }
 
   const lessonNo = course.lessons.findIndex(l => l.id === lesson.id) + 1
-  /** שיעור קודם / הבא: אותה אנימציה כמו אחרי מבחן — הלוח מתקפל למעלה ויד מכניסה את השיעור החדש */
+  /** שיעור קודם / הבא: החלפה מיידית של התוכן, שאר הלוח נשאר במקומו */
   function goLesson(i: number) {
     tapStage(); setPick(null)
-    swapPending.current = true
-    setLessonPick(i)
-    setTimeout(swapPanel, 30)
+    setLessonPick(i)   // בלי אנימציה: רק השם, המספר והציור על האבן מתחלפים
   }
   // שיעור / שלב קודם והבא (חיצים, גרירה בכרטיסים)
   const lessonNav = {
@@ -607,7 +605,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                 progressLabel={mui.progress} tint="#F7F3EC" deep="#FF9E42" onPick={s => { if (warm && s === warmArrow) pickAndStart(s) }}
                 nav={{ prevLabel: '', nextLabel: warmSkip, onNext: warm && !act && !swap ? skipWarm : undefined }} />
             )) : lpui ? (
-              <LessonPathLP key={panelLesson.id} title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })} icon={panelLesson.icon}
+              <LessonPathLP key="lesson" title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })} icon={panelLesson.icon}
                 stages={pathStages(panelLesson)} labels={mui.stages}
                 done={panelLesson.id === lesson.id ? done : [...(state.done[panelLesson.id] ?? []), ...(state.mastered.includes(panelLesson.id) ? [TEST] : [])]}
                 arrow={panelLesson.id === lesson.id ? arrow : state.mastered.includes(panelLesson.id) ? TEST : recommend(panelLesson, state.done[panelLesson.id] ?? [], null)}
@@ -617,7 +615,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                 nav={panelLesson.id === lesson.id ? { prevLabel: mui.prevLesson, nextLabel: mui.nextLesson, ...lessonNav } : undefined}
                 stageSwipe={panelLesson.id === lesson.id ? stageNav : undefined} />
             ) : panelLesson.id === lesson.id ? (
-              <LessonPath key={lesson.id} title={fill(mui.key, { key: lesson.key })} number={fill(mui.lesson, { n: lessonNo })} stages={stages}
+              <LessonPath key="lesson" title={fill(mui.key, { key: lesson.key })} number={fill(mui.lesson, { n: lessonNo })} stages={stages}
                 labels={mui.stages} done={done} arrow={arrow} progress={progress} progressLabel={mui.progress}
                 tint={lesson.tint} deep={lesson.deep} onPick={s => { if (!warm) pickAndStart(s) }}
                 nav={{ prevLabel: mui.prevLesson, nextLabel: mui.nextLesson, ...lessonNav }} stageSwipe={stageNav} />
