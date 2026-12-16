@@ -1,0 +1,142 @@
+.grade-seven {
+  font-family: var(--font-rubik), Arial, sans-serif;
+}
+
+.grade-seven .g7-wrap {
+  width: min(100%, 900px);
+  margin-inline: auto;
+  padding: 16px 16px 48px;
+}
+
+.g7-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--line-2);
+  color: var(--primary);
+}
+
+.grade-seven h1 {
+  margin: 24px 0 16px;
+  font-size: clamp(24px, 5vw, 40px);
+  font-weight: 500;
+}
+.grade-seven h2 {
+  font-size: clamp(18px, 4vw, 24px);
+  font-weight: 500;
+  margin: 0 0 12px;
+}
+
+.g7-back {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 24px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.g7-chapters {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  gap: 8px;
+}
+
+.g7-tile,
+.g7-panel {
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px),
+    calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+  border: 0;
+  border-block-end: 4px solid var(--line-2);
+  background: var(--future);
+}
+.g7-tile {
+  min-height: 44px;
+  padding: 8px 16px;
+}
+button.g7-tile { cursor: pointer; }
+button.g7-tile:hover:not(:disabled) { border-block-end-color: var(--primary); }
+button.g7-tile:disabled { color: var(--muted); opacity: .75; cursor: default; }
+.grade-seven :is(button, a, summary):focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; }
+.g7-chapter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: start;
+  color: var(--muted);
+}
+.g7-chapter strong { display: block; font-weight: 500; }
+.g7-chapter small { display: block; margin-block-start: 4px; }
+.g7-chapter.g7-active { background: var(--light); color: var(--ink); border-block-end-color: var(--light-border); }
+.g7-active > :last-child { margin-inline-start: auto; }
+.g7-letter {
+  inline-size: 30px;
+  flex-shrink: 0;
+  text-align: center;
+  color: var(--primary);
+}
+.g7-panel { padding: 16px; }
+.g7-panel summary { min-height: 44px; align-content: center; cursor: pointer; }
+.g7-counter { margin-block: 0 12px; color: var(--muted); }
+.g7-example, .g7-exercise { display: grid; gap: 16px; align-items: start; }
+.g7-example p { margin: 8px 0; }
+.g7-example .g7-grid { max-width: 250px; }
+.g7-grid {
+  position: relative;
+  width: 100%;
+  max-width: 384px;
+  margin-inline: auto;
+  background: var(--surface);
+  border-radius: 14px;
+}
+.g7-grid svg { display: block; width: 100%; height: auto; }
+.g7-gridline { stroke: var(--line-2); stroke-width: 1.5; }
+.g7-axis { fill: none; stroke: var(--ink); stroke-width: 2; }
+.g7-gridlabels { fill: var(--ink); font-size: 15px; }
+.g7-given { fill: var(--primary); }
+.g7-picked { fill: var(--dot); }
+.g7-gridcorrect { stroke: var(--success); stroke-width: 2; fill: var(--success); }
+.g7-gridcorrect path { stroke-dasharray: 5 4; }
+.g7-gridpoint {
+  position: absolute;
+  width: 15.6%;
+  height: 15.6%;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: crosshair;
+}
+.g7-gridpoint:hover { outline: 1px solid var(--primary); outline-offset: -4px; }
+.g7-response { display: grid; gap: 8px; align-content: start; }
+.g7-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.g7-choices .g7-tile { background: var(--surface); padding-inline: 4px; }
+.g7-response > .g7-tile { background: var(--surface); }
+.grade-seven button.g7-primary { background: var(--primary); border-block-end-color: var(--primary-hover); color: var(--surface); }
+.grade-seven button.g7-primary:focus-visible { outline-color: var(--surface); }
+.g7-feedback, .g7-hint, .g7-solution { margin: 0; padding: 12px; background: var(--surface); border-inline-start: 4px solid var(--dot); }
+.g7-solution { border-inline-start-color: var(--success); }
+.g7-solution p { margin: 0 0 8px; }
+.g7-solution ol { margin: 0; padding-inline-start: 24px; }
+.g7-skip {
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+}
+.g7-finish { display: grid; gap: 8px; }
+.g7-finish .g7-tile { background: var(--surface); }
+
+@media (min-width: 680px) {
+  .g7-example, .g7-exercise { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  .g7-panel { padding: 24px; }
+}

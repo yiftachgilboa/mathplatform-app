@@ -26,6 +26,9 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
             {productLabels[product]}
           </Link>
         ))}
+        <Link href="/grade-7" prefetch={false} className="press c-light course-entry-tile">
+          מתמטיקה לכיתה ז׳
+        </Link>
       </nav>
     </EntryShell>
   )

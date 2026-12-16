@@ -19,6 +19,7 @@
 |--------|---------|-----|
 | אפליקציה ראשית | `mathplatform-app` | https://mathplatform-app.vercel.app |
 | אתר הבגרות 471/472 ודפי עבודה | [מסמך הפרויקט](docs/bagrut.md) | https://mathplatform-app.vercel.app/bagrut |
+| מתמטיקה לכיתה ז׳ | [מסמך המסלול](docs/grade-7.md) | https://mathplatform-app.vercel.app/grade-7 |
 | אדמין | `mathplatform-admin` | https://mathplatform-admin.vercel.app |
 
 ---
