@@ -57,7 +57,7 @@ export function useIdleAct(idle: boolean): Act | null {
 export function LiveHero({ look, act, talking = false, calm = false, className }: {
   look: Look; act: Act | null; talking?: boolean; calm?: boolean; className?: string
 }) {
-  const ref = useRef<SVGSVGElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const cur = useRef({ act, talking })
   useEffect(() => { cur.current = { act, talking } })
   const dep = JSON.stringify(look)
@@ -67,8 +67,8 @@ export function LiveHero({ look, act, talking = false, calm = false, className }
     loadArt().then(LP => {
       const el = ref.current
       if (dead || !el) return
-      el.setAttribute('viewBox', heroBox(LP))
-      const paint = painter(LP, el, TILT)
+      const paint = painter(LP, el, TILT, heroBox(LP))
+      off = paint.stop
       if (calm || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         paint.all(LP.hero(look, { size: 100, pose: 'stand', t: 0, rot: -.2, expression: 'happy' }))
         return
@@ -116,6 +116,7 @@ export function LiveHero({ look, act, talking = false, calm = false, className }
       window.addEventListener('scroll', mark, { passive: true, capture: true })
       window.addEventListener('resize', mark)
       off = () => {
+        paint.stop()
         window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerdown', onMove)
         window.removeEventListener('scroll', mark, { capture: true }); window.removeEventListener('resize', mark); ro.disconnect()
       }
@@ -131,5 +132,5 @@ export function LiveHero({ look, act, talking = false, calm = false, className }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- look לפי התוכן (dep)
   }, [dep, calm])
 
-  return <svg ref={ref} className={className} viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet" aria-hidden style={{ overflow: 'visible', display: 'block' }} />
+  return <div ref={ref} className={className} aria-hidden style={{ position: 'relative', display: 'block', aspectRatio: '100 / 120' }} />
 }

@@ -2809,7 +2809,7 @@
   });
 
   const KICK_AT = .3;
-  const LP = { KICK_AT, mind, perform, live, frame, paint, paintPolys, paintSvg, roundRect, picture, lookAt, hero, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
+  const LP = { KICK_AT, mind, perform, live, frame, surface, paint, paintPolys, paintSvg, roundRect, picture, lookAt, hero, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
   root.LP = LP;
   useTheme('day');
 })(typeof window !== 'undefined' ? window : globalThis);

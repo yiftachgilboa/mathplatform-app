@@ -272,42 +272,34 @@ function patches(i: number, c: Colors): string {
 }
 
 /**
- * דמות מונפשת עם מטמון פריימים: כל צירוף (כיוון, תנוחה, שלב בצעד) נבנה פעם אחת, ואחר כך רק מחליפים נקודות בפוליגונים.
- * בניית הגוף התלת־ממדי בכל פריים הייתה רוב העומס של המפה.
+ * דמות מונפשת עם מטמון פריימים: כל צירוף (כיוון, תנוחה, שלב בצעד) נבנה פעם אחת, והציור עצמו על canvas (LP.surface, כמו במשחקים).
+ * כשהדמות הייתה ~300 מצולעי SVG, ההליכה בטלפון חלש ירדה ל-3–10 פריימים בשנייה.
  */
-type Frame = { pts: string[]; fill: string[]; face: string }
+type Frame = { list: { pts: number[][]; fill: string; over?: boolean }[]; face: string }
 // המטמון משותף לכל הצעדים: בלעדיו כל צעד בנה מחדש את כל פריימי ההליכה (קפיצה בקצב בתחילת כל הליכה)
 const FRAMES = new Map<string, Frame>()
 function frameOf(LP: any, key: string, make: () => any): Frame {
   let f = FRAMES.get(key)
   if (!f) {
-    const cam = LP.camera({ a: TILT }), o = make(), all = LP.facets(o, cam), list = all.filter((p: any) => !p.over)
-    // מה שמסומן over (כובעי פיראטים) מצויר מעל הפנים, כמו LP.drawLayered
-    const over = all.filter((p: any) => p.over)
-    f = { pts: list.map((p: any) => p.pts.map((q: number[]) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')), fill: list.map((p: any) => p.fill),
-      face: (o.face ? LP.face(o, cam) : '') + (over.length ? LP.polys(over) : '') }
+    const cam = LP.camera({ a: TILT }), o = make()
+    f = { list: LP.facets(o, cam).map((p: any) => ({ pts: p.pts, fill: p.fill, over: p.over })), face: o.face ? LP.face(o, cam) : '' }
     if (key[0] === 'x') return f            // פריים חי (נפנוף, חגיגה) — לא נשמר
-    if (FRAMES.size > 400) FRAMES.clear()
+    if (FRAMES.size > 200) FRAMES.clear()
     FRAMES.set(key, f)
   }
   return f
 }
-function sprite(LP: any, el: SVGSVGElement) {
-  const g = document.createElementNS(NS, 'g'), fg = document.createElementNS(NS, 'g')
-  el.replaceChildren(g, fg)
-  const pool: SVGPolygonElement[] = []
+function sprite(LP: any, el: HTMLElement, vb: number[]) {
+  const sf = LP.surface(el, vb)
   let cur: Frame | null = null
-  return (key: string, make: () => any) => {
-    const f = frameOf(LP, key, make)
-    if (f === cur) return
-    cur = f
-    for (let i = 0; i < Math.max(f.pts.length, pool.length); i++) {
-      let p = pool[i]
-      if (!p) { p = document.createElementNS(NS, 'polygon'); p.setAttribute('stroke-width', '.7'); p.setAttribute('stroke-linejoin', 'round'); g.appendChild(p); pool.push(p) }
-      if (i >= f.pts.length) { p.setAttribute('points', ''); continue }
-      p.setAttribute('points', f.pts[i]); p.setAttribute('fill', f.fill[i]); p.setAttribute('stroke', f.fill[i])
-    }
-    if (fg.innerHTML !== f.face) fg.innerHTML = f.face
+  return {
+    paint: (key: string, make: () => any) => {
+      const f = frameOf(LP, key, make)
+      if (f === cur) return
+      cur = f
+      sf.draw(f.list, f.face, performance.now())
+    },
+    stop: sf.stop as () => void,
   }
 }
 /** כמה פריימים בצעד של הדמות */
@@ -319,16 +311,25 @@ const walkRot = (u: number) => {
 }
 
 /** הסדר בשכבה החיה: עצם עם y (רגליים) ואלמנט */
-type Actor = { key: number; el: Element }
+type Actor = { key: number; el: HTMLElement }
 
-/** אלמנט svg קטן משלו בשכבה החיה: תזוזה = transform (בלי ציור מחדש), עומק = z-index */
-type Put = (el: SVGSVGElement, x: number, y: number) => void
-function spriteEl(root: HTMLElement, w: number, h: number, s: number, moving: boolean) {
-  const el = document.createElementNS(NS, 'svg')
-  el.setAttribute('overflow', 'visible')
+/** אלמנט קטן משלו בשכבה החיה: תזוזה = transform (בלי ציור מחדש), עומק = z-index */
+type Live = HTMLElement | SVGSVGElement
+type Put = (el: Live, x: number, y: number) => void
+function spriteEl<T extends Live>(root: HTMLElement, el: T, w: number, h: number, s: number, moving: boolean): T {
   el.style.cssText = `position:absolute;left:0;top:0;width:${(w * s).toFixed(1)}px;height:${(h * s).toFixed(1)}px;overflow:visible${moving ? ';will-change:transform' : ''}`
   root.appendChild(el)
   return el
+}
+const svgEl = () => document.createElementNS(NS, 'svg')
+/** עצם שעומד לפני הדמות: תמונה שמצוירת פעם אחת */
+function itemPic(LP: any, svg: string, b: Box, s: number) {
+  const cv = document.createElement('canvas'), k = s * Math.min(2, window.devicePixelRatio || 1)
+  cv.width = Math.ceil((b.x1 - b.x0) * k); cv.height = Math.ceil((b.y1 - b.y0) * k)
+  const c = cv.getContext('2d')!
+  c.setTransform(k, 0, 0, k, -b.x0 * k, -b.y0 * k)
+  LP.paintSvg(c, svg)
+  return cv
 }
 
 const overlap = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
@@ -347,7 +348,7 @@ function nodeSvg(i: number, state: 'done' | 'cur' | 'next'): string {
  * steps גדל ← הדמות הולכת לתחנה הבאה והמצלמה יורדת איתה; תחנה חדשה צצה מהערפל למטה.
  *
  * ביצועים: שלוש שכבות — קבועה (אדמה, שביל, עצמים: תמונה אחת על canvas, מצוירת פעם אחת לכל צעד, אחרי ההליכה),
- * חיה (הדמות והעצמים שעומדים לפניה, svg קטנים) ועליונה (ערפל, אזורי לחיצה). המצלמה זזה ב-transform של CSS.
+ * חיה (הדמות והעצמים שעומדים לפניה, canvas קטנים) ועליונה (ערפל, אזורי לחיצה). המצלמה זזה ב-transform של CSS.
  * אסור להחזיר את השכבה הקבועה ל-svg בדף: ~10 אלף אלמנטים תקעו את הדף גם בלי תנועה.
  */
 export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, paused = false, startLabel, onStart, hand = false, onArrive, onNext }: {
@@ -419,9 +420,9 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     return s
   }
   /** הקטעים סביב תחנה st: מה שבנוי, ועוד קטע אחד שצמרות העצים שלו מציצות מעל תחילת הערפל */
-  const itemsOf = (st: number) => {
+  const itemsOf = (st: number, lo = geom(st, H).lo) => {
     const g = geom(st, H), wAt = worldFor(st), out: Item[] = []
-    for (let i = g.lo; i <= g.hi + 1; i++) out.push(...segOf(i, wAt(i)).items)
+    for (let i = lo; i <= g.hi + 1; i++) out.push(...segOf(i, wAt(i)).items)
     return out.sort((a, c) => a.y - c.y)
   }
   const worldsKey = worlds.join(',')
@@ -451,6 +452,13 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   })
 
   // ---- הדמות, החיות והעצמים שלפניהן: לולאה אחת, בלי רינדור של React בכל פריים ----
+  const pausedRef = useRef(paused)
+  useEffect(() => { pausedRef.current = paused })
+  /** עבודת הכנה מחכה שהדמות תגיע: באמצע ההליכה היא תוקעת אותה */
+  const afterWalk = (fn: () => void) => {
+    const id = window.setInterval(() => { if (pos.current >= steps - .001 || pausedRef.current) { clearInterval(id); fn() } }, 400)
+    return () => clearInterval(id)
+  }
   const lookRef = useRef(look)
   const cheerRef = useRef(!!cheer)
   const arriveRef = useRef(onArrive)
@@ -463,7 +471,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     const sc = scale, Y = Y0
     const put: Put = (el, x, y) => { el.style.transform = `translate3d(${(x * sc).toFixed(1)}px,${((y - Y) * sc).toFixed(1)}px,0)` }
     // הטבעת סביב התחנה הנוכחית — תמיד מתחת לכל השאר
-    const ringEl = spriteEl(live, 72, 34, sc, false)
+    const ringEl = spriteEl(live, svgEl(), 72, 34, sc, false)
     ringEl.setAttribute('viewBox', '-36 -17 72 34'); ringEl.style.zIndex = '0'
     // הפעימה על האלמנט עצמו (scale/opacity): הכרטיס הגרפי מזיז אותה בלי לצייר מחדש
     ringEl.innerHTML = '<ellipse cx="0" cy="0" rx="32" ry="14" fill="none" stroke="#fff" stroke-width="3"/>'
@@ -474,12 +482,11 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     const hvb = [b.x - 14, b.y - 16, b.w + 28, b.h + 20]
     const HH = phone ? HERO_H * 2 : HERO_H
     const hw = HH * hvb[2] / hvb[3]
-    const hero = spriteEl(live, hw, HH, sc, true)
-    hero.setAttribute('viewBox', hvb.map(n => n.toFixed(1)).join(' '))
-    const paint = sprite(LP, hero)
+    const hero = spriteEl(live, document.createElement('div'), hw, HH, sc, true)
+    const { paint, stop } = sprite(LP, hero, hvb)
     // הצל של הדמות: אלמנט משלו מתחתיה, זז איתה
-    const heroShadow = spriteEl(live, hw, HH, sc, true)
-    heroShadow.setAttribute('viewBox', hero.getAttribute('viewBox')!); heroShadow.style.zIndex = '1'
+    const heroShadow = spriteEl(live, svgEl(), hw, HH, sc, true)
+    heroShadow.setAttribute('viewBox', hvb.map(n => n.toFixed(1)).join(' ')); heroShadow.style.zIndex = '1'
     heroShadow.innerHTML = `<g fill="#1d2a10" opacity=".26">${LP.castShadow(LP.hero(lookRef.current, { size: 100, pose: 'stand', t: 0 }), shadowCam(LP.camera({ a: TILT })))}</g>`
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -489,7 +496,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     const target = steps
     if (still && from < target) setTimeout(() => arriveRef.current?.(), 0)
     if (from > target || still) from = target          // איפוס / בלי תנועה: קפיצה
-    if (from < target) walkStart = t0 + 40
+    // יוצאים לדרך רק כשהנוף של התחנה מצויר: ציור באמצע ההליכה תקע אותה, והתמונה הקודמת לא מכסה את כל הדרך (פס לבן בצד)
+    const landKey = picKey(steps)
     const dur = Math.min(4, target - from) * WALK_MS
     let stepN = -1
 
@@ -500,24 +508,24 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     const actors: Actor[] = [{ key: py(from), el: hero }]
     for (const it of items) {
       if (!areas.some(a => it.y > a.foot && overlap(a, it.box))) continue   // רק מה שיכול לעמוד לפני הדמות/החיה
-      const bx = it.box, el = spriteEl(live, bx.x1 - bx.x0 + 4, bx.y1 - bx.y0 + 4, sc, false)
-      el.setAttribute('viewBox', `${bx.x0 - 2} ${bx.y0 - 2} ${bx.x1 - bx.x0 + 4} ${bx.y1 - bx.y0 + 4}`)
-      el.innerHTML = it.svg
-      put(el, bx.x0 - 2, bx.y0 - 2)
+      const bx = { x0: it.box.x0 - 2, y0: it.box.y0 - 2, x1: it.box.x1 + 2, y1: it.box.y1 + 2 }
+      const el = spriteEl(live, itemPic(LP, it.svg, bx, sc), bx.x1 - bx.x0, bx.y1 - bx.y0, sc, false)
+      put(el, bx.x0, bx.y0)
       actors.push({ key: it.y, el })
     }
-    const zs = new Map<Element, string>()
+    const zs = new Map<HTMLElement, string>()
     const sort = () => {
       for (const a of actors) {
         const z = String(Math.round(a.key * 4) + 100000)
-        if (zs.get(a.el) !== z) { zs.set(a.el, z); (a.el as SVGSVGElement).style.zIndex = z }
+        if (zs.get(a.el) !== z) { zs.set(a.el, z); a.el.style.zIndex = z }
       }
     }
 
     const frame = (now: number) => {
       const t = (now - t0) / 1000
-      let u = target, pose = 'stand', expression: string | undefined = 'happy'
-      if (from < target) {
+      let u = from, pose = 'stand', expression: string | undefined = 'happy'
+      if (from < target && !walkStart && (shown.current?.key === landKey || now - t0 > 4000)) walkStart = now + 40
+      if (from < target && walkStart) {
         const k = Math.max(0, Math.min(1, (now - walkStart) / dur))
         const e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
         u = from + (target - from) * e
@@ -556,7 +564,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     }
     sort()
     raf = requestAnimationFrame(frame)
-    return () => { cancelAnimationFrame(raf); live.replaceChildren() }
+    return () => { cancelAnimationFrame(raf); stop(); live.replaceChildren() }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- worlds / lessonId / items: נבנים מחדש עם הצעד
   }, [LP, steps, H, paused, items, scale, VW, phone])
 
@@ -574,16 +582,20 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     for (const rot of rots) for (let fk = 0; fk < STEP_FRAMES; fk++) jobs.push(() => frameOf(LP, lk + 'walk' + fk + 'happy' + rot, () => LP.hero(look, { size: 100, pose: 'walk', t: fk / STEP_FRAMES / 1.5, rot, expression: 'happy' })))
     let h = 0
     const next = () => { const job = jobs.shift(); if (!job) return; job(); h = idle(next) }
-    h = idle(next)
-    return () => cancel(h)
+    const off = afterWalk(() => { h = idle(next) })
+    return () => { off(); cancel(h) }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- segOf / worldAt נגזרים מאלה
   }, [LP, hi, steps, paused, look, lessonId, worldsKey])
 
   // ---- השכבה הקבועה: תמונה אחת על canvas לכל צעד ----
   // כשהשכבה הייתה svg בדף (~10 אלף אלמנטים) הדפדפן עבד עליה גם בלי תנועה, והכול נתקע.
   // הציור לוקח רגע, אז את התמונה של הצעד הבא מציירים מראש בזמן מת, והחלפה היא רק החלפת אלמנט (בלי ריצוד).
+  /** מאיפה הדמות יוצאת אל תחנה st: בדרך כלל התחנה שלפניה, ורחוק יותר אם התקדמו כמה תחנות בבת אחת */
+  const startOf = (st: number) => st === steps ? Math.max(st - 4, Math.min(st - 1, pos.current)) : st - 1
   const layerOf = (st: number) => {
     const g = geom(st, H), wAt = worldFor(st), q = (n: number) => +n.toFixed(1)
+    const back = (st - 1 - startOf(st)) * GAP      // התמונה מכסה את כל הדרך של ההליכה
+    if (back > 0) { g.Y0 -= back; g.LH += back; g.lo = Math.max(0, Math.floor((g.Y0 - TOP) / GAP - .5)) }
     const bands: { y: number; h: number; fill: string; i: number; id: string }[] = []
     for (let i = Math.max(0, g.lo - 1); i <= g.hi + 3; i++) {
       const id = wAt(i)
@@ -605,7 +617,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     ground += line(`stroke="#000" stroke-opacity=".07" stroke-width="${ROAD_W + 4}" transform="translate(0 3)"`)
     ground += line(`stroke="#e6d9b2" stroke-width="${ROAD_W + 3}"`) + line(`stroke="#fbf3da" stroke-width="${ROAD_W - 3}"`)
     for (let i = g.lo; i <= g.hi; i++) ground += nodeSvg(i, i < st ? 'done' : i === st ? 'cur' : 'next')
-    const its = itemsOf(st)
+    const its = itemsOf(st, g.lo)
     return { ...g, ground, shadows: its.map(it => it.shadow).join(''), items: its }
   }
   // מפתח לתמונה: התחנה, העולמות שבה וגודל החלון (העולם של תחנה עתידית = השיעור הנוכחי, כך שהמפתח שהוכן מראש מתאים)
@@ -653,7 +665,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     const L = layerOf(st)
     // לרוחב: רק מה שהמצלמה יכולה לראות בהליכה אל התחנה (בטלפון — רצועה צרה; במחשב — הכול)
     let lx = W, rx = 0
-    for (let u = st - 1; u <= st + .001; u += .1) { const c = camXOf(u); lx = Math.min(lx, c); rx = Math.max(rx, c) }
+    for (let u = startOf(st); u <= st + .001; u += .1) { const c = camXOf(u); lx = Math.min(lx, c); rx = Math.max(rx, c) }
     const X0 = Math.max(-10, lx - VW / 2 - 60), X1 = Math.min(W + 10, rx + VW / 2 + 60)
     // בטלפון תמונה קלה יותר
     let dpr = Math.min(phone ? 1.5 : 2, window.devicePixelRatio || 1)
@@ -675,7 +687,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
       cur.b = { x0: Math.min(cur.b.x0, it.box.x0), y0: Math.min(cur.b.y0, it.box.y0), x1: Math.max(cur.b.x1, it.box.x1), y1: Math.max(cur.b.y1, it.box.y1) }
     }
     const pause = () => new Promise<void>(res => calm && 'requestIdleCallback' in window
-      ? (window as any).requestIdleCallback(() => res(), { timeout: 1500 }) : setTimeout(res, 0))
+      ? (window as any).requestIdleCallback(() => res(), { timeout: 500 }) : setTimeout(res, 0))
     for (const c of chunks) {
       await pause()
       if (dead()) { free({ cv } as Pic); return null }
@@ -697,12 +709,12 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
 
   useEffect(() => {
     if (!LP) return
-    let dead = false, timer = 0
+    let dead = false, timer = 0, off = () => {}
     const isDead = () => dead
     const key = picKey(steps)
     const ahead = () => {
       // הצעד הבא: בזמן מת, אחרי שההליכה נגמרה, בחתיכות קטנות
-      timer = window.setTimeout(() => {
+      off = afterWalk(() => {
         const k2 = picKey(steps + 1)
         if (ready.current.has(k2)) return
         paintLayer(steps + 1, isDead, true).then(p => {
@@ -710,7 +722,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
           if (dead) { free(p); return }
           ready.current.set(k2, p); keepOnly([key, k2])
         })
-      }, 2600)
+      })
     }
     const go = (calm: boolean) => paintLayer(steps, isDead, calm).then(p => {
       if (!p) return
@@ -724,7 +736,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     // לחיצות מהירות: מחכים רגע, כדי לא לצייר כל תחנה בדרך
     else if (shown.current) timer = window.setTimeout(() => go(false), 150)
     else go(false)
-    return () => { dead = true; clearTimeout(timer) }
+    return () => { dead = true; clearTimeout(timer); off() }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- paintLayer / picKey נגזרים מאלה
   }, [LP, steps, size.w, size.h, lessonId, worldsKey])
   // יציאה מהעמוד: משחררים את כל התמונות

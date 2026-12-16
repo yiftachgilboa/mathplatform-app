@@ -60,7 +60,7 @@ export default function SelectChildClient({ userEmail, accessCode, looks }: Prop
     <>
       <style>{`
         .sc-hero { width: 96px; height: 112px; display: block; }
-        .sc-hero svg { width: 100%; height: 100%; display: block; }
+        .sc-hero > div { width: 100%; height: 100%; display: block; }
         @keyframes twinkle {
           0%, 100% { opacity: 0.15; transform: scale(1); }
           50%       { opacity: 1;    transform: scale(1.5); }

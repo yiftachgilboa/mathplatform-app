@@ -28,59 +28,43 @@ export function useArt(): any {
   return art
 }
 
-const NS = 'http://www.w3.org/2000/svg'
+/** מסגרת ״x y w h״ ← מספרים */
+export const boxOf = (vb: string) => vb.split(' ').map(Number)
 
-/** מצייר אובייקט לתוך svg עם מאגר פוליגונים קבוע. all = הכול, face = רק שכבת הפנים (זול). */
-export function painter(LP: any, el: SVGSVGElement, tilt: number) {
-  // שכבות: הפוליגונים, הפנים, ומעליהם מה שמסומן over (כובעי פיראטים — כמו LP.drawLayered)
-  const g = document.createElementNS(NS, 'g'), fg = document.createElementNS(NS, 'g'), og = document.createElementNS(NS, 'g')
-  const pools: SVGPolygonElement[][] = [[], []]
-  el.replaceChildren(g, fg, og)
-  const cam = LP.camera({ a: tilt })
-  const face = (o: any) => { if (o.face) fg.innerHTML = LP.face(o, cam) }
-  const fillLayer = (layer: SVGGElement, pool: SVGPolygonElement[], list: any[]) => {
-    for (let i = 0; i < Math.max(list.length, pool.length); i++) {
-      let p = pool[i]
-      if (!p) {
-        p = document.createElementNS(NS, 'polygon')
-        p.setAttribute('stroke-width', '.7'); p.setAttribute('stroke-linejoin', 'round')
-        layer.appendChild(p); pool.push(p)
-      }
-      const f = list[i]
-      if (!f) { p.setAttribute('points', ''); continue }
-      p.setAttribute('points', f.pts.map((q: number[]) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '))
-      p.setAttribute('fill', f.fill); p.setAttribute('stroke', f.fill)
-    }
-  }
-  const all = (o: any) => {
-    const list = LP.facets(o, cam)
-    fillLayer(g, pools[0], list.filter((f: any) => !f.over))
-    fillLayer(og, pools[1], list.filter((f: any) => f.over))
-    face(o)
-  }
-  return { all, face }
+/**
+ * מצייר אובייקט לתוך <div> על canvas, באותו מנוע של המשחקים (LP.surface): לא מאות מצולעי SVG שהדפדפן מסדר מחדש בכל פריים.
+ * all = הכול, face = רק הפנים (הגוף האחרון נשאר). stop = בסיום.
+ */
+export function painter(LP: any, el: HTMLElement, tilt: number, vb: string) {
+  const box = boxOf(vb), cam = LP.camera({ a: tilt })
+  el.style.aspectRatio = `${box[2]} / ${box[3]}`
+  const sf = LP.surface(el, box)
+  let list: any[] = []
+  const face = (o: any) => sf.draw(list, o.face ? LP.face(o, cam) : '', performance.now())
+  const all = (o: any) => { list = LP.facets(o, cam); face(o) }
+  return { all, face, stop: sf.stop as () => void }
 }
 
 /**
  * אובייקט חי מהספרייה: build(LP, t) → אובייקט. run = מצויר שוב ושוב (עד until שניות), אחרת פריים אחד.
- * מאגר פוליגונים קבוע, בלי innerHTML בכל פריים (כמו במשחקים). משנים dep כדי לצייר מחדש.
+ * משנים dep כדי לצייר מחדש.
  */
 export default function LowPoly({ build, viewBox, tilt, run = false, until, fps = 20, dep, label, className }: {
   build: (LP: any, t: number) => any
   viewBox: (LP: any) => string
   tilt: number; run?: boolean; until?: number; fps?: number; dep: string; label?: string; className?: string
 }) {
-  const ref = useRef<SVGSVGElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const fns = useRef({ build, viewBox })
   useEffect(() => { fns.current = { build, viewBox } })
 
   useEffect(() => {
-    let raf = 0, dead = false
+    let raf = 0, dead = false, stop = () => {}
     loadArt().then(LP => {
       const el = ref.current
       if (dead || !el) return
-      el.setAttribute('viewBox', fns.current.viewBox(LP))
-      const paint = painter(LP, el, tilt)
+      const paint = painter(LP, el, tilt, fns.current.viewBox(LP))
+      stop = paint.stop
       const draw = (t: number) => paint.all(fns.current.build(LP, t))
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       if (!run || still) { draw(run && until != null ? until : 0); return }
@@ -95,9 +79,9 @@ export default function LowPoly({ build, viewBox, tilt, run = false, until, fps 
       }
       raf = requestAnimationFrame(loop)
     }).catch(() => { /* ראו useArt */ })
-    return () => { dead = true; cancelAnimationFrame(raf) }
+    return () => { dead = true; cancelAnimationFrame(raf); stop() }
   }, [dep, run, until, fps, tilt])
 
-  return <svg ref={ref} className={className} viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet"
-    role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} style={{ overflow: 'visible', display: 'block' }} />
+  return <div ref={ref} className={className}
+    role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} style={{ position: 'relative', display: 'block', aspectRatio: '100 / 120' }} />
 }
