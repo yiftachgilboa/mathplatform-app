@@ -1,0 +1,113 @@
+/* Course palette, applied across the standalone Bagrut screens. */
+@import url("https://fonts.googleapis.com/css2?family=Rubik:wght@400..900&display=swap");
+
+:root {
+  --bg:#FFFEFA;--surface:#FFF;--ink:#33373B;--ink-soft:#4A4F54;--muted:#6B7177;--navy:#3A3F44;
+  --primary:#176FBE;--primary-hover:#0B5FA9;--light:#DFF6EE;--light-border:#B7E8D7;--light-hover:#CDEFE2;
+  --line:#E1EDF1;--line-2:#D6E3ED;--future:#F3F8FB;--dot:#FF9E42;--success:#58C9AD;--warn:#FDBD22;
+  --mint:var(--light);
+  --green:var(--primary);
+  --yellow:var(--warn);
+  --paper:var(--bg);
+  --lilac:var(--future);
+  --plum:var(--navy);
+  --peach:var(--dot);
+}
+body,
+body[data-palette="471"] {
+  --ink:#33373B;
+  --muted:#6B7177;
+  --line:#E1EDF1;
+  --green:var(--primary);
+  --plum:var(--navy);
+  --lilac:var(--future);
+  background:var(--bg);
+  color:var(--ink);
+  font-family:Rubik,Arial,sans-serif;
+}
+h1,h2,h3 { color:var(--ink); }
+h1 { font-weight:750; letter-spacing:-.025em; }
+h2,h3 { font-weight:650; }
+.game-header .wordmark { color:var(--navy); }
+.game-header .wordmark span { color:var(--dot); }
+body:has(.form-picker,.welcome,.sessions) .game-header .wordmark { color:white; }
+body:has(.form-picker,.welcome,.sessions) .game-header .wordmark span { color:var(--dot); }
+
+button,select,.form-half { font-family:inherit; }
+button:not(.form-half),select {
+  min-height:44px;
+  border-radius:13px;
+  transition:transform .2s,background-color .2s,border-color .2s,color .2s;
+}
+button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible {
+  outline:3px solid var(--primary); outline-offset:3px;
+}
+button:disabled { cursor:default; }
+body :is(.round-back,#sound-toggle) {
+  background:var(--light); color:var(--navy); border:1px solid var(--light-border);
+  border-radius:50%; box-shadow:none;
+}
+body:has(.welcome,.sessions) .game-header button#sound-toggle {
+  background:var(--light); color:var(--navy); border-color:var(--light-border);
+}
+body :is(.icon-button,.carousel-main,.pick-grid button,.exam-buttons button,.change-year,.vector-zoom,.explanation-continue),
+body[data-palette="471"] :is(.category-picker,.exam-buttons) .icon-button {
+  background:var(--light); color:var(--navy); border:1px solid var(--light-border);
+  box-shadow:none;
+}
+body :is(.round-back,#sound-toggle,.icon-button,.carousel-main,.pick-grid button,.exam-buttons button,.change-year,.vector-zoom,.explanation-continue):hover:not(:disabled) {
+  background:var(--light-hover); border-color:var(--light-border);
+}
+body :is(.icon-button,button.on,button[aria-pressed="true"]):is(.on,[aria-pressed="true"]):not(#sound-toggle) {
+  background:var(--light-hover); color:var(--navy); border-color:var(--light-border);
+}
+body :is(.play,.next,.section-tools .advance,.section-tools .ready,.explanation-continue:has(.icon-thumbUp)) {
+  background:var(--primary); color:#fff; border:1px solid var(--primary); box-shadow:none;
+}
+body :is(.play,.next,.section-tools .advance,.section-tools .ready,.explanation-continue:has(.icon-thumbUp)):hover:not(:disabled) {
+  background:var(--primary-hover); color:#fff; border-color:var(--primary-hover);
+}
+body :is(.play,.next):active:not(:disabled) { box-shadow:none; }
+body :is(.answer-choice,select,.years button,.actions button:not(.next)) {
+  background:var(--future); color:var(--ink); border:1px solid var(--line-2);
+}
+body .answer-choice.incorrect { background:var(--line); color:var(--muted); border-color:var(--line-2); }
+body :is(.answer-choice.correct,.answer-choice.is-correct) {
+  background:var(--light); color:var(--navy); border-color:var(--success);
+}
+body :is(.choice-feedback,.quiz-score,.exam-heading,.chosen-topic,.source) { color:var(--navy); }
+body :is(.panel,dialog),body[data-palette="471"] .practice .panel {
+  background:var(--surface); color:var(--ink); border-color:var(--line);
+}
+body :is(.intro,.formulae div,.sheet-grid section,.context,.solution,.formula-step,.examples) {
+  background:var(--future); color:var(--ink); border-color:var(--line);
+}
+body :is(.hint,.practice .hint) { background:#fff4d2; color:var(--ink); border-color:var(--warn); }
+body :is(.step,.regression-table :is(th,td),.probability-aid :is(th,td)) { border-color:var(--line-2); }
+body dialog::backdrop { background:#3a3f4480; }
+
+.form-picker {
+  background:
+    linear-gradient(to right,#185b50a6 0 33.333%,#22566e9e 33.333% 66.667%,#164b819e 66.667% 100%),
+    url('garden.webp') center 58% / cover no-repeat;
+}
+.form-picker h1,.form-half { color:white; }
+.form-half { text-shadow:0 2px 14px #26364d; }
+.form-half:hover { background:#ffffff14; }
+.form-half:focus-visible { outline-color:white; outline-offset:-7px; }
+.form-picker[data-selected="471"] { --selected-color:#176fbe; }
+.form-picker[data-selected="472"] { --selected-color:#245d73; }
+body :is(.welcome,.sessions,.finished) { border-color:var(--line); }
+body :is(.welcome-copy,.session-copy)::before,
+body[data-palette="471"] :is(.welcome-copy,.session-copy)::before {
+  background:radial-gradient(ellipse,#fffefaf7 0,#f7f3ece6 53%,transparent 77%);
+}
+body :is(.welcome-copy,.session-copy,.finished) h1 { color:var(--navy); }
+@media(max-width:560px) {
+  .form-picker {
+    background:linear-gradient(#164b819e,#22566e9e 55%,#185b50a6),url('garden.webp') center / cover;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  button:not(.form-half),select { transition:none; }
+}
