@@ -94,12 +94,13 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 <svg id="scene" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="dayG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF0B8" stop-opacity=".62"/><stop offset="1" stop-color="#FFD95A" stop-opacity="0"/></linearGradient>
+    <clipPath id="outClip"><rect id="outClipR"/></clipPath>
     <clipPath id="doorClip"><rect id="doorClipR"/></clipPath>
     <filter id="mglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>
     <filter id="towerGlow" x="-60%" y="-30%" width="220%" height="160%"><feDropShadow id="towerGlowS" dx="0" dy="0" stdDeviation="0" flood-color="#FFD95A" flood-opacity="1"/></filter>
   </defs>
   <g id="tower"></g>
-  <g id="door"><g id="doorBack"></g><g clip-path="url(#doorClip)"><g id="outG"></g></g><g clip-path="url(#doorClip)"><g id="doorPanel"><g id="slab"></g><g id="emblem"></g><g id="tilesG"></g></g></g><g id="doorFrame"></g></g>
+  <g id="door"><g id="doorBack"></g><g clip-path="url(#outClip)"><g id="outG"></g></g><g clip-path="url(#doorClip)"><g id="doorPanel"><g id="slab"></g><g id="emblem"></g><g id="tilesG"></g></g></g><g id="doorFrame"></g></g>
   <g id="torchG" pointer-events="none"></g>
   <g id="dayLight" pointer-events="none"></g>
   <g id="heroWrap"><g id="heroBody"></g></g>
@@ -468,6 +469,7 @@ const OUT=(()=>{const PA=mix(INK,GOLD.top,.18),c=(k,o,x,y)=>LP.draw(LP.make[k](o
     c('bush',{size:46,seed:3},96,700)+c('bush',{size:38,seed:8},424,694)+c('flower',{size:34,seed:2},142,704)+c('flower',{size:30,seed:5},392,706)+c('flower',{size:26,seed:9},70,676)}})();
 /* the part of the scene seen through the opening: as high as the opening, so the sun is never cut, the path in the middle */
 function outView(){const S=L.slab,w=640*(S.x1-S.x0)/(S.y1-S.y0);return [Math.max(0,240-w/2),70,w,640]}
+const sillY=()=>L.slab.y1-L.ft*.275;   // the far edge of the sill: the temple's steps go down behind it
 let OPEN=0;   // 0 = closed, 1 = the slab is all in the wall
 function drawDoor(){
   const D=L.door,F=L.shelf,ft=L.ft,S=L.slab,V=outView(),sw=S.x1-S.x0,sh=S.y1-S.y0,pg=(q,c,o='')=>`<polygon points="${ptsStr(q)}" fill="${c}"${o}/>`;
@@ -488,6 +490,7 @@ function drawDoor(){
     pg([[X(.7),y],[F.x1,y],[F.x1-c,F.y1],[X(.74),F.y1]],shade(SHELF,-.2));
   $('doorFrame').innerHTML=f;
   const k=$('doorClipR');k.setAttribute('x',S.x0);k.setAttribute('y',S.y0);k.setAttribute('width',sw);k.setAttribute('height',sh);
+  const o=$('outClipR');o.setAttribute('x',S.x0);o.setAttribute('y',S.y0);o.setAttribute('width',sw);o.setAttribute('height',sillY()-S.y0);   // outside, the sill hides what is below it
   $('slab').innerHTML=slabMarkup(Q);drawEmblem();setOpen(OPEN);
 }
 /* the slab slides to the right into the wall, and back; the daylight falls on the floor through what is open */
@@ -543,22 +546,28 @@ setInterval(()=>{if(!busy&&Q&&TILES.length&&!chest&&performance.now()-lastAct>15
 const HERO_UNITS=LP.bounds(LP.facets(LP.hero(LOOK,{pose:'stand'}),CAM)).h;
 LP.perform($('heroBody'),{a:.3,fps:30,mind:LP.mind({turn:.3}),make:p=>LP.hero(LOOK,p),
   input:()=>({pose:H.pose,expression:H.expr,look:H.look,idle:H.idle,rot:H.rot})});
-/* the way out: from the floor, over the sill and up the path in the meadow, smaller as it goes. [x, y, size] on the screen */
+/* the way out, H.out: 0-1 over the floor to the sill, 1-2 down the temple's three steps (the sill hides the body, a third each step),
+   2-3 far away on the path: it comes up from behind the sill, as small as the trees by it ask. → [x, y, size] on the screen */
+const OUT_H=40;   // the hero's height where it stops, in the scene's units: the trees on that line are about twice as high (art/README.md)
 function outAt(t){
-  const S=L.slab,V=outView(),k=(S.y1-S.y0)/V[3],m=(x,y,z)=>[S.x0+(x-V[0])*k,S.y0+(y-V[1])*k,z];
-  const Q=[[L.dc,L.gy,1],[(L.dc+m(251,710)[0])/2,S.y1,.84],m(241,690,.64),m(234,670,.5)],T=[0,.34,.72,1];
-  let i=0;while(i<2&&t>T[i+1])i++;const q=(t-T[i])/(T[i+1]-T[i]);return Q[i].map((v,j)=>v+(Q[i+1][j]-v)*q);
+  const S=L.slab,V=outView(),k=(S.y1-S.y0)/V[3],mx=x=>S.x0+(x-V[0])*k,my=y=>S.y0+(y-V[1])*k,mix3=(a,b,q)=>a.map((v,i)=>v+(b[i]-v)*q),Y=sillY();
+  if(t<=1)return mix3([L.dc,L.gy,1],[L.dc,Y,.92],t);
+  if(t<=2){const n=Math.min(2,Math.floor((t-1)*3)),q=(t-1)*3-n,d=(n+easeIO(Math.min(1,q/.7)))/3;   // a step, and a short rest on it
+    return [L.dc+Math.sin(d*3*Math.PI)*L.heroH*.03,Y+d*L.heroH*.93,.92-d*.1]}
+  const z=h=>h*k/L.heroH,q=t-2;
+  return q<.6?mix3([mx(258),Y+OUT_H*1.5*k,z(OUT_H*1.4)],[mx(244),my(690),z(OUT_H*1.2)],q/.6):mix3([mx(244),my(690),z(OUT_H*1.2)],[mx(234),my(666),z(OUT_H)],(q-.6)/.4);
 }
 function heroOutside(on){const h=$('heroWrap'),g=on?$('outG'):$('scene');if(h.parentNode===g)return;if(on)g.appendChild(h);else g.insertBefore(h,$('fly'))}
 /* the end of the game: the hero goes out to the meadow, turns to us and is happy there */
 async function goOut(){
   await openDoor();walkId++;H.expr=null;H.pose='stand';await walkTo(L.dc);
   H0.moved=true;H.idle=false;H.pose='walk';H.rot=Math.PI;
-  await tween(2400*CFG.SLOW,t=>{H.out=t;H.hop=Math.abs(Math.sin(t*Math.PI*9))*L.heroH*.02;placeHero()});
+  const leg=(ms,a,steps)=>tween(ms*CFG.SLOW,t=>{H.out=a+t;H.hop=Math.abs(Math.sin(t*Math.PI*steps))*L.heroH*.02;placeHero()});
+  await leg(700,0,3);await leg(1500,1,0);await sleep(1000);await leg(1900,2,9);
   H.hop=0;H.rot=0;H.idle=true;H.pose='cheer';H.expr='joy';placeHero();await sleep(1500);
 }
 function placeHero(){
-  if(H.out!=null){const [x,y,z]=outAt(H.out),s=z*L.heroH/HERO_UNITS;heroOutside(y<L.slab.y1);$('heroWrap').setAttribute('transform',`translate(${x.toFixed(1)} ${(y-H.hop*z).toFixed(1)}) scale(${s.toFixed(4)})`);return}
+  if(H.out!=null){const [x,y,z]=outAt(H.out),s=z*L.heroH/HERO_UNITS;heroOutside(H.out>=1);$('heroWrap').setAttribute('transform',`translate(${x.toFixed(1)} ${(y-H.hop*z).toFixed(1)}) scale(${s.toFixed(4)})`);return}
   heroOutside(false);const s=L.heroH/HERO_UNITS;$('heroWrap').setAttribute('transform',`translate(${H.x.toFixed(1)} ${(L.gy-H.hop).toFixed(1)}) scale(${s.toFixed(4)})`)}
 const TURN=1.15;   // the body turned toward where it walks
 let walkId=0;
