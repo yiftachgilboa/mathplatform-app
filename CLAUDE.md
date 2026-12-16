@@ -11,6 +11,7 @@
 | פרויקט | תיקייה | URL |
 |--------|---------|-----|
 | אפליקציה ראשית | `mathplatform-app` | https://mathplatform-app.vercel.app |
+| אתר הבגרות 471/472 ודפי עבודה | [מסמך הפרויקט](docs/bagrut.md) | https://mathplatform-app.vercel.app/bagrut |
 | אדמין | `mathplatform-admin` | https://mathplatform-admin.vercel.app |
 
 ---
