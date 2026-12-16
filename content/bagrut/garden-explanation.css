@@ -482,10 +482,10 @@ body:has(.form-picker) .wordmark { color:#fffaf5; text-shadow:0 1px 6px #262036 
 main:has(.form-picker) { max-width:none; padding:0 }
 .form-picker {
   position:relative; isolation:isolate; display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-columns:repeat(3,minmax(0,1fr));
   min-height:100vh; min-height:100svh; overflow:hidden;
   background:
-    linear-gradient(to right,#4b306d86 0 50%,#144a789e 50% 100%),
+    linear-gradient(to right,#145347a6 0 33.333%,#4b306d9e 33.333% 66.667%,#144a789e 66.667% 100%),
     url('garden.webp') center 58% / cover no-repeat;
 }
 .form-picker h1 {
@@ -497,7 +497,7 @@ main:has(.form-picker) { max-width:none; padding:0 }
 .form-half {
   position:relative; display:flex; flex-direction:column;
   justify-content:center; align-items:center; gap:.2em;
-  border:0; border-radius:0; padding:0 10px; width:100%;
+  border:0; border-radius:0; padding:0 10px; width:100%; text-decoration:none;
   color:#fff; background:none;
   text-shadow:0 2px 18px #221d36;
 }
@@ -509,13 +509,25 @@ main:has(.form-picker) { max-width:none; padding:0 }
   content:""; position:absolute; inset:0; pointer-events:none; z-index:3;
   background:var(--selected-color); clip-path:var(--wipe-from);
 }
-.form-picker[data-selected="471"] { --selected-color:#224f79; --wipe-from:inset(0 0 0 50%); }
-.form-picker[data-selected="472"] { --selected-color:#583d73; --wipe-from:inset(0 50% 0 0); }
+.form-picker[data-selected="471"] { --selected-color:#224f79; --wipe-from:inset(0 0 0 66.667%); }
+.form-picker[data-selected="472"] { --selected-color:#583d73; --wipe-from:inset(0 33.333% 0 33.333%); }
 .form-picker[data-selected] h1 { opacity:0; }
 .form-picker[data-selected]::after { animation:form-color-wipe .42s ease both; }
 @keyframes form-color-wipe {
   from { clip-path:var(--wipe-from); opacity:.3; }
   to { clip-path:inset(0); opacity:1; }
+}
+.form-worksheets .form-number { font-size:clamp(22px,5vw,68px); text-align:center; }
+@media (max-width:560px) {
+  .form-picker {
+    grid-template-columns:1fr;
+    grid-template-rows:auto repeat(3,minmax(105px,1fr));
+    padding-top:64px;
+    background:linear-gradient(#144a7888,#4b306d88 55%,#145347aa),url('garden.webp') center / cover;
+  }
+  .form-picker h1 { position:relative; inset:auto; margin-bottom:8px; }
+  .form-half + .form-half { border-top:1px solid #ffffff42; }
+  .form-picker[data-selected] { --wipe-from:inset(0); }
 }
 body[data-palette="471"] {
   --ink:#173754; --muted:#486582; --green:#244e79;

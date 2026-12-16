@@ -1,0 +1,106 @@
+@scope (.worksheet-app) {
+:scope {
+  --paper: #f5f8f3;
+  --mint: #dbf4e8;
+  --yellow: #ffe38d;
+  --green: #176655;
+  --ink: #182d35;
+  --muted: #4c656b;
+  --lilac: #f0ebfc;
+  font: 17px/1.55 "Heebo", "Assistant", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box }
+
+main { width: min(100%, 66rem); margin: auto; padding: clamp(.65rem, 2.5vw, 1.5rem) }
+a { color: var(--green); text-decoration: none }
+button, textarea { font: inherit }
+button, .next, .exercise-links a {
+  border: 0; border-radius: .8rem; padding: .5rem .8rem;
+  min-height: 44px; color: var(--green); background: var(--mint); cursor: pointer; font-weight: 650;
+}
+button:hover, .exercise-links a:hover { filter: brightness(.96) }
+button[aria-pressed="true"] { background: var(--lilac) }
+button:disabled { cursor: default; opacity: .8 }
+:focus-visible { outline: 3px solid #6e50a1; outline-offset: 3px }
+.hero {
+  min-height: clamp(12rem, 38vw, 21rem); display: grid; align-content: end;
+  background-color: #b0dad5; background-position: center 54%; background-size: cover;
+  border-radius: 1.5rem; overflow: hidden;
+}
+.hero.compact { min-height: 8rem }
+.hero-content { padding: clamp(.9rem, 4vw, 2rem); color: #fff; background: linear-gradient(0deg, #122c30ef, #122c3088 78%, transparent) }
+.hero a { color: #fff }
+.hero h1 { font-size: clamp(1.65rem, 5vw, 3.15rem); line-height: 1.2; margin: .35rem 0 .55rem; letter-spacing: -.025em }
+.hero .brand { font-weight: 800; font-size: .95rem }
+.brand span { font-weight: 500; margin-inline-start: .5rem; opacity: .83 }
+.hero-actions button { font-size: 1.5rem; line-height: 1; min-width: 44px }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem }
+.spread { justify-content: space-between }
+.surface { padding: clamp(.85rem, 3vw, 1.45rem); background: white; border: 1px solid #dfebe5; border-radius: 1.15rem; box-shadow: 0 .25rem 1rem #133d3310 }
+.sheet-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .85rem; margin-top: 1rem }
+.worksheet-card { display: block; color: var(--ink) }
+.worksheet-card:hover { border-color: var(--green) }
+.eyebrow { color: var(--green); font-weight: 700; font-size: .9rem }
+h2, h3 { margin: 0 0 .35rem; line-height: 1.25 }
+p { margin: .45rem 0 .65rem }
+.worksheet-card p, .selection span { color: var(--muted) }
+progress { width: 100%; max-width: 12rem; height: .65rem; accent-color: var(--green) }
+.chapter { margin-block: .85rem }
+.exercise-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr)); gap: .6rem; margin-top: .7rem }
+.exercise-links a { display: flex; justify-content: center; align-items: center; gap: .2rem }
+.practice { display: grid; gap: .65rem; align-items: start }
+.figure { direction: ltr; padding-block: .4rem }
+.diagram { width: 100%; min-height: 125px; max-height: 240px; display: block }
+.diagram line, .diagram path { fill: none; stroke: #28474c; stroke-width: 2.2; stroke-linecap: round }
+.diagram .highlight { stroke: #a55c09; stroke-width: 4.3 }
+.diagram text { fill: var(--ink); font: 700 15px system-ui, sans-serif }
+.diagram .angle-label { fill: #73569c; font-size: 12px }
+.formula { font-size: 1.09em; font-weight: 650; white-space: normal; overflow-wrap: anywhere }
+.practice-actions { margin-top: .85rem }
+.hint { padding: .7rem; border-radius: .7rem; background: #fff4cc }
+textarea { width: 100%; min-height: 6rem; resize: vertical; margin-top: .7rem; padding: .6rem; border: 1px solid #aabfbb; border-radius: .7rem; color: var(--ink) }
+.solution { margin-top: .65rem }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; margin-top: .65rem }
+th, td { text-align: start; vertical-align: top; padding: .6rem .4rem; border-bottom: 1px solid #dce8e2; overflow-wrap: anywhere }
+th:first-child { width: 42% }
+.focused { background: #f4effb }
+.claim, .theorem { color: inherit; background: transparent; padding: .1rem .25rem; min-height: 44px; text-align: start }
+.claim[aria-pressed="true"] { background: transparent }
+.theorem { text-decoration: underline; color: var(--green); font-size: .88rem }
+.next { display: inline-flex; align-items: center; background: var(--yellow) }
+.rules { max-width: min(34rem, calc(100vw - 1.4rem)); max-height: 85dvh; border: 0; border-radius: 1.2rem; padding: 1.1rem; color: var(--ink) }
+.rules::backdrop { background: #122c30aa }
+.rules section { padding-block: .6rem; border-top: 1px solid #dce8e2 }
+.completion { position: relative }
+.burst { position: absolute; inset: 50%; pointer-events: none }
+.burst i { position: absolute; width: .48rem; height: .48rem; border-radius: 25%; animation: burst .85s ease-out both }
+@keyframes burst { to { transform: translate(var(--x), var(--y)) rotate(160deg); opacity: 0 } }
+@media (min-width: 720px) {
+  .practice:has(.figure) { grid-template-columns: 1.3fr 1fr }
+  .figure { grid-column: 2; grid-row: 1 }
+  th, td { padding-inline: .75rem }
+}
+@media (prefers-reduced-motion: reduce) { .burst { display: none } }
+
+.hero-actions .highlights-button { font-size: 1rem; background: var(--yellow) }
+.study-tips { padding-inline-start: 1.35rem; margin-block: .7rem 1.2rem }
+.study-tips li + li { margin-top: .5rem }
+.rule-example { background: var(--mint); border-radius: .75rem; padding: .65rem .8rem }
+.rule-example strong { display: block; margin-bottom: .15rem; color: var(--green) }
+
+.answer-options { display: grid; gap: .45rem; margin-top: 1rem }
+.answer-options button { text-align: start; width: 100%; background: #e7f4fb; color: var(--ink) }
+.answer-options button.answer-correct { background: var(--mint); color: #125741; opacity: 1 }
+.answer-options button.answer-wrong { background: #e4e8e9; color: #435356 }
+.answer-feedback { margin-bottom: 0 }
+.section-links a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .6rem; border-radius: .6rem }
+.section-links a[aria-current="step"] { background: var(--mint); font-weight: 700 }
+.worksheet-progress { font-size: .9rem; color: var(--muted) }
+.worksheet-progress strong, .independent, .selection .independent { color: var(--green) }
+.selection .retry { color: #855c19 }
+
+:scope { min-height:100svh; }
+.bagrut-back { display:grid; place-items:center; min-width:44px; min-height:44px; border:1px solid #ffffff70; border-radius:50%; }
+}

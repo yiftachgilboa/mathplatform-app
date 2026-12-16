@@ -182,10 +182,12 @@ function topicLabel(){
 }
 function formPicker(){
   return '<section class="form-picker" aria-labelledby="screen-title">'+
-    '<h1 id="screen-title" tabindex="-1">בחירת שאלון</h1>'+
+    '<h1 id="screen-title" tabindex="-1">בחירת מסלול</h1>'+
     [['471','כיתה י״א'],['472','שאלון שני']].map(([number,label])=>
       '<button type="button" class="form-half form-'+number+'" data-form="'+number+'" aria-label="שאלון '+number+' · '+label+'">'+
-      '<span class="form-number">'+number+'</span><span class="form-label">'+label+'</span></button>').join('')+'</section>';
+      '<span class="form-number">'+number+'</span><span class="form-label">'+label+'</span></button>').join('')+
+    '<a class="form-half form-worksheets" href="/bagrut/worksheets">'+
+    '<span class="form-number">דפי עבודה</span></a></section>';
 }
 function renderMenu(screenClass,name,content){
   const shared=state.form==='471';
