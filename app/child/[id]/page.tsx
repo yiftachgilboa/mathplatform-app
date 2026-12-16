@@ -38,10 +38,14 @@ export default async function ChildDashboardPage({
   // Register the grade 5 adventure once, preserving visibility and existing assignments.
   if (Number(child.grade) === 5) {
     const { data: existing, error } = await serviceClient.from('games')
-      .select('id').eq('id', 'math-decimals-quest-001').maybeSingle()
+      .select('id, title').eq('id', 'math-decimals-quest-001').maybeSingle()
+    const title = 'אי המגדלור — כפל מספר עשרוני בשלם'
+    if (existing && existing.title === 'אי המגדלור') {
+      await serviceClient.from('games').update({ title }).eq('id', existing.id)
+    }
     if (!error && !existing) {
       const { error: registrationError } = await serviceClient.from('games').upsert({
-        id: 'math-decimals-quest-001', title: 'אי המגדלור', subject: 'math',
+        id: 'math-decimals-quest-001', title, subject: 'math',
         topic: 'decimals', grade: 5, difficulty: 2, type: 'game', duration_minutes: 6,
         platforms: { mobile: true, tablet: true, desktop: true }, orientation: 'both',
         language: 'he', tier: 'free', thumbnail: '⛵', sdk_version: '1.0',
@@ -51,20 +55,10 @@ export default async function ChildDashboardPage({
     }
   }
 
-  // Register the grade 5 adventure once, preserving visibility and existing assignments.
+  // Retire the mistaken variant without deleting learner history.
   if (Number(child.grade) === 5) {
-    const { data: existing, error } = await serviceClient.from('games')
-      .select('id').eq('id', 'math-fractions-quest-001').maybeSingle()
-    if (!error && !existing) {
-      const { error: registrationError } = await serviceClient.from('games').upsert({
-        id: 'math-fractions-quest-001', title: 'אי המגדלור — כפל שבר בשלם', subject: 'math',
-        topic: 'fractions', grade: 5, difficulty: 2, type: 'game', duration_minutes: 6,
-        platforms: { mobile: true, tablet: true, desktop: true }, orientation: 'both',
-        language: 'he', tier: 'free', thumbnail: '⛵', sdk_version: '1.0',
-        url: '/games/math-fractions-quest-001', is_visible: true,
-      }, { onConflict: 'id', ignoreDuplicates: true })
-      if (registrationError) console.error('Fraction lighthouse registration failed', registrationError.message)
-    }
+    await serviceClient.from('games').update({ is_visible: false })
+      .eq('id', 'math-fractions-quest-001').eq('is_visible', true)
   }
 
   // Fetch parent-assigned track for this child
