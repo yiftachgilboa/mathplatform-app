@@ -99,7 +99,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
     <filter id="towerGlow" x="-60%" y="-30%" width="220%" height="160%"><feDropShadow id="towerGlowS" dx="0" dy="0" stdDeviation="0" flood-color="#FFD95A" flood-opacity="1"/></filter>
   </defs>
   <g id="tower"></g>
-  <g id="door"><g id="doorBack"></g><g clip-path="url(#doorClip)"><g id="doorPanel"><g id="slab"></g><g id="emblem"></g><g id="tilesG"></g></g></g><g id="doorFrame"></g></g>
+  <g id="door"><g id="doorBack"></g><g clip-path="url(#doorClip)"><g id="outG"></g></g><g clip-path="url(#doorClip)"><g id="doorPanel"><g id="slab"></g><g id="emblem"></g><g id="tilesG"></g></g></g><g id="doorFrame"></g></g>
   <g id="torchG" pointer-events="none"></g>
   <g id="dayLight" pointer-events="none"></g>
   <g id="heroWrap"><g id="heroBody"></g></g>
@@ -421,6 +421,7 @@ function slabMarkup(q){
   let s=pg([[x0,y0],[mt,y0],[mb,y1],[x0,y1]],DOOR_A)+pg([[mt,y0],[x1,y0],[x1,y1],[mb,y1]],DOOR_B)+
     pg([[x0,y0],[x0+b,y0+b],[x0+b,y1],[x0,y1]],mix(DOOR_A,'#FFFFFF',.3))+pg([[x1,y0],[x1,y1],[x1-b,y1],[x1-b,y0+b]],shade(DOOR_B,-.2))+
     pg([[x0,y0],[mt,y0],[mt,y0+b],[x0+b,y0+b]],mix(DOOR_A,'#FFFFFF',.45))+pg([[mt,y0],[x1,y0],[x1-b,y0+b],[mt,y0+b]],mix(DOOR_B,'#FFFFFF',.25));
+  s+=`<polyline points="${ptsStr([[x0+1,y1],[x0+1,y0+1],[x1-1,y0+1],[x1-1,y1]])}" fill="none" stroke="${MORTAR}" stroke-width="3"/>`;   // the dark line between the door and the posts is the slab's, so it goes with it
   s+=panelMarkup(L.ex,L.ey,L.E);
   if(q){const X=exOf(q);X.toks.forEach(t=>{s+=engT(t.cx,L.exY,t.t,X.fs,ENG_D,DOOR_L)});const sl=X.slot;
     s+=placed?tileMarkup(sl.x,sl.y,sl.w,sl.h,placed.v,placed.ink):slotMarkup(sl.x,sl.y,sl.w,sl.h)}
@@ -460,25 +461,28 @@ const WOOD=['#5a3a1f','#86582f','#ad7a45','#d3a26a'];   // the library's wood
 const SHELF=shade(COL,.16);
 /* outside the dark temple: the library's happy meadow (the platform games' background) in daylight, and a path that calls to go out.
    Drawn once; the view is the part of the scene with the sun, the trees and the snowy ridge */
-const OUT=(()=>{const PA=mix(INK,GOLD.top,.18),V=[20,70,440,640],c=(k,o,x,y)=>LP.draw(LP.make[k](o),LP.camera({a:.3,ox:x,oy:y}));
+const OUT=(()=>{const PA=mix(INK,GOLD.top,.18),c=(k,o,x,y)=>LP.draw(LP.make[k](o),LP.camera({a:.3,ox:x,oy:y}));
   const pl=(q,f)=>`<polygon points="${q}" fill="${f}"/>`;
-  return {V,svg:LP.scenes.meadow({id:'out'})+
+  return {svg:LP.scenes.meadow({id:'out'})+
     pl('262,622 280,622 250,662 214,662',mix(PA,GOLD.top,.12))+pl('214,662 250,662 330,720 172,720',PA)+pl('280,622 286,622 262,662 250,662',shade(PA,-.14))+pl('250,662 262,662 366,720 330,720',shade(PA,-.1))+
     c('bush',{size:46,seed:3},96,700)+c('bush',{size:38,seed:8},424,694)+c('flower',{size:34,seed:2},142,704)+c('flower',{size:30,seed:5},392,706)+c('flower',{size:26,seed:9},70,676)}})();
+/* the part of the scene seen through the opening: as high as the opening, so the sun is never cut, the path in the middle */
+function outView(){const S=L.slab,w=640*(S.x1-S.x0)/(S.y1-S.y0);return [Math.max(0,240-w/2),70,w,640]}
 let OPEN=0;   // 0 = closed, 1 = the slab is all in the wall
 function drawDoor(){
-  const D=L.door,F=L.shelf,ft=L.ft,S=L.slab,V=OUT.V,sw=S.x1-S.x0,sh=S.y1-S.y0,pg=(q,c,o='')=>`<polygon points="${ptsStr(q)}" fill="${c}"${o}/>`;
+  const D=L.door,F=L.shelf,ft=L.ft,S=L.slab,V=outView(),sw=S.x1-S.x0,sh=S.y1-S.y0,pg=(q,c,o='')=>`<polygon points="${ptsStr(q)}" fill="${c}"${o}/>`;
   const rv=ft*.55;   // the thickness of the wall, lit by the day outside
   $('doorBack').innerHTML=`<svg x="${S.x0}" y="${S.y0}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" viewBox="${V.join(' ')}" preserveAspectRatio="xMidYMax slice">${OUT.svg}</svg>`+
-    pg([[S.x0,S.y0],[S.x0+rv,S.y0+rv],[S.x0+rv,S.y1-rv*.5],[S.x0,S.y1]],mix(SLAB,'#FFF0B8',.3))+pg([[S.x0,S.y0],[S.x1,S.y0],[S.x1,S.y0+rv],[S.x0+rv,S.y0+rv]],shade(SLAB,-.2));
-  const M=MORTAR,ln=`<polyline points="${ptsStr([[S.x0-1,S.y1],[S.x0-1,S.y0-1],[S.x1+1,S.y0-1],[S.x1+1,S.y1]])}" fill="none" stroke="${M}" stroke-width="3"/>`;
+    /* both sides of the opening, the stone above it and the sill: the day outside lights them, the top is in shade */
+    pg([[S.x0,S.y0],[S.x0+rv,S.y0+rv],[S.x0+rv,S.y1-rv*.5],[S.x0,S.y1]],mix(SLAB,'#FFF0B8',.22))+pg([[S.x1,S.y0],[S.x1-rv,S.y0+rv],[S.x1-rv,S.y1-rv*.5],[S.x1,S.y1]],mix(SLAB,'#FFF0B8',.42))+
+    pg([[S.x0,S.y0],[S.x1,S.y0],[S.x1-rv,S.y0+rv],[S.x0+rv,S.y0+rv]],shade(SLAB,-.2))+pg([[S.x0+rv,S.y1-rv*.5],[S.x1-rv,S.y1-rv*.5],[S.x1,S.y1],[S.x0,S.y1]],mix(SLAB,'#FFF0B8',.6));
   /* a post: a lit left plane and a shaded right one, the seam leans a little */
   const post=(x,c,d)=>pg([[x,S.y0],[x+ft*.62,S.y0],[x+ft*.42,S.y1],[x,S.y1]],c)+pg([[x+ft*.62,S.y0],[x+ft,S.y0],[x+ft,S.y1],[x+ft*.42,S.y1]],d);
   const fh=ft*1.15,foot=(x,c)=>pg([[x-3,S.y1-fh],[x+ft*.6,S.y1-fh],[x+ft*.5,S.y1],[x-3,S.y1]],c)+pg([[x+ft*.6,S.y1-fh],[x+ft+1,S.y1-fh],[x+ft+1,S.y1],[x+ft*.5,S.y1]],shade(c,-.2))+pg([[x-3,S.y1-fh],[x+ft+1,S.y1-fh],[x+ft-2,S.y1-fh-3],[x,S.y1-fh-3]],mix(c,'#FFFFFF',.25));
-  let f=post(D.x0,WOOD[2],WOOD[1])+post(D.x1-ft,WOOD[1],WOOD[0])+ln+foot(D.x0,SHELF)+foot(D.x1-ft,shade(SHELF,-.08));
+  let f=post(D.x0,WOOD[2],WOOD[1])+post(D.x1-ft,WOOD[1],WOOD[0])+foot(D.x0,SHELF)+foot(D.x1-ft,shade(SHELF,-.08));
   /* the shelf: its top catches the light, the front in planes that darken to the right, its shadow on the door */
   const w=F.x1-F.x0,tp=L.lt*.3,c=L.lt*.22,y=F.y0+tp,X=k=>F.x0+w*k;
-  f+=pg([[D.x0,F.y1],[D.x1,F.y1],[D.x1,F.y1+L.lt*.3],[D.x0,F.y1+L.lt*.18]],M,' opacity=".38"');
+  f+=pg([[D.x0,F.y1],[D.x1,F.y1],[D.x1,F.y1+L.lt*.3],[D.x0,F.y1+L.lt*.18]],MORTAR,' opacity=".38"');
   f+=pg([[F.x0+c,F.y0],[F.x1-c,F.y0],[F.x1,y],[F.x0,y]],mix(SHELF,'#FFFFFF',.34))+
     pg([[F.x0,y],[X(.36),y],[X(.31),F.y1],[F.x0+c,F.y1]],mix(SHELF,'#FFFFFF',.1))+pg([[X(.36),y],[X(.7),y],[X(.74),F.y1],[X(.31),F.y1]],SHELF)+
     pg([[X(.7),y],[F.x1,y],[F.x1-c,F.y1],[X(.74),F.y1]],shade(SHELF,-.2));
@@ -539,7 +543,23 @@ setInterval(()=>{if(!busy&&Q&&TILES.length&&!chest&&performance.now()-lastAct>15
 const HERO_UNITS=LP.bounds(LP.facets(LP.hero(LOOK,{pose:'stand'}),CAM)).h;
 LP.perform($('heroBody'),{a:.3,fps:30,mind:LP.mind({turn:.3}),make:p=>LP.hero(LOOK,p),
   input:()=>({pose:H.pose,expression:H.expr,look:H.look,idle:H.idle,rot:H.rot})});
-function placeHero(){const s=L.heroH/HERO_UNITS;$('heroWrap').setAttribute('transform',`translate(${H.x.toFixed(1)} ${(L.gy-H.hop).toFixed(1)}) scale(${s.toFixed(4)})`)}
+/* the way out: from the floor, over the sill and up the path in the meadow, smaller as it goes. [x, y, size] on the screen */
+function outAt(t){
+  const S=L.slab,V=outView(),k=(S.y1-S.y0)/V[3],m=(x,y,z)=>[S.x0+(x-V[0])*k,S.y0+(y-V[1])*k,z];
+  const Q=[[L.dc,L.gy,1],[(L.dc+m(251,710)[0])/2,S.y1,.84],m(241,690,.64),m(234,670,.5)],T=[0,.34,.72,1];
+  let i=0;while(i<2&&t>T[i+1])i++;const q=(t-T[i])/(T[i+1]-T[i]);return Q[i].map((v,j)=>v+(Q[i+1][j]-v)*q);
+}
+function heroOutside(on){const h=$('heroWrap'),g=on?$('outG'):$('scene');if(h.parentNode===g)return;if(on)g.appendChild(h);else g.insertBefore(h,$('fly'))}
+/* the end of the game: the hero goes out to the meadow, turns to us and is happy there */
+async function goOut(){
+  await openDoor();walkId++;H.expr=null;H.pose='stand';await walkTo(L.dc);
+  H0.moved=true;H.idle=false;H.pose='walk';H.rot=Math.PI;
+  await tween(2400*CFG.SLOW,t=>{H.out=t;H.hop=Math.abs(Math.sin(t*Math.PI*9))*L.heroH*.02;placeHero()});
+  H.hop=0;H.rot=0;H.idle=true;H.pose='cheer';H.expr='joy';placeHero();await sleep(1500);
+}
+function placeHero(){
+  if(H.out!=null){const [x,y,z]=outAt(H.out),s=z*L.heroH/HERO_UNITS;heroOutside(y<L.slab.y1);$('heroWrap').setAttribute('transform',`translate(${x.toFixed(1)} ${(y-H.hop*z).toFixed(1)}) scale(${s.toFixed(4)})`);return}
+  heroOutside(false);const s=L.heroH/HERO_UNITS;$('heroWrap').setAttribute('transform',`translate(${H.x.toFixed(1)} ${(L.gy-H.hop).toFixed(1)}) scale(${s.toFixed(4)})`)}
 const TURN=1.15;   // the body turned toward where it walks
 let walkId=0;
 /* o.push: a tile — the hero walks with its back to us, both hands on the tile, which slides along with it */
@@ -606,7 +626,7 @@ function barStone(j){$('pfill').style.width=((j+1)/N*100)+'%';const c=$('chestTo
 function start(){
   STONES=LIST.map(s=>({...s,placed:false,weak:false,got:[false,false,false],spread:1}));idx=0;mistakes=0;firstTry=0;phase='ask';busy=true;towerGone=false;doneReq=null;
   Q=null;placed=null;chest=null;tapHand(false);$('wchest').hidden=true;$('treasure').style.visibility='';$('towerGlowS').setAttribute('stdDeviation',0);$('tower').removeAttribute('filter');
-  $('end').hidden=true;held=null;clearTiles();buildBar();H0.moved=false;H.x=null;fit();
+  $('end').hidden=true;held=null;clearTiles();buildBar();H0.moved=false;H.x=null;H.out=null;fit();
   H.pose='stand';H.expr=null;H.idle=true;H.rot=0;
   const first=!KP.learned('warmup');
   if(first)say('חזרה קצרה! בוחרים את האריח הנכון לקיר, והאבן עולה למגדל.',true);
@@ -781,7 +801,7 @@ async function tapChest(){
   tween(500,t=>{b.innerHTML=chestSvg(lidAt(t*.5),chest.cs)});
   H.pose='cheer';H.expr='joy';
   const t0=performance.now(),iv=setInterval(()=>{coinBurst(b,9);if(Math.random()<.5)SFX.play('coin');if(performance.now()-t0>3000)clearInterval(iv)},200);
-  await sleep(3200);clearInterval(iv);end();
+  await sleep(3200);clearInterval(iv);await goOut();end();
 }
 $('wchest').onclick=tapChest;
 const starCount=()=>mistakes<=CFG.STAR3?3:mistakes<=CFG.STAR2?2:1;
