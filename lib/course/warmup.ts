@@ -12,7 +12,7 @@ export const WARM_ID = 'warmup'
 export const WARM_MAX = 6
 
 /** האבן החרוטה של החימום: להבה (אושרה, 13.12.2026) */
-export const WARM_ICON = 'M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1.1 2.6 2.3 3 0-3 .2-5.5.2-8z'
+export const WARM_ICON = 'M12 7c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1.1 2.6 2.3 3 0-3 .2-5.5.2-8z'
 
 /** המפתח של התרגילים לשיעור, מעמוד המבחן שלו (penalty.html = מדרגות, penalty-<key>.html) */
 export function exerciseKey(lesson: Lesson): string | null {

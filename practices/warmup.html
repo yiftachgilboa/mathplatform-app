@@ -193,10 +193,23 @@ const ROCKS=[.5,.9,.2].map((rot,r)=>{
   pieces.forEach((p,j)=>{const a0=SEAMS[j],a1=SEAMS[(j+1)%3]+(j===2?Math.PI*2:0);
     p.out=dP(clipHalf(clipHalf(hull,C,[Math.cos(a0),Math.sin(a0)],1),C,[Math.cos(a1),Math.sin(a1)],-1));
     const L2=Math.hypot(p.c[0],p.c[1])||1;p.dir=[p.c[0]/L2,p.c[1]/L2]});
-  return {whole,pieces,order,out:dP(hull),h:b.h*k,fills:[...new Set(l.map(f=>f.fill))]}});
+  return {whole,pieces,order,hull,out:dP(hull),h:b.h*k,fills:[...new Set(l.map(f=>f.fill))]}});
 const ASPECT=100/ROCKS[0].h;
+/* the tower: each stone sits down on the one below it, deep enough that its body covers that stone's whole top (the peak and the
+   slopes by it) — found from the real outlines. [x, y, size] of every stone; a stone is 100 wide, y = 0 is the podium */
+const inHull=(P,x,y,m)=>P.every((a,i)=>{const b=P[(i+1)%P.length],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return ((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]))/l>=m});
+const STACK=(()=>{const out=[];
+  for(let i=0;i<N;i++){const k=1-i*.035,U=ROCKS[i%ROCKS.length].hull;
+    if(!i){out.push([0,-Math.max(...U.map(q=>q[1]))+5,k]);continue}
+    const [x0,y0,k0]=out[i-1],H0=ROCKS[(i-1)%ROCKS.length].hull,top=Math.min(...H0.map(q=>q[1])),cap=[];
+    H0.forEach((a,j)=>{const b=H0[(j+1)%H0.length];for(let t=0;t<1;t+=.1){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(y<top+15)cap.push([x,y])}});
+    let best=null;
+    for(let d=110;d>=55&&!best;d--)for(const x of [0,-3,3,-6,6,-9,9])if(cap.every(([a,b])=>inHull(U,(a*k0+x0-x)/k,(b*k0+d)/k,1))){best=[x,y0-d,k];break}
+    out.push(best||[0,y0-55,k])}
+  return out})();
+const STACK_H=-(STACK[N-1][1]+Math.min(...ROCKS[(N-1)%ROCKS.length].hull.map(q=>q[1]))*STACK[N-1][2]);
 const CRACKS=['M-30 -18 L-14 -6 L-18 6 L-6 16'];
-const CS=44, carveMarkup=(icon,glow)=>`<g class="carve" transform="translate(${-CS/2} ${-CS/2+4}) scale(${CS/24})">${glow?`<g class="mg" opacity="0"><path d="${icon}" stroke="${CYAN}" stroke-width="4.6" filter="url(#mglow)"/><path d="${icon}" stroke="${CYAN}" stroke-width="3"/></g>`:''}<path class="lo" d="${icon}" transform="translate(0 .6)"/><path class="hi" d="${icon}"/>${glow?`<path class="mgc" d="${icon}" stroke="${CYAN_W}" stroke-width="1.6" opacity="0"/>`:''}</g>`;
+const CS=44, carveMarkup=(icon,glow)=>`<g class="carve" transform="translate(${-CS/2} ${-CS/2+9}) scale(${CS/24})">${glow?`<g class="mg" opacity="0"><path d="${icon}" stroke="${CYAN}" stroke-width="4.6" filter="url(#mglow)"/><path d="${icon}" stroke="${CYAN}" stroke-width="3"/></g>`:''}<path class="lo" d="${icon}" transform="translate(0 .6)"/><path class="hi" d="${icon}"/>${glow?`<path class="mgc" d="${icon}" stroke="${CYAN_W}" stroke-width="1.6" opacity="0"/>`:''}</g>`;
 /* one whole stone: the rock in one piece, the icon carved in it */
 function stoneMarkup(icon,{rock=0,cracks=0,ghost=false}={}){
   const R=ROCKS[rock%ROCKS.length];
@@ -363,7 +376,7 @@ function fit(){
   const gy=H-Math.max(20,H*.07),fy=gy-Math.max(14,H*.045),ch=Math.max(46,Math.min(104,H*.125));
   const heroH=Math.max(70,Math.min(140,H*.19,narrow?W*.24:1e9));
   const pd=Math.max(30,Math.min(84,H*.11)),topY=short?56:80,avail=gy-pd-topY-10;   // the golden podium
-  let sh=Math.max(28,Math.min(84,avail/(N*.9+.3)));let sw=sh*ASPECT;
+  let sh=Math.max(28,Math.min(84,avail*100/STACK_H/ASPECT));let sw=sh*ASPECT;
   const swMax=W*(narrow?.2:.17);if(sw>swMax){sw=swMax;sh=sw/ASPECT}
   const podW=Math.max(sw*1.45,60),tx=W-podW/2-(narrow?4:Math.max(20,W*.04));
   const cw=Math.max(40,Math.min(W*.1,H*.14)),cl=cw*.2,colR=cl+cw*.66;
@@ -392,7 +405,7 @@ function fit(){
   drawTemple();drawTower();drawDoor();placeHero();if(Q)layTiles(false);
   if(chest)placeChest();
 }
-const slotOf=i=>{const k=1-i*.035;return {x:L.tx,y:L.gy-L.pd-L.sh*(i+.5)*.9,w:L.sw*k}};
+const slotOf=i=>{const [x,y,k]=STACK[i],u=L.sw/100;return {x:L.tx+x*u,y:L.gy-L.pd+y*u,w:L.sw*k}};
 
 /* ---------- state ---------- */
 let STONES,idx,phase,busy,mistakes,firstTry,Q,placed,peb,pebDone,stoneMist,towerGone=false,chest=null;
@@ -410,6 +423,9 @@ function drawTower(){
   if(!towerGone)STONES.forEach((st,i)=>{const p=slotOf(i),R=ROCKS[i%ROCKS.length];
     let g=st.placed?stoneMarkup(st.i,{rock:i,cracks:st.weak?1:0}):'';
     if(!st.placed)st.got.forEach((on,j)=>{if(on){const d=R.pieces[j].dir;g+=`<g transform="translate(${(d[0]*SP*st.spread).toFixed(2)} ${(d[1]*SP*st.spread).toFixed(2)})">${R.pieces[j].svg}</g>`}});
+    /* the stone above throws a soft shadow on this one, so it is seen to sit on it */
+    const up=STONES[i+1];if(st.placed&&up&&up.placed){const q=slotOf(i+1),z=q.w/p.w;
+      g+=`<clipPath id="sc${i}"><path d="${R.out}"/></clipPath><g clip-path="url(#sc${i})"><path d="${ROCKS[(i+1)%ROCKS.length].out}" transform="translate(${((q.x-p.x)*100/p.w+2).toFixed(2)} ${((q.y-p.y)*100/p.w+5).toFixed(2)}) scale(${z.toFixed(4)})" fill="${MORTAR}" opacity=".32"/></g>`}
     s+=`<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${(p.w/100).toFixed(4)})">${g}</g>`});
   $('tower').innerHTML=s;
 }
@@ -437,7 +453,7 @@ function engPath(d,extra=''){return `<path d="${d}" fill="none" stroke="${ENG_L}
 const glowPath=d=>`<path d="${d}" fill="none" stroke="${CYAN}" stroke-width="6" stroke-linejoin="round" filter="url(#mglow)"/><path d="${d}" fill="none" stroke="${CYAN}" stroke-width="2.6" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${CYAN_W}" stroke-width="1.1" stroke-linejoin="round"/>`;
 function drawEmblem(){
   const g=$('emblem'),h=held;if(!h||h.empty){g.innerHTML='';return}
-  const R=ROCKS[h.rock],icon=STONES[h.i].i,iT=`translate(${-CS/2} ${-CS/2+4}) scale(${CS/24})`;
+  const R=ROCKS[h.rock],icon=STONES[h.i].i,iT=`translate(${-CS/2} ${-CS/2+9}) scale(${CS/24})`;
   let s='';
   if(!h.broken){
     s=engPath(R.out)+`<g transform="${iT}"><path d="${icon}" fill="none" stroke="${ENG_L}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" transform="translate(.5 .7)"/><path d="${icon}" fill="none" stroke="${ENG_D}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>`+
@@ -605,7 +621,7 @@ function magic(x,y,r){
 }
 /* the icon of a stone in the tower glows light blue for a moment */
 function towerGlow(i){
-  const p=slotOf(i),s=p.w/100,ic=STONES[i].i,iT=`translate(${-CS/2} ${-CS/2+4}) scale(${CS/24})`;
+  const p=slotOf(i),s=p.w/100,ic=STONES[i].i,iT=`translate(${-CS/2} ${-CS/2+9}) scale(${CS/24})`;
   const el=document.createElementNS('http://www.w3.org/2000/svg','g');$('fx').appendChild(el);
   el.innerHTML=`<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${s.toFixed(4)})"><g transform="${iT}"><path d="${ic}" fill="none" stroke="${CYAN}" stroke-width="4" stroke-linecap="round" filter="url(#mglow)"/><path d="${ic}" fill="none" stroke="${CYAN_W}" stroke-width="1.6" stroke-linecap="round"/></g></g>`;
   tween(900,q=>el.setAttribute('opacity',(q<.2?q*5:1-(q-.2)/.8).toFixed(2))).then(()=>el.remove());
