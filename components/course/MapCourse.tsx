@@ -329,7 +329,13 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   /** בחירת שלב בלוח מימין (או נגיעה בכרטיס בטלפון) = מתחילים אותו מיד, בלי לחיצה נוספת על המפה (יפתח, 15.12.2026) */
   const stageRef = useRef<HTMLElement>(null)
   function pickAndStart(stage: number) {
-    if (act || swap || worldDone || shopOpen) return
+    if (swap || worldDone || shopOpen) return
+    if (act) {   // פעילות פתוחה: בחירה בשלב אחר מחליפה אותה (אותו שלב / חזרה קצרה — לא קורה כלום)
+      if (warm || act.stage === stage) return
+      const passed = act.stage === TEST && testRes.current === true
+      finish()   // נסגרת כמו ב-X: מה שהצליח נשמר
+      if (passed) return   // המבחן כבר עבר: עוברים לשיעור הבא
+    }
     if (!warm) setPick(stage)
     start(stage)
     // טלפון: הלוח המלא מתחת למפה — גוללים אל הפעילות
@@ -566,8 +572,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }
   const si = stages.indexOf(arrow)
   const stageNav = {
-    onPrev: si > 0 && !act && !swap ? () => { tapStage(); setPick(stages[si - 1]) } : undefined,
-    onNext: si >= 0 && si < stages.length - 1 && !act && !swap ? () => { tapStage(); setPick(stages[si + 1]) } : undefined,
+    onPrev: si > 0 && !swap ? () => { if (act) pickAndStart(stages[si - 1]); else { tapStage(); setPick(stages[si - 1]) } } : undefined,
+    onNext: si >= 0 && si < stages.length - 1 && !swap ? () => { if (act) pickAndStart(stages[si + 1]); else { tapStage(); setPick(stages[si + 1]) } } : undefined,
   }
   const panelLesson = course.lessons.find(l => l.id === shownId) ?? lesson
   // לוח החזרה: ״בדיקה״, ואחריה ״חיזוק״ כשצריך. ״מעבר לשיעור N״ — השיעור שבו הילד עצר
