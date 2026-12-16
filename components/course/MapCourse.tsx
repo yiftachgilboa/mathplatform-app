@@ -561,12 +561,13 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   /** שיעור קודם / הבא: החלפה מיידית של התוכן, שאר הלוח נשאר במקומו */
   function goLesson(i: number) {
     tapStage(); setPick(null)
+    if (act) setAct(null)   // החלפת שיעור באמצע פעילות = סוגרים אותה, כמו X
     setLessonPick(i)   // בלי אנימציה: רק השם, המספר והציור על האבן מתחלפים
   }
   // שיעור / שלב קודם והבא (חיצים, גרירה בכרטיסים)
   const lessonNav = {
-    onPrev: lessonIdx > 0 && !act && !swap && !warm ? () => goLesson(lessonIdx - 1) : undefined,
-    onNext: lessonIdx < course.lessons.length - 1 && !act && !swap && !warm ? () => goLesson(lessonIdx + 1) : undefined,
+    onPrev: lessonIdx > 0 && !swap && !warm ? () => goLesson(lessonIdx - 1) : undefined,
+    onNext: lessonIdx < course.lessons.length - 1 && !swap && !warm ? () => goLesson(lessonIdx + 1) : undefined,
   }
   const si = stages.indexOf(arrow)
   const stageNav = {
