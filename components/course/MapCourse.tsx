@@ -384,7 +384,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     }
   }
 
-  /** סוף פעילות: הדמות צועדת, החץ חוזר למה שהמערכת בוחרת. עבר מבחן ← העולם הושלם */
+  /** סוף פעילות (נגמרה או נסגרה): הדמות צועדת, ומה שנבחר בלוח — שלב ושיעור — נשאר נבחר (יפתח, 16.12.2026). עבר מבחן ← העולם הושלם */
   function finish(passedTest?: boolean) {
     if (!act) return
     if (act.stage === WARM && warm?.check) {   // בדיקת הידע נגמרה: צעד במפה, והתוצאה נשמרת (לא מוצעת שוב). יצא באמצע = נשארת
@@ -426,7 +426,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
         body: JSON.stringify({ childId, courseId: course.courseId, lessonId: act.lessonId, correct: success ? 1 : 0, total: 1 }) })
         .then(() => refresh()).catch(() => {})
     }
-    const nextLesson = course.lessons[currentLessonIndex(course, { ...state, mastered })]
+    // בחרו שיעור אחר מהשיעור הלינארי ← נשארים בו (ובעולם שלו), גם אחרי מבחן
+    const away = lessonPick != null && lessonPick !== currentLessonIndex(course, state)
+    const nextLesson = away ? lesson : course.lessons[currentLessonIndex(course, { ...state, mastered })]
     setMap(m => {
       if (!m) return m
       const steps = m.steps + (engaged ? 1 : 0)
@@ -435,13 +437,12 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       const of = course.lessons.find(l => l.id === act.lessonId)
       return success && act.game && of ? gamePlayed(next, of, act.game.page) : next
     })
-    setPick(null)
     setAct(null)
     if (success) guide.noteDone(act.stage)
     else if (act.stage === TEST && engaged) guide.noteFail()
     if (act.stage !== TEST || gameTest) refresh()
     if (success && act.stage >= 2 && act.stage <= 4) countPractice()   // סיום התנסות / משחק ← נספר; השלישי ← הדמות מזמינה לחנות
-    if (success && act.stage === TEST) setLessonPick(null)
+    if (success && act.stage === TEST && !away) { setPick(null); setLessonPick(null) }   // השיעור הלינארי הושלם ← השיעור הבא, מההתחלה
     if (success && act.stage === TEST) {
       setWorldDone(act.lessonId); setCheer(true)
       setTimeout(() => { setWorldDone(null); setCheer(false) }, 3200)
