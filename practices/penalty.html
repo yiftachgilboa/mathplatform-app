@@ -41,10 +41,7 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 @keyframes bump{30%{transform:scale(1.25,.85)}60%{transform:scale(.9,1.15)}}
 @media(max-width:559px){.pbar{--g:20px;width:118px;height:12px}.treasure{gap:4px}}
 @media(min-width:700px){.treasure{gap:10px;padding:4px 14px}.pbar{--g:28px;width:190px;height:18px;border-radius:9px}}
-.ans{cursor:pointer}
-.ans .hop{transform-box:fill-box;transform-origin:50% 100%}
-@media (hover:hover){.ans.live:hover .hop{animation:hop .45s}}
-@keyframes hop{35%{transform:translateY(-14%) scale(1.04,.97)}70%{transform:translateY(0) scale(1.03,.96)}}
+#play{position:fixed;left:0;top:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 /* the treasure chest: drops into the field at the end of the test, calls until the child taps it */
 .wchest{position:fixed;left:0;top:0;background:none;padding:0;line-height:0;z-index:6;filter:drop-shadow(0 6px 0 rgba(20,60,20,.25));animation:chestDrop .6s cubic-bezier(.3,1.5,.5,1) both}
 .wchest[hidden]{display:none}
@@ -86,16 +83,8 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
   <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ccbf2"/><stop offset="1" stop-color="#d9f2ff"/></linearGradient></defs>
   <rect id="skyR" width="100%" height="100%" fill="url(#sky)"/>
   <g id="ground"></g>
-  <g id="shadowFar"></g>
-  <g id="netBack"></g>
-  <g id="ballIn"></g>
-  <g id="frame"></g>
-  <g id="kWrap"><g id="kBody"></g><g id="sign"></g></g>
-  <g id="ballFar"></g>
-  <g id="shadowNear"></g>
-  <g id="pWrap"><g id="pBody"></g></g>
-  <g id="ballNear"></g>
 </svg>
+<canvas id="play"></canvas>
 <div class="side">
   <button class="iconbtn" id="exit" aria-label="יציאה" title="יציאה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <button class="iconbtn" id="snd" aria-label="צלילים" title="צלילים"></button>
@@ -171,6 +160,7 @@ function fit(){
   L={k,camH:ch,W,H:VH,ox:side+(W-2*side-k*(x1-x0))/2-k*x0,oy:VH-bot-k*y1};
   $('scene').setAttribute('viewBox',`0 0 ${W} ${VH}`);
   drawStatic();
+  sizePlay();
 }
 
 /* ---------- static art: grass, lines, boards, the goal ---------- */
@@ -187,40 +177,146 @@ function drawStatic(){
   let c='';[[.18,.32,.9],[.7,.18,1.15],[.48,.5,.7]].forEach(([fx,fy,sz],i)=>{const y=hz*fy;if(y<70||hz-y<60)return;
     c+=`<g opacity=".9">${LP.draw(LP.make.cloud({size:Math.min(200,W*.3)*sz,seed:i+3,detail:1,kind:'long'}),LP.camera({a:.16,ox:W*fx,oy:y}))}</g>`});
   $('ground').innerHTML=c+g;
-  drawNet(null);
+}
+/* the goal's frame (on the canvas: the ball passes behind it) */
+function drawFrame(){
   const lit='#ffffff',sh='#cfd6df';
-  let f='';
-  [-1,1].forEach(s=>{const x=s*GW;
-    f+=`<polygon points="${pts([[x-PR,0,G],[x,0,G],[x,GH+PR,G],[x-PR,GH+PR,G]])}" fill="${lit}"/><polygon points="${pts([[x,0,G],[x+PR,0,G],[x+PR,GH+PR,G],[x,GH+PR,G]])}" fill="${sh}"/>`});
-  f+=`<polygon points="${pts([[-GW-PR,GH,G],[GW+PR,GH,G],[GW+PR,GH+PR,G],[-GW-PR,GH+PR,G]])}" fill="${lit}"/><polygon points="${pts([[-GW+PR,GH-PR,G],[GW-PR,GH-PR,G],[GW-PR,GH,G],[-GW+PR,GH,G]])}" fill="${sh}"/>`;
-  $('frame').innerHTML=f;
+  const pg=(a,c)=>{cx.beginPath();a.forEach(p=>cx.lineTo(...P(...p)));cx.closePath();cx.fillStyle=c;cx.fill()};
+  [-1,1].forEach(s=>{const x=s*GW;pg([[x-PR,0,G],[x,0,G],[x,GH+PR,G],[x-PR,GH+PR,G]],lit);pg([[x,0,G],[x+PR,0,G],[x+PR,GH+PR,G],[x,GH+PR,G]],sh)});
+  pg([[-GW-PR,GH,G],[GW+PR,GH,G],[GW+PR,GH+PR,G],[-GW-PR,GH+PR,G]],lit);pg([[-GW+PR,GH-PR,G],[GW-PR,GH-PR,G],[GW-PR,GH,G],[-GW+PR,GH,G]],sh);
 }
 /* the net: back, sides, roof; a hit pushes the back net out (bulge) */
-function drawNet(b){
+function drawNet(c,b){
   const zb=Y=>G+2-Y/GH, push=(X,Y)=>b?b.a*Math.exp(-((X-b.X)**2+(Y-b.Y)**2)/.45):0;
-  let s=`<polygon points="${pts([[-GW,0,G+2],[GW,0,G+2],[GW,GH,G+1],[-GW,GH,G+1]])}" fill="#fff" opacity=".18"/>`;
-  [-1,1].forEach(k=>s+=`<polygon points="${pts([[k*GW,0,G],[k*GW,0,G+2],[k*GW,GH,G+1],[k*GW,GH,G]])}" fill="#fff" opacity=".12"/>`);
-  let d='';const pl=a=>'M'+a.map(p=>{const q=P(...p);return q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('L');
-  for(let X=-GW;X<=GW+.01;X+=.3){const a=[];for(let Y=0;Y<=GH+.01;Y+=.3)a.push([X,Y,zb(Y)+push(X,Y)]);d+=pl(a)}
-  for(let Y=0;Y<=GH+.01;Y+=.3){const a=[];for(let X=-GW;X<=GW+.01;X+=.3)a.push([X,Y,zb(Y)+push(X,Y)]);d+=pl(a)}
-  [-1,1].forEach(k=>{for(let z=0;z<=2.01;z+=.4)d+=pl([[k*GW,0,G+z],[k*GW,GH,G+Math.min(z,1)]]);for(let Y=0;Y<=GH;Y+=.3)d+=pl([[k*GW,Y,G],[k*GW,Y,zb(Y)]])});
-  for(let X=-GW;X<=GW+.01;X+=.6)d+=pl([[X,GH,G],[X,GH,G+1]]);
-  s+=`<path d="${d}" fill="none" stroke="#fff" stroke-width="${Math.max(.6,L.k*.9).toFixed(2)}" opacity=".6"/>`;
-  [-1,1].forEach(k=>s+=`<path d="${pl([[k*GW,GH,G],[k*GW,GH,G+1],[k*GW,0,G+2]])}" fill="none" stroke="#aab4c0" stroke-width="${Math.max(1,L.k*2).toFixed(1)}"/>`);
-  $('netBack').innerHTML=s;
+  const pl=a=>a.forEach((p,i)=>{const q=P(...p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])});
+  const pane=(a,o)=>{c.beginPath();pl(a);c.closePath();c.globalAlpha=o;c.fillStyle='#fff';c.fill()};
+  pane([[-GW,0,G+2],[GW,0,G+2],[GW,GH,G+1],[-GW,GH,G+1]],.18);
+  [-1,1].forEach(k=>pane([[k*GW,0,G],[k*GW,0,G+2],[k*GW,GH,G+1],[k*GW,GH,G]],.12));
+  c.beginPath();
+  for(let X=-GW;X<=GW+.01;X+=.3){const a=[];for(let Y=0;Y<=GH+.01;Y+=.3)a.push([X,Y,zb(Y)+push(X,Y)]);pl(a)}
+  for(let Y=0;Y<=GH+.01;Y+=.3){const a=[];for(let X=-GW;X<=GW+.01;X+=.3)a.push([X,Y,zb(Y)+push(X,Y)]);pl(a)}
+  [-1,1].forEach(k=>{for(let z=0;z<=2.01;z+=.4)pl([[k*GW,0,G+z],[k*GW,GH,G+Math.min(z,1)]]);for(let Y=0;Y<=GH;Y+=.3)pl([[k*GW,Y,G],[k*GW,Y,zb(Y)]])});
+  for(let X=-GW;X<=GW+.01;X+=.6)pl([[X,GH,G],[X,GH,G+1]]);
+  c.globalAlpha=.6;c.strokeStyle='#fff';c.lineWidth=Math.max(.6,L.k*.9);c.stroke();
+  c.globalAlpha=1;c.strokeStyle='#aab4c0';c.lineWidth=Math.max(1,L.k*2);
+  [-1,1].forEach(k=>{c.beginPath();pl([[k*GW,GH,G],[k*GW,GH,G+1],[k*GW,0,G+2]]);c.stroke()});
 }
 
-/* ---------- the ball (library art) with the answer on a big round face ---------- */
-const BALL_SVG=`<g transform="translate(0 50)">${LP.draw(LP.make.soccerBall({size:100}),LP.camera({a:0}))}</g>`;
-const RING=['#2EB6EA','#EF5C55','#F2A900'];
-function ballEl(v,ring){
-  const g=document.createElementNS(NS,'g');
-  g.innerHTML=`<g class="hop"><g class="spin">${BALL_SVG}<circle r="31" fill="#fff" stroke="${ring}" stroke-width="5"/><text y="${String(v).length>2?10:12}" text-anchor="middle" font-size="${String(v).length>3?20:String(v).length>2?27:34}" font-weight="500" fill="#33373b" font-family="Rubik,sans-serif">${v}</text></g></g>`;
-  return g;
+/* ---------- the stage: everything that moves is on one canvas, over the still field (SVG) ----------
+   (16.12.2026: as SVG it was ~1,300 polygons that the browser laid out and painted again on every frame of a shot — the frames
+   dropped from the first kick.) What costs is drawn once into a picture: the net, each ball, and each character at its own
+   rate; a frame only puts the pictures in their places. */
+const CV=$('play'),cx=CV.getContext('2d');
+let DPR=1;
+const pic=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c};
+let NET=null;   // the net at rest
+function sizePlay(){
+  DPR=Math.min(2,window.devicePixelRatio||1);   // over 2 only costs on a phone, it is not seen
+  CV.width=Math.round(L.W*DPR);CV.height=Math.round(L.H*DPR);
+  const a=P(-GW,GH,G),b=P(GW,0,G),m=4,x=a[0]-m,y=a[1]-m,w=b[0]-a[0]+2*m,h=b[1]-a[1]+2*m;
+  NET={x,y,w,h,c:pic(w*DPR,h*DPR)};const c=NET.c.getContext('2d');c.setTransform(DPR,0,0,DPR,-x*DPR,-y*DPR);drawNet(c,null);
+  answerBalls.forEach(b=>b.pics=null);if(fly)fly.pics=null;
+  ACTORS.forEach(a=>a.size());
 }
-function placeBall(el,X,Y,Z,spin=0,k=1){const [x,y]=P(X,Y,Z),s=S(rv(Z),Z)/50*k;el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${Math.max(.001,s).toFixed(3)})`);el.querySelector('.spin').setAttribute('transform',`rotate(${(spin*57.3%360).toFixed(1)})`)}
-function shadowEl(){const e=document.createElementNS(NS,'ellipse');e.setAttribute('fill','#1d4d22');return e}
-function placeShadow(e,X,Y,Z,k=1){const [x,y]=P(X,0,Z),r=S(rv(Z),Z),h=Math.max(0,Y-rv(Z));e.setAttribute('cx',x.toFixed(1));e.setAttribute('cy',y.toFixed(1));e.setAttribute('rx',(r*1.05).toFixed(1));e.setAttribute('ry',(r*.3).toFixed(1));e.setAttribute('opacity',(.32*k*Math.max(0,1-h/3)).toFixed(2))}
+/* library polygons and the flat face (an SVG string: paths, ellipses, circles, rects) → canvas */
+function paintPolys(c,l){c.lineWidth=.7;c.lineJoin='round';for(const f of l){const q=f.pts;c.beginPath();c.moveTo(q[0][0],q[0][1]);for(let i=1;i<q.length;i++)c.lineTo(q[i][0],q[i][1]);c.closePath();c.fillStyle=c.strokeStyle=f.fill;c.fill();c.stroke()}}
+function paintSvg(c,svg){
+  for(const m of svg.matchAll(/<(path|ellipse|circle|rect)\s([^>]*?)\/?>/g)){
+    const a={};for(const t of m[2].matchAll(/([\w-]+)="([^"]*)"/g))a[t[1]]=t[2];
+    const p=m[1]==='path'?new Path2D(a.d):new Path2D();
+    if(m[1]==='rect')rr(p,+a.x,+a.y,+a.width,+a.height,+a.rx||0);
+    else if(m[1]!=='path')p.ellipse(+a.cx,+a.cy,+(a.rx||a.r),+(a.ry||a.r),0,0,7);
+    const o=+(a.opacity||1);
+    if(a.fill!=='none'){c.globalAlpha=o*(a['fill-opacity']||1);c.fillStyle=a.fill||'#000';c.fill(p)}
+    if(a.stroke&&a.stroke!=='none'){c.globalAlpha=o;c.strokeStyle=a.stroke;c.lineWidth=+(a['stroke-width']||1);c.lineCap=a['stroke-linecap']||'butt';c.lineJoin=a['stroke-linejoin']||'miter';c.stroke(p)}
+  }
+  c.globalAlpha=1;
+}
+const rr=(p,x,y,w,h,r)=>{p.moveTo(x+r,y);p.arcTo(x+w,y,x+w,y+h,r);p.arcTo(x+w,y+h,x,y+h,r);p.arcTo(x,y+h,x,y,r);p.arcTo(x,y,x+w,y,r);p.closePath()};
+
+/* ---------- the ball (library art) with the answer on a big round face ---------- */
+const BALL_OBJ=LP.make.soccerBall({size:100}),BALL_CAM=LP.camera({a:0}),BALL_POLYS=LP.facets(BALL_OBJ,BALL_CAM);
+const BALL_SVG=`<g transform="translate(0 50)">${LP.polys(BALL_POLYS)}</g>`;   // the top bar
+const RING=['#2EB6EA','#EF5C55','#F2A900'];
+/* a ball's pictures: the size at the spot, then a half and a quarter (the ball far away stays smooth) */
+function ballPics(b){
+  const r=S(RV0,BZ)*1.06*DPR,v=String(b.v),one=pic(r*2,r*2),c=one.getContext('2d');
+  c.translate(one.width/2,one.height/2);c.scale(r/53,r/53);
+  c.save();c.translate(0,50);paintPolys(c,BALL_POLYS);c.restore();
+  c.beginPath();c.arc(0,0,31,0,7);c.fillStyle='#fff';c.fill();c.strokeStyle=b.ring;c.lineWidth=5;c.stroke();
+  c.fillStyle='#33373b';c.textAlign='center';c.direction='ltr';c.font=`500 ${v.length>3?20:v.length>2?27:34}px Rubik,sans-serif`;c.fillText(v,0,v.length>2?10:12);
+  const out=[one];for(let i=0;i<2;i++){const p=out[i],h=pic(p.width/2,p.height/2),q=h.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(p,0,0,h.width,h.height);out.push(h)}
+  return out;
+}
+if(document.fonts){const again=()=>{answerBalls.forEach(b=>b.pics=null);if(fly)fly.pics=null};document.fonts.load('500 34px Rubik','0123').then(again,()=>{})}   // the font came after the first picture
+function drawBall(b,X,Y,Z,spin=0,k=1,op=1,hop=null){
+  if(k<=.001||op<=0)return;
+  if(!b.pics)b.pics=ballPics(b);
+  const [x,y]=P(X,Y,Z),r=S(rv(Z),Z)*k,need=r*2.12*DPR;let p=b.pics[0];for(const q of b.pics)if(q.width>=need*.95)p=q;
+  const R=r*1.06;cx.save();cx.globalAlpha=op;cx.translate(x,y);if(hop){cx.translate(0,r+hop.y*2*r);cx.scale(hop.sx,hop.sy);cx.translate(0,-r)}
+  if(spin)cx.rotate(spin);cx.drawImage(p,-R,-R,2*R,2*R);cx.restore();
+}
+function drawShadow(X,Y,Z,k=1){const [x,y]=P(X,0,Z),r=S(rv(Z),Z),h=Math.max(0,Y-rv(Z)),o=.32*k*Math.max(0,1-h/3);if(o<=0)return;cx.globalAlpha=o;cx.fillStyle='#1d4d22';cx.beginPath();cx.ellipse(x,y,r*1.05,r*.3,0,0,7);cx.fill();cx.globalAlpha=1}
+/* the hop of an answer ball under the mouse: up, down, rest (.45 s) */
+const HOPS=[[0,0,1,1],[.35,-.14,1.04,.97],[.7,0,1.03,.96],[1,0,1,1]];
+function hopAt(b,now){if(b.hop==null)return null;const q=(now-b.hop)/450;if(q>=1||q<0){if(q>=1)b.hop=null;return null}
+  const i=q<.35?0:q<.7?1:2,A=HOPS[i],B=HOPS[i+1],u=easeIO((q-A[0])/(B[0]-A[0])),m=j=>A[j]+(B[j]-A[j])*u;return {y:m(1),sx:m(2),sy:m(3)}}
+/* which answer ball is at a point of the screen */
+function ballAt(x,y){let hit=null;answerBalls.forEach(b=>{const [bx,by]=P(b.X,rv(BZ),BZ),r=Math.max(24,S(rv(BZ),BZ)*1.08),d=Math.hypot(x-bx,y-by);if(d<=r&&(!hit||d<hit.d))hit={b,d}});return hit&&hit.b}
+let over=null;
+CV.addEventListener('pointerdown',e=>{const b=ballAt(e.clientX,e.clientY);if(b)choose(b)});
+CV.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const b=ballAt(e.clientX,e.clientY);CV.style.cursor=b?'pointer':'';if(b&&b!==over&&b.live&&b.hop==null)b.hop=performance.now();over=b});
+
+/* a character's body is ~300 flat triangles, many times a second: WebGL draws them almost for free, the 2D canvas does not (half of the
+   frames were lost there). One hidden WebGL canvas for both characters, copied into their pictures; a device without it draws with paintPolys */
+const TRI=(()=>{
+  let cv=null,gl=null,loc=null,buf=null,data=new Float32Array(6*3*800);const rgb={};
+  const col=h=>rgb[h]||(rgb[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));
+  try{
+    cv=document.createElement('canvas');gl=cv.getContext('webgl',{antialias:true,alpha:true,depth:false,stencil:false});
+    if(gl){
+      const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o},pr=gl.createProgram();
+      gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;attribute vec3 c;uniform vec4 b;varying vec3 v;void main(){v=c;gl_Position=vec4((p.x-b.x)/b.z*2.-1.,1.-(p.y-b.y)/b.w*2.,0.,1.);}'));
+      gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 v;void main(){gl_FragColor=vec4(v,1.);}'));
+      gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))gl=null;
+      else{gl.useProgram(pr);buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);loc=gl.getUniformLocation(pr,'b');
+        const p=gl.getAttribLocation(pr,'p'),c=gl.getAttribLocation(pr,'c');gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(p,2,gl.FLOAT,false,20,0);gl.vertexAttribPointer(c,3,gl.FLOAT,false,20,8);gl.clearColor(0,0,0,0)}
+    }
+  }catch(e){gl=null}
+  if(cv)cv.addEventListener('webglcontextlost',()=>{gl=null});
+  /* the polygons into c (a canvas w × h that shows box [x, y, w, h] of the library's units) */
+  return (c,l,box,w,h)=>{
+    if(!l.length)return true;if(!gl)return false;
+    if(cv.width<w||cv.height<h){cv.width=Math.max(cv.width,w);cv.height=Math.max(cv.height,h)}
+    if(data.length<l.length*15)data=new Float32Array(l.length*30);
+    let n=0;for(const f of l){const k=col(f.fill);for(const q of f.pts){data[n++]=q[0];data[n++]=q[1];data[n++]=k[0];data[n++]=k[1];data[n++]=k[2]}}
+    gl.viewport(0,cv.height-h,w,h);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4f(loc,box[0],box[1],box[2],box[3]);
+    gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,n/5);
+    if(gl.isContextLost())return false;
+    c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(cv,0,0,w,h,0,0,w,h);c.restore();return true}
+})();
+/* a living character as a picture: LP.perform's loop (one mind; a resting body is not built again, only its face), on a canvas.
+   The picture is as big as the character gets on the screen */
+const ACTORS=[],ABOX=[-76,-182,152,200];   // the library's units: every pose, hat and outfit fits in
+const ACT_MOVING={run:9,kickL:1,ready:9,dive:1,walk:9,jump:9,cheer:9,wave:9,think:9};   // seconds that the pose moves; after them the body rests
+function actor(o){
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let obj=null,key='',was='',last=-1e9,list=[],k=1,c=null,cv=null;
+  const a={size(){k=o.scale()*DPR;cv=pic(ABOX[2]*k,ABOX[3]*k);c=cv.getContext('2d');was=null},
+    tick(now){
+      if(now-last<1000/o.fps-2)return false;last=now;
+      const inp=o.input(),p=o.mind(now,inp);if(still)Object.assign(p,{blink:false,talk:0});
+      const n=[p.pose,p.expression,Math.round(p.rot*40),inp.redraw].join('|');let body=false;
+      if(!obj||n!==key||p.t<(ACT_MOVING[p.pose]||0)){key=n;obj=o.make(Object.assign({},inp,p));list=LP.facets(obj,CAM);body=true}
+      else if(obj.face)Object.assign(obj.face,{gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows});
+      const f=LP.face(obj,CAM);if(!body&&f===was)return false;was=f;
+      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.setTransform(k,0,0,k,-ABOX[0]*k,-ABOX[1]*k);
+      const box=[ABOX[0],ABOX[1],cv.width/k,cv.height/k],put=l=>{if(!TRI(c,l,box,cv.width,cv.height))paintPolys(c,l)};
+      put(list.filter(q=>!q.over));paintSvg(c,f);put(list.filter(q=>q.over));return true;
+    },
+    draw(){cx.drawImage(cv,ABOX[0],ABOX[1],cv.width/k,cv.height/k)}};
+  ACTORS.push(a);return a;
+}
 
 /* ---------- the characters (living, the library's mind) ---------- */
 const CAM=LP.camera({a:.3});
@@ -248,21 +344,16 @@ let KEEP_UNITS=1;const HERO_UNITS=hBox(LP.hero(LOOK,{pose:'stand'}));pickKeeper(
 const K={x:0,y:KEEP_H*.5,th:0,lift:0,pose:'holdBoth',expr:null,mood:'calm',look:null,mode:'idle',target:0,nextStep:0,hands:null,walkPh:0};
 const H={x:PX,z:PZ,pose:'stand',rot:.6,idle:true,expr:null,look:null};
 const SIGN={mode:'over',dx:0,dy:0,rot:0,op:0,text:''};
-LP.perform($('kBody'),{a:.3,fps:24,mind:LP.mind({acts:[{expression:'joy',ms:1200},{expression:'surprised',ms:1000},{expression:'puzzled',ms:1300}],turn:.25}),
+const keeperPic=actor({fps:24,scale:()=>S(KEEP_H,KZ)/KEEP_UNITS,mind:LP.mind({acts:[{expression:'joy',ms:1200},{expression:'surprised',ms:1000},{expression:'puzzled',ms:1300}],turn:.25}),
   make:p=>{const o=keeperMake(p);if(o.hands){const f=q=>LP.project(q,CAM);K.hands={L:f(o.hands.L),R:f(o.hands.R)}}return o},
   input:()=>({pose:K.pose,expression:K.expr,mood:K.mood,look:K.look,idle:K.mode==='idle',rot:K.rot||0,redraw:KSPEC.id})});
-LP.perform($('pBody'),{a:.3,fps:30,mind:LP.mind({turn:.3}),make:p=>LP.hero(LOOK,p),
+const heroPic=actor({fps:30,scale:()=>S(HERO_H,BZ-LANE)/HERO_UNITS,mind:LP.mind({turn:.3}),make:p=>LP.hero(LOOK,p),
   input:()=>({pose:H.pose,expression:H.expr,look:H.look,idle:H.idle,rot:H.rot})});
 
 /* the sign the keeper holds: a placard over the head on wooden sticks (two hands, or one hand to the side) */
-function drawSign(){
-  $('sign').innerHTML=`<g id="signIn" opacity="0"><g id="sticks"></g><g id="plac"><rect x="-66" y="-66" width="132" height="66" rx="8" fill="#a8703f"/><rect x="-60" y="-60" width="120" height="54" rx="5" fill="#fffaf0"/>
-    <text x="0" y="-21" text-anchor="middle" font-size="${SIGN.text.length>8?24:SIGN.text.length>6?29:34}" font-weight="500" fill="#33373b" font-family="Rubik,sans-serif" direction="ltr">${SIGN.text}</text></g></g>`;
-  SIGN.geo=null;
-}
-function placeSign(){
-  const el=$('signIn');if(!el)return;
-  if(!K.hands||SIGN.op<=0){el.setAttribute('opacity',0);return}
+const PLAC=new Path2D(),PAPER=new Path2D();rr(PLAC,-66,-66,132,66,8);rr(PAPER,-60,-60,120,54,5);
+function drawSign(now){   // in the keeper's units, on the canvas
+  if(!K.hands||SIGN.op<=0)return;
   if(K.mode==='idle'||!SIGN.geo){       // the sticks follow the hands while the keeper holds it; thrown, it keeps its shape
     const {L:a,R:b}=K.hands,top=-KEEP_UNITS-8;let x,y,r=0,st;
     if(SIGN.mode==='over'){x=(a[0]+b[0])/2;y=top;st=[a,b]}
@@ -270,11 +361,13 @@ function placeSign(){
     SIGN.geo={x,y,r,sticks:st.map(h=>[h[0]-x,h[1]-y])};
   }
   // held: the sticks go from the hands (still) up to the placard, which sways; thrown: all of it turns together
-  const g=SIGN.geo,held=K.mode==='idle',ang=held?g.r+SIGN.rot+Math.sin(performance.now()/420)*2.5:0,ca=Math.cos(ang/57.3),sa=Math.sin(ang/57.3);
-  $('sticks').innerHTML=g.sticks.map(([sx,sy])=>{const tx=sx*.9,ty=-4;return `<path d="M${sx.toFixed(1)} ${(sy+4).toFixed(1)}L${(tx*ca-ty*sa).toFixed(1)} ${(tx*sa+ty*ca).toFixed(1)}" stroke="#8a5a30" stroke-width="7" stroke-linecap="round"/>`}).join('');
-  $('plac').setAttribute('transform',`rotate(${ang.toFixed(2)})`);
-  el.setAttribute('opacity',SIGN.op.toFixed(2));
-  el.setAttribute('transform',`translate(${(g.x+SIGN.dx).toFixed(1)} ${(g.y+SIGN.dy).toFixed(1)})`+(held?'':` rotate(${(g.r+SIGN.rot).toFixed(1)})`));
+  const g=SIGN.geo,held=K.mode==='idle',ang=held?g.r+SIGN.rot+Math.sin(now/420)*2.5:0,ca=Math.cos(ang/57.3),sa=Math.sin(ang/57.3);
+  cx.save();cx.globalAlpha=Math.max(0,Math.min(1,SIGN.op));cx.translate(g.x+SIGN.dx,g.y+SIGN.dy);if(!held)cx.rotate((g.r+SIGN.rot)/57.3);
+  cx.strokeStyle='#8a5a30';cx.lineWidth=7;cx.lineCap='round';
+  g.sticks.forEach(([sx,sy])=>{const tx=sx*.9,ty=-4;cx.beginPath();cx.moveTo(sx,sy+4);cx.lineTo(tx*ca-ty*sa,tx*sa+ty*ca);cx.stroke()});
+  cx.rotate(ang/57.3);cx.fillStyle='#a8703f';cx.fill(PLAC);cx.fillStyle='#fffaf0';cx.fill(PAPER);
+  const n=SIGN.text.length;cx.fillStyle='#33373b';cx.textAlign='center';cx.direction='ltr';cx.font=`500 ${n>8?24:n>6?29:34}px Rubik,sans-serif`;cx.fillText(SIGN.text,0,-21);
+  cx.restore();
 }
 
 
@@ -482,7 +575,7 @@ function makeTest(){
     q.opts=[...new Set(q.opts)];if(q.opts.length<3||!q.opts.includes(q.ans))continue;out.push(q)}
   return out;
 }
-let test,idx,results,busy,answerBalls=[],flight=null,flyEl=null,flyShadow=null,flyLast=null;
+let test,idx,results,busy,answerBalls=[],flight=null,fly=null,flyLast=null,gone=[];   // fly: the kicked ball; gone: kicked balls that fade away
 const MINI=`<svg viewBox="-52 -52 104 104">${BALL_SVG}</svg>`;
 /* the top bar: one ball per kick on the way to the chest — colour = a goal, red = missed, grey = still to come */
 function buildBar(){
@@ -499,14 +592,13 @@ function drawKicks(){
 drawKicks.seen={};
 async function setup(retry){
   const q=test[idx];drawKicks();
-  if(!retry){answerBalls.forEach(b=>{b.el.remove();b.sh.remove()});answerBalls=[];
-  q.opts.forEach((v,j)=>{const el=ballEl(v,RING[j]),sh=shadowEl();el.classList.add('ans');el.dataset.v=v;$('ballNear').appendChild(el);$('shadowNear').appendChild(sh);
-    const b={el,sh,v,j,X:BX[j],in:0,op:1};answerBalls.push(b);el.addEventListener('pointerdown',()=>choose(b))});}
+  if(!retry){answerBalls=[];
+  q.opts.forEach((v,j)=>answerBalls.push({v,j,ring:RING[j],X:BX[j],in:0,op:1,pics:null,live:false,hop:null}))}
   // the keeper gets up, goes back to the middle, a new sign falls into the hands
   K.mode='back';K.expr=null;K.mood='calm';
   if(K.th||Math.abs(K.y-C0)>.01){K.pose='stand';const th0=K.th,y0=K.y;await tween(420,q=>{const e=easeIO(q);K.th=th0*(1-e);K.y=y0+(C0-y0)*e})}   // gets up
   K.th=0;K.y=C0;K.lift=0;K.pose='walk';
-  SIGN.text=q.text;SIGN.mode=idx%2?'side':'over';SIGN.op=0;drawSign();
+  SIGN.text=q.text;SIGN.mode=idx%2?'side':'over';SIGN.op=0;SIGN.geo=null;
   if(!retry){answerBalls.forEach((b,j)=>setTimeout(()=>SFX.play('pop',{p:1+j*.18}),j*90));}
   if(!retry)tween(380,t=>{answerBalls.forEach((b,j)=>b.in=easeOut(Math.max(0,Math.min(1,t*1.3-j*.15))))}).then(()=>answerBalls.forEach(b=>b.in=1));
   const kx0=K.x;
@@ -516,7 +608,7 @@ async function setup(retry){
   await sleep(120);
   SIGN.op=1;SIGN.rot=0;SIGN.dx=0;SIGN.dy=-420;SFX.play('sign');
   await tween(520,q=>{SIGN.dy=-420*(1-backOut(q))});
-  answerBalls.forEach(b=>b.el.classList.add('live'));
+  answerBalls.forEach(b=>b.live=true);
   busy=false;qAt=performance.now();
 }
 async function choose(b){
@@ -527,8 +619,8 @@ async function choose(b){
   if(CHECK){if(!q.warm&&first){q.asked=true;q.knew=ok&&performance.now()-qAt<=CFG.CHECK_MS;results.push(ok)}
     else if(!q.warm&&ok)late[results.length-1]=true}
   else if(first){KP.answer(ok);results.push(ok)}           // only the first try counts; after a mistake the child tries again to learn
-  answerBalls.forEach(o=>o.el.classList.remove('live'));
-  if(flyEl){const e=flyEl,sh=flyShadow;flyEl=null;flyLast=null;flight=null;tween(300,t=>{e.setAttribute('opacity',1-t);sh.setAttribute('opacity',(1-t)*.3)}).then(()=>{e.remove();sh.remove()})}   // the last kicked ball goes with the others
+  answerBalls.forEach(o=>o.live=false);
+  if(fly){const g={b:fly,at:flyLast,op:1};fly=null;flyLast=null;flight=null;if(g.at){gone.push(g);tween(300,t=>{g.op=1-t}).then(()=>{gone=gone.filter(x=>x!==g)})}}   // the last kicked ball goes with the others
   if(ok)answerBalls.filter(o=>o!==b).forEach(o=>tween(300,t=>{o.op=1-t}));
   // the keeper throws the sign away and gets ready in the middle
   K.mode='ready';K.th=0;const sx=sg();
@@ -542,9 +634,8 @@ async function choose(b){
   await runPath(route(tx,tz));
   H.rot=Math.PI-.2;H.pose='stand';SFX.play('whistle');await sleep(520);   // turned to the goal, a little toward the ball on the right
   H.pose='kickL';await sleep(LP.KICK_AT*1000);
-  if(ok){answerBalls.filter(o=>o!==b).forEach(o=>{o.el.remove();o.sh.remove()});answerBalls=[]}
-  else answerBalls=answerBalls.filter(o=>o!==b);
-  flyEl=b.el;flyShadow=b.sh;
+  answerBalls=ok?[]:answerBalls.filter(o=>o!==b);
+  fly=b;flyLast=[0,b.X,rv(BZ),BZ,0];
   SFX.play('kick');
   await new Promise(res=>{flight={sim,t0:performance.now(),done:res,sfx:shotSounds(sim,ok)}});
   drawKicks();
@@ -677,7 +768,7 @@ start.n=0;
 function start(){
   test=makeTest();idx=0;results=[];late=[];used=new Set();kicks=CHECK?Math.min(CFG.KICKS,test.length-1):CFG.KICKS;$('end').hidden=true;doneReq=null;drawKicks.seen={};
   chest=null;tapHand(false);$('wchest').hidden=true;buildBar();
-  if(start.n++)pickKeeper();          // a new keeper every game (the first one was picked at load)
+  if(start.n++){pickKeeper();sizePlay()}          // a new keeper every game (the first one was picked at load)
   H.x=PX;H.z=PZ;H.pose='stand';H.rot=.6;H.idle=true;H.expr=null;
   busy=true;setup();
   if(CHECK)setTimeout(()=>read('השוער מראה לכם תרגיל, בחרו בכדור עם התשובה הנכונה.'),600);
@@ -687,31 +778,49 @@ function start(){
 let pointer=null;const DBG={t:null,zone:null};   // DBG.t: hold the shot at one moment (checking the motion in the browser)
 addEventListener('pointermove',e=>{pointer=[e.clientX,e.clientY]});
 const lookFrom=(x,y,tx,ty)=>[Math.max(-1,Math.min(1,(tx-x)/220)),Math.max(-1,Math.min(1,(ty-y)/160))];
-function frame(now){
+/* the time of the picture itself, not of the moment this code happens to run in (it runs later on a frame where much is drawn —
+   a ball placed by that clock jumps back and forth a little) */
+const rawNow=()=>Performance.prototype.now.call(performance);
+function frameTime(now){const tl=document.timeline&&document.timeline.currentTime,late=tl==null?0:rawNow()-tl;return late>0&&late<100?now-late:now}
+let before=0,turn=0;
+function frame(clock){
   requestAnimationFrame(frame);
+  const now=Math.max(before,frameTime(clock)),dt=Math.min(.05,(now-before)/1000);before=now;
   if(K.mode==='idle'&&now>K.nextStep){K.target=U(-1,1);K.nextStep=now+U(1600,3200)}
-  if(K.mode==='idle'){const dx=K.target-K.x,st=Math.sign(dx)*Math.min(Math.abs(dx),.018);K.x+=st;K.walkPh+=Math.abs(st);K.lift=0;K.th=Math.abs(dx)>.01?.035*Math.sin(K.walkPh*Math.PI/.3):K.th*.8}   // walks side to side with the sign, feet on the ground: a little rock from foot to foot, no hops (Yiftach)
-  let fl=null;
+  if(K.mode==='idle'){const dx=K.target-K.x,st=Math.sign(dx)*Math.min(Math.abs(dx),1.08*dt);K.x+=st;K.walkPh+=Math.abs(st);K.lift=0;K.th=Math.abs(dx)>.01?.035*Math.sin(K.walkPh*Math.PI/.3):K.th*Math.pow(.8,dt*60)}   // walks side to side with the sign, feet on the ground: a little rock from foot to foot, no hops (Yiftach)
+  let fl=null,bulge=null;
   if(flight){
-    const t=DBG.t!=null?DBG.t:(now-flight.t0)/1000,fr=flight.sim.frames,i=Math.min(fr.length-1,Math.floor(t*60)),a=fr[i],b=fr[Math.min(fr.length-1,i+1)],u=Math.max(0,Math.min(1,t*60-i));
+    const t=DBG.t!=null?DBG.t:Math.max(0,(now-flight.t0)/1000),fr=flight.sim.frames,i=Math.min(fr.length-1,Math.floor(t*60)),a=fr[i],b=fr[Math.min(fr.length-1,i+1)],u=Math.max(0,Math.min(1,t*60-i));
     fl=a.map((v,j)=>v+(b[j]-v)*u);flyLast=fl;
     const pl=flight.sim.plan;
     while(flight.sfx&&flight.sfx.length&&flight.sfx[0][0]<=t&&DBG.t==null){const [,n,o]=flight.sfx.shift();SFX.play(n,o)}
     if(!flight.told){const k=keeperAt(t,pl);K.x=k.x;K.y=k.y;K.th=k.th;K.lift=0;if(t>pl.t0&&pl.th!==0&&K.pose!=='dive')K.pose='dive'}
-    const n=flight.sim.ev.net;if(n&&t>n.t){const age=t-n.t;drawNet({X:n.X,Y:n.Y,a:Math.min(.6,n.v*.05)*Math.exp(-age*4)});if(age>1.2){flight.sim.ev.net=null;drawNet(null)}}
+    const n=flight.sim.ev.net;if(n&&t>n.t&&t-n.t<1.2)bulge={X:n.X,Y:n.Y,a:Math.min(.6,n.v*.05)*Math.exp(-(t-n.t)*4)};
     if(!flight.told&&t>Math.max(Math.min(fr[fr.length-1][0],2.2),pl.t0+pl.dur+1)+.4){flight.told=true;flight.done()}
     if(t>fr[fr.length-1][0]&&flight.told)flight=null;   // the ball rests where it stopped
   }
-  {const [x,y]=P(K.x,K.y+K.lift,KZ),s=S(KEEP_H,KZ)/KEEP_UNITS;$('kWrap').setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(K.th*57.3).toFixed(1)}) scale(${s.toFixed(4)}) translate(0 ${(KEEP_UNITS/2).toFixed(1)})`);   // turns round the centre of the body
-    const tg=fl?P(fl[1],fl[2],fl[3]):pointer;K.look=tg?lookFrom(x,y-S(.5,KZ),tg[0],tg[1]):null}
-  placeSign();
-  {const [x,y]=P(H.x,0,H.z),s=S(HERO_H,H.z)/HERO_UNITS;$('pWrap').setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(4)})`);
-    const tg=fl?P(fl[1],fl[2],fl[3]):pointer;H.look=tg?lookFrom(x,y-S(1,H.z),tg[0],tg[1]):null}
-  answerBalls.forEach(b=>{const lay=BZ>H.z?'ballFar':'ballNear';if(b.el.parentNode.id!==lay){$(lay).appendChild(b.el);$(BZ>H.z?'shadowFar':'shadowNear').appendChild(b.sh)}placeBall(b.el,b.X,rv(BZ),BZ,0,b.in);b.el.setAttribute('opacity',b.op.toFixed(2));placeShadow(b.sh,b.X,rv(BZ),BZ,b.in*b.op)});
-  const f2=fl||flyLast;
-  if(f2&&flyEl){const [,X,Y,Z,sp]=f2;placeBall(flyEl,X,Y,Z,sp);placeShadow(flyShadow,X,Y,Z);
-    const lay=Z>G?'ballIn':Z>H.z?'ballFar':'ballNear',sl=Z>H.z?'shadowFar':'shadowNear';
-    if(flyEl.parentNode.id!==lay)$(lay).appendChild(flyEl);if(flyShadow.parentNode.id!==sl)$(sl).appendChild(flyShadow)}
+  const look=(x,y)=>{const tg=fl?P(fl[1],fl[2],fl[3]):pointer;return tg?lookFrom(x,y,tg[0],tg[1]):null};
+  const [kx,ky]=P(K.x,K.y+K.lift,KZ),ks=S(KEEP_H,KZ)/KEEP_UNITS,[hx,hy]=P(H.x,0,H.z),hs=S(HERO_H,H.z)/HERO_UNITS;
+  K.look=look(kx,ky-S(.5,KZ));H.look=look(hx,hy-S(1,H.z));
+  if(turn^=1){keeperPic.tick(now)||heroPic.tick(now)}else heroPic.tick(now)||keeperPic.tick(now);   // one character a frame: never both in the same one
+
+  // the picture, from far to near
+  cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,CV.width,CV.height);cx.setTransform(DPR,0,0,DPR,0,0);
+  const balls=gone.map(g=>({b:g.b,at:g.at,op:g.op}));if(fly)balls.push({b:fly,at:fl||flyLast,op:1});
+  const near=BZ<=H.z,shadows=far=>{
+    if(far!==near)answerBalls.forEach(b=>drawShadow(b.X,rv(BZ),BZ,b.in*b.op));
+    balls.forEach(({at:[,X,Y,Z],op})=>{if((Z>H.z)===far)drawShadow(X,Y,Z,op)})};
+  const put=f=>balls.forEach(({b,at:[,X,Y,Z,sp],op})=>{if(f(Z))drawBall(b,X,Y,Z,sp,1,op)});
+  const answers=()=>answerBalls.forEach(b=>drawBall(b,b.X,rv(BZ),BZ,0,b.in,b.op,hopAt(b,now)));
+  shadows(true);
+  if(bulge)drawNet(cx,bulge);else cx.drawImage(NET.c,NET.x,NET.y,NET.c.width/DPR,NET.c.height/DPR);
+  put(Z=>Z>G);
+  drawFrame();
+  cx.save();cx.translate(kx,ky);cx.rotate(K.th);cx.scale(ks,ks);cx.translate(0,KEEP_UNITS/2);keeperPic.draw();drawSign(now);cx.restore();   // turns round the centre of the body
+  if(!near)answers();put(Z=>Z<=G&&Z>H.z);
+  shadows(false);
+  cx.save();cx.translate(hx,hy);cx.scale(hs,hs);heroPic.draw();cx.restore();
+  if(near)answers();put(Z=>Z<=H.z);
 }
 
 $('snd').innerHTML=SPK(true);$('snd').onclick=()=>{SFX.init();SFX.set(!SFX.on);$('snd').innerHTML=SPK(SFX.on)};
