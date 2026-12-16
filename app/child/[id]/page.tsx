@@ -31,6 +31,26 @@ export default async function ChildDashboardPage({
     .single()
   if (!child) redirect('/select-child')
 
+  const serviceClient = createServiceClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SECRET_KEY!
+  )
+  // Register the grade 5 adventure once, preserving visibility and existing assignments.
+  if (child.grade === 5) {
+    const { data: existing, error } = await serviceClient.from('games')
+      .select('id').eq('id', 'math-decimals-quest-001').maybeSingle()
+    if (!error && !existing) {
+      const { error: registrationError } = await serviceClient.from('games').upsert({
+        id: 'math-decimals-quest-001', title: 'אי המגדלור', subject: 'math',
+        topic: 'decimals', grade: 5, difficulty: 2, type: 'game', duration_minutes: 6,
+        platforms: { mobile: true, tablet: true, desktop: true }, orientation: 'both',
+        language: 'he', tier: 'free', thumbnail: '⛵', sdk_version: '1.0',
+        url: '/games/math-decimals-quest-001', is_visible: true,
+      }, { onConflict: 'id', ignoreDuplicates: true })
+      if (registrationError) console.error('Lighthouse registration failed', registrationError.message)
+    }
+  }
+
   // Fetch parent-assigned track for this child
   const { data: childLessons } = await supabase
     .from('child_lessons')
@@ -67,10 +87,7 @@ export default async function ChildDashboardPage({
   }
 
   // Fetch progress using service role (works for both parent and child sessions)
-  const serviceClient = createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!
-  )
+
   const { data: progressData } = await serviceClient
     .from('progress')
     .select('game_id, stars')
