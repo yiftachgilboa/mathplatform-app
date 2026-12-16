@@ -111,3 +111,11 @@ body :is(.welcome-copy,.session-copy,.finished) h1 { color:var(--navy); }
 @media(prefers-reduced-motion:reduce) {
   button:not(.form-half),select { transition:none; }
 }
+
+.bagrut-sign-out { margin:0; }
+.game-header .bagrut-sign-out button {
+  min-height:44px; padding:0 10px; border:1px solid var(--line-2);
+  border-radius:12px; background:var(--surface,#fff); color:var(--navy,#33373b);
+  font-size:14px; white-space:nowrap; cursor:pointer;
+}
+.game-header .bagrut-sign-out button:hover { background:var(--light,#dff6ee); }

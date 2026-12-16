@@ -1,3 +1,4 @@
+import { loginHref } from '@/lib/safe-next'
 import { redirect, notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { getCourse } from '@/lib/course/content'
@@ -15,13 +16,14 @@ export default async function ParentReportPage({ params, searchParams }: {
 
   const base = `/course/${courseId}/parent`
   const user = await currentUser()
-  if (!user) redirect(`/course/login?next=${base}`)
+  const { child: requestedChild } = await searchParams
+  if (!user) redirect(loginHref(base + (requestedChild ? `?${new URLSearchParams({ child: requestedChild })}` : '')))
 
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   if (!purchased.includes(courseId)) redirect('/course/no-access')
   const mine = enrolled.filter(e => e.course_id === courseId)
   if (!mine.length) redirect('/course')
-  const want = (await searchParams).child ?? (await cookies()).get(CHILD_COOKIE)?.value
+  const want = requestedChild ?? (await cookies()).get(CHILD_COOKIE)?.value
   const enr = mine.find(e => e.child_id === want) ?? mine[0]
 
   const report = await loadParentReport(enr.child_id, courseId, course)

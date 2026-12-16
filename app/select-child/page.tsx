@@ -1,3 +1,4 @@
+import { loginHref } from '@/lib/safe-next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { adminClient } from '@/lib/course/admin'
@@ -8,7 +9,7 @@ export default async function SelectChildPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user) redirect('/login')
+  if (!user) redirect(loginHref('/select-child'))
 
   const { data: profile } = await supabase
     .from('profiles')

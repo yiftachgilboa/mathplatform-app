@@ -1,3 +1,4 @@
+import { loginHref } from '@/lib/safe-next'
 import { redirect, notFound } from 'next/navigation'
 import { getCourse } from '@/lib/course/content'
 import { adminClient, currentUser, purchasedCourses, enrollments } from '@/lib/course/admin'
@@ -10,7 +11,7 @@ export default async function WelcomePage({ params }: { params: Promise<{ course
   if (!course) notFound()
 
   const user = await currentUser()
-  if (!user) redirect(`/course/login?next=/course/${courseId}/welcome`)
+  if (!user) redirect(loginHref(`/course/${courseId}/welcome`))
 
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   const seats = purchased.filter(id => id === courseId).length

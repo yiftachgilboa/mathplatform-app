@@ -1,3 +1,4 @@
+import { loginHref } from '@/lib/safe-next'
 import { redirect, notFound } from 'next/navigation'
 import { getCourse, avatarImg } from '@/lib/course/content'
 import { currentUser, enrollments, purchasedCourses, loadCourseState, ensureEnrollment } from '@/lib/course/admin'
@@ -17,7 +18,12 @@ export default async function LessonPage({ params, searchParams }: {
   if (lessonIdx === -1) notFound()
 
   const user = await currentUser()
-  if (!user) redirect('/course/login?next=/course')
+  if (!user) {
+    const query = new URLSearchParams()
+    if (child) query.set('child', child)
+    if (stage) query.set('stage', stage)
+    redirect(loginHref(`/course/${courseId}/${lessonId}` + (query.size ? `?${query}` : '')))
+  }
 
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   if (!purchased.includes(courseId)) redirect('/course/no-access')

@@ -1,5 +1,12 @@
 # MathPlatform — CLAUDE.md
 
+## כניסה והרשאות לפי מוצר
+
+- העיצוב הקובע לכל מסכי הכניסה ובחירת אזור הלימוד הוא מסך הכניסה של הקורס. המסגרת המשותפת היא `components/course/EntryShell.tsx` והיא משתמשת ב־`app/course/course.css`.
+- `/login` הוא מסך כניסה והרשמה משותף. `next` מפנה לנתיב פנימי לאחר התחברות באימייל, Google, סיסמה או קוד משפחה. `/start?choose=1` מציג בחירה גם כשיש אזור אחרון.
+- `/course` מנהל רכישה ושיוך לילד, `/games` בוחר פרופיל לומד, ו־`/bagrut` משתמש בחשבון בלי בחירת ילד. דפי העבודה נשארים ציבוריים.
+- הרשאות בתשלום יושבות ב־`parent_access`, עם תאריך תפוגה אופציונלי. כל שער מופעל בנפרד בצד השרת: `COURSE_REQUIRE_ENTITLEMENT=true` דורש `course:<id>`, `GAMES_REQUIRE_ENTITLEMENT=true` דורש `product:games` בעולם המשחקים, ו־`BAGRUT_REQUIRE_ENTITLEMENT=true` דורש `product:bagrut`. ברירת המחדל משמרת גישה. משחקים משותפים שמשובצים בשיעורי הקורס נשארים זמינים כחלק מהקורס. הגדרות אלה אינן מפעילות סליקה. רשומות קורס קיימות ממשיכות להקנות גישה.
+
 מסמך עבודה לקלוד קוד. מתעדכן בסוף כל סשן.
 
 **עבודה מהענן (claude.ai/code, גם מהטלפון):** בהתחלה `git pull`; בסוף commit + push ישר ל-`master` (לא branch ו-PR), כדי ש-Vercel יפרוס. לא מכניסים שינוי ב-`package-lock.json` שנוצר רק מ-`npm install`. המצב והמשימות הפתוחות של הקורס: `CLAUDE.md` בריפו `kidodo`.
@@ -252,7 +259,8 @@ mathplatform-app/
 - Redirect URLs מוגדרים ב-Supabase Dashboard → Authentication → URL Configuration:
   - `http://localhost:3000/auth/callback`
   - `https://mathplatform-app.vercel.app/auth/callback`
-- `app/auth/callback/route.ts` — מחליף code לסשן ומפנה ל-`/select-child`
+- לסביבת בדיקה יש להוסיף לרשימה את כתובת ה־callback המדויקת של כתובת הבדיקה הקבועה. פותחים את הבדיקה מאותו דומיין שבו יסתיים האימות.
+- שולחים ל־Supabase את `/auth/callback` בכתובת קבועה ללא פרמטרים. `kidodo_next` שומר את יעד הלימוד באותו דומיין, וה־callback מפנה אליו לאחר החלפת הקוד בסשן. קישורים ישנים עם `next` נשארים נתמכים.
 
 ### Triggers על auth.users
 שני triggers רצים אחרי כל INSERT ל-`auth.users`:

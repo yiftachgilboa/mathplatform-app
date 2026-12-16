@@ -603,6 +603,11 @@ document.addEventListener('click',event=>{
   if(state.mode===1)document.querySelector('#section-solution')?.focus();
   else document.querySelector('[data-mode="'+index+'"]')?.focus();
 });
+const requestedForm = new URLSearchParams(window.location.search).get('form');
+if (requestedForm === '471' || requestedForm === '472') {
+  Object.assign(state, { form: requestedForm, screen: 'welcome', topic: requestedForm === '471' ? 5 : 3 });
+}
+
 render();
 
 const formulas = [

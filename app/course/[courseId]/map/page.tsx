@@ -1,3 +1,4 @@
+import { loginHref } from '@/lib/safe-next'
 import { redirect, notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { getCourse, avatarImg } from '@/lib/course/content'
@@ -16,12 +17,16 @@ export default async function MapPage({ params, searchParams }: {
   if (!course) notFound()
 
   const user = await currentUser()
-  if (!user) redirect(`/course/login?next=/course/${courseId}/map`)
+  const { child: requestedChild } = await searchParams
+  if (!user) {
+    const query = requestedChild ? `?${new URLSearchParams({ child: requestedChild })}` : ''
+    redirect(loginHref(`/course/${courseId}/map${query}`))
+  }
 
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   if (!purchased.includes(courseId)) redirect('/course/no-access')
   const mine = enrolled.filter(e => e.course_id === courseId)
-  const child = (await searchParams).child ?? (await cookies()).get(CHILD_COOKIE)?.value
+  const child = requestedChild ?? (await cookies()).get(CHILD_COOKIE)?.value
   const enr = child ? mine.find(e => e.child_id === child) ?? await ensureEnrollment(user.id, child, courseId) : mine[0]
   if (!enr) redirect('/course')
 

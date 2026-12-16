@@ -1,3 +1,4 @@
+import { loginHref } from '@/lib/safe-next'
 import { redirect } from 'next/navigation'
 import { getCourse, allCourseIds } from '@/lib/course/content'
 import { currentUser } from '@/lib/course/admin'
@@ -6,7 +7,7 @@ import SignOutIconButton from '@/components/course/SignOutIconButton'
 /** "הקורס עוד לא פתוח בחשבון הזה" + קישור לעמוד הנחיתה */
 export default async function NoAccessPage() {
   const user = await currentUser()
-  if (!user) redirect('/course/login?next=/course')
+  if (!user) redirect(loginHref('/course'))
   const ui = getCourse(allCourseIds()[0])!.ui
 
   return (
