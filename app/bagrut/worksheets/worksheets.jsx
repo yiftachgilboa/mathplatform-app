@@ -3,8 +3,7 @@
 import { exerciseStatus, sectionsFor, worksheetScore } from './answers.js';
 import { highlights } from './highlights.js';
 import { useEffect, useRef, useState } from 'react';
-import garden from '../../../content/bagrut/garden.webp';
-import gate from '../../../content/bagrut/gate.webp';
+import '../../course/course.css';
 import './styles.css';
 
 import worksheet0 from './content/angle-bisectors.json';
@@ -139,7 +138,7 @@ function Exercise({ sheet, exercise, section, part, result, status, onAnswer, on
   }
   return <>
     <div className="row spread chapter">
-      <a href={routeFor(sheet)}>כל התרגילים</a>
+      <a className="press c-light" href={routeFor(sheet)}>כל התרגילים</a>
       <button onClick={() => { onHelp(); setRule('all'); }}>דף נוסחאות</button>
     </div>
     <div className="practice">
@@ -162,14 +161,14 @@ function Exercise({ sheet, exercise, section, part, result, status, onAnswer, on
           </button>)}
         </div>}
         {options && (complete || wrong.length > 0) && <p role="status" className="answer-feedback">
-          {complete ? 'תשובה נכונה!' : 'כדאי לנסות תשובה אחרת.'}
+          {complete ? 'תשובה נכונה!' : 'נסו שוב.'}
         </p>}
         <div className="row practice-actions">
           <button aria-pressed={mode === 'think'} onClick={() => setMode('think')}>לחשוב</button>
           <button aria-pressed={mode === 'hint'} onClick={() => { onHelp(); setMode('hint'); }}>רמז</button>
           <button aria-pressed={mode === 'solution'} onClick={() => { onHelp(); reveal(Math.max(revealed, 1)); }}>הסבר</button>
         </div>
-        {mode === 'think' && <textarea aria-label="מקום לטיוטה" autoFocus placeholder="מה נתון? מה אפשר להסיק ממנו?" />}
+        {mode === 'think' && <textarea aria-label="מקום לטיוטה" autoFocus placeholder="מה נתון? מה צריך למצוא או להוכיח?" />}
         {mode === 'hint' && <p className="hint"><MathText text={exercise.hint} /></p>}
       </section>
       {exercise.diagram && <section className="surface figure">
@@ -202,7 +201,7 @@ function Exercise({ sheet, exercise, section, part, result, status, onAnswer, on
         {status === 'retry' && <button className="retry" onClick={onRetry}>↻ כדאי לפתור שוב</button>}
         {celebrate && <Celebration />}
       </div>
-      {complete && <button className="next" onClick={onNext}>{nextLabel}</button>}
+      {complete && <button className="press c-primary next" onClick={onNext}>{nextLabel}</button>}
     </div>
     {rule && <Rules sheet={sheet} current={rule} onClose={() => setRule('')} />}
   </>;
@@ -289,18 +288,23 @@ export default function Worksheets() {
     const random = choices[Math.floor(Math.random() * choices.length)] ?? sheet.exercises[0];
     location.hash = routeFor(sheet, random);
   }
-  return <div className="worksheet-app" dir="rtl"><main>
-    <header className={`hero ${exercise ? 'compact' : ''}`} style={{ backgroundImage: `url(${sheet ? gate.src : garden.src})` }}>
-      <div className="hero-content">
-        <div className="row spread"><a className="brand" href={routeFor()}>kidodo <span>דפי עבודה</span></a><a className="bagrut-back" href="/bagrut" aria-label="חזרה לבחירת מסלול" title="חזרה לבחירת מסלול">→</a></div>
+  return <div className="course worksheet-app" dir="rtl"><main>
+    <header className="c-header worksheet-header">
+      <a className="press c-light bagrut-back" href="/bagrut" aria-label="חזרה לבחירת מסלול" title="חזרה לבחירת מסלול">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </a>
+      <img className="worksheet-logo" src="/course/blocki-logo.svg" alt="blocki" />
+    </header>
+    <section className="worksheet-title">
+      <div>
         <h1>{sheet ? sheet.topic : 'דפי עבודה'}</h1>
         {sheet && <div className="row hero-actions">
-          <a href={routeFor()}>← דפי עבודה</a>
-          <button className="highlights-button" onClick={() => { useHelp(); setOpenHighlightsFor(sheet.id); }}>דגשים</button>
-          <button onClick={randomExercise} aria-label="תרגיל אקראי" title="תרגיל אקראי">⚄</button>
+          <a className="press c-light" href={routeFor()}>כל דפי העבודה</a>
+          <button className="press c-light" onClick={() => { useHelp(); setOpenHighlightsFor(sheet.id); }}>דגשים</button>
+          <button className="press c-light" onClick={randomExercise} aria-label="תרגיל אקראי" title="תרגיל אקראי">⚄</button>
         </div>}
       </div>
-    </header>
+    </section>
     {!sheet && <div className="sheet-list">
       {sheetId && <p role="status">דף העבודה המבוקש לא נמצא.</p>}
       {worksheets.map(item => <a className="surface worksheet-card" href={routeFor(item)} key={item.id}>
