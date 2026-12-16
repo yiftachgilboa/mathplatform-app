@@ -44,10 +44,34 @@ export default async function ParentDashboardPage({ searchParams }: { searchPara
 
   const { data: gamesData } = await db
     .from('games')
-    .select('id, title, grade')
+    .select('id, title, grade, is_visible')
     .order('grade', { ascending: true })
     .order('id', { ascending: true })
-  const lessons = (gamesData ?? []).map((g: any) => ({ id: g.id, name: g.title, grade: String(g.grade) }))
+  // Parents can assign work from any grade before a grade 5 dashboard has opened.
+  const lighthouse = {
+    id: 'math-decimals-quest-001', title: 'אי המגדלור — כפל מספר עשרוני בשלם',
+    grade: 5, subject: 'math', topic: 'decimals', difficulty: 2, type: 'game',
+    duration_minutes: 6, platforms: { mobile: true, tablet: true, desktop: true },
+    orientation: 'both', language: 'he', tier: 'free', thumbnail: '⛵',
+    sdk_version: '1.0', url: '/games/math-decimals-quest-001', is_visible: true,
+  }
+  const catalog = (gamesData ?? []).filter((g: { id: string }) => g.id !== 'math-fractions-quest-001')
+  const index = catalog.findIndex((g: { id: string }) => g.id === lighthouse.id)
+  if (index < 0 || catalog[index].title !== lighthouse.title || Number(catalog[index].grade) !== 5 || !catalog[index].is_visible) {
+    const admin = createServiceClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SECRET_KEY!
+    )
+    const { error } = await admin.from('games').upsert(lighthouse, { onConflict: 'id' })
+    if (error) {
+      console.error('Could not register lighthouse for assignment', error.message)
+    } else if (index < 0) {
+      catalog.push(lighthouse)
+    } else {
+      catalog[index] = lighthouse
+    }
+  }
+  const lessons = catalog.map((g: any) => ({ id: g.id, name: g.title, grade: String(g.grade) }))
 
   const childIds = childList.map((c: { id: string }) => c.id)
 
