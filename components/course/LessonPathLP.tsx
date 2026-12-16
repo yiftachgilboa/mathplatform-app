@@ -1,4 +1,5 @@
 'use client'
+import { useEffect, useRef, useState } from 'react'
 import { useArt } from './LowPoly'
 import { useSwipe } from './useSwipe'
 
@@ -10,7 +11,7 @@ import { useSwipe } from './useSwipe'
  * ולצדם ציר: הושלם (וי) / נוכחי (טבעת, אריח ירוק) / עתידי (עיגול ריק, אפור). הצבע מסמן מצב, האייקון — סוג.
  * אותם props כמו LessonPath (+ icon), כדי שאפשר יהיה להחליף ביניהם.
  */
-export default function LessonPathLP({ title, number, icon, stages, labels, done, arrow, progress, progressLabel, onPick, onToggle, nav, stageSwipe, skip }: {
+export default function LessonPathLP({ title, number, icon, stages, labels, done, arrow, progress, progressLabel, onPick, onToggle, nav, stageSwipe, skip, lessonNo, lessonCount }: {
   title: string
   number: string
   /** האייקון של השיעור (path ב-viewBox 24) */
@@ -28,7 +29,19 @@ export default function LessonPathLP({ title, number, icon, stages, labels, done
   stageSwipe?: { onPrev?: () => void; onNext?: () => void }
   /** החימום: ״ויתור״ מתחת לשלבים (עד מחר) */
   skip?: { label: string; onSkip: () => void }
+  /** מיקום השיעור בין כולם — קו התקדמות אפור מתחת לכפתורי המעבר */
+  lessonNo?: number
+  lessonCount?: number
 }) {
+  const [burst, setBurst] = useState(0)
+  const prev = useRef(title)
+  useEffect(() => {   // החלפת שיעור: פרטיקלים בצבע הטקסט מתפוצצים באזור הטקסט
+    if (prev.current === title) return
+    prev.current = title
+    setBurst(n => n + 1)
+    const t = setTimeout(() => setBurst(0), 900)
+    return () => clearTimeout(t)
+  }, [title])
   const sl = useSwipe(nav?.onPrev, nav?.onNext), ss = useSwipe(stageSwipe?.onPrev, stageSwipe?.onNext)
   return (
     <>
@@ -38,6 +51,14 @@ export default function LessonPathLP({ title, number, icon, stages, labels, done
           <div className="lp-title">
             <p className="lp-num">{number}</p>
             <p className="lp-key">{title}</p>
+            {burst > 0 && (
+              <span className="lp-burst" key={burst} aria-hidden>
+                {Array.from({ length: 16 }, (_, i) => {
+                  const a = (i / 16) * Math.PI * 2 + (i % 2) * .2, d = 34 + (i % 3) * 16
+                  return <i key={i} style={{ ['--dx' as string]: `${Math.cos(a) * d * 1.6}px`, ['--dy' as string]: `${Math.sin(a) * d}px`, animationDelay: `${(i % 4) * 20}ms` }} />
+                })}
+              </span>
+            )}
           </div>
         </div>
         <ol className="lp-steps" {...ss}>
@@ -74,6 +95,11 @@ export default function LessonPathLP({ title, number, icon, stages, labels, done
         <div className="lp-nav">
           {nav.onPrev && <button type="button" onClick={nav.onPrev}><span aria-hidden>▲</span>{nav.prevLabel}</button>}
           {nav.onNext && <button type="button" onClick={nav.onNext}><span aria-hidden>▼</span>{nav.nextLabel}</button>}
+        </div>
+      )}
+      {nav && lessonNo != null && lessonCount != null && lessonCount > 1 && (
+        <div className="lp-lessons" aria-hidden>
+          <span className="lp-lessons-dot" style={{ right: `${((lessonNo - 1) / (lessonCount - 1)) * 100}%` }}>{lessonNo}</span>
         </div>
       )}
     </>

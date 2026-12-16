@@ -614,6 +614,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                 onPick={s => { if (!warm && panelLesson.id === lesson.id) pickAndStart(s) }}
                 onToggle={panelLesson.id === lesson.id ? (s => !act && !swap && toggleDone(s)) : undefined}
                 nav={panelLesson.id === lesson.id ? { prevLabel: mui.prevLesson, nextLabel: mui.nextLesson, ...lessonNav } : undefined}
+                lessonNo={course.lessons.indexOf(panelLesson) + 1} lessonCount={course.lessons.length}
                 stageSwipe={panelLesson.id === lesson.id ? stageNav : undefined} />
             ) : panelLesson.id === lesson.id ? (
               <LessonPath key="lesson" title={fill(mui.key, { key: lesson.key })} number={fill(mui.lesson, { n: lessonNo })} stages={stages}

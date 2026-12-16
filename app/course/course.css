@@ -511,11 +511,12 @@
 .lp-num{margin:0;font-size:15px;color:var(--ink-soft)}
 .lp-key{margin:0;font-size:22px;font-weight:500;line-height:1.15;white-space:nowrap}
 .lp-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;position:relative}
-.lp-steps li{display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center;gap:6px;position:relative}
+.lp-steps li{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:6px;position:relative}
 /* הציר: קו בין הנקודות */
-.lp-steps li:not(:last-child)::after{content:"";position:absolute;left:14.5px;top:50%;height:calc(100% + 10px);width:3px;background:var(--lp-stone)}
+.lp-steps li:not(:last-child)::after{content:"";position:absolute;right:14.5px;top:50%;height:calc(100% + 10px);width:3px;background:var(--lp-stone)}
 .lp-steps li[data-state=done]:not(:last-child)::after{background:var(--success)}
-.lp-dot{position:relative;z-index:1;justify-self:center;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--lp-stone);display:grid;place-items:center}
+.lp-steps li>.lp-tile{grid-column:2;grid-row:1}
+.lp-dot{grid-column:1;grid-row:1;position:relative;z-index:1;justify-self:center;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--lp-stone);display:grid;place-items:center}
 .lp-steps li[data-state=done] .lp-dot{background:var(--success);border-color:var(--success)}
 .lp-steps li[data-state=cur] .lp-dot{width:30px;height:30px;border:6px solid #23866E}
 .lp-dot svg{width:16px;height:16px}
@@ -539,6 +540,13 @@
 .lp-nav{display:flex;justify-content:space-between;gap:12px;margin:8px 16px 0;padding:0 22px}
 .lp-nav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:15px;color:var(--ink-soft);cursor:pointer}
 .lp-nav span{color:var(--lp-stone-2);font-size:13px}
+.lp-lessons{position:relative;height:2px;margin:10px 38px 14px;background:var(--lp-stone)}
+.lp-lessons-dot{position:absolute;top:50%;width:22px;height:22px;margin:-11px -11px 0 0;border-radius:50%;background:var(--lp-cream);border:2px solid var(--lp-stone-2);color:var(--lp-stone-2);font-size:11px;line-height:18px;text-align:center;transition:right .5s cubic-bezier(.25,.9,.3,1)}
+.lp-title{position:relative}
+.lp-burst{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.lp-burst i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:var(--ink);opacity:0;animation:lpBurst .7s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes lpBurst{0%{opacity:.9;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+@media (prefers-reduced-motion:reduce){.lp-burst{display:none}.lp-lessons-dot{transition:none}}
 .lp-nav button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 @media (min-width:700px){
   .lp-lesson{margin:0;padding:calc(16*var(--u)) calc(22*var(--u)) calc(26*var(--u))}
