@@ -295,29 +295,16 @@ function lpBox(objs,a,pad=.04,padB=pad){const cam=LP.camera({a});let x0=1e9,y0=1
   objs.forEach(o=>{const b=LP.bounds(LP.facets(o,cam));x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)});
   const p=Math.max(x1-x0,y1-y0)*pad, pb=Math.max(x1-x0,y1-y0)*padB;return [x0-p,y0-p,x1-x0+2*p,y1-y0+p+pb].map(v=>+v.toFixed(1))}
 /* a live object, drawn with a fixed pool of polygons (the performance rule from the bridge game) */
-const SVGNS='http://www.w3.org/2000/svg';
 function LPLive({build,a=A_OBJ,vb,fps=20,run=true,until,dep,className,style,width,height,innerRef}){
   const ref=useRef(null), b=useRef(build); b.current=build;
-  useEffect(()=>{const el=ref.current;if(!el)return;const t0=performance.now();
-    const g=document.createElementNS(SVGNS,'g'), fg=document.createElementNS(SVGNS,'g'), pool=[];el.replaceChildren(g,fg);
-    const draw=now=>{const o=b.current((now-t0)/1000);if(!o)return;const cam=LP.camera({a}),list=LP.facets(o,cam);
-      for(let i=0;i<list.length;i++){let p=pool[i];if(!p){p=document.createElementNS(SVGNS,'polygon');p.setAttribute('stroke-width','.7');p.setAttribute('stroke-linejoin','round');g.appendChild(p);pool.push(p)}
-        const q=list[i].pts,f=list[i].fill;p.setAttribute('points',q[0][0].toFixed(1)+','+q[0][1].toFixed(1)+' '+q[1][0].toFixed(1)+','+q[1][1].toFixed(1)+' '+q[2][0].toFixed(1)+','+q[2][1].toFixed(1));
-        if(p._f!==f){p.setAttribute('fill',f);p.setAttribute('stroke',f);p._f=f}if(p._h){p.removeAttribute('display');p._h=0}}
-      for(let i=list.length;i<pool.length;i++)if(!pool[i]._h){pool[i].setAttribute('display','none');pool[i]._h=1}
-      const fh=LP.face(o,cam);if(fh!==fg._h){fg.innerHTML=fh;fg._h=fh}};
-    draw(t0); if(!run)return;
-    let raf,last=t0;const loop=now=>{if(now-last>=1000/fps-2){last=now;draw(now)}
-      if(until!=null&&(now-t0)/1000>until){draw(t0+until*1000);return}raf=requestAnimationFrame(loop)};
-    raf=requestAnimationFrame(loop);return()=>cancelAnimationFrame(raf)},[run,a,fps,dep]);
-  return <svg ref={el=>{ref.current=el;if(innerRef)innerRef.current=el}} className={className} viewBox={vb.join(' ')} width={width} height={height}
-    preserveAspectRatio="xMidYMax meet" style={{display:'block',overflow:'visible',...style}}/>;
+  useEffect(()=>LP.live(ref.current,{build:t=>b.current(t),a,vb,fps,run,until}),[run,a,fps,dep,vb.join()]);
+  return <div ref={el=>{ref.current=el;if(innerRef)innerRef.current=el}} data-lp="" className={className} style={{...LP.frame(vb,width,height),...style}}/>;
 }
 /* a living character: eyes, brows, blinks, faces and small acts all come from the art library (LP.mind / LP.perform) */
 function Actor({vb,w,h,make,input,acts,turn,rest}){
   const ref=useRef(null), live=useRef({}); live.current={make,input};
-  useEffect(()=>LP.perform(ref.current,{a:A_OBJ,fps:18,mind:LP.mind({acts,turn,rest}),make:p=>live.current.make(p),input:()=>live.current.input(ref.current)}),[]);
-  return <svg ref={ref} viewBox={vb.join(' ')} width={w} height={h} preserveAspectRatio="xMidYMax meet" style={{display:'block',overflow:'visible'}}/>;
+  useEffect(()=>LP.perform(ref.current,{a:A_OBJ,vb,fps:18,mind:LP.mind({acts,turn,rest}),make:p=>live.current.make(p),input:()=>live.current.input(ref.current)}),[]);
+  return <div ref={ref} data-lp="" style={LP.frame(vb,w,h)}/>;
 }
 
 const COIN_OBJ=LP.make.coin({size:40,rot:.45}), COIN_VB=lpBox([COIN_OBJ],A_OBJ,.03);

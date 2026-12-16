@@ -2488,11 +2488,140 @@
         talk: inp.talking ? .15 + .85 * Math.abs(Math.sin(now / 95) * Math.cos(now / 410)) : 0, brows: [b[0].slice(), b[1].slice()] };
     };
   }
-  // draws a living character into an <svg> and keeps it alive (a fixed pool of polygons; a resting body is not redrawn, only its
+  // ---------- smooth motion (16.12.2026, from the penalty test): what moves is a picture on a <canvas>, not SVG polygons ----------
+  // Hundreds of SVG polygons that change many times a second cost the browser layout and paint on every frame. Here the flat
+  // triangles are drawn by WebGL (one hidden canvas for the whole page) and copied into the canvas of the character.
+  // A device without WebGL, or a very small picture, gets the same polygons from the 2D canvas.
+  let triDraw = null;
+  function tris(c, l, box, w, h) {
+    if (w * h < 17000) return false; // a canvas this small lives in the main memory: copying from WebGL would be the slow part
+    if (!triDraw) triDraw = triMaker();
+    return triDraw(c, l, box, w, h);
+  }
+  const triMaker = () => {
+    let cv=null,gl=null,loc=null,buf=null,data=new Float32Array(6*3*800);const rgb={};
+    const col=h=>rgb[h]||(rgb[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));
+    try{
+      cv=document.createElement('canvas');gl=cv.getContext('webgl',{antialias:true,alpha:true,depth:false,stencil:false});
+      if(gl){
+        const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o},pr=gl.createProgram();
+        gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;attribute vec3 c;uniform vec4 b;varying vec3 v;void main(){v=c;gl_Position=vec4((p.x-b.x)/b.z*2.-1.,1.-(p.y-b.y)/b.w*2.,0.,1.);}'));
+        gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 v;void main(){gl_FragColor=vec4(v,1.);}'));
+        gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))gl=null;
+        else{gl.useProgram(pr);buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);loc=gl.getUniformLocation(pr,'b');
+          const p=gl.getAttribLocation(pr,'p'),c=gl.getAttribLocation(pr,'c');gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(p,2,gl.FLOAT,false,20,0);gl.vertexAttribPointer(c,3,gl.FLOAT,false,20,8);gl.clearColor(0,0,0,0)}
+      }
+    }catch(e){gl=null}
+    if(cv)cv.addEventListener('webglcontextlost',()=>{gl=null});
+    /* the polygons into c (a canvas w × h that shows box [x, y, w, h] of the library's units) */
+    return (c,l,box,w,h)=>{
+      if(!l.length)return true;if(!gl)return false;
+      if(cv.width<w||cv.height<h){cv.width=Math.max(cv.width,w);cv.height=Math.max(cv.height,h)}
+      if(data.length<l.length*15)data=new Float32Array(l.length*30);
+      let n=0;for(const f of l){const k=col(f.fill);for(const q of f.pts){data[n++]=q[0];data[n++]=q[1];data[n++]=k[0];data[n++]=k[1];data[n++]=k[2]}}
+      gl.viewport(0,cv.height-h,w,h);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4f(loc,box[0],box[1],box[2],box[3]);
+      gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,n/5);
+      if(gl.isContextLost())return false;
+      c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(cv,0,0,w,h,0,0,w,h);c.restore();return true}
+  };
+  function paintPolys(c, l) {
+    c.lineWidth = .7; c.lineJoin = 'round';
+    for (const f of l) {
+      const q = f.pts; c.beginPath(); c.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) c.lineTo(q[i][0], q[i][1]); c.closePath();
+      c.fillStyle = c.strokeStyle = f.fill; c.fill(); c.stroke();
+    }
+  }
+  const roundRect = (p, x, y, w, h, r) => { p.moveTo(x + r, y); p.arcTo(x + w, y, x + w, y + h, r); p.arcTo(x + w, y + h, x, y + h, r); p.arcTo(x, y + h, x, y, r); p.arcTo(x, y, x + w, y, r); p.closePath(); };
+  // the flat face: the SVG string of face() (paths, ellipses, circles, rects, polygons) → canvas
+  function paintSvg(c, svg) {
+    for (const m of svg.matchAll(/<(path|ellipse|circle|rect|polygon)\s([^>]*?)\/?>/g)) {
+      const a = {}; for (const t of m[2].matchAll(/([\w-]+)="([^"]*)"/g)) a[t[1]] = t[2];
+      const p = m[1] === 'path' ? new Path2D(a.d) : m[1] === 'polygon' ? new Path2D('M' + a.points.trim().replace(/\s+/g, 'L') + 'Z') : new Path2D();
+      if (m[1] === 'rect') roundRect(p, +a.x, +a.y, +a.width, +a.height, +a.rx || 0);
+      else if (m[1] === 'ellipse' || m[1] === 'circle') p.ellipse(+a.cx, +a.cy, +(a.rx || a.r), +(a.ry || a.r), 0, 0, 7);
+      const o = +(a.opacity || 1);
+      if (a.fill !== 'none') { c.globalAlpha = o * (a['fill-opacity'] || 1); c.fillStyle = a.fill || '#000'; c.fill(p); }
+      if (a.stroke && a.stroke !== 'none') { c.globalAlpha = o; c.strokeStyle = a.stroke; c.lineWidth = +(a['stroke-width'] || 1); c.lineCap = a['stroke-linecap'] || 'butt'; c.lineJoin = a['stroke-linejoin'] || 'miter'; c.stroke(p); }
+    }
+    c.globalAlpha = 1;
+  }
+  // facets + face → a canvas of w × h pixels, k pixels to a unit, showing box [x, y, …]. Meshes marked .overFace go over the face
+  function paint(c, list, faceSvg, box, k) {
+    const w = c.canvas.width, h = c.canvas.height, b = [box[0], box[1], w / k, h / k];
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, -box[0] * k, -box[1] * k);
+    const put = l => { if (l.length && !tris(c, l, b, w, h)) paintPolys(c, l); };
+    put(list.filter(f => !f.over)); if (faceSvg) paintSvg(c, faceSvg); put(list.filter(f => f.over));
+  }
+  // a thing that does not change, drawn once: → { canvas, vb } (put it with drawImage, or into the page). o: h = height in px, a, pad
+  function picture(obj, o) {
+    const cam = camera({ a: o.a == null ? .3 : o.a }), l = facets(obj, cam), q = bounds(l), p = Math.max(q.w, q.h) * (o.pad == null ? .02 : o.pad) + .5;
+    const vb = [q.x - p, q.y - p, q.w + 2 * p, q.h + 2 * p], k = o.h / vb[3] * Math.min(2, root.devicePixelRatio || 1), cv = root.document.createElement('canvas');
+    cv.width = Math.ceil(vb[2] * k); cv.height = Math.ceil(vb[3] * k); paint(cv.getContext('2d'), l, face(obj, cam), vb, k);
+    return { canvas: cv, vb };
+  }
+  // the element a character lives in: <div data-lp="" style={LP.frame(vb, w, h)}>. The size is only a default (as the width / height of
+  // an <svg>): a game's CSS may set another one, and 'auto' keeps the proportions of vb
+  const px = v => (typeof v === 'number' ? v + 'px' : v);
+  const frame = (vb, w, h) => ({ '--lpw': px(w), '--lph': px(h), aspectRatio: vb[2] + ' / ' + vb[3] });
+  if (root.document && root.document.head) {
+    const st = root.document.createElement('style');
+    st.textContent = ':where([data-lp]){display:block;position:relative;flex-shrink:0;width:var(--lpw);height:var(--lph)}';
+    root.document.head.prepend(st);
+  }
+  // the canvas inside an element (a <div> as big as the view box vb): the same place as an <svg> with this viewBox,
+  // preserveAspectRatio xMidYMax meet and overflow visible. It grows when a pose goes out of the box, and follows the element's size
+  function surface(el, vb) {
+    const cv = el.ownerDocument.createElement('canvas'), c = cv.getContext('2d');
+    cv.style.cssText = 'position:absolute;display:block;max-width:none;pointer-events:none'; el.replaceChildren(cv);
+    const m = Math.max(vb[2], vb[3]) * .06;
+    let x0 = vb[0] - m, y0 = vb[1] - m, x1 = vb[0] + vb[2] + m, y1 = vb[1] + vb[3] + m, W = 0, H = 0, zoom = 1, zoomAt = 0, was = '', last = null;
+    const size = () => { const s = root.getComputedStyle(el); W = parseFloat(s.width) || 0; H = parseFloat(s.height) || 0; };
+    const draw = (l, f, now) => {
+      last = [l, f];
+      for (const p of l) for (const q of p.pts) { if (q[0] < x0) x0 = q[0] - m; if (q[0] > x1) x1 = q[0] + m; if (q[1] < y0) y0 = q[1] - m; if (q[1] > y1) y1 = q[1] + m; }
+      if (!(W > 0 && H > 0)) return;
+      if (now > zoomAt) { zoomAt = now + 500; const z = Math.max(1, Math.min(3, el.getBoundingClientRect().width / W)); if (z > zoom * 1.15 || z < zoom * .6) zoom = z; } // a world that zooms in: stay sharp
+      const s = Math.min(W / vb[2], H / vb[3]), k = Math.min(s * Math.min(2, root.devicePixelRatio || 1) * zoom, 2048 / Math.max(x1 - x0, y1 - y0));
+      const sig = [x0, y0, x1, y1, W, H, k].join();
+      if (sig !== was) {
+        was = sig; cv.width = Math.ceil((x1 - x0) * k); cv.height = Math.ceil((y1 - y0) * k);
+        cv.style.left = ((W - vb[2] * s) / 2 + (x0 - vb[0]) * s) + 'px'; cv.style.top = (H - vb[3] * s + (y0 - vb[1]) * s) + 'px';
+        cv.style.width = cv.width / k * s + 'px'; cv.style.height = cv.height / k * s + 'px';
+      }
+      paint(c, l, f, [x0, y0], k);
+    };
+    size();
+    const ro = root.ResizeObserver && new root.ResizeObserver(() => { const a = W, b = H; size(); if ((a !== W || b !== H) && last) draw(last[0], last[1], 0); });
+    if (ro) ro.observe(el);
+    return { draw, stop() { if (ro) ro.disconnect(); } };
+  }
+  // many characters on a page: one new body a frame (unless one is already late), so that no frame carries all of them
+  let slotAt = -1e9;
+  const slot = (now, last, gap) => { if (Math.abs(now - slotAt) < 4 && now - last < gap * 1.9) return false; slotAt = now; return true; };
+
+  // a thing that moves in a loop (a monster, a boat, a walking animal; or a chest, drawn once): build(t in seconds) → object, or null
+  // = keep the last picture. el = a <div> the size of vb. o: build, vb, a, fps, run (false = once), until (seconds). → stop()
+  function live(el, o) {
+    const cam = camera({ a: o.a == null ? .3 : o.a }), sf = surface(el, o.vb), gap = 1000 / (o.fps || 20) - 2, t0 = root.performance.now();
+    const draw = now => { const x = o.build((now - t0) / 1000); if (x) sf.draw(facets(x, cam).map(f => (f.over ? Object.assign(f, { over: false }) : f)), face(x, cam), now); };
+    let raf = 0, last = t0;
+    draw(t0);
+    const loop = now => {
+      if (now - last >= gap && slot(now, last, gap)) { last = now; draw(now); }
+      if (o.until != null && (now - t0) / 1000 > o.until) { draw(t0 + o.until * 1000); return; }
+      raf = root.requestAnimationFrame(loop);
+    };
+    if (o.run !== false) raf = root.requestAnimationFrame(loop);
+    return () => { root.cancelAnimationFrame(raf); sf.stop(); };
+  }
+
+  // draws a living character and keeps it alive: in a <div> the size of o.vb — on a canvas (the rule); inside a bigger <svg> (a <g>) — as
+  // polygons (a fixed pool of polygons; a resting body is not redrawn, only its
   // face). o: make(p) → object, mind, input() → the mind's input (+ anything make needs; a number in `redraw` forces a new body),
   // a = camera tilt, fps, talkBody: the body moves with the words (a moustache). → stop()
   const MOVING = { run: 1, kick: 1, kickL: 1, ready: 1, dive: 1, slide: 1, walk: 1, jump: 1, cheer: 1, scared: 1, wave: 1, think: 1 };
   function perform(el, o) {
+    if (o.vb && !el.namespaceURI.endsWith('svg')) return performCanvas(el, o);
     const NS = 'http://www.w3.org/2000/svg', D = el.ownerDocument, cam = camera({ a: o.a == null ? .3 : o.a }), g = D.createElementNS(NS, 'g'), fg = D.createElementNS(NS, 'g'), og = D.createElementNS(NS, 'g'), pool = [], opool = [];
     el.replaceChildren(g, fg, og); // og: meshes marked .overFace (pirate hats), over the face layer
     const m = o.mind || mind(), still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2521,6 +2650,24 @@
     frame(root.performance.now());
     raf = root.requestAnimationFrame(loop);
     return () => root.cancelAnimationFrame(raf);
+  }
+  const SETTLED = { kick: 1.1, kickL: 1.1, dive: 1 }; // seconds after which a pose no longer moves
+  function performCanvas(el, o) {
+    const cam = camera({ a: o.a == null ? .3 : o.a }), sf = surface(el, o.vb), gap = 1000 / (o.fps || 18) - 2, m = o.mind || mind();
+    const still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let obj = null, key = '', was = null, list = [], last = -1e9, raf = 0;
+    const frame = now => {
+      const inp = o.input ? o.input() : {}, p = m(now, inp); let body = false;
+      if (still) Object.assign(p, { blink: false, talk: 0 });
+      const k = [p.pose, p.expression, Math.round(p.rot * 40), inp.redraw, o.talkBody ? p.talk.toFixed(1) : ''].join('|');
+      if (!obj || k !== key || (MOVING[p.pose] && !(p.t > SETTLED[p.pose]))) { key = k; obj = o.make(Object.assign({}, inp, p)); list = facets(obj, cam); body = true; }
+      else if (obj.face) Object.assign(obj.face, { gaze: p.gaze, blink: p.blink, talk: p.talk, brows: p.brows });
+      const f = face(obj, cam); if (body || f !== was) { was = f; sf.draw(list, f, now); }
+    };
+    const loop = now => { raf = root.requestAnimationFrame(loop); if (now - last < gap || !slot(now, last, gap)) return; last = now; frame(now); };
+    frame(root.performance.now());
+    raf = root.requestAnimationFrame(loop);
+    return () => { root.cancelAnimationFrame(raf); sf.stop(); };
   }
   // where to look, from the middle of an element to a point on the screen (client coordinates) → [x, y] in -1..1
   function lookAt(el, x, y) {
@@ -2662,7 +2809,7 @@
   });
 
   const KICK_AT = .3;
-  const LP = { KICK_AT, mind, perform, lookAt, hero, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
+  const LP = { KICK_AT, mind, perform, live, frame, paint, paintPolys, paintSvg, roundRect, picture, lookAt, hero, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
   root.LP = LP;
   useTheme('day');
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -60,7 +60,9 @@
   }
   var lost = 0, stoppedAt = paused ? N.now() : 0      // lost = time spent paused
   function now() { return (paused ? stoppedAt : N.now()) - lost }
-  try { performance.now = now } catch (e) {}
+  // inside a frame the clock stands on the time of the frame; given = the latest time the game was told (time never goes back)
+  var frameNow = null, given = 0
+  try { performance.now = function () { return frameNow != null ? frameNow : (given = now()) } } catch (e) {}
 
   var ids = 1e6, timers = new Map(), frames = new Map()     // our own ids, far above the browser's
   function arm(t) {
@@ -90,8 +92,16 @@
 
   // a frozen game still draws for a moment after loading and after its size changes (its picture must be right)
   var drawUntil = N.now() + 4000
+  // the time a frame gets is the time of the picture (as the browser gives it), not of the moment its code happens to run:
+  // after heavy drawing that is later, and what flies by it trembles
   function frame(f) {
-    f.native = N.raf(function () { f.native = null; frames.delete(f.id); f.fn(now()) })
+    f.native = N.raf(function (ts) {
+      f.native = null; frames.delete(f.id)
+      var n = now(), late = N.now() - ts
+      given = paused || !(late > 0 && late < 250) ? n : Math.max(Math.min(given, n), n - late)
+      frameNow = given
+      try { f.fn(given) } finally { frameNow = null }
+    })
   }
   window.requestAnimationFrame = function (fn) {
     var f = { id: ++ids, fn: fn, native: null }

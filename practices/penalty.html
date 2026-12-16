@@ -218,22 +218,6 @@ function sizePlay(){
   answerBalls.forEach(b=>b.pics=null);if(fly)fly.pics=null;
   ACTORS.forEach(a=>a.size());
 }
-/* library polygons and the flat face (an SVG string: paths, ellipses, circles, rects) → canvas */
-function paintPolys(c,l){c.lineWidth=.7;c.lineJoin='round';for(const f of l){const q=f.pts;c.beginPath();c.moveTo(q[0][0],q[0][1]);for(let i=1;i<q.length;i++)c.lineTo(q[i][0],q[i][1]);c.closePath();c.fillStyle=c.strokeStyle=f.fill;c.fill();c.stroke()}}
-function paintSvg(c,svg){
-  for(const m of svg.matchAll(/<(path|ellipse|circle|rect)\s([^>]*?)\/?>/g)){
-    const a={};for(const t of m[2].matchAll(/([\w-]+)="([^"]*)"/g))a[t[1]]=t[2];
-    const p=m[1]==='path'?new Path2D(a.d):new Path2D();
-    if(m[1]==='rect')rr(p,+a.x,+a.y,+a.width,+a.height,+a.rx||0);
-    else if(m[1]!=='path')p.ellipse(+a.cx,+a.cy,+(a.rx||a.r),+(a.ry||a.r),0,0,7);
-    const o=+(a.opacity||1);
-    if(a.fill!=='none'){c.globalAlpha=o*(a['fill-opacity']||1);c.fillStyle=a.fill||'#000';c.fill(p)}
-    if(a.stroke&&a.stroke!=='none'){c.globalAlpha=o;c.strokeStyle=a.stroke;c.lineWidth=+(a['stroke-width']||1);c.lineCap=a['stroke-linecap']||'butt';c.lineJoin=a['stroke-linejoin']||'miter';c.stroke(p)}
-  }
-  c.globalAlpha=1;
-}
-const rr=(p,x,y,w,h,r)=>{p.moveTo(x+r,y);p.arcTo(x+w,y,x+w,y+h,r);p.arcTo(x+w,y+h,x,y+h,r);p.arcTo(x,y+h,x,y,r);p.arcTo(x,y,x+w,y,r);p.closePath()};
-
 /* ---------- the ball (library art) with the answer on a big round face ---------- */
 const BALL_OBJ=LP.make.soccerBall({size:100}),BALL_CAM=LP.camera({a:0}),BALL_POLYS=LP.facets(BALL_OBJ,BALL_CAM);
 const BALL_SVG=`<g transform="translate(0 50)">${LP.polys(BALL_POLYS)}</g>`;   // the top bar
@@ -242,7 +226,7 @@ const RING=['#2EB6EA','#EF5C55','#F2A900'];
 function ballPics(b){
   const r=S(RV0,BZ)*1.06*DPR,v=String(b.v),one=pic(r*2,r*2),c=one.getContext('2d');
   c.translate(one.width/2,one.height/2);c.scale(r/53,r/53);
-  c.save();c.translate(0,50);paintPolys(c,BALL_POLYS);c.restore();
+  c.save();c.translate(0,50);LP.paintPolys(c,BALL_POLYS);c.restore();
   c.beginPath();c.arc(0,0,31,0,7);c.fillStyle='#fff';c.fill();c.strokeStyle=b.ring;c.lineWidth=5;c.stroke();
   c.fillStyle='#33373b';c.textAlign='center';c.direction='ltr';c.font=`500 ${v.length>3?20:v.length>2?27:34}px Rubik,sans-serif`;c.fillText(v,0,v.length>2?10:12);
   const out=[one];for(let i=0;i<2;i++){const p=out[i],h=pic(p.width/2,p.height/2),q=h.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(p,0,0,h.width,h.height);out.push(h)}
@@ -267,34 +251,6 @@ let over=null;
 CV.addEventListener('pointerdown',e=>{const b=ballAt(e.clientX,e.clientY);if(b)choose(b)});
 CV.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const b=ballAt(e.clientX,e.clientY);CV.style.cursor=b?'pointer':'';if(b&&b!==over&&b.live&&b.hop==null)b.hop=performance.now();over=b});
 
-/* a character's body is ~300 flat triangles, many times a second: WebGL draws them almost for free, the 2D canvas does not (half of the
-   frames were lost there). One hidden WebGL canvas for both characters, copied into their pictures; a device without it draws with paintPolys */
-const TRI=(()=>{
-  let cv=null,gl=null,loc=null,buf=null,data=new Float32Array(6*3*800);const rgb={};
-  const col=h=>rgb[h]||(rgb[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));
-  try{
-    cv=document.createElement('canvas');gl=cv.getContext('webgl',{antialias:true,alpha:true,depth:false,stencil:false});
-    if(gl){
-      const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o},pr=gl.createProgram();
-      gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;attribute vec3 c;uniform vec4 b;varying vec3 v;void main(){v=c;gl_Position=vec4((p.x-b.x)/b.z*2.-1.,1.-(p.y-b.y)/b.w*2.,0.,1.);}'));
-      gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 v;void main(){gl_FragColor=vec4(v,1.);}'));
-      gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))gl=null;
-      else{gl.useProgram(pr);buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);loc=gl.getUniformLocation(pr,'b');
-        const p=gl.getAttribLocation(pr,'p'),c=gl.getAttribLocation(pr,'c');gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(c);gl.vertexAttribPointer(p,2,gl.FLOAT,false,20,0);gl.vertexAttribPointer(c,3,gl.FLOAT,false,20,8);gl.clearColor(0,0,0,0)}
-    }
-  }catch(e){gl=null}
-  if(cv)cv.addEventListener('webglcontextlost',()=>{gl=null});
-  /* the polygons into c (a canvas w × h that shows box [x, y, w, h] of the library's units) */
-  return (c,l,box,w,h)=>{
-    if(!l.length)return true;if(!gl)return false;
-    if(cv.width<w||cv.height<h){cv.width=Math.max(cv.width,w);cv.height=Math.max(cv.height,h)}
-    if(data.length<l.length*15)data=new Float32Array(l.length*30);
-    let n=0;for(const f of l){const k=col(f.fill);for(const q of f.pts){data[n++]=q[0];data[n++]=q[1];data[n++]=k[0];data[n++]=k[1];data[n++]=k[2]}}
-    gl.viewport(0,cv.height-h,w,h);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4f(loc,box[0],box[1],box[2],box[3]);
-    gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,n/5);
-    if(gl.isContextLost())return false;
-    c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(cv,0,0,w,h,0,0,w,h);c.restore();return true}
-})();
 /* a living character as a picture: LP.perform's loop (one mind; a resting body is not built again, only its face), on a canvas.
    The picture is as big as the character gets on the screen */
 const ACTORS=[],ABOX=[-76,-182,152,200];   // the library's units: every pose, hat and outfit fits in
@@ -310,9 +266,7 @@ function actor(o){
       if(!obj||n!==key||p.t<(ACT_MOVING[p.pose]||0)){key=n;obj=o.make(Object.assign({},inp,p));list=LP.facets(obj,CAM);body=true}
       else if(obj.face)Object.assign(obj.face,{gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows});
       const f=LP.face(obj,CAM);if(!body&&f===was)return false;was=f;
-      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.setTransform(k,0,0,k,-ABOX[0]*k,-ABOX[1]*k);
-      const box=[ABOX[0],ABOX[1],cv.width/k,cv.height/k],put=l=>{if(!TRI(c,l,box,cv.width,cv.height))paintPolys(c,l)};
-      put(list.filter(q=>!q.over));paintSvg(c,f);put(list.filter(q=>q.over));return true;
+      LP.paint(c,list,f,ABOX,k);return true;
     },
     draw(){cx.drawImage(cv,ABOX[0],ABOX[1],cv.width/k,cv.height/k)}};
   ACTORS.push(a);return a;
@@ -351,7 +305,7 @@ const heroPic=actor({fps:30,scale:()=>S(HERO_H,BZ-LANE)/HERO_UNITS,mind:LP.mind(
   input:()=>({pose:H.pose,expression:H.expr,look:H.look,idle:H.idle,rot:H.rot})});
 
 /* the sign the keeper holds: a placard over the head on wooden sticks (two hands, or one hand to the side) */
-const PLAC=new Path2D(),PAPER=new Path2D();rr(PLAC,-66,-66,132,66,8);rr(PAPER,-60,-60,120,54,5);
+const PLAC=new Path2D(),PAPER=new Path2D();LP.roundRect(PLAC,-66,-66,132,66,8);LP.roundRect(PAPER,-60,-60,120,54,5);
 function drawSign(now){   // in the keeper's units, on the canvas
   if(!K.hands||SIGN.op<=0)return;
   if(K.mode==='idle'||!SIGN.geo){       // the sticks follow the hands while the keeper holds it; thrown, it keeps its shape
@@ -778,14 +732,10 @@ function start(){
 let pointer=null;const DBG={t:null,zone:null};   // DBG.t: hold the shot at one moment (checking the motion in the browser)
 addEventListener('pointermove',e=>{pointer=[e.clientX,e.clientY]});
 const lookFrom=(x,y,tx,ty)=>[Math.max(-1,Math.min(1,(tx-x)/220)),Math.max(-1,Math.min(1,(ty-y)/160))];
-/* the time of the picture itself, not of the moment this code happens to run in (it runs later on a frame where much is drawn —
-   a ball placed by that clock jumps back and forth a little) */
-const rawNow=()=>Performance.prototype.now.call(performance);
-function frameTime(now){const tl=document.timeline&&document.timeline.currentTime,late=tl==null?0:rawNow()-tl;return late>0&&late<100?now-late:now}
 let before=0,turn=0;
 function frame(clock){
   requestAnimationFrame(frame);
-  const now=Math.max(before,frameTime(clock)),dt=Math.min(.05,(now-before)/1000);before=now;
+  const now=Math.max(before,clock),dt=Math.min(.05,(now-before)/1000);before=now;
   if(K.mode==='idle'&&now>K.nextStep){K.target=U(-1,1);K.nextStep=now+U(1600,3200)}
   if(K.mode==='idle'){const dx=K.target-K.x,st=Math.sign(dx)*Math.min(Math.abs(dx),1.08*dt);K.x+=st;K.walkPh+=Math.abs(st);K.lift=0;K.th=Math.abs(dx)>.01?.035*Math.sin(K.walkPh*Math.PI/.3):K.th*Math.pow(.8,dt*60)}   // walks side to side with the sign, feet on the ground: a little rock from foot to foot, no hops (Yiftach)
   let fl=null,bulge=null;
