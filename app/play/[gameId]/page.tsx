@@ -1,3 +1,5 @@
+import { hasProductAccess } from '@/lib/product-access'
+import { loginHref } from '@/lib/safe-next'
 import { redirect, notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import GameFrame from './GameFrame'
@@ -15,9 +17,10 @@ export default async function PlayPage({
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  if (!childId) redirect('/dashboard')
+  const destination = `/play/${encodeURIComponent(gameId)}` + (childId ? `?${new URLSearchParams({ childId })}` : '')
+  if (!user) redirect(loginHref(destination))
+  if (!(await hasProductAccess(user.id, 'games'))) redirect('/access/games')
+  if (!childId) redirect('/games')
 
   const [{ data: game }, { data: child }] = await Promise.all([
     supabase.from('games').select('id, title, url').eq('id', gameId).single(),

@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { loginHref } from '@/lib/safe-next'
 import { cookies } from 'next/headers'
 import { getCourse, avatarImg } from '@/lib/course/content'
 import { currentUser, purchasedCourses, enrollments, ensureEnrollment, CHILD_COOKIE } from '@/lib/course/admin'
@@ -11,14 +12,15 @@ async function lessonHref(courseId: string, childId: string) {
 }
 
 export default async function CoursePage({ searchParams }: { searchParams: Promise<{ child?: string }> }) {
+  const { child } = await searchParams
   const user = await currentUser()
-  if (!user) redirect('/course/login?next=/course')
+  if (!user) redirect(loginHref(child ? `/course?${new URLSearchParams({ child })}` : '/course'))
 
   const [purchased, enrolled] = await Promise.all([purchasedCourses(user.id), enrollments(user.id)])
   if (purchased.length === 0) redirect('/course/no-access')
 
   // ילד מסוים (מלוח הילד ?child=, או מכניסת ילד) → הקורס שלו, ונרשם אם עוד לא
-  const wanted = (await searchParams).child ?? (await cookies()).get(CHILD_COOKIE)?.value
+  const wanted = child ?? (await cookies()).get(CHILD_COOKIE)?.value
   if (wanted) {
     const courseId = enrolled.find(e => e.child_id === wanted && purchased.includes(e.course_id))?.course_id
       ?? purchased.find(id => getCourse(id))

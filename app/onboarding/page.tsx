@@ -60,7 +60,8 @@ export default function OnboardingPage() {
       return
     }
 
-    router.push('/select-child')
+    const fromGames = new URLSearchParams(window.location.search).get('next') === 'games'
+    router.push(fromGames ? '/games' : '/select-child')
   }
 
   return (

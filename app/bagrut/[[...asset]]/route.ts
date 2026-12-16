@@ -2,6 +2,9 @@ import { readFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { createClient } from '@/lib/supabase/server'
 
+import { hasProductAccess } from '@/lib/product-access'
+import { loginHref } from '@/lib/safe-next'
+
 const contentTypes: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -17,7 +20,7 @@ const privateHeaders = {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ asset?: string[] }> },
 ) {
   const { asset = [] } = await params
@@ -29,10 +32,18 @@ export async function GET(
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const { pathname, search } = new URL(request.url)
   if (!user) {
     return new Response(null, {
       status: 307,
-      headers: { ...privateHeaders, Location: '/login?next=%2Fbagrut' },
+      headers: { ...privateHeaders, Location: contentType.startsWith('text/html') ? loginHref(pathname + search) : loginHref('/bagrut') },
+    })
+  }
+
+  if (!(await hasProductAccess(user.id, 'bagrut'))) {
+    return new Response(null, {
+      status: 307,
+      headers: { ...privateHeaders, Location: '/access/bagrut' },
     })
   }
 
@@ -40,7 +51,7 @@ export async function GET(
   if (!asset.length) {
     return new Response(null, {
       status: 307,
-      headers: { ...privateHeaders, Location: '/bagrut/index.html' },
+      headers: { ...privateHeaders, Location: '/bagrut/index.html' + search },
     })
   }
 

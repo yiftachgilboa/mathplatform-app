@@ -23,21 +23,16 @@ export async function currentUser() {
 
 /** אילו קורסים נקנו (parent_access: 'course:<id>') */
 /** עד שיש תשלום: כל מי שנרשם מקבל את הקורס (שורה אחת = ילד אחד). null = רק בתשלום. */
-export const FREE_COURSE: string | null = 'kidodo-g1'
+export const FREE_COURSE: string | null = process.env.COURSE_REQUIRE_ENTITLEMENT === 'true' ? null : 'kidodo-g1'
 
 export async function purchasedCourses(parentId: string): Promise<string[]> {
-  const db = adminClient()
-  let { data } = await db
+  const { data, error } = await adminClient()
     .from('parent_access')
     .select('access_key, expires_at')
     .eq('parent_id', parentId)
     .like('access_key', 'course:%')
-  // חשבון בלי שום קורס → הקורס החינמי נפתח לו (פעם אחת; אחר כך יש שורה)
-  if (FREE_COURSE && data && data.length === 0) {
-    const row = { access_key: `course:${FREE_COURSE}`, expires_at: null }
-    const { error } = await db.from('parent_access').insert({ parent_id: parentId, access_key: row.access_key })
-    if (!error) data = [row]
-  }
+  if (error) throw new Error('Failed to check course access', { cause: error })
+  if (FREE_COURSE && data.length === 0) return [FREE_COURSE]
   const now = Date.now()
   return (data ?? [])
     .filter(r => !r.expires_at || new Date(r.expires_at).getTime() > now)
@@ -78,7 +73,8 @@ export async function authorizeChild(childId: string, courseId: string) {
       .eq('course_id', courseId)
       .maybeSingle(),
   ])
-  return user && data?.parent_id === user.id ? { user, course } : null
+  if (!user || data?.parent_id !== user.id) return null
+  return (await purchasedCourses(user.id)).includes(courseId) ? { user, course } : null
 }
 
 /** תשובות משחק התרגול לשיעור, החדשה ראשונה */

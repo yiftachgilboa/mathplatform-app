@@ -1,5 +1,7 @@
 export const dynamic = 'force-dynamic';
 
+import { hasProductAccess } from '@/lib/product-access'
+import { loginHref } from '@/lib/safe-next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
@@ -16,15 +18,16 @@ export default async function ChildDashboardPage({
   const supabase = await createClient()
 
   // Session check
-  const { data: { session } } = await supabase.auth.getSession()
+  const { data: { user } } = await supabase.auth.getUser()
 
   // רק הורה מחובר רואה את הלוח (גם כניסת ילד יוצרת session של ההורה) — בלי כניסה ← לכניסה
-  if (!session) redirect('/login')
+  if (!user) redirect(loginHref(`/child/${encodeURIComponent(id)}`))
+  if (!(await hasProductAccess(user.id, 'games'))) redirect('/access/games')
   const { data: child } = await supabase
     .from('children')
     .select('id, name, grade, coins, theme')
     .eq('id', id)
-    .eq('parent_id', session.user.id)
+    .eq('parent_id', user.id)
     .single()
   if (!child) redirect('/select-child')
 
