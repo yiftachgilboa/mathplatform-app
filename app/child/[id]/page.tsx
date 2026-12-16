@@ -36,7 +36,7 @@ export default async function ChildDashboardPage({
     process.env.SUPABASE_SECRET_KEY!
   )
   // Register the grade 5 adventure once, preserving visibility and existing assignments.
-  if (child.grade === 5) {
+  if (Number(child.grade) === 5) {
     const { data: existing, error } = await serviceClient.from('games')
       .select('id').eq('id', 'math-decimals-quest-001').maybeSingle()
     if (!error && !existing) {
@@ -48,6 +48,22 @@ export default async function ChildDashboardPage({
         url: '/games/math-decimals-quest-001', is_visible: true,
       }, { onConflict: 'id', ignoreDuplicates: true })
       if (registrationError) console.error('Lighthouse registration failed', registrationError.message)
+    }
+  }
+
+  // Register the grade 5 adventure once, preserving visibility and existing assignments.
+  if (Number(child.grade) === 5) {
+    const { data: existing, error } = await serviceClient.from('games')
+      .select('id').eq('id', 'math-fractions-quest-001').maybeSingle()
+    if (!error && !existing) {
+      const { error: registrationError } = await serviceClient.from('games').upsert({
+        id: 'math-fractions-quest-001', title: 'אי המגדלור — כפל שבר בשלם', subject: 'math',
+        topic: 'fractions', grade: 5, difficulty: 2, type: 'game', duration_minutes: 6,
+        platforms: { mobile: true, tablet: true, desktop: true }, orientation: 'both',
+        language: 'he', tier: 'free', thumbnail: '⛵', sdk_version: '1.0',
+        url: '/games/math-fractions-quest-001', is_visible: true,
+      }, { onConflict: 'id', ignoreDuplicates: true })
+      if (registrationError) console.error('Fraction lighthouse registration failed', registrationError.message)
     }
   }
 
