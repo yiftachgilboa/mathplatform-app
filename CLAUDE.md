@@ -259,7 +259,8 @@ mathplatform-app/
 - Redirect URLs מוגדרים ב-Supabase Dashboard → Authentication → URL Configuration:
   - `http://localhost:3000/auth/callback`
   - `https://mathplatform-app.vercel.app/auth/callback`
-- `app/auth/callback/route.ts` — מחליף code לסשן ומפנה ל-`/select-child`
+- לסביבת בדיקה יש להוסיף לרשימה את כתובת ה־callback המדויקת של כתובת הבדיקה הקבועה. פותחים את הבדיקה מאותו דומיין שבו יסתיים האימות.
+- שולחים ל־Supabase את `/auth/callback` בכתובת קבועה ללא פרמטרים. `kidodo_next` שומר את יעד הלימוד באותו דומיין, וה־callback מפנה אליו לאחר החלפת הקוד בסשן. קישורים ישנים עם `next` נשארים נתמכים.
 
 ### Triggers על auth.users
 שני triggers רצים אחרי כל INSERT ל-`auth.users`:

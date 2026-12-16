@@ -23,7 +23,7 @@ function accountCallback(next: string) {
   const secure = window.location.protocol === 'https:' ? '; Secure' : ''
   document.cookie = 'kidodo_child=; Path=/; Max-Age=0'
   document.cookie = `kidodo_next=${encodeURIComponent(next)}; Path=/; Max-Age=3600; SameSite=Lax${secure}`
-  return `${window.location.origin}/auth/callback?${new URLSearchParams({ next })}`
+  return `${window.location.origin}/auth/callback`
 }
 
 type Props = { next: string; authError: boolean; ui: CourseUi['login']; kid: string }
