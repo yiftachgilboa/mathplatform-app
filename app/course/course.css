@@ -662,3 +662,25 @@
 }
 /* דוח ההורה: הילד שנבחר בזוג הכחול (כחול = המגדל), לא בירוק — ירוק שמור ל״הושלם״ (13.12.2026) */
 .pr-kids a[data-sel]{background:#DFF3FF;border-color:#DFF3FF;color:#176FBE}
+
+/* Shared course, games, and Bagrut entry screens */
+.course.course-entry{--font-main:var(--font-rubik);display:flex;flex-direction:column;align-items:center;gap:20px;padding:28px 16px 48px}
+.course-entry-logo{width:130px;height:48px;object-fit:contain}
+.course-entry-kid{width:120px;height:120px;object-fit:contain}
+.course-entry-card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:28px 22px;display:flex;flex-direction:column;gap:18px}
+.course-entry-heading{text-align:center}
+.course-entry-heading h1{margin:0;font-size:clamp(28px,7vw,38px);font-weight:500;line-height:1.15}
+.course-entry-heading p{margin:8px 0 0;font-size:17px;color:var(--ink-soft)}
+.course-entry-form{display:flex;flex-direction:column;gap:10px}
+.course-entry-form label{font-size:15px;color:var(--ink-soft)}
+.course .course-entry-input{width:100%;min-height:52px;border-radius:14px;border:2px solid var(--line-2);padding:0 16px;font-size:18px;background:#fff;outline-color:var(--primary)}
+.course-entry-tile{min-height:56px;border-radius:14px;font-size:20px;font-weight:500;width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 20px;text-align:center}
+.course .course-entry-tile.c-primary{color:#fff}
+.course .course-entry-google{background:#fff;color:var(--ink);border:2px solid var(--line-2)}
+.course-entry-divider{margin:0;text-align:center;color:var(--muted);font-size:16px}
+.course-entry-status{margin:0;text-align:center;font-size:18px;background:var(--light);border:1px solid var(--light-border);border-radius:14px;padding:14px 16px}
+.course-entry-error{margin:0;text-align:center;color:#865b00;font-weight:500}
+.course-entry-footer{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px;text-align:center}
+.course-entry-footer a{color:var(--muted);font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+.course-entry-other summary{cursor:pointer;color:var(--muted);font-size:15px;min-height:44px;padding-block:12px}
+.course-entry-other form+form{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
