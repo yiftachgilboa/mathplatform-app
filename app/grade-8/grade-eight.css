@@ -1,0 +1,7 @@
+.g8 .g7-wrap { max-width: 720px; }
+.g8 .g7-panel { line-height: 1.65; }
+.g8 .g7-choices { grid-template-columns: 1fr; }
+.g8 .g7-choices button { background: var(--light); font-size: 1.12rem; }
+.g8 .g7-solution p { color: var(--success); font-weight: 600; }
+.g8-frac { display: inline-grid; text-align: center; vertical-align: middle; line-height: 1.25; }
+.g8-frac span:first-child { border-bottom: 1px solid; padding-inline: .2em; }
