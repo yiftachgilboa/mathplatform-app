@@ -337,6 +337,7 @@
 .m-static{position:absolute;left:0;width:100%;display:block}
 .m-spin{animation:mSpin .9s linear infinite;will-change:transform}
 @keyframes mSpin{to{transform:rotate(360deg)}}
+.m-bld{position:absolute;inset:0;pointer-events:none;transition:opacity .7s ease}
 .m-live{position:absolute;inset:0;pointer-events:none;isolation:isolate;z-index:1}
 .m-top{pointer-events:none;z-index:2}
 .m-top .m-hit{pointer-events:all}
@@ -427,7 +428,7 @@
 .m-tri{width:18px;flex:none;color:var(--deep);font-size:13px;text-align:center}
 .m-nav button:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
 .m-hit{cursor:pointer;outline:none}
-.m-hit:focus-visible ellipse{stroke:var(--primary);stroke-width:4}
+.m-hit:focus-visible ellipse,.m-hit:focus-visible rect{stroke:var(--primary);stroke-width:4}
 .m-hand{pointer-events:none}
 .m-hand-bob{animation:mHand 1s ease-in-out infinite;will-change:transform;transform-origin:50% 0}
 @keyframes mHand{0%,100%{transform:translateY(12px)}45%{transform:translateY(0) scale(.92)}}

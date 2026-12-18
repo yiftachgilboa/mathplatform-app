@@ -17,6 +17,7 @@ import Shop from './Shop'
 import VideoStage, { videoPos } from './VideoStage'
 import PracticeStage from './PracticeStage'
 import WorldMap from './WorldMap'
+import { BOOST_BUILDING, WARM_BUILDING, buildingOf, type Building } from '@/lib/course/buildings'
 import LessonPath from './LessonPath'
 import LessonMini from './LessonMini'
 import LessonPathLP from './LessonPathLP'
@@ -149,6 +150,27 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     return acc != null ? Math.min(1, acc / goal) : done.includes(s) ? 1 : 0
   }
   const progress = stageBar(arrow)
+  // המבנה של התחנה: מה שהילד עומד להתחיל (חזרה/בדיקה = מקדש, חיזוק = משטרה, סרטון = קולנוע, משחק לפי סוגו, מבחן = בית הכדורגל)
+  const gameNow = useMemo(() => (arrow === 3 ? pickGame(course, lesson, map) : null),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- המשחק משתנה רק עם השיעור / היום (map.games)
+  [arrow, course, lesson, map?.games])
+  const curKind: Building = warm ? (warm.weak?.length ? BOOST_BUILDING : WARM_BUILDING) : buildingOf(arrow, gameNow?.page)
+  const enterRef = useRef<((kind?: Building) => Promise<void>) | null>(null)
+  const entering = useRef(false)
+  /** הדמות הולכת לדלת ונכנסת, ורק אז הפעילות נפתחת (בלי מפה פנויה / בתנועה מופחתת — מיד) */
+  function begin(kind: Building, go: () => void) {
+    const enter = enterRef.current
+    if (!enter || entering.current || act) { go(); return }
+    entering.current = true
+    enter(kind).then(() => { entering.current = false; go() })
+  }
+  /** הצעד במפה: המבנה של מה שנעשה בתחנה שעוזבים נשמר */
+  const kindsAt = (m: MapSave, k: string) => {
+    const a = [...(m.kinds ?? [])]
+    while (a.length < m.steps) a.push('')
+    a[m.steps] = k
+    return a
+  }
   // תשובות מהמשחק שפתוח: הבר זז מיד (השרת מתעדכן ברענון)
   const answers = useRef<Record<string, boolean[]>>({})
   function onAnswer(lessonId: string, stage: number, correct: boolean) {
@@ -302,9 +324,14 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
 
   /** stage: השלב שנבחר בלוח / בכרטיס; בלי — מה שהחץ מסמן (לחיצה על התחנה) */
   function start(stage = arrow) {
+    if (entering.current) return
     tapStation()
     if (warm || stage === 2 || stage === 3) warmSpeech()   // רק בלחיצה הדפדפן מרשה קול
     if (!learned) { setLearned(true); try { localStorage.setItem(learnedKey, '1') } catch { /* */ } }
+    const kind = warm ? (warm.weak?.length ? BOOST_BUILDING : WARM_BUILDING) : buildingOf(stage, stage === 3 ? pickGame(course, lesson, map)?.page : null)
+    begin(kind, () => launch(stage))
+  }
+  function launch(stage: number) {
     ok.current = false
     testRes.current = undefined
     if (warm?.weak?.length) {   // החיזוק: ההתנסות של השיעור הראשון שצריך חיזוק
@@ -358,13 +385,14 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   function endWarm(step = true) {
     swapPending.current = true
     setWarm(null)
-    setMap(m => m && (step ? { ...warmDone(m, warmList.current), steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id] } : warmDone(m, warmList.current)))
+    const wk = warm?.weak?.length ? BOOST_BUILDING : WARM_BUILDING
+    setMap(m => m && (step ? { ...warmDone(m, warmList.current), steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], kinds: kindsAt(m, wk) } : warmDone(m, warmList.current)))
     if (step) setHappy(n => n + 1)
     else setTimeout(swapPanel, 30)
   }
   /** כל פעילות שהסתיימה בחזרה (הבדיקה, החיזוק) = צעד במפה, כמו בשיעור */
   function warmStep() {   // הבדיקה נעשתה היום: גם אם יוצאים לפני החיזוק, היא לא מוצעת שוב עד מחר
-    setMap(m => m && { ...warmDone(m, warmList.current), steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id] })
+    setMap(m => m && { ...warmDone(m, warmList.current), steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], kinds: kindsAt(m, WARM_BUILDING) })
     setHappy(n => n + 1)
   }
   /** כפתור ״חימום״ בכותרת: פותח את החימום מתי שרוצים (גם אחרי שנעשה היום) */
@@ -440,7 +468,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       if (!m) return m
       const steps = m.steps + (engaged ? 1 : 0)
       const worlds = [...m.worlds.slice(0, steps), nextLesson.id]
-      const next = { ...m, steps, worlds, last: { lessonId: act.lessonId, stage: act.stage, ok: success } }
+      const next = { ...m, steps, worlds, ...(engaged ? { kinds: kindsAt(m, buildingOf(act.stage, act.game?.page)) } : {}), last: { lessonId: act.lessonId, stage: act.stage, ok: success } }
       const of = course.lessons.find(l => l.id === act.lessonId)
       return success && act.game && of ? gamePlayed(next, of, act.game.page) : next
     })
@@ -647,7 +675,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
           )}
           <section ref={stageRef} className="c-stage m-stage">
             {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act || shopOpen}
-              onNext={!act && !worldDone && !swap ? () => { tapStation(); setMap(m => m && { ...m, steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], last: null }) } : undefined}
+              onNext={!act && !worldDone && !swap ? () => { tapStation(); setMap(m => m && { ...m, steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], kinds: kindsAt(m, curKind), last: null }) } : undefined}
+              kinds={map.kinds} kind={curKind} buildKey={warm ? (warm.check ? CHECK_ID : WARM_ID) : lesson.id} enterRef={enterRef}
               onArrive={swapPanel} startLabel={mui.start} onStart={act || worldDone ? undefined : () => start()} hand={!act && !worldDone && (!learned || idleHand)} />}
             {act && actLesson ? (
               <div className="m-act panel-in">

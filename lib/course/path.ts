@@ -72,6 +72,8 @@ export type MapSave = {
   steps: number
   /** לכל תחנה במפה: השיעור (העולם) שהיה כשהדמות עמדה בה */
   worlds: string[]
+  /** המבנה (lib/course/buildings.ts) של כל תחנה שהדמות כבר עזבה: kinds[i] = הפעילות שנעשתה בתחנה i */
+  kinds?: string[]
   last: Last | null
   /** החימום: היום שבו הוצע ונעשה / ויתרו עליו (לא מוצע שוב עד מחר), ומתי כל שיעור חומם (lib/course/warmup.ts) */
   warm?: { day?: string; at?: Record<string, number> }

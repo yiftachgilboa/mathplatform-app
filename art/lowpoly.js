@@ -2808,6 +2808,65 @@
     },
   });
 
+  // ---------- the map's buildings (19.12.2026 — new, no approval round yet: Yiftach comments after he sees them on the map) ----------
+  Object.assign(make, {
+    // a cinema: a brick house with a flat roof and, instead of the gable, a big movie camera on the roof
+    // (two film reels, a lens facing the street, a tripod), a gold marquee with lamps over the door
+    cinema(o) {
+      const S = o.size || 200, seed = o.seed || 1, w = S, d = S * .7, h = S * .5, fy = -d / 2, meshes = [];
+      meshes.push(box(w * 1.06, d * 1.06, S * .05, mat.masonry, seed * 211, .06));
+      meshes.push(box(w, d, h, mat.brick, seed * 211 + 1, .02).move(0, 0, S * .05));
+      const zr = S * .05 + h;
+      meshes.push(box(w * 1.1, d * 1.1, S * .05, mat.dark, seed * 211 + 2, .05).move(0, 0, zr));
+      const zt = zr + S * .05;
+      door(0, fy, S * .05, S * .2, S * .24, seed * 211 + 10).forEach(m => meshes.push(m));
+      const sign = box(w * .62, d * .14, S * .085, mat.gold, seed * 211 + 3, .08).move(0, fy - d * .06, S * .05 + S * .3); sign.bias = S * .02; meshes.push(sign);
+      for (let i = 0; i < 5; i++) { const l = icosphere(0, mat.lampLight, seed * 211 + 20 + i).scale(S * .018).move(-w * .26 + i * w * .13, fy - d * .14, S * .05 + S * .3); l.bias = S * .05; meshes.push(l); }
+      [-1, 1].forEach((sx, i) => windowOn([sx * w * .33, fy, S * .38], [0, -1, 0], S * .17, seed * 211 + 30 + 4 * i).forEach(m => meshes.push(m)));
+      // the camera on the roof
+      const bz = zt + S * .3;
+      [-.2, .2].forEach((k, i) => meshes.push(limb([k * S * .5, 0, zt], [k * S * .12, 0, bz - S * .06], S * .014, S * .012, mat.metal, seed * 211 + 40 + i, 4)));
+      meshes.push(limb([0, S * .12, zt], [0, S * .02, bz - S * .06], S * .014, S * .012, mat.metal, seed * 211 + 43, 4));
+      const body = box(S * .36, S * .22, S * .2, mat.dark, seed * 211 + 44, .1).move(0, 0, bz - S * .08); body.bias = 0; meshes.push(body);
+      meshes.push(limb([0, fy * .12 - S * .1, bz + S * .02], [0, fy * .12 - S * .32, bz + S * .02], S * .075, S * .1, mat.metal, seed * 211 + 45, 8));
+      const lens = icosphere(1, mat.glass, seed * 211 + 46).scale(S * .065).move(0, fy * .12 - S * .335, bz + S * .02); lens.bias = S * .08; meshes.push(lens);
+      [[-S * .09, S * .13, S * .15], [S * .1, S * .13, S * .1]].forEach(([x, r, dz], i) => {
+        const z = bz + S * .12 + dz * .55, reel = limb([x, -S * .03, z], [x, S * .05, z], r, r, mat.metal, seed * 211 + 50 + i, 10);
+        reel.bias = S * .02; meshes.push(reel);
+        const hub = limb([x, -S * .045, z], [x, -S * .03, z], r * .35, r * .35, mat.gold, seed * 211 + 54 + i, 6); hub.bias = S * .05; meshes.push(hub);
+      });
+      return place(meshes, Object.assign({ rot: 0 }, o), S * .7, { ordered: 'depth' });
+    },
+    // a police station: a blue house with a white band, a flat roof with two sirens, a big gold badge over the door
+    policeStation(o) {
+      const S = o.size || 200, seed = o.seed || 1, w = S, d = S * .7, h = S * .5, fy = -d / 2, meshes = [];
+      meshes.push(box(w * 1.06, d * 1.06, S * .05, mat.masonry, seed * 223, .06));
+      meshes.push(box(w, d, h, mat.towerBlue, seed * 223 + 1, .02).move(0, 0, S * .05));
+      const zr = S * .05 + h;
+      meshes.push(box(w * 1.08, d * 1.08, S * .05, mat.white, seed * 223 + 2, .05).move(0, 0, zr));
+      meshes.push(box(w * 1.01, d * 1.01, S * .045, mat.white, seed * 223 + 3, .03).move(0, 0, S * .05 + h * .62));
+      door(0, fy, S * .05, S * .2, S * .24, seed * 223 + 10).forEach(m => meshes.push(m));
+      const badge = limb([0, fy - S * .005, S * .05 + h * .8], [0, fy - S * .04, S * .05 + h * .8], S * .11, S * .11, mat.gold, seed * 223 + 4, 6); badge.bias = S * .03; meshes.push(badge);
+      const star = limb([0, fy - S * .04, S * .05 + h * .8], [0, fy - S * .055, S * .05 + h * .8], S * .055, S * .055, mat.goldLight || mat.lampLight, seed * 223 + 5, 5); star.bias = S * .06; meshes.push(star);
+      [-1, 1].forEach((sx, i) => windowOn([sx * w * .33, fy, S * .36], [0, -1, 0], S * .17, seed * 223 + 30 + 4 * i).forEach(m => meshes.push(m)));
+      const zt = zr + S * .05;
+      meshes.push(limb([0, 0, zt], [0, 0, zt + S * .05], S * .11, S * .1, mat.metal, seed * 223 + 6, 8));
+      [[-1, mat.gemBlue], [1, mat.gemRed]].forEach(([sx, m], i) => { const l = icosphere(1, m, seed * 223 + 7 + i).scale(S * .055).move(sx * S * .06, 0, zt + S * .1); l.bias = S * .02; meshes.push(l); });
+      return place(meshes, Object.assign({ rot: 0 }, o), S * .7, { ordered: 'depth' });
+    },
+    // a portal: a ring of glowing blocks around a bright disc, standing, facing you
+    portal(o) {
+      const S = o.size || 100, seed = o.seed || 1, R = S * .5, n = 14, meshes = [];
+      for (let i = 0; i < n; i++) {
+        const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
+        meshes.push(limb([Math.cos(a0) * R, 0, R + Math.sin(a0) * R], [Math.cos(a1) * R, 0, R + Math.sin(a1) * R], S * .07, S * .07, i % 2 ? mat.crystal || mat.violet : mat.violet, seed * 233 + i, 5));
+      }
+      const disc = icosphere(1, mat.gemBlue, seed * 233 + 40).scale(R * .86, S * .03, R * .86).move(0, 0, R); disc.bias = -S * .05; meshes.push(disc);
+      const base = box(S * .5, S * .22, S * .06, mat.masonry, seed * 233 + 41, .08); meshes.push(base);
+      return place(meshes, Object.assign({ rot: 0 }, o), R, { ordered: 'depth' });
+    },
+  });
+
   const KICK_AT = .3;
   const LP = { KICK_AT, mind, perform, live, frame, surface, paint, paintPolys, paintSvg, roundRect, picture, lookAt, hero, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
   root.LP = LP;

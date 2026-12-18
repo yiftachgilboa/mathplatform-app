@@ -1,4 +1,5 @@
 import type { MapSave } from './path'
+import { BUILDINGS } from './buildings'
 
 /** בדיקת מפה שהגיעה מהדפדפן או מהמסד: צורה נכונה וגודל סביר, אחרת null */
 export function cleanMap(v: unknown): MapSave | null {
@@ -7,6 +8,7 @@ export function cleanMap(v: unknown): MapSave | null {
   const steps = Number(m.steps)
   if (!Number.isInteger(steps) || steps < 0 || steps > 5000) return null
   if (!Array.isArray(m.worlds) || m.worlds.length > 5001 || !m.worlds.every(w => typeof w === 'string' && w.length < 40)) return null
+  const kinds = Array.isArray(m.kinds) ? m.kinds.slice(0, 5001).map(k => (typeof k === 'string' && (BUILDINGS as string[]).includes(k) ? k : '')) : undefined
   let last: MapSave['last'] = null
   const l = m.last as Record<string, unknown> | null | undefined
   if (l && typeof l === 'object') {
@@ -41,5 +43,5 @@ export function cleanMap(v: unknown): MapSave | null {
       if (k.length < 80 && typeof v === 'number' && Number.isFinite(v)) at[k] = v
     games = { day, main, at }
   }
-  return { steps, worlds: m.worlds as string[], last, ...(warm ? { warm } : {}), ...(check ? { check } : {}), ...(games ? { games } : {}) }
+  return { steps, worlds: m.worlds as string[], ...(kinds ? { kinds } : {}), last, ...(warm ? { warm } : {}), ...(check ? { check } : {}), ...(games ? { games } : {}) }
 }
