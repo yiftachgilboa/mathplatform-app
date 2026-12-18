@@ -63,7 +63,7 @@ function parts(LP: any, kind: Building, k: number): Part[] {
       // הבלש עומד בחוץ, ליד הדלת
       { obj: LP.make.buddy({ outfit: 'detective', size: S(38), pose: 'stand', seed: 2 }), dx: S(46), dy: S(15), face: true },
     ]
-    case 'temple': return [{ obj: LP.make.stepTemple({ size: S(100), seed: 3 }), door: true }]
+    case 'temple': return [{ obj: LP.make.stepTemple({ size: S(100), seed: 3, plinth: false, palms: .5 }), door: true }]
     case 'soccer': return [{ obj: LP.make.dome({ size: S(100), seed: 3, ball: 'soccer' }), door: true }]
     case 'tower': return [{ obj: LP.make.officeTower({ size: S(100), seed: 4, mat: 'towerBlue', windows: 'windowLight', top: 'antenna' }), door: true }]
     case 'lake': {
@@ -71,7 +71,7 @@ function parts(LP: any, kind: Building, k: number): Part[] {
       // סלעים ודקלים על החוף; הספינה מפליגה באמצע
       const spots: [number, number, number][] = [[-1.05, -.2, 11], [-.9, .45, 9], [1.05, .1, 12], [.85, -.55, 8], [-.45, -.95, 10], [.35, -1, 9], [1.0, .6, 7]]
       spots.forEach(([a, b, r], i) => out.push({ obj: LP.make.rock({ size: S(r), h: .8, seed: 20 + i, x: a * rx, y: b * ry }) }))
-      out.push({ obj: LP.make.palm({ size: S(60), seed: 7, x: -rx * 1.1, y: -ry * .3 }) }, { obj: LP.make.palm({ size: S(50), seed: 8, x: rx * 1.1, y: ry * .1 }) })
+      out.push({ obj: LP.make.palm({ size: S(30), seed: 7, x: -rx * 1.1, y: -ry * .3 }) }, { obj: LP.make.palm({ size: S(25), seed: 8, x: rx * 1.1, y: ry * .1 }) })
       out.push({ obj: LP.make.ship({ size: S(54), seed: 2, rot: -Math.PI / 2, x: 0, y: 0, z: 2 }), dy: S(9), mover: 'ship', phase: 0 })
       return out
     }
@@ -110,7 +110,7 @@ export function buildingSpec(LP: any, kind: Building): BSpec {
     const box: Box = { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h }
     facets.push(...fl)
     all = all ? merge(all, box) : box
-    if (p.mover !== 'bob') shadows += LP.castShadow(p.obj, shadowCam(cam))   // איים מרחפים בלי צל על עצמם   // הצל על הקרקע תמיד בחלק הקבוע: האי מרחף, והצל נשאר
+    shadows += LP.castShadow(p.mover === 'bob' ? { ...p.obj, z: 0 } : p.obj, shadowCam(cam))   // צל מוטל לכיוון האור בכל המבנים; איים מרחפים — הצל על הקרקע מתחתם   // הצל על הקרקע תמיד בחלק הקבוע: האי מרחף, והצל נשאר
     const svg = LP.polys(fl) + (p.face && p.obj.face ? LP.face(p.obj, cam) : '')
     if (p.door && !doorBox) doorBox = box
     if (p.mover) {

@@ -1902,9 +1902,9 @@
     // sandstone tones, stairs up the lit face, a round shrine on top, rocks, bushes and palms around
     stepTemple(o) {
       const S = o.size || 280, seed = o.seed || 1, rand = rng(seed * 181), C = Math.SQRT1_2, meshes = [];
-      const bw = S * .85, bd = S * .6, bh = S * .13, baseR = bw / 2 / C;
-      meshes.push(drum(4, [[baseR, 0], [baseR * .95, bh]], mat.sandstone, seed * 181, rand, null, null, { offAll: .5, ry: bd / bw, jr: .03 }));
-      [[-.46, -.3, .2], [.5, -.25, .16], [-.36, .3, .14], [.42, .32, .18]].forEach(([x, y, k], i) =>
+      const bw = S * .85, bd = S * .6, bh = o.plinth === false ? 0 : S * .13, baseR = bw / 2 / C;   // o.plinth === false: no rocky base (the map)
+      if (bh) meshes.push(drum(4, [[baseR, 0], [baseR * .95, bh]], mat.sandstone, seed * 181, rand, null, null, { offAll: .5, ry: bd / bw, jr: .03 }));
+      if (bh) [[-.46, -.3, .2], [.5, -.25, .16], [-.36, .3, .14], [.42, .32, .18]].forEach(([x, y, k], i) =>
         meshes.push(make.rock({ size: S * k, h: .8, seed: seed * 181 + 70 + i, mat: mat.sandstone }).meshes[0].move(x * bw, y * bd, 0)));
       // the shrine, built facing −y, then turned: thin wide stone slabs, column stories in front of a dark recess
       // (the dark breaks the stone into layers and reads as wide entrances), a round story and a roof
@@ -1938,7 +1938,7 @@
       up.forEach(m => { m.rotZ(turn); meshes.push(m); });
       // bushes on the plinth and palms around
       for (let i = 0; i < 5; i++) make.bush({ size: S * (.07 + rand() * .05), seed: seed * 181 + 60 + i }).meshes.forEach(mm => { mm.move((rand() - .5) * bw * .9, -bd * (.25 + rand() * .2), bh); meshes.push(mm); });
-      [[-.52, .05, .55], [.55, .1, .5], [.3, .35, .62]].forEach(([x, y, k], i) => make.palm({ size: S * k, seed: seed * 181 + 80 + i }).meshes.forEach(mm => { mm.move(x * bw, y * bd, bh * .6); meshes.push(mm); }));
+      [[-.52, .05, .55], [.55, .1, .5], [.3, .35, .62]].forEach(([x, y, k], i) => make.palm({ size: S * k * (o.palms == null ? 1 : o.palms), seed: seed * 181 + 80 + i }).meshes.forEach(mm => { mm.move(x * bw, y * bd, bh * .6); meshes.push(mm); }));
       return place(meshes, Object.assign({ rot: 0 }, o), bw * .55, { ordered: 'depth' });
     },
     // palm tree: a curved trunk and drooping fronds
