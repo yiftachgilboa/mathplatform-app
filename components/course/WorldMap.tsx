@@ -295,11 +295,11 @@ const overlap = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 &&
 /** תחנה: משושה שטוח וברור (תכלת = הנוכחית, ירוק = הושלמה, קרם = הבאה), עם המספר */
 function hexSvg(i: number, state: 'done' | 'cur' | 'next'): string {
   const x = px(i), y = py(i)
-  const fill = state === 'done' ? '#6cc3a0' : state === 'cur' ? '#9ad8f2' : '#fbf7ea'
-  const rim = state === 'done' ? '#3f9a78' : state === 'cur' ? '#5aaed6' : '#ddd3b6'
+  const fill = state === 'done' ? '#6cc3a0' : state === 'cur' ? '#9ad8f2' : '#d9d0b4'
+  const rim = state === 'done' ? '#3f9a78' : state === 'cur' ? '#5aaed6' : '#aba286'
   const hex = (cy: number, rx: number, ry: number) => [0, 1, 2, 3, 4, 5].map(k => (x + Math.cos(k * Math.PI / 3) * rx).toFixed(1) + ',' + (cy + Math.sin(k * Math.PI / 3) * ry).toFixed(1)).join(' ')
   return `<polygon points="${hex(y + 8, 36, 15.5)}" fill="#000" opacity=".1"/><polygon points="${hex(y + 4.5, 34, 14.5)}" fill="${rim}"/><polygon points="${hex(y, 34, 14.5)}" fill="${fill}"/>`
-    + (state !== 'cur' ? `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="18" font-weight="500" font-family="Rubik, Arial, sans-serif" fill="${state === 'done' ? '#fff' : '#7d7459'}">${i + 1}</text>` : '')
+    + `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="18" font-weight="500" font-family="Rubik, Arial, sans-serif" fill="#fff" stroke="${rim}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${i + 1}</text>`
 }
 
 // ---------- המבנים: אלמנטים משלהם בשכבה מתחת לדמות (לא בתמונה הקבועה): אפשר להחליף, לפוצץ ולהזיז אותם ---------

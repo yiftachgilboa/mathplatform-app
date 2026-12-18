@@ -337,7 +337,7 @@
 .m-static{position:absolute;left:0;width:100%;display:block}
 .m-spin{animation:mSpin .9s linear infinite;will-change:transform}
 @keyframes mSpin{to{transform:rotate(360deg)}}
-.m-bld{position:absolute;inset:0;pointer-events:none;transition:opacity .7s ease}
+.m-bld{position:absolute;inset:0;z-index:0;isolation:isolate;pointer-events:none;transition:opacity .7s ease}
 .m-live{position:absolute;inset:0;pointer-events:none;isolation:isolate;z-index:1}
 .m-top{pointer-events:none;z-index:2}
 .m-top .m-hit{pointer-events:all}
