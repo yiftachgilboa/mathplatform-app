@@ -24,6 +24,8 @@ export type BSpec = {
   door: [number, number]
   doorway: boolean
   doorW: number
+  /** הכניסה בצד (המקדש) */
+  sideDoor?: boolean
 }
 
 type Part = { obj: any; dx?: number; dy?: number; mover?: 'ship' | 'bob'; phase?: number; face?: boolean; door?: boolean }
@@ -49,7 +51,7 @@ function fit(LP: any, build: (k: number) => Part[], h: number, w: number): numbe
 
 /** גודל יעד לכל מבנה (גובה, רוחב מרבי) ביחידות המפה: הדמות ≈ 46 */
 const TARGET: Record<Building, [number, number]> = {
-  cinema: [112, 128], police: [108, 120], temple: [118, 150], soccer: [128, 118], lake: [96, 170], tower: [176, 112], islands: [150, 170],
+  cinema: [112, 128], police: [108, 120], temple: [236, 300], soccer: [128, 118], lake: [96, 170], tower: [176, 112], islands: [150, 170],
 }
 
 function parts(LP: any, kind: Building, k: number): Part[] {
@@ -127,11 +129,12 @@ export function buildingSpec(LP: any, kind: Building): BSpec {
     amp: g.type === 'ship' ? (whole.x1 - whole.x0) * .2 : 2.6,
   }))
   const db = doorBox ?? all!
-  // הכניסה: בבית — מרכז החזית; בפורטל — תחתיתו; באגם — החוף הקרוב
-  const door: [number, number] = [kind === 'islands' ? (db.x0 + db.x1) / 2 : 0, kind === 'lake' ? all!.y1 - 8 : db.y1 - (kind === 'islands' ? 4 : 5)]
+  // הכניסה (לפני המבנה, שהדמות תעבור לפניו): בבית — מרכז החזית; בפורטל — מתחת לאי; באגם — החוף הקרוב
+  const door: [number, number] = [kind === 'islands' ? (db.x0 + db.x1) / 2 : 0, kind === 'lake' ? all!.y1 - 8 : kind === 'islands' ? db.y1 + 34 : db.y1 - 5]
   const spec = {
     kind, box: whole, still: { svg: stillSvg, box: stillBox ? merge(whole, stillBox) : whole }, shadow: shadows, movers, facets, door,
     doorway: kind !== 'lake' && kind !== 'islands',
+    sideDoor: kind === 'temple',
     doorW: Math.max(11, Math.min(20, (db.x1 - db.x0) * .11)),
     LP,
   }
@@ -145,4 +148,10 @@ export function placeBuilding(spec: BSpec, stationX: number, stationY: number, m
   let x = side > 0 ? stationX + near - spec.box.x0 : stationX - near - spec.box.x1
   x = Math.max(6 - spec.box.x0, Math.min(mapW - 6 - spec.box.x1, x))
   return { x, y: stationY + 2, side }
+}
+
+/** נקודת הכניסה של מבנה שעומד בצד side של התחנה: במקדש — בקצה הקרוב לתחנה (כניסה מהצד) */
+export function doorOf(spec: BSpec, side: number): [number, number] {
+  if (spec.sideDoor) return [side > 0 ? spec.box.x0 + 30 : spec.box.x1 - 30, spec.box.y1 - 24]
+  return spec.door
 }

@@ -5,7 +5,7 @@ import type { Look } from '@/lib/shop/config'
 import { worldOf } from '@/lib/course/path'
 import { useArt } from './LowPoly'
 import type { Building } from '@/lib/course/buildings'
-import { buildingSpec, placeBuilding, TILT, type BSpec, type Mover } from './mapBuildings'
+import { buildingSpec, doorOf, placeBuilding, TILT, type BSpec, type Mover } from './mapBuildings'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
 
@@ -309,7 +309,7 @@ function hexSvg(LP: any, i: number, state: 'done' | 'cur' | 'next'): string {
 
 // ---------- המבנים: אלמנטים משלהם בשכבה מתחת לדמות (לא בתמונה הקבועה): אפשר להחליף, לפוצץ ולהזיז אותם ---------
 type BItem = {
-  i: number; key: string; kind: Building; sc: number; spec: BSpec; ox: number; oy: number
+  i: number; key: string; kind: Building; sc: number; spec: BSpec; ox: number; oy: number; side: number
   el: HTMLDivElement; inner: HTMLDivElement
   movers: { el: HTMLElement; m: Mover; base: [number, number] }[]
   openDoor: () => void; closeDoor: () => void
@@ -317,7 +317,7 @@ type BItem = {
 
 function mountBuilding(LP: any, host: HTMLElement, i: number, kind: Building, key: string, sc: number): BItem {
   const spec = buildingSpec(LP, kind)
-  const { x: ox, y: oy } = placeBuilding(spec, px(i), py(i), W)
+  const { x: ox, y: oy, side } = placeBuilding(spec, px(i), py(i), W)
   const el = document.createElement('div')
   el.style.cssText = `position:absolute;width:0;height:0;z-index:${i + 1}`
   const inner = document.createElement('div')
@@ -343,7 +343,7 @@ function mountBuilding(LP: any, host: HTMLElement, i: number, kind: Building, ke
     doorEl.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 480, easing: 'ease-out', fill: 'both' })
   }
   const closeDoor = () => { doorEl?.remove(); doorEl = null }
-  return { i, key, kind, sc, spec, ox, oy, el, inner, movers, openDoor, closeDoor }
+  return { i, key, kind, sc, spec, ox, oy, side, el, inner, movers, openDoor, closeDoor }
 }
 
 /** מיקום המבנה ליחידת הגובה Y (המצלמה זזה עם התחנות) */
@@ -566,7 +566,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
         const b = blds.current.get(steps)
         if (want && b?.kind !== want && performance.now() - t < 1200) { requestAnimationFrame(go); return }
         if (!b || pos.current < steps - .01 || en) { resolve(); return }
-        const door: [number, number] = [b.ox + b.spec.door[0], b.oy + b.spec.door[1] + 5], from: [number, number] = [px(steps), py(steps)]
+        const d0 = doorOf(b.spec, b.side), door: [number, number] = [b.ox + d0[0], b.oy + d0[1] + 10], from: [number, number] = [px(steps), py(steps)]
         en = { phase: 'walk', t0: performance.now() + (want && performance.now() - t > 30 ? 350 : 0), from, to: door, ms: Math.max(700, Math.min(1700, Math.hypot(door[0] - from[0], door[1] - from[1]) * 15)), b, resolve, dir: door[0] >= from[0] ? 1 : -1 }
       }
       go()
@@ -623,10 +623,10 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
           const k = Math.max(0, Math.min(1, dt / e.ms)), ez = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
           x = e.from[0] + (e.to[0] - e.from[0]) * ez; y = e.from[1] + (e.to[1] - e.from[1]) * ez
           if (k > 0) { pose = 'walk'; rotOv = e.dir * .75 }
-          if (k >= 1) { e.phase = 'open'; e.t0 = now; e.b.openDoor(); tone(180, .22, 'sawtooth', .05); tone(330, .16, 'triangle', .04, .12) }
+          if (k >= 1) { e.phase = 'open'; e.t0 = now }
         } else if (e.phase === 'open') {
           x = e.to[0]; y = e.to[1]; pose = 'stand'
-          if (dt > 520) { e.phase = 'in'; e.t0 = now }
+          if (dt > 220) { e.phase = 'in'; e.t0 = now }
         } else {
           const k = Math.min(1, dt / 460)
           x = e.to[0]; y = e.to[1] - k * 5; hs = 1 - .65 * k; ho = 1 - k; pose = 'stand'
@@ -848,14 +848,13 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     if (!LP || !host) return
     const map = blds.current
     const want = new Map<number, { kind: Building; key: string }>()
-    for (let i = Math.max(0, geom(steps, H).lo - 1); i < steps; i++) { const k = kinds?.[i]; if (k) want.set(i, { kind: k as Building, key: k }) }
     if (kind) want.set(steps, { kind, key: kind + '@' + (buildKey ?? '') })
     for (const [i, b] of [...map]) {
       const w = want.get(i)
-      const gone = !w || b.sc !== scale || (i < steps ? w.kind !== b.kind : w.key !== b.key)
+      const gone = !w || b.sc !== scale || w.key !== b.key
       if (!gone) continue
       // הפיצוץ: המבנה של התחנה הנוכחית הוחלף במבנה אחר (קטגוריה / שיעור שונו) — לא בזום ולא כשעוברים תחנה
-      if (w && i === steps && b.sc === scale && loadedRef.current) explode(host, b, Y0)
+      if (b.sc === scale && loadedRef.current && ((w && i === steps) || (!w && i === steps - 1))) explode(host, b, Y0)
       b.el.remove(); map.delete(i)
     }
     for (const [i, w] of want) {
@@ -869,7 +868,6 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
       }
       placeEl(b, Y0)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- kinds נגזר ל-kindsKey
   }, [LP, steps, kind, buildKey, kindsKey, scale, Y0, H])
   // הספינה מפליגה בין הגדות והאיים מרחפים: תנועה מתוכנתת על תמונות שצוירו מראש (אלמנט זז, בלי ציור מחדש)
   useEffect(() => {
