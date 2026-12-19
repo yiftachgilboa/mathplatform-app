@@ -413,11 +413,12 @@ function App(){
     setHeroFront(false);
     await walk(hel,gm.W-regXRef.current+hwRef.current,0,1400);if(!alive(run))return;
     g.heroPose='hop';g.heroRot=Math.PI;sfx.hop();
-    const up=hopRef.current&&hopRef.current.animate([{transform:'translateY(0)'},{transform:`translateY(${-Math.round(hsRef.current*.45)}px)`}],{duration:340,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'});
-    await wait(340);if(!alive(run))return;
+    const fl=floorRef.current, peak=-Math.round(hsRef.current*.22);   // from the floor, high enough to come down on the seat
+    const up=hopRef.current&&hopRef.current.animate([{transform:`translateY(${fl}px)`},{transform:`translateY(${fl+8}px) scale(1.08,.9)`,offset:.15},{transform:`translateY(${peak}px)`}],{duration:520,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'});
+    await wait(520);if(!alive(run))return;
     setHeroFront(true);g.heroPose='sit';
-    const down=hopRef.current&&hopRef.current.animate([{transform:`translateY(${-Math.round(hsRef.current*.45)}px)`},{transform:'translateY(0)'}],{duration:300,easing:'cubic-bezier(.6,0,.8,.5)',fill:'forwards'});
-    await wait(300);if(!alive(run))return;
+    const down=hopRef.current&&hopRef.current.animate([{transform:`translateY(${peak}px)`},{transform:'translateY(0)'}],{duration:380,easing:'cubic-bezier(.6,0,.8,.5)',fill:'forwards'});
+    await wait(380);if(!alive(run))return;
     if(up)up.cancel();if(down)down.cancel();sfx.thud();
     await wait(400);if(!alive(run))return;
     for(let i=0;i<CFG.CUSTOMERS;i++){
@@ -425,7 +426,7 @@ function App(){
     }
     win();
   }
-  const regXRef=useRef(0), hwRef=useRef(0), hsRef=useRef(0), hopRef=useRef(null);regXRef.current=regX;hwRef.current=hw;hsRef.current=hs;
+  const regXRef=useRef(0), hwRef=useRef(0), hsRef=useRef(0), hopRef=useRef(null), floorRef=useRef(0);regXRef.current=regX;hwRef.current=hw;hsRef.current=hs;floorRef.current=Math.round(S-heroTop-hs-2);
   const [heroFront,setHeroFront]=useState(false);
 
   async function customer(run,i){
@@ -628,7 +629,7 @@ function App(){
       const right=W-(custX-cs.w*.42);
       return <div className="say hero" key={bubble.n} style={{right,top:Math.max(12,head+cs.sh*.12),width:'max-content',maxWidth:Math.min(bw,custX-cs.w*.42-70)}}>{bubble.text}</div>;
     }
-    if(bubble.who==='hero'){const right=W-(heroX-hw*.42);return <div className="say hero" key={bubble.n} style={{right,top:Math.round(heroTop+hs*.12),maxWidth:Math.min(240,heroX-hw*.42-20)}}>{bubble.text}</div>}
+    if(bubble.who==='hero'){const right=W-(heroX-hw*.42);return <div className="say hero" key={bubble.n} style={{right,top:Math.round(seatY-backH-hs*.05),maxWidth:Math.min(240,heroX-hw*.42-20)}}>{bubble.text}</div>}
     return null;
   })();
   const scrTxt=(CFG.SHOW_EX?scr.ex:'')+(scr.typed||'0'), scrEm=scrTxt.replace(/ /g,'').length*.62+(scrTxt.split(' ').length)*.3, scrF=Math.round(Math.min(regW*.17,regW*.62/scrEm));
@@ -665,7 +666,7 @@ function App(){
             const tr=st==='pull'?`left ${CFG.REACH_BACK_MS}ms cubic-bezier(.5,0,.8,.4),top ${CFG.REACH_BACK_MS}ms cubic-bezier(.5,0,.8,.4)`
               :st==='giveOut'?`left ${CFG.REACH_MS}ms cubic-bezier(.3,1.25,.5,1),top ${CFG.REACH_MS}ms cubic-bezier(.3,1.25,.5,1)`:st==='give'?'none':st==='change'?'left .9s ease-in-out,top .9s ease-in-out':undefined;
             return <div key={st==='give'||st==='giveOut'||st==='change'||st==='taken'?'ch':'m'} className={'money'+(st==='in'?' prod in':'')}
-              style={{left:cx-mw/2,top:by-mh,width:mw,'--fx':(custX-slots[1])+'px','--fy':-ps*1.4+'px',transition:tr,zIndex:st==='chest'||st==='taken'||st==='change'?9:5,
+              style={{left:cx-mw/2,top:by-mh,width:mw,'--fx':(custX-slots[1])+'px','--fy':-ps*1.4+'px',transition:tr,zIndex:st==='taken'||st==='change'?9:5,
                 transform:st==='chest'?'scale(.35)':st==='taken'?'scale(.5)':undefined,opacity:st==='chest'||st==='taken'?0:1}}>
               <MoneyArt s={mw} m={money.m}/>{st!=='chest'&&<span className="tag money" style={{fontSize:tagF}}><small>₪</small>{money.m}</span>}</div>})()}
           <ReachArm on={!!money&&(money.state==='held'||money.state==='giveOut')} from={shoulder} to={reachTo} w={Math.max(12,hw*.13)} W={W} H={H}/>
@@ -681,8 +682,8 @@ function App(){
           <div className="chairback" style={{left:heroX-seatW*.42,top:seatY-backH,width:seatW*.84,height:backH+seatW*.06}}><ChairBack w={seatW*.84} h={backH+seatW*.06}/></div>
           {[-1,1].map(sd=>{const aw=Math.round(seatW*CFG.ARM_W), ah=Math.round(backH*CFG.ARM_H+seatW*.1), x=sd<0?heroX-seatW*.42-aw*.8:heroX+seatW*.42-aw*.2;
             return <div key={sd} className="chairback" style={{left:x,top:seatY+seatW*.1-ah,width:aw,height:ah}}><ArmRest w={aw} h={ah} side={sd}/></div>})}
-          <div ref={heroRef} className="hero hov" data-hop="" style={{left:heroX-hw/2,top:heroTop,width:hw,height:hs,zIndex:7}}>
-            <div ref={hopRef}><div style={{transform:`rotate(${heroFront&&phase!=='win'?(custX<heroX?-1:1)*CFG.HERO_TILT:0}deg)`,transformOrigin:'50% 80%',transition:'transform .6s'}}><div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div></div>
+          <div ref={heroRef} className="hero hov" data-hop="" style={{left:heroX-hw/2,top:heroTop,width:hw,height:hs,zIndex:7,transform:heroFront?undefined:`translateX(${W-heroX+hw}px)`}}>
+            <div ref={hopRef} style={{transform:heroFront?undefined:`translateY(${Math.round(S-heroTop-hs-2)}px)`}}><div style={{transform:`rotate(${heroFront&&phase!=='win'?(custX<heroX?-1:1)*CFG.HERO_TILT:0}deg)`,transformOrigin:'50% 80%',transition:'transform .6s'}}><div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div></div>
           {endStage&&(()=>{const c=Math.round(Math.min(110,unit*.42));return <button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
             style={{left:Math.round(custX-c/2),top:ctop+cdep*.6-c*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={c}/></button>})()}
           {bubbleEl}
