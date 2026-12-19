@@ -170,7 +170,22 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const QS=new URLSearchParams(location.search);
 const OP=['add','sub','ten'].includes(QS.get('op'))?QS.get('op'):'add';
 let lastEx='';
-function makeQ(){
+/* in the course rotation (?key=<lesson key>): the lesson's exercise, told as a purchase — a + b = two products,
+   N − k and N = a + ? = a product for k (a) and money N, the child gives the change */
+const EX_KEY=window.KidodoExercises&&KidodoExercises.key;
+function keyQ(i){
+  for(let n=0;n<20;n++){
+    const e=KidodoExercises.ask(i), t=e.toks, num=x=>+x;
+    let q=null;
+    if(t.length===3&&t[1]==='+')q={op:'add',a:num(t[0]),b:num(t[2]),ans:e.ans};
+    else if(t.length===3&&(t[1]==='−'||t[1]==='-'))q={op:'sub',m:num(t[0]),p:num(t[2]),ans:e.ans};
+    else if(t.length===5&&t[1]==='='&&t[3]==='+'&&t[4]==='?')q={op:'sub',m:num(t[0]),p:num(t[2]),ans:e.ans};
+    if(q&&q.ans>0&&[q.a,q.b,q.m,q.p].every(v=>v===undefined||v>0))return {...q,opts:e.opts,id:Math.random()};
+  }
+  return null;
+}
+function makeQ(i=0){
+  if(EX_KEY){const q=keyQ(i);if(q)return q}
   let q,k=0;
   do{
     if(OP==='add'){const s=rand(4,10),a=rand(1,s-1);q={op:'add',a,b:s-a,ans:s}}
@@ -444,7 +459,7 @@ function App(){
     g.custPose='stand';g.custRot=0;
     await wait(250);if(!alive(run))return;
     // the products (or the product and the money) on the counter; the register beeps for each
-    const qq=makeQ();setQ(qq);g.q=qq;g.wrongQ=0;g.typed='';
+    const qq=makeQ(i);setQ(qq);g.q=qq;g.wrongQ=0;g.typed='';
     const ks=[...PROD_KEYS].sort(()=>Math.random()-.5);
     g.custPose='holdBoth';
     await wait(300);if(!alive(run))return;
@@ -548,7 +563,7 @@ function App(){
     const hi=v>qq.ans, kind=qq.op==='add'?(hi?'addHigh':'addLow'):(hi?'subHigh':'subLow');
     say(line(kind,cust0.current),{who:'cust',keep:true});
     setTimeout(()=>{if(G.current.q===qq&&G.current.phase==='ask'){G.current.typed='';setScr(s=>({...s,typed:'',st:''}))}},750);
-    if(g.wrongQ>=CFG.HINT_AFTER&&mode==='keys'){g.stats.hinted++;setOpts(makeOpts(qq.ans));setFallen([]);setTimeout(()=>{if(G.current.q===qq)setMode('opts')},500)}
+    if(g.wrongQ>=CFG.HINT_AFTER&&mode==='keys'){g.stats.hinted++;setOpts(qq.opts&&qq.opts.includes(qq.ans)?qq.opts:makeOpts(qq.ans));setFallen([]);setTimeout(()=>{if(G.current.q===qq)setMode('opts')},500)}
   }
   function chooseOpt(v){const g=G.current;if(g.phase!=='ask'||fallen.includes(v))return;audio();sfx.tap();hush();check(v)}
 
@@ -728,6 +743,8 @@ const UNITS_M=['אפס','אחד','שניים','שלושה','ארבעה','חמי�
 function numHe(n){
   if(n<10)return UNITS[n]; if(n<20)return TEENS[n-10];
   if(n<100){const t=TENS[n/10|0],u=n%10;return u?`${t} ו${UNITS[u]}`:t}
+  if(n<1000){const H=['','מאה','מאתיים','שלוש מאות','ארבע מאות','חמש מאות','שש מאות','שבע מאות','שמונה מאות','תשע מאות'][n/100|0],r=n%100;
+    if(!r)return H; const rs=numHe(r); return r<20||r%10===0?`${H} ו${rs}`:`${H} ${rs}`}
   return String(n);
 }
 const toSpeech=t=>t.replace(/־(?=\d)/g,'').replace(/־/g,' ').replace(/(\d+) שקלים/g,(m,x)=>(+x===1?'שקל אחד':`${+x<=10?UNITS_M[+x]:numHe(+x)} שקלים`)).replace(/\d+/g,m=>numHe(+m)).replace(/…/g,', ');

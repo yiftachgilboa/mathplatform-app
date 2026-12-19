@@ -51,7 +51,7 @@ function fit(LP: any, build: (k: number) => Part[], h: number, w: number): numbe
 
 /** גודל יעד לכל מבנה (גובה, רוחב מרבי) ביחידות המפה: הדמות ≈ 46 */
 const TARGET: Record<Building, [number, number]> = {
-  cinema: [112, 128], police: [108, 120], temple: [236, 300], soccer: [128, 118], lake: [96, 170], tower: [176, 112], islands: [150, 170],
+  cinema: [112, 128], police: [108, 120], temple: [236, 300], soccer: [128, 118], lake: [96, 170], tower: [176, 112], islands: [150, 170], shop: [128, 150],
 }
 
 function parts(LP: any, kind: Building, k: number): Part[] {
@@ -65,6 +65,7 @@ function parts(LP: any, kind: Building, k: number): Part[] {
     ]
     case 'temple': return [{ obj: LP.make.stepTemple({ size: S(100), seed: 3, plinth: false, palms: .5 }), door: true }]
     case 'soccer': return [{ obj: LP.make.dome({ size: S(100), seed: 3, ball: 'soccer' }), door: true }]
+    case 'shop': return [{ obj: LP.make.supermarket({ size: S(100), seed: 3 }), door: true }]
     case 'tower': return [{ obj: LP.make.officeTower({ size: S(100), seed: 4, mat: 'towerBlue', windows: 'windowLight', top: 'antenna' }), door: true }]
     case 'lake': {
       const rx = S(60), ry = rx * .92, out: Part[] = [{ obj: LP.make.water({ rx, ry, seed: 5 }), door: true }]

@@ -141,7 +141,7 @@
 
 - **הסבב:** `rotation` בקובץ הקורס — `{ "href", "keys": "all" | ["stairs", …], "same": [עמודים שהם אותו משחק] }`. משחק שהוא הראשי של השיעור (או `same` שלו) לא נכנס לסבב שלו.
 - **משחק בסבב** נפתח עם `&key=<מפתח>` ולוקח את התרגילים מ-`KidodoExercises.ask(i)` (`{toks, ans, opts}`; `'?'` בתוך `toks` = התשובה באמצע, כמו `10 = 4 + ?`). בלי `key` הוא משחק עם התרגילים שלו, כמו קודם.
-- **משחק חדש לסבב:** טוען `kidodo-exercises.js`, קורא `KidodoExercises.key`, מציג `toks`, ושורה ב-`rotation`. כרגע: `pop.html`, `pirates.html` (מ4 — תרגיל ו-3 תשובות, מתאים לכל מפתח).
+- **משחק חדש לסבב:** טוען `kidodo-exercises.js`, קורא `KidodoExercises.key`, מציג `toks`, ושורה ב-`rotation`. כרגע: `shop.html` (הקופה: `a + b` = שני מוצרים, `N − k` ו-`N = a + ?` = עודף), `pop.html`, `pirates.html` (מ4 — תרגיל ו-3 תשובות, מתאים לכל מפתח).
 - **מפתח חדש:** תרגילים ב-`GEN` ב-`kidodo-exercises.js` ומבחן `penalty-<key>.html` (משם נלקח המפתח של השיעור) — ומשחקי `"all"` כבר משחקים אותו.
 
 **התרגילים של כל מפתח במקום אחד:** `public/practices/kidodo-exercises.js` (`KidodoExercises.gen.<key>(i)`, i = 0–2 קל, 3–4 קשה) — מבחני הפנדלים והחימום. לא עובר ב-build (נטען כמו `kidodo-practice.js`); תרגיל חדש למפתח = שם, ומשתנה בשניהם.

@@ -459,6 +459,7 @@
     }
   ],
   "rotation": [
+    { "href": "/practices/shop.html", "keys": "all" },
     { "href": "/practices/pop.html", "keys": "all" },
     { "href": "/practices/pirates.html", "keys": "all", "same": ["/practices/pirates-add.html"] }
   ]

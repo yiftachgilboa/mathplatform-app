@@ -2854,6 +2854,44 @@
       [[-1, mat.gemBlue], [1, mat.gemRed]].forEach(([sx, m], i) => { const l = icosphere(1, m, seed * 223 + 7 + i).scale(S * .055).move(sx * S * .06, 0, zt + S * .1); l.bias = S * .02; meshes.push(l); });
       return place(meshes, Object.assign({ rot: 0 }, o), S * .7, { ordered: 'depth' });
     },
+    // a supermarket: a wide white store with big shop windows, a green-and-white striped awning, and a big shopping cart on the flat roof
+    supermarket(o) {
+      const S = o.size || 200, seed = o.seed || 1, w = S * 1.15, d = S * .7, h = S * .42, fy = -d / 2, meshes = [];
+      meshes.push(box(w * 1.05, d * 1.06, S * .05, mat.masonry, seed * 241, .06));
+      meshes.push(box(w, d, h, mat.plaster, seed * 241 + 1, .02).move(0, 0, S * .05));
+      const zr = S * .05 + h;
+      meshes.push(box(w * 1.06, d * 1.08, S * .05, mat.roofGreen, seed * 241 + 2, .05).move(0, 0, zr));
+      const zt = zr + S * .05;
+      door(0, fy, S * .05, S * .2, S * .24, seed * 241 + 10).forEach(m => meshes.push(m));
+      [-1, 1].forEach((sx, i) => [.25, .4].forEach((k, j) => windowOn([sx * w * k, fy, S * .2], [0, -1, 0], S * .13, seed * 241 + 30 + 4 * (2 * i + j)).forEach(m => meshes.push(m))));
+      // the striped awning over the door and the windows
+      const n = 8, aw = w * .92 / n;
+      for (let i = 0; i < n; i++) { const st = box(aw * 1.01, d * .14, S * .045, i % 2 ? mat.white : mat.roofGreen, seed * 241 + 50 + i, .02).move(-w * .46 + aw * (i + .5), fy - d * .06, S * .05 + h * .78); st.bias = S * .03; meshes.push(st); }
+      const sign = box(w * .4, d * .06, S * .07, mat.gemRed, seed * 241 + 4, .08).move(0, fy - d * .03, S * .05 + h * .93); sign.bias = S * .04; meshes.push(sign);
+      // the cart on the roof: a wire basket on legs and wheels, a red handle at the back
+      const cz = zt + S * .1, bw = S * .46, bd = S * .3, bh = S * .2, cx = 0, cy = S * .02;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy], i) => {
+        meshes.push(limb([cx + sx * bw * .38, cy + sy * bd * .35, zt + S * .04], [cx + sx * bw * .42, cy + sy * bd * .4, cz], S * .012, S * .012, mat.metal, seed * 241 + 60 + i, 4));
+        const wh = icosphere(0, mat.dark, seed * 241 + 64 + i).scale(S * .03).move(cx + sx * bw * .38, cy + sy * bd * .35, zt + S * .03); wh.bias = S * .01; meshes.push(wh);
+      });
+      meshes.push(box(bw * .92, bd * .92, S * .02, mat.metal, seed * 241 + 70, .02).move(cx, cy, cz));
+      const rim = (z, k, i) => {
+        const x = bw / 2 * k, y = bd / 2 * k;
+        [[[-x, -y], [x, -y]], [[x, -y], [x, y]], [[x, y], [-x, y]], [[-x, y], [-x, -y]]].forEach(([p, q], j) =>
+          meshes.push(limb([cx + p[0], cy + p[1], z], [cx + q[0], cy + q[1], z], S * .011, S * .011, mat.metal, seed * 241 + 80 + i * 4 + j, 4)));
+      };
+      rim(cz + bh, 1, 0); rim(cz + bh * .5, .96, 1);
+      for (let i = 0; i <= 6; i++) {
+        const x = -bw / 2 + bw * i / 6;
+        meshes.push(limb([cx + x * .92, cy - bd * .46, cz], [cx + x, cy - bd / 2, cz + bh], S * .008, S * .008, mat.metal, seed * 241 + 100 + i, 4));
+      }
+      [-1, 1].forEach((sx, i) => meshes.push(limb([cx + sx * bw * .46, cy - bd * .46, cz], [cx + sx * bw / 2, cy + bd / 2, cz + bh], S * .008, S * .008, mat.metal, seed * 241 + 110 + i, 4)));
+      [-1, 1].forEach((sx, i) => meshes.push(limb([cx + sx * bw * .45, cy + bd / 2, cz + bh], [cx + sx * bw * .45, cy + bd * .72, cz + bh * 1.35], S * .011, S * .011, mat.metal, seed * 241 + 114 + i, 4)));
+      const handle = limb([cx - bw * .5, cy + bd * .72, cz + bh * 1.35], [cx + bw * .5, cy + bd * .72, cz + bh * 1.35], S * .025, S * .025, mat.gemRed, seed * 241 + 118, 6); handle.bias = S * .02; meshes.push(handle);
+      // products in the basket
+      [[mat.gemRed, -.25], [mat.gold, 0], [mat.gemGreen, .25]].forEach(([m, k], i) => { const p = icosphere(0, m, seed * 241 + 120 + i).scale(S * .055).move(cx + k * bw, cy, cz + bh * .85); p.bias = S * .01; meshes.push(p); });
+      return place(meshes, Object.assign({ rot: 0 }, o), S * .7, { ordered: 'depth' });
+    },
     // a portal: a ring of glowing blocks around a bright disc, standing, facing you
     portal(o) {
       const S = o.size || 100, seed = o.seed || 1, R = S * .5, n = 14, meshes = [];
