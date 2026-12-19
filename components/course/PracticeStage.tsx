@@ -1,4 +1,5 @@
 'use client'
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { warmSpeech } from '@/lib/course/practice'
 import { PlayIcon } from './art'
@@ -32,7 +33,9 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   const boxRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
-  const [big, setBig] = useState(false)
+  // טלפון: ההתנסות כולה בשכבה על כל המסך (פורטל ל-body, כדי שאף אב בלוח לא יחתוך או יגביל אותה). נקבע פעם אחת, כדי שה-iframe לא ייטען מחדש
+  const [portal] = useState(() => autoPlay && typeof window !== 'undefined' && window.matchMedia('(max-width:699px)').matches)
+  const [big, setBig] = useState(portal)
   const [corner, setCorner] = useState(false)   // the game asked for our button in its top-left slot
   const [running, setRunning] = useState(autoPlay)  // the child tapped Play
   const [started, setStarted] = useState(autoPlay)  // ...at least once
@@ -69,10 +72,11 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
     sync()
   }, [sync])
 
-  // טלפון: כל כניסה לפעילות היא מסך מלא (שכבה על כל המסך; ה-X של השלב נשאר מעליה)
   useEffect(() => {
-    if (autoPlay && window.matchMedia('(max-width:699px)').matches) setBig(true)   // eslint-disable-line react-hooks/set-state-in-effect
-  }, [autoPlay])
+    if (!portal) return
+    document.body.dataset.kdFull = '1'
+    return () => { delete document.body.dataset.kdFull }
+  }, [portal])
 
   // מסך אחר עלה על הקורס (במסך מלא הוא לא מכסה את המשחק)
   const covered = paused && !big
@@ -120,9 +124,10 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   }, [])
 
   const shrink = useCallback(() => {
+    if (portal) return
     setBig(false)
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-  }, [])
+  }, [portal])
 
   function enlarge() {
     warmSpeech()
@@ -176,7 +181,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
         transform: `scale(${scale})`, transformOrigin: '0 0',
       }
 
-  return (
+  const node = (
     <div ref={boxRef} className="box panel-in c-practice" data-big={big || undefined}
       style={big ? { position: 'fixed', inset: 0, zIndex: 60, minHeight: 0, maxHeight: 'none', aspectRatio: 'auto', background: '#fff' } : { background: '#fff', overflow: 'hidden' }}>
       {(ownsPause || started) && <iframe ref={frameRef} src={src} title={enlargeLabel} style={frameStyle} allow="fullscreen; autoplay" onLoad={onLoad} />}
@@ -190,7 +195,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
           </div>
         </div>
       )}
-      {corner ? (
+      {corner && !portal ? (
         /* the game left its top-left slot free: our button sits exactly there (scaled with the game), light so it stands out —
            enlarge when small, shrink in full screen (the game has no ✕ inside the course) */
         <button type="button" className="press c-practice-corner" aria-label={big ? shrinkLabel || enlargeLabel : enlargeLabel} title={big ? shrinkLabel || enlargeLabel : enlargeLabel}
@@ -199,7 +204,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
         </button>
       ) : (
         /* במסך מלא אין כפתור משלנו: ה-✕ של ההתנסות (exit) ו-Esc מחזירים לקטן */
-        !big && (
+        !big && !portal && (
           <button type="button" className="press c-practice-btn" aria-label={enlargeLabel} title={enlargeLabel} onClick={enlarge}>
             <EnlargeIcon />
           </button>
@@ -207,6 +212,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
       )}
     </div>
   )
+  return portal ? createPortal(<div className="course" style={{ position: 'fixed', inset: 0, zIndex: 60, minHeight: 0 }}>{node}</div>, document.body) : node
 }
 
 function ShrinkIcon() {
