@@ -149,6 +149,7 @@ const CFG={
   HERO_HAIR:.36,                  // the hero sits so high that its hair reaches this far down the register (0 = its top), by the screen's line
   SEAT_AT:.8,                     // the chair's seat, down the sitting hero (0 = the top of its hair): where it sits
   BACK_H:.17,
+  FEET_UP:.17,                    // where the standing hero's feet are, above the bottom of its box (part of its height)
   ARM_W:.15,                      // the chair's armrests (they hide the hero's own short arms): width, part of the seat
   ARM_H:.95,                     // their height, part of the back's                     // the chair's back, up from the seat (part of the hero's height)
   IDLE_HAND_MS:6000,              // nothing typed this long: a hand on the digits
@@ -414,8 +415,8 @@ function App(){
     await walk(hel,gm.W-regXRef.current+hwRef.current,0,1400);if(!alive(run))return;
     g.heroPose='hop';g.heroRot=Math.PI;sfx.hop();
     const fl=floorRef.current, peak=-Math.round(hsRef.current*.22);   // from the floor, high enough to come down on the seat
-    const up=hopRef.current&&hopRef.current.animate([{transform:`translateY(${fl}px)`},{transform:`translateY(${fl+8}px) scale(1.08,.9)`,offset:.15},{transform:`translateY(${peak}px)`}],{duration:520,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'});
-    await wait(520);if(!alive(run))return;
+    const up=hopRef.current&&hopRef.current.animate([{transform:`translateY(${fl}px)`},{transform:`translateY(${fl+6}px) scale(1.08,.9)`,offset:.14},{transform:`translateY(${fl}px)`,offset:.24},{transform:`translateY(${peak}px)`}],{duration:650,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'});
+    await wait(650);if(!alive(run))return;
     setHeroFront(true);g.heroPose='sit';
     const down=hopRef.current&&hopRef.current.animate([{transform:`translateY(${peak}px)`},{transform:'translateY(0)'}],{duration:380,easing:'cubic-bezier(.6,0,.8,.5)',fill:'forwards'});
     await wait(380);if(!alive(run))return;
@@ -426,7 +427,7 @@ function App(){
     }
     win();
   }
-  const regXRef=useRef(0), hwRef=useRef(0), hsRef=useRef(0), hopRef=useRef(null), floorRef=useRef(0);regXRef.current=regX;hwRef.current=hw;hsRef.current=hs;floorRef.current=Math.round(S-heroTop-hs-2);
+  const regXRef=useRef(0), hwRef=useRef(0), hsRef=useRef(0), hopRef=useRef(null), floorRef=useRef(0);regXRef.current=regX;hwRef.current=hw;hsRef.current=hs;
   const [heroFront,setHeroFront]=useState(false);
 
   async function customer(run,i){
@@ -617,6 +618,8 @@ function App(){
 
   /* ---------- render ---------- */
   const cs=cust?custSize(cust.d):null, bagOn=bag==='counter';
+  const heroFloor=Math.round(S-heroTop-hs*(1-CFG.FEET_UP)-3);   // walking in: the feet on the floor (the standing feet sit above the box's bottom)
+  floorRef.current=heroFloor;
   // the hero's reaching arm: from low on its body (behind its head) to the customer's coins on the counter
   const shoulder=[heroX+(custX<heroX?-1:1)*hw*CFG.SHOULDER[0],heroTop+hs*CFG.SHOULDER[1]];
   const reachTo=(()=>{const mw=ps*.95, mh=mw*STACK_VB[3]/STACK_VB[2], sg=heroX>slots[1]?1:-1;return [slots[1]+sg*CFG.PUSH_PX+mw*.3*sg,ctop+cdep*.55-mh*.45]})();
@@ -683,7 +686,7 @@ function App(){
           {[-1,1].map(sd=>{const aw=Math.round(seatW*CFG.ARM_W), ah=Math.round(backH*CFG.ARM_H+seatW*.1), x=sd<0?heroX-seatW*.42-aw*.8:heroX+seatW*.42-aw*.2;
             return <div key={sd} className="chairback" style={{left:x,top:seatY+seatW*.1-ah,width:aw,height:ah}}><ArmRest w={aw} h={ah} side={sd}/></div>})}
           <div ref={heroRef} className="hero hov" data-hop="" style={{left:heroX-hw/2,top:heroTop,width:hw,height:hs,zIndex:7,transform:heroFront?undefined:`translateX(${W-heroX+hw}px)`}}>
-            <div ref={hopRef} style={{transform:heroFront?undefined:`translateY(${Math.round(S-heroTop-hs-2)}px)`}}><div style={{transform:`rotate(${heroFront&&phase!=='win'?(custX<heroX?-1:1)*CFG.HERO_TILT:0}deg)`,transformOrigin:'50% 80%',transition:'transform .6s'}}><div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div></div>
+            <div ref={hopRef} style={{transform:heroFront?undefined:`translateY(${heroFloor}px)`}}><div style={{transform:`rotate(${heroFront&&phase!=='win'?(custX<heroX?-1:1)*CFG.HERO_TILT:0}deg)`,transformOrigin:'50% 80%',transition:'transform .6s'}}><div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div></div>
           {endStage&&(()=>{const c=Math.round(Math.min(110,unit*.42));return <button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
             style={{left:Math.round(custX-c/2),top:ctop+cdep*.6-c*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={c}/></button>})()}
           {bubbleEl}
