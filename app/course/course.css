@@ -610,7 +610,7 @@
 .pr-tower{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 /* קומה = מתאר כחול (הרקע) ופנים (::before) ריקים; הקצה התחתון העבה הוא המלט */
 .pr-floor{position:relative;isolation:isolate;margin-inline-end:calc(var(--k) * var(--step));background:var(--b-lite);padding:16px 16px 22px;
-  display:grid;grid-template-columns:var(--stw,56px) 1fr;grid-template-areas:"stone title" "checks data";gap:14px 24px;
+  display:grid;grid-template-columns:var(--stw,56px) 1fr;grid-template-areas:"stone title" "checks checks" "data data";gap:14px 24px;
   clip-path:polygon(0 var(--c),var(--c) 0,100% 0,100% 100%,0 100%)}
 .pr-floor::before{content:"";position:absolute;inset:2px 2px 6px;z-index:-1;background:var(--bg,#FFFEFA);clip-path:polygon(0 calc(var(--c) - 1px),calc(var(--c) - 1px) 0,100% 0,100% 100%,0 100%)}
 .pr-floor[data-top]{clip-path:polygon(0 var(--c),var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% 100%,0 100%)}
@@ -624,8 +624,9 @@
 .pr-checks{grid-area:checks;justify-self:start;width:max-content;position:relative;z-index:1}
 .pr-fhead{display:contents}
 .pr-fhead .pr-stone{grid-area:stone;align-self:center}
-.pr-ftitle{grid-area:title;align-self:center;text-align:center;min-width:0}
-.pr-fhead .pr-key{font-size:22px;font-weight:500}
+.pr-ftitle{grid-area:title;align-self:center;text-align:start;min-width:0}
+.pr-num{display:block;font-size:14px;color:var(--ink-soft)}
+.pr-fhead .pr-key{font-size:19px;font-weight:500;line-height:1.25}
 .pr-stone{width:56px;height:46px}
 .pr-stone .lp-carve{width:22px;height:22px;left:42%;top:62%}
 .pr-checks{list-style:none;margin:0;padding:0;padding-inline-start:16px;display:flex;flex-direction:column;gap:10px}
@@ -635,7 +636,7 @@
 .pr-box{position:relative;z-index:1;flex:none;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid rgba(23,111,190,.28);display:flex;align-items:center;justify-content:center;color:#fff}
 .pr-checks li[data-done] .pr-box{background:#23866E;border-color:#23866E}
 /* הנתונים: שלוש אבנים חתוכות זהות לרוחב — ציון (בצבע לפי הציון), תרגילים, זמן */
-.pr-fdata{grid-area:data;position:relative;display:flex;flex-wrap:nowrap;align-items:flex-end;align-self:end;justify-content:center;gap:8px}
+.pr-fdata{grid-area:data;position:relative;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-start;gap:8px;padding-top:12px;border-top:2px solid rgba(23,111,190,.15)}
 .pr-tile2{--sc:12px;position:relative;width:76px;height:76px;flex:none;background:var(--future);box-shadow:inset 0 -5px 0 rgba(59,54,49,.16);
   clip-path:polygon(var(--sc) 0,calc(100% - var(--sc)) 0,100% var(--sc),100% calc(100% - var(--sc)),calc(100% - var(--sc)) 100%,var(--sc) 100%,0 calc(100% - var(--sc)),0 var(--sc))}
 .pr-tile2 b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:500;line-height:1;color:var(--b1)}
@@ -646,22 +647,14 @@
 .pr-tile2[data-tone=mid] b{color:#9B6A00}
 .pr-tile2[data-tone=low]{background:#F7F3EC}
 .pr-tile2[data-tone=low] b{color:#EF5C55}
-.pr-help{position:absolute;bottom:calc(100% + 8px);left:0;right:0;text-align:center;white-space:nowrap;margin:0;font-size:14px;color:#9B6A00}
-@media (max-width:699px){
-  .pr-floor{grid-template-columns:var(--stw,56px) 1fr}
-  .pr-floor{grid-template-areas:"stone title" "checks checks" "data data"}
-  .pr-ftitle{text-align:start}
-  .pr-fhead .pr-key{font-size:19px}
-  .pr-fdata{justify-content:flex-start;flex-wrap:wrap;align-self:auto;padding-top:12px;border-top:2px solid rgba(23,111,190,.15)}
-  .pr-help{position:static;flex-basis:100%;text-align:start}
-}
+.pr-help{flex-basis:100%;text-align:start;margin:0;font-size:14px;color:#9B6A00}
 @media (min-width:700px){
-  .pr-towerwrap{--step:min(56px, (100% - 560px) / max(var(--n), 1));--c:16px}
+  .pr-towerwrap{--step:min(28px, (100% - 400px) / max(var(--n), 1));--c:16px;max-width:560px}
   .pr-roof{height:48px}
   .pr-facts{gap:12px}
   .pr-facts div{height:96px}
   .pr-facts b{font-size:32px}
-  .pr-floor{padding:20px 24px 26px;column-gap:32px}
+  .pr-floor{padding:20px 24px 26px}
   .pr-floor{--stw:72px}
   .pr-stone{width:72px;height:58px}
   .pr-stone .lp-carve{width:26px;height:26px}

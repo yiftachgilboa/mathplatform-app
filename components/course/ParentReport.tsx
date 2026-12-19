@@ -125,7 +125,8 @@ export default function ParentReport({ course, report, childName, kids, childId,
                   <div className="pr-fhead">
                     <KeyStone icon={l.icon} plain className="lp-stone pr-stone" />
                     <div className="pr-ftitle">
-                      <span className="pr-key">{fill(ui.lessonTitle, { n: i + 1, key: l.key })}</span>
+                      <span className="pr-num">{fill(ui.lessonNum, { n: i + 1 })}</span>
+                      <span className="pr-key">{l.tagline}</span>
                     </div>
                   </div>
                   <ul className="pr-checks">
@@ -141,9 +142,9 @@ export default function ParentReport({ course, report, childName, kids, childId,
                 </div>
                 {/* משמאל: הציון (הכי חשוב), תרגילים שנפתרו וזמן */}
                 <div className="pr-fdata">
-                  {r.test != null && <div className="pr-tile2" data-hop="self" data-tone={tone}><b>{r.test}</b><span>{ui.testScore}</span></div>}
-                  {r.solved > 0 && <div className="pr-tile2" data-hop="self"><b>{r.solved}</b><span>{ui.tileSolved}</span></div>}
-                  {total > 0 && <div className="pr-tile2" data-hop="self"><b>{Math.max(2, Math.round(total / 60))}</b><span>{ui.factMin}</span></div>}
+                  <div className="pr-tile2" data-hop="self" data-tone={tone}><b>{r.test ?? '–'}</b><span>{ui.testScore}</span></div>
+                  <div className="pr-tile2" data-hop="self"><b>{r.solved}</b><span>{ui.tileSolved}</span></div>
+                  <div className="pr-tile2" data-hop="self"><b>{total > 0 ? Math.max(2, Math.round(total / 60)) : 0}</b><span>{ui.factMin}</span></div>
                   {help && <p className="pr-help">{ui.help}</p>}
                 </div>
               </li>

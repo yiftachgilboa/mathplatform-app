@@ -302,6 +302,7 @@
       "helpLine": "אפשר לשבת יחד על משחק התרגול.",
       "lessons": "השיעורים",
       "lessonTitle": "שיעור {n} – אבן ה{key}",
+      "lessonNum": "שיעור {n}",
       "tileSolved": "תרגילים",
       "factMin": "דקות",
       "factLessons": "שיעורים",
