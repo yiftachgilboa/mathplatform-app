@@ -48,10 +48,11 @@ header{position:absolute;right:14px;top:10px;display:flex;align-items:center;z-i
 .tag{position:absolute;top:-6%;right:-14%;display:flex;align-items:baseline;gap:1px;background:#fff;color:var(--ink);font-weight:500;line-height:1;border-radius:14px;padding:.18em .38em .2em;box-shadow:0 3px 0 rgba(120,70,20,.28);transform:rotate(-6deg);direction:ltr}
 .tag small{display:inline-block;overflow:hidden;max-width:1em;font-size:.55em;color:#7a8088;animation:shekOut .5s 5s forwards}
 @keyframes shekOut{to{max-width:0;opacity:0}}
-.tag.money{background:#FFF6D8;color:#C98A0A}
+.tag.money{background:#7b3fd1;color:#FFD84A;box-shadow:0 3px 0 rgba(60,20,110,.35)}
+.tag.money small{color:#E6D4FF}
+.reach{position:absolute;left:0;top:0;z-index:9;pointer-events:none;overflow:visible}
 .money{position:absolute;z-index:9;line-height:0;pointer-events:none;transition:left .6s cubic-bezier(.4,0,.3,1),top .6s cubic-bezier(.4,0,.3,1),transform .6s,opacity .35s}
-.money .tag{top:-30%;right:-22%}
-.money.held .tag{right:auto;left:-40%}
+.money .tag{top:-30%;right:-22%;line-height:1}
 .bag{line-height:0;will-change:transform;pointer-events:none;transform-origin:50% 100%}
 .prod.jump{z-index:6}
 .bag.in{animation:bagIn .45s cubic-bezier(.3,1.5,.5,1) both}
@@ -142,19 +143,21 @@ const CFG={
   BUBBLE_HOLD_MS:2000,            // a line's bubble closes this long after it is read (the question stays until it is answered)
   WALK_MS:1500,                   // a customer walks in (and out) in this long
   SHOW_EX:true,                   // the register's screen shows the sum (6 + 3 =) while they type; false = only what they type
-  MAN_PITCH:.85,
+  MAN_PITCH:.85,                  // the customers talk in the man's voice (pitch < .95 = George)
   ABOVE:.84,                      // how much of a customer (standing) is seen over the counter
-  HERO_K:1.15,
+  HERO_K:1.15,                    // the hero, near us, is bigger than the customers
   HERO_HAIR:.36,                  // the hero sits so high that its hair reaches this far down the register (0 = its top), by the screen's line
   SEAT_AT:.8,                     // the chair's seat, down the sitting hero (0 = the top of its hair): where it sits
   BACK_H:.17,                     // the chair's back, up from the seat (part of the hero's height)
   IDLE_HAND_MS:6000,              // nothing typed this long: a hand on the digits
   OK_HAND_MS:5000,                // typed but not confirmed this long: a hand on the OK key
   BAG_DOWN_MS:1100,               // the bag going down from the counter to the customer's hand
-  HERO_TURN:.7,
+  HERO_TURN:.7,                  // sitting, the hero turns this much toward the customer
   HERO_TILT:7,                    // sitting, the hero leans this many degrees toward the customer
-  HAND:[.27,.85],                   // where the hero holds the customer's money: from its middle toward the customer, down from its top (parts of its box)                   // sitting, the hero turns this much toward the customer
-  BAG_JUMP_MS:1300,               // a product's jump into the bag (slow, to enjoy)                    // the hero, near us, is bigger than the customers                  // a male customer talks in the man's voice (pitch < .95 = George)
+  PUSH_PX:10,                     // the customer pushes its money this far toward the hero
+  SHOULDER:[.2,.58],              // where the hero's reaching arm starts: from its middle toward the customer, down from its top (parts of its box)
+  REACH_MS:480,                   // the arm stretching out to the money / back
+  BAG_JUMP_MS:1300,               // a product's jump into the bag (slow, to enjoy)
 };
 
 /* ---------- the sums: ?op=add (two products), sub (a product and money: the change), ten (the change from 10) ---------- */
@@ -446,8 +449,8 @@ function App(){
       sfx.beep();setScr(s=>({...s,ex:`${qq.p}`}));
       setMoney({m:qq.m,state:'in'});sfx.coins();await wait(520);if(!alive(run))return;
       setScr(s=>({...s,ex:`${qq.m} − ${qq.p} =`}));
-      setMoney(m=>m&&{...m,state:'push'});sfx.tap();await wait(650);if(!alive(run))return;   // pushed along the counter to the hero
-      g.heroPose='sitHoldL';setMoney(m=>m&&{...m,state:'held'});await wait(450);if(!alive(run))return;
+      setMoney(m=>m&&{...m,state:'push'});sfx.tap();await wait(450);if(!alive(run))return;   // nudged a little toward the hero
+      g.heroPose='sitHoldL';setMoney(m=>m&&{...m,state:'held'});await wait(CFG.REACH_MS);if(!alive(run))return;   // the hero reaches out and keeps its hand on it
     }
     g.custPose='stand';
     // the question: the keys work at once (a child who already knows does not wait)
@@ -643,13 +646,16 @@ function App(){
           {prods.map(p=><Prod key={p.id} p={p} x={slots[p.slot]-ps/2} y={prodY} ps={ps} tagF={tagF} from={[custX-slots[p.slot],-ps*1.4]}
             into={[bagX-slots[p.slot],bagY+bagH*.6-(prodY+ps/2)]} peak={bagY-ps*.9-(prodY+ps/2)}/>)}
           {money&&(()=>{const mw=ps*.95, mh=mw*STACK_VB[3]/STACK_VB[2], st=money.state, dir=custX<heroX?-1:1;
-            const hand=[heroX+dir*hw*CFG.HAND[0],heroTop+hs*CFG.HAND[1]], onCounter=ctop+cdep*.55;
-            const [cx,by]=st==='in'?[slots[1],onCounter]:st==='push'?[heroX+dir*hw*.62,onCounter]:st==='held'||st==='give'?hand
+            const onCounter=ctop+cdep*.55, pushed=[slots[1]+(heroX>slots[1]?1:-1)*CFG.PUSH_PX,onCounter];
+            const [cx,by]=st==='in'?[slots[1],onCounter]:st==='push'||st==='held'||st==='give'?pushed
               :st==='chest'?[money.to[0],money.to[1]+mh*.2]:st==='change'?[slots[1],onCounter]:[custX,cs?cs.hand[1]:onCounter];
-            return <div key={st==='give'||st==='change'||st==='taken'?'ch':'m'} className={'money'+(st==='in'?' prod in':'')+(st==='held'||st==='push'?' held':'')}
+            return <div key={st==='give'||st==='change'||st==='taken'?'ch':'m'} className={'money'+(st==='in'?' prod in':'')}
               style={{left:cx-mw/2,top:by-mh,width:mw,'--fx':(custX-slots[1])+'px','--fy':-ps*1.4+'px',
-                transform:st==='chest'?'scale(.35)':st==='taken'?'scale(.5)':st==='held'||st==='give'?'scale(.85)':undefined,opacity:st==='chest'||st==='taken'?0:1}}>
+                transform:st==='chest'?'scale(.35)':st==='taken'?'scale(.5)':undefined,opacity:st==='chest'||st==='taken'?0:1}}>
               <MoneyArt s={mw} m={money.m}/>{st!=='chest'&&<span className="tag money" style={{fontSize:tagF}}><small>₪</small>{money.m}</span>}</div>})()}
+          {(()=>{const mw=ps*.95, mh=mw*STACK_VB[3]/STACK_VB[2], dir=custX<heroX?-1:1, on=!!money&&(money.state==='held'||money.state==='give');
+            const to=[slots[1]+(heroX>slots[1]?1:-1)*CFG.PUSH_PX+mw*.3*(heroX>slots[1]?1:-1),ctop+cdep*.55-mh*.45];
+            return <ReachArm on={on} from={[heroX+dir*hw*CFG.SHOULDER[0],heroTop+hs*CFG.SHOULDER[1]]} to={to} w={Math.max(12,hw*.13)} W={W} H={H}/>})()}
           {bagOn&&<div ref={bagRef} className="bag in" style={{left:bagX-bagW/2,top:bagY,width:bagW,zIndex:7}}><BagArt s={bagW} part="front"/></div>}
           <div ref={regRef} className="reg hov" data-hop="" style={{left:regX-regW/2,top:ctop+cdep*.6-regH,width:regW,height:regH}}>
             <RegArt w={regW}/>
@@ -875,6 +881,23 @@ const HandIcon=()=>(<svg width="44" height="62" viewBox="0 0 44 62" style={{disp
   <polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0"/><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2"/></svg>);
 /* the tutorial hand (first time only): taps a few keys and then the check — "type here" (it never types the answer) */
 /* the customer's bag: from the counter, slowly down to its hand (a hand's height of an average character), then it walks with it */
+/* the hero's arm stretching out to the customer's money on the counter (its own arms are too short): a sleeve in its shirt
+ * colour from the shoulder, and its hand resting on the coins until the answer */
+function ReachArm({on,from,to,w,W,H}){
+  const arm=useRef(null), hand=useRef(null), [shown,setShown]=useState(on);
+  const dx=to[0]-from[0], dy=to[1]-from[1], L=Math.hypot(dx,dy), ang=Math.atan2(dy,dx)*180/Math.PI;
+  useEffect(()=>{if(on)setShown(true);const a=arm.current,h=hand.current;if(!a||!h)return;
+    const k0=on?.08:1,k1=on?.99:.08, opt={duration:CFG.REACH_MS,easing:on?'cubic-bezier(.3,1.25,.5,1)':'cubic-bezier(.5,0,.8,.4)',fill:'both'};
+    a.animate([{transform:`scaleX(${k0})`},{transform:`scaleX(${k1})`}],opt);
+    const an=h.animate([{transform:`translateX(${L*k0}px)`},{transform:`translateX(${L*k1}px)`}],opt);
+    if(!on)an.onfinish=()=>setShown(false)},[on]);
+  if(!on&&!shown)return null;
+  const [shirt,shade,skin]=LP.heroColors(LOOK), t=w/2, r=w*.62;
+  return <svg className="reach" width={W} height={H}><g transform={`translate(${from[0]},${from[1]}) rotate(${ang})`}>
+    <g ref={arm} style={{transformOrigin:'0 0'}}><polygon points={`0,${-t} ${L},${-t*.8} ${L},0 0,0`} fill={shirt}/><polygon points={`0,0 ${L},0 ${L},${t*.8} 0,${t}`} fill={shade}/></g>
+    <g ref={hand}><polygon points={`${-r*.3},${-r*.9} ${r*.6},${-r*.95} ${r*1.1},${-r*.2} ${r*.9},${r*.7} 0,${r*.9} ${-r*.4},0`} fill={skin}/>
+      <polygon points={`${-r*.4},0 ${r*1.1},${-r*.2} ${r*.9},${r*.7} 0,${r*.9}`} fill={LP.dye?skin:skin} opacity=".82"/></g></g></svg>;
+}
 function Carry({from,at,s}){
   const ref=useRef(null);
   useEffect(()=>{const el=ref.current;if(!el)return;const dx=from[0]-at[0], dy=from[1]-at[1];
