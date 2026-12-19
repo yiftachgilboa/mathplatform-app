@@ -50,7 +50,7 @@ header{position:absolute;right:14px;top:10px;display:flex;align-items:center;z-i
 @keyframes shekOut{to{max-width:0;opacity:0}}
 .tag.money{background:#7b3fd1;color:#FFD84A;box-shadow:0 3px 0 rgba(60,20,110,.35)}
 .tag.money small{color:#E6D4FF}
-.reach{position:absolute;left:0;top:0;z-index:9;pointer-events:none;overflow:visible}
+.reach{position:absolute;left:0;top:0;z-index:6;pointer-events:none;overflow:visible}
 .money{position:absolute;z-index:9;line-height:0;pointer-events:none;transition:left .6s cubic-bezier(.4,0,.3,1),top .6s cubic-bezier(.4,0,.3,1),transform .6s,opacity .35s}
 .money .tag{top:-30%;right:-22%;line-height:1}
 .bag{line-height:0;will-change:transform;pointer-events:none;transform-origin:50% 100%}
@@ -148,15 +148,18 @@ const CFG={
   HERO_K:1.15,                    // the hero, near us, is bigger than the customers
   HERO_HAIR:.36,                  // the hero sits so high that its hair reaches this far down the register (0 = its top), by the screen's line
   SEAT_AT:.8,                     // the chair's seat, down the sitting hero (0 = the top of its hair): where it sits
-  BACK_H:.17,                     // the chair's back, up from the seat (part of the hero's height)
+  BACK_H:.17,
+  ARM_W:.15,                      // the chair's armrests (they hide the hero's own short arms): width, part of the seat
+  ARM_H:.95,                     // their height, part of the back's                     // the chair's back, up from the seat (part of the hero's height)
   IDLE_HAND_MS:6000,              // nothing typed this long: a hand on the digits
   OK_HAND_MS:5000,                // typed but not confirmed this long: a hand on the OK key
   BAG_DOWN_MS:1100,               // the bag going down from the counter to the customer's hand
   HERO_TURN:.7,                  // sitting, the hero turns this much toward the customer
   HERO_TILT:7,                    // sitting, the hero leans this many degrees toward the customer
   PUSH_PX:10,                     // the customer pushes its money this far toward the hero
-  SHOULDER:[.2,.58],              // where the hero's reaching arm starts: from its middle toward the customer, down from its top (parts of its box)
-  REACH_MS:480,                   // the arm stretching out to the money / back
+  SHOULDER:[.14,.74],              // where the hero's reaching arm starts: from its middle toward the customer, down from its top (parts of its box)
+  REACH_MS:900,                   // the arm stretching out to the money (slow: the fun is watching it)
+  REACH_BACK_MS:1500,             // the arm pulling the coins back to the hero
   BAG_JUMP_MS:1300,               // a product's jump into the bag (slow, to enjoy)
 };
 
@@ -298,6 +301,10 @@ const SEAT=P('6,0 54,0 60,7 0,7','#F2685C')+P('0,7 60,7 55,14 5,14','#C9413B');
 const ChairBack=({w,h})=><svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{display:'block'}} dangerouslySetInnerHTML={{__html:
   `<polygon points="${w*.04},${h*.1} ${w*.5},0 ${w*.5},${h} ${w*.02},${h}" fill="#F2685C"/><polygon points="${w*.5},0 ${w*.96},${h*.1} ${w*.98},${h} ${w*.5},${h}" fill="#C9413B"/>`
   +`<polygon points="${w*.04},${h*.1} ${w*.5},0 ${w*.96},${h*.1} ${w*.5},${h*.17}" fill="#F7837A"/>`}}/>;
+/* an armrest beside the back: a padded block, its outer side in shade */
+const ArmRest=({w,h,side})=><svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{display:'block'}} dangerouslySetInnerHTML={{__html:
+  `<polygon points="0,${w*.25} ${w},${w*.25} ${w},${h} 0,${h}" fill="${side<0?'#F2685C':'#C9413B'}"/><polygon points="${side<0?0:w*.55},${w*.25} ${side<0?w*.45:w},${w*.25} ${side<0?w*.45:w},${h} ${side<0?0:w*.55},${h}" fill="${side<0?'#C9413B':'#A8322C'}"/>`
+  +`<polygon points="${w*.1},0 ${w*.9},0 ${w},${w*.25} 0,${w*.25}" fill="#F7837A"/>`}}/>;
 const SeatArt=({w})=><><svg width={w} height={w*14/60} viewBox="0 0 60 14" style={{display:'block',position:'relative',zIndex:1}} dangerouslySetInnerHTML={{__html:SEAT}}/>
   <i style={{position:'absolute',left:'44%',width:'12%',top:w*12/60,bottom:0,background:'linear-gradient(90deg,#9aa3ad 50%,#7d858c 50%)'}}/></>;
 
@@ -450,7 +457,7 @@ function App(){
       setMoney({m:qq.m,state:'in'});sfx.coins();await wait(520);if(!alive(run))return;
       setScr(s=>({...s,ex:`${qq.m} − ${qq.p} =`}));
       setMoney(m=>m&&{...m,state:'push'});sfx.tap();await wait(450);if(!alive(run))return;   // nudged a little toward the hero
-      g.heroPose='sitHoldL';setMoney(m=>m&&{...m,state:'held'});await wait(CFG.REACH_MS);if(!alive(run))return;   // the hero reaches out and keeps its hand on it
+      setMoney(m=>m&&{...m,state:'held'});await wait(CFG.REACH_MS);if(!alive(run))return;   // the hero reaches out and keeps its hand on it
     }
     g.custPose='stand';
     // the question: the keys work at once (a child who already knows does not wait)
@@ -466,11 +473,13 @@ function App(){
     await wait(500);if(!alive(run))return;
     if(qq.op==='sub'){   // the money into the register, the change back to the customer
       const t=countRef.current.getBoundingClientRect(), b=boardRef.current.getBoundingClientRect();
-      setMoney(m=>m&&{...m,state:'chest',to:[t.left+t.width/2-b.left,t.top+t.height/2-b.top]});sfx.coins();await wait(650);if(!alive(run))return;
+      setMoney(m=>m&&{...m,state:'pull'});sfx.coins();await wait(CFG.REACH_BACK_MS);if(!alive(run))return;   // the hand pulls the coins back, slowly
+      setMoney(m=>m&&{...m,state:'chest',to:[t.left+t.width/2-b.left,t.top+t.height/2-b.top]});await wait(650);if(!alive(run))return;
       coinsRef.current++;setCoins(coinsRef.current);setBumpN(n=>n+1);sfx.coin();
-      setMoney({m:qq.ans,state:'give'});sfx.drawer();await wait(80);if(!alive(run))return;   // the change: from the hero's hand to the customer
-      setMoney(m=>m&&{...m,state:'change'});await wait(700);if(!alive(run))return;
-      g.heroPose='sit';setMoney(m=>m&&{...m,state:'taken'});await wait(500);if(!alive(run))return;
+      setMoney({m:qq.ans,state:'give'});sfx.drawer();await wait(60);if(!alive(run))return;   // the change: out in the hero's hand…
+      setMoney(m=>m&&{...m,state:'giveOut'});await wait(CFG.REACH_MS);if(!alive(run))return;
+      setMoney(m=>m&&{...m,state:'change'});await wait(900);if(!alive(run))return;           // …the customer takes it, the hand goes back
+      setMoney(m=>m&&{...m,state:'taken'});await wait(500);if(!alive(run))return;
       setMoney(null);
     }else{
       g.custPose='hold';
@@ -607,6 +616,9 @@ function App(){
 
   /* ---------- render ---------- */
   const cs=cust?custSize(cust.d):null, bagOn=bag==='counter';
+  // the hero's reaching arm: from low on its body (behind its head) to the customer's coins on the counter
+  const shoulder=[heroX+(custX<heroX?-1:1)*hw*CFG.SHOULDER[0],heroTop+hs*CFG.SHOULDER[1]];
+  const reachTo=(()=>{const mw=ps*.95, mh=mw*STACK_VB[3]/STACK_VB[2], sg=heroX>slots[1]?1:-1;return [slots[1]+sg*CFG.PUSH_PX+mw*.3*sg,ctop+cdep*.55-mh*.45]})();
   const bubbleEl=(()=>{
     if(!bubble)return null;
     if(bubble.who==='cust'&&cs){
@@ -645,17 +657,18 @@ function App(){
           {bagOn&&<div ref={bagBackRef} className="bag in" style={{left:bagX-bagW/2,top:bagY,width:bagW,zIndex:5}}><BagArt s={bagW} part="back"/></div>}
           {prods.map(p=><Prod key={p.id} p={p} x={slots[p.slot]-ps/2} y={prodY} ps={ps} tagF={tagF} from={[custX-slots[p.slot],-ps*1.4]}
             into={[bagX-slots[p.slot],bagY+bagH*.6-(prodY+ps/2)]} peak={bagY-ps*.9-(prodY+ps/2)}/>)}
-          {money&&(()=>{const mw=ps*.95, mh=mw*STACK_VB[3]/STACK_VB[2], st=money.state, dir=custX<heroX?-1:1;
+          {money&&(()=>{const mw=ps*.95, mh=mw*STACK_VB[3]/STACK_VB[2], st=money.state;
             const onCounter=ctop+cdep*.55, pushed=[slots[1]+(heroX>slots[1]?1:-1)*CFG.PUSH_PX,onCounter];
-            const [cx,by]=st==='in'?[slots[1],onCounter]:st==='push'||st==='held'||st==='give'?pushed
+            const back=[pushed[0]+(shoulder[0]-reachTo[0])*.92,pushed[1]+(shoulder[1]-reachTo[1])*.92];   // where the hand is when the arm is pulled back
+            const [cx,by]=st==='in'?[slots[1],onCounter]:st==='push'||st==='held'||st==='giveOut'?pushed:st==='pull'||st==='give'?back
               :st==='chest'?[money.to[0],money.to[1]+mh*.2]:st==='change'?[slots[1],onCounter]:[custX,cs?cs.hand[1]:onCounter];
-            return <div key={st==='give'||st==='change'||st==='taken'?'ch':'m'} className={'money'+(st==='in'?' prod in':'')}
-              style={{left:cx-mw/2,top:by-mh,width:mw,'--fx':(custX-slots[1])+'px','--fy':-ps*1.4+'px',
+            const tr=st==='pull'?`left ${CFG.REACH_BACK_MS}ms cubic-bezier(.5,0,.8,.4),top ${CFG.REACH_BACK_MS}ms cubic-bezier(.5,0,.8,.4)`
+              :st==='giveOut'?`left ${CFG.REACH_MS}ms cubic-bezier(.3,1.25,.5,1),top ${CFG.REACH_MS}ms cubic-bezier(.3,1.25,.5,1)`:st==='give'?'none':st==='change'?'left .9s ease-in-out,top .9s ease-in-out':undefined;
+            return <div key={st==='give'||st==='giveOut'||st==='change'||st==='taken'?'ch':'m'} className={'money'+(st==='in'?' prod in':'')}
+              style={{left:cx-mw/2,top:by-mh,width:mw,'--fx':(custX-slots[1])+'px','--fy':-ps*1.4+'px',transition:tr,zIndex:st==='chest'||st==='taken'||st==='change'?9:5,
                 transform:st==='chest'?'scale(.35)':st==='taken'?'scale(.5)':undefined,opacity:st==='chest'||st==='taken'?0:1}}>
               <MoneyArt s={mw} m={money.m}/>{st!=='chest'&&<span className="tag money" style={{fontSize:tagF}}><small>₪</small>{money.m}</span>}</div>})()}
-          {(()=>{const mw=ps*.95, mh=mw*STACK_VB[3]/STACK_VB[2], dir=custX<heroX?-1:1, on=!!money&&(money.state==='held'||money.state==='give');
-            const to=[slots[1]+(heroX>slots[1]?1:-1)*CFG.PUSH_PX+mw*.3*(heroX>slots[1]?1:-1),ctop+cdep*.55-mh*.45];
-            return <ReachArm on={on} from={[heroX+dir*hw*CFG.SHOULDER[0],heroTop+hs*CFG.SHOULDER[1]]} to={to} w={Math.max(12,hw*.13)} W={W} H={H}/>})()}
+          <ReachArm on={!!money&&(money.state==='held'||money.state==='giveOut')} from={shoulder} to={reachTo} w={Math.max(12,hw*.13)} W={W} H={H}/>
           {bagOn&&<div ref={bagRef} className="bag in" style={{left:bagX-bagW/2,top:bagY,width:bagW,zIndex:7}}><BagArt s={bagW} part="front"/></div>}
           <div ref={regRef} className="reg hov" data-hop="" style={{left:regX-regW/2,top:ctop+cdep*.6-regH,width:regW,height:regH}}>
             <RegArt w={regW}/>
@@ -666,6 +679,8 @@ function App(){
           </div>
           <div className="seat" style={{left:heroX-seatW/2,top:seatY,width:seatW,height:Math.max(20,S-seatY+20)}}><SeatArt w={seatW}/></div>
           <div className="chairback" style={{left:heroX-seatW*.42,top:seatY-backH,width:seatW*.84,height:backH+seatW*.06}}><ChairBack w={seatW*.84} h={backH+seatW*.06}/></div>
+          {[-1,1].map(sd=>{const aw=Math.round(seatW*CFG.ARM_W), ah=Math.round(backH*CFG.ARM_H+seatW*.1), x=sd<0?heroX-seatW*.42-aw*.8:heroX+seatW*.42-aw*.2;
+            return <div key={sd} className="chairback" style={{left:x,top:seatY+seatW*.1-ah,width:aw,height:ah}}><ArmRest w={aw} h={ah} side={sd}/></div>})}
           <div ref={heroRef} className="hero hov" data-hop="" style={{left:heroX-hw/2,top:heroTop,width:hw,height:hs,zIndex:7}}>
             <div ref={hopRef}><div style={{transform:`rotate(${heroFront&&phase!=='win'?(custX<heroX?-1:1)*CFG.HERO_TILT:0}deg)`,transformOrigin:'50% 80%',transition:'transform .6s'}}><div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div></div>
           {endStage&&(()=>{const c=Math.round(Math.min(110,unit*.42));return <button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
@@ -887,7 +902,7 @@ function ReachArm({on,from,to,w,W,H}){
   const arm=useRef(null), hand=useRef(null), [shown,setShown]=useState(on);
   const dx=to[0]-from[0], dy=to[1]-from[1], L=Math.hypot(dx,dy), ang=Math.atan2(dy,dx)*180/Math.PI;
   useEffect(()=>{if(on)setShown(true);const a=arm.current,h=hand.current;if(!a||!h)return;
-    const k0=on?.08:1,k1=on?.99:.08, opt={duration:CFG.REACH_MS,easing:on?'cubic-bezier(.3,1.25,.5,1)':'cubic-bezier(.5,0,.8,.4)',fill:'both'};
+    const k0=on?.08:1,k1=on?.99:.08, opt={duration:on?CFG.REACH_MS:CFG.REACH_BACK_MS,easing:on?'cubic-bezier(.3,1.25,.5,1)':'cubic-bezier(.5,0,.8,.4)',fill:'both'};
     a.animate([{transform:`scaleX(${k0})`},{transform:`scaleX(${k1})`}],opt);
     const an=h.animate([{transform:`translateX(${L*k0}px)`},{transform:`translateX(${L*k1}px)`}],opt);
     if(!on)an.onfinish=()=>setShown(false)},[on]);
