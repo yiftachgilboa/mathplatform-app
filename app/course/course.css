@@ -411,7 +411,7 @@
 
 /* טלפון: המפה קודם, הלוח מתחתיה */
 .m-wrap .c-side{order:2}
-@media (max-width:699px){ .m-stage{height:min(62dvh,560px)} }
+@media (max-width:699px){ .m-stage{height:min(calc(100svh - 150px),560px);min-height:300px} }
 @media (min-width:700px){
   .m-wrap .c-side{order:0}
   .m-stage{aspect-ratio:auto;height:calc(100dvh - 170*var(--u));max-height:none;min-height:420px}
@@ -471,8 +471,10 @@
 /* טלפון: כרטיס השיעור המצומצם מעל המפה */
 .m-mini{display:none}
 @media (max-width:699px){
-  .m-mini{display:block;background:var(--tint);border-radius:18px;padding:8px 16px;margin:0 0 10px;overflow:hidden}
-  .m-mini-row{margin:0;min-height:36px;display:flex;align-items:center;gap:6px;font-size:16px;user-select:none;cursor:grab}
+  .m-mini{display:block;background:var(--tint);border-radius:18px;padding:2px 16px;margin:0;overflow:hidden}
+  .m-wrap{padding-top:6px;gap:8px}
+  .m-wrap .c-main{gap:6px}
+  .m-mini-row{margin:0;min-height:32px;display:flex;align-items:center;gap:6px;font-size:16px;user-select:none;cursor:grab}
   .m-mini-row b{font-weight:500}
   .m-mini-skip{margin-inline-start:auto;min-height:44px;padding:0 6px;border:0;background:none;font:inherit;font-size:15px;color:var(--ink-soft);cursor:pointer}
   .m-mini-stage{min-height:44px;cursor:pointer}
