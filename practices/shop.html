@@ -140,7 +140,10 @@ const {useState,useEffect,useRef,useMemo} = React;
 const CFG={
   CUSTOMERS:5,                    // five customers, one sum each, then the treasure chest
   HINT_AFTER:1,                   // after this many wrong sums the keys turn into three answers (until the right one)
-  BUBBLE_HOLD_MS:2000,            // a line's bubble closes this long after it is read (the question stays until it is answered)
+  BUBBLE_HOLD_MS:2000,
+  CUST_HOLD_MS:250,
+  CUST_STEP_MS:1100,              // wide screens: the customer's walk from beside its products to its place
+  WIDE_REG:1.5,                   // wide screens: the register this much bigger, at the side of the hero               // the customer's question: its bubble goes right after it is read (the screen keeps the sum)            // a line's bubble closes this long after it is read (the question stays until it is answered)
   WALK_MS:1500,                   // a customer walks in (and out) in this long
   SHOW_EX:true,                   // the register's screen shows the sum (6 + 3 =) while they type; false = only what they type
   MAN_PITCH:.85,                  // the customers talk in the man's voice (pitch < .95 = George)
@@ -337,7 +340,7 @@ const WallBG=React.memo(function WallBG({W,H,top,cx,cw}){
         out.push(`<g transform="translate(${f(cxI-(b.x+b.w/2)*sc)},${f(y-(b.y+b.h)*sc)}) scale(${f(sc)})">${PRODUCTS[k]}</g>`)}};
     const pool=[...PROD_KEYS].sort(()=>Math.random()-.5);
     const gap=cw*.85, l1=Math.max(0,cx-gap), r0=Math.min(W,cx+gap);
-    [top*.36,top*.68].forEach(y=>{if(y<70)return;shelf(8,l1,y);shelf(r0,W-8,y)});
+    if(top*.36>=70)shelf(r0,W-8,top*.36);   // one shelf, top right (Yiftach 20.12: a clean wall, the numbers read better)
     return out.join('');
   },[W,H,top,cx,cw]);
   return <svg className="wall" width={W} height={H} viewBox={`0 0 ${W} ${H}`} dangerouslySetInnerHTML={{__html:html}}/>;
@@ -345,6 +348,7 @@ const WallBG=React.memo(function WallBG({W,H,top,cx,cw}){
 
 /* ---------- app ---------- */
 function App(){
+  const [custAway,setCustAway]=useState(true);    // wide screens: left of the products until it pays
   const [cust,setCust]=useState(null);           // {d, x0 (where it walks from)}
   const [prods,setProds]=useState([]);           // [{id, k, price, slot, state: 'in'|'tobag'}]
   const [money,setMoney]=useState(null);         // the customer's money on the counter (the change lessons)
@@ -376,31 +380,38 @@ function App(){
   const cw=Math.min(W,760), ox=(W-cw)/2;
   const ctop=Math.round(S*.6), cdep=Math.round(18*k+6);
   const unit=Math.round(Math.max(118,220*k));            // a character of size 100 (the hero, a buddy) is this tall
-  const custX=Math.round(ox+cw*(W<560?.32:.4)), regX=Math.round(ox+cw*(W<560?.75:.72));
-  const regW=Math.round(Math.max(168,216*k)), regH=Math.round(regW*REG_VB[3]/REG_VB[2]);
+  const wide=W>H&&W>=700;                                  // a computer / a phone on its side
+  const custX=Math.round(ox+cw*(W<560?.32:wide?.28:.4));let regX=Math.round(ox+cw*(W<560?.75:.72));
+  const regW0=Math.round(Math.max(168,216*k)), regH0=Math.round(regW0*REG_VB[3]/REG_VB[2]);   // the hero's height is set by this one
+  let regW=wide?Math.round(regW0*CFG.WIDE_REG):regW0;
   const ps=Math.round(Math.max(48,70*k));                // a product
   const tagF=Math.round(Math.max(18,26*k));
   const slots=[custX-ps*1.05,custX+ps*.95];                 // where the two products stand (the money takes the second)
   const prodY=ctop+cdep*.55-ps;
   const bagW=Math.round(ps*1.7), bagH=Math.round(bagW*70/60), bagX=Math.round(custX+ps*.95), bagY=Math.round(ctop+cdep*.55-bagH);
   const pxu=unit/STAND_H;                                   // px for one unit of the library (a size-100 character standing = unit px)
-  const hs=Math.round(HERO_VB[3]*pxu*CFG.HERO_K), hw=Math.round(hs*HERO_AR), heroX=regX, regTop=Math.round(ctop+cdep*.6-regH);
-  const heroTop=Math.round(regTop+regH*CFG.HERO_HAIR-(SIT_BOX[1]-HERO_VB[1])*pxu*CFG.HERO_K), seatY=Math.round(heroTop+(SIT_BOX[1]+SIT_BOX[3]*CFG.SEAT_AT-HERO_VB[1])*pxu*CFG.HERO_K), seatW=Math.round(hw*.8), backH=Math.round(hs*CFG.BACK_H);
+  const hs=Math.round(HERO_VB[3]*pxu*CFG.HERO_K), hw=Math.round(hs*HERO_AR), regTop=Math.round(ctop+cdep*.6-regH0);
+  // wide: the register to the right of the hero's head, bigger (its screen big and readable)
+  let heroX=regX;
+  if(wide){heroX=Math.round(Math.min(ox+cw*.74,W-16-regW-hw*.34));regX=Math.round(heroX+hw*.34+regW/2)}
+  const regH=Math.round(regW*REG_VB[3]/REG_VB[2]);
+  const heroTop=Math.round(regTop+regH0*CFG.HERO_HAIR-(SIT_BOX[1]-HERO_VB[1])*pxu*CFG.HERO_K), seatY=Math.round(heroTop+(SIT_BOX[1]+SIT_BOX[3]*CFG.SEAT_AT-HERO_VB[1])*pxu*CFG.HERO_K), seatW=Math.round(hw*.8), backH=Math.round(hs*CFG.BACK_H);
   // a customer: its standing body CFG.ABOVE above the counter, centred on custX
   const custSize=d=>{const h=Math.round(d.vb[3]*pxu), w=Math.round(d.vb[2]*pxu), sb=d.sb;
-    return {w,h,top:Math.round(ctop-CFG.ABOVE*sb[3]*pxu-(sb[1]-d.vb[1])*pxu),dx:Math.round((sb[0]+sb[2]/2-d.vb[0])*pxu),st:Math.round((sb[1]-d.vb[1])*pxu),sh:Math.round(sb[3]*pxu),hand:[Math.round((sb[0]+sb[2]*.78-d.vb[0])*pxu),Math.round((sb[1]+sb[3]*.66-d.vb[1])*pxu)]}};
-  const geo=useRef({});geo.current={W,custX,ctop};
+    return {bw:Math.round(sb[2]*pxu),w,h,top:Math.round(ctop-CFG.ABOVE*sb[3]*pxu-(sb[1]-d.vb[1])*pxu),dx:Math.round((sb[0]+sb[2]/2-d.vb[0])*pxu),st:Math.round((sb[1]-d.vb[1])*pxu),sh:Math.round(sb[3]*pxu),hand:[Math.round((sb[0]+sb[2]*.78-d.vb[0])*pxu),Math.round((sb[1]+sb[3]*.66-d.vb[1])*pxu)]}};
+  const cs0=cust?custSize(cust.d):null, custPX=custX+(wide&&custAway&&cs0?-Math.round(ps*1.6+cs0.bw*.5+6):0);   // where the customer stands now
+  const geo=useRef({});geo.current={W,custX,custPX,ctop,wide};
 
   /* ---------- talk: a bubble by who talks; the question stays until it is answered ---------- */
   const finRef=useRef(null), sayId=useRef(0), closeT=useRef(null);
-  function say(text,{who='cust',keep=false,voice:useVoice=true}={}){
+  function say(text,{who='cust',keep=false,hold=CFG.BUBBLE_HOLD_MS,voice:useVoice=true}={}){
     if(finRef.current)finRef.current();
     const id=++sayId.current;clearTimeout(closeT.current);
     const g=G.current;g.talkWho=who;
     setBubble({who,text,n:id});
     return new Promise(res=>{
       let done=false,tm;const fin=()=>{if(done)return;done=true;clearTimeout(tm);if(finRef.current===fin)finRef.current=null;if(G.current.talkWho===who)G.current.talkWho=null;
-        if(!keep)closeT.current=setTimeout(()=>{if(sayId.current===id)setBubble(null)},CFG.BUBBLE_HOLD_MS);res()};
+        if(!keep)closeT.current=setTimeout(()=>{if(sayId.current===id)setBubble(null)},hold);res()};
       finRef.current=fin;
       if(!(useVoice&&soundOn&&voiceOn&&hasTTS&&(heVoice||window.KidodoVoice))){tm=setTimeout(fin,900+text.length*55);return}
       try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(toSpeech(text));u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;
@@ -451,9 +462,9 @@ function App(){
     await wait(500);if(!alive(run))return;
     const d=makeCustomer();cust0.current=d;
     g.custPose='walk';g.custRot=d.side<0?Math.PI/2:-Math.PI/2;g.custMood=null;g.custLook=null;
-    setCust({d});setProds([]);setMoney(null);setBag(null);setScr({ex:'',typed:'',st:''});setMode('keys');setFallen([]);setChosen(null);
+    setCustAway(true);setCust({d});setProds([]);setMoney(null);setBag(null);setScr({ex:'',typed:'',st:''});setMode('keys');setFallen([]);setChosen(null);
     await wait(30);if(!alive(run))return;
-    const cs=custSize(d), gm=geo.current, off=d.side<0?-(gm.custX+cs.w):gm.W-gm.custX+cs.w;
+    const cs=custSize(d), gm=geo.current, off=d.side<0?-(gm.custPX+cs.w):gm.W-gm.custPX+cs.w;
     sfx.door();
     await walk(custRef.current,off,0,CFG.WALK_MS);if(!alive(run))return;
     g.custPose='stand';g.custRot=0;
@@ -480,7 +491,7 @@ function App(){
     // the question: the keys work at once (a child who already knows does not wait)
     g.askT0=performance.now();setPhase('ask');
     const text=qq.op==='add'?line('add',d):line('sub',d,qq.m);
-    say(text,{who:'cust',keep:true});
+    say(text,{who:'cust',hold:CFG.CUST_HOLD_MS});
     armHand();
     await new Promise(res=>{g.resolve=res});if(!alive(run))return;
     setPadHand(false);clearTimeout(handT.current);
@@ -488,6 +499,7 @@ function App(){
     setPhase('pay');g.custMood='happy';setTimeout(()=>{if(alive(run))setMode('keys')},700);
     if(tut.current){tut.current=false;KP.learn&&KP.learn('shop')}
     await wait(500);if(!alive(run))return;
+    if(geo.current.wide){g.custPose='walk';g.custRot=Math.PI/2;setCustAway(false);await wait(CFG.CUST_STEP_MS);if(!alive(run))return;g.custPose='stand';g.custRot=0;await wait(200);if(!alive(run))return}   // to its place, for the bag / the change
     if(qq.op==='sub'){   // the money into the register, the change back to the customer
       const t=countRef.current.getBoundingClientRect(), b=boardRef.current.getBoundingClientRect();
       setMoney(m=>m&&{...m,state:'pull'});sfx.coins();await wait(CFG.REACH_BACK_MS);if(!alive(run))return;   // the hand pulls the coins back, slowly
@@ -561,7 +573,7 @@ function App(){
     setScr(s=>({...s,typed:String(v),st:'bad'}));
     if(mode==='opts')setFallen(f=>[...f,v]);
     const hi=v>qq.ans, kind=qq.op==='add'?(hi?'addHigh':'addLow'):(hi?'subHigh':'subLow');
-    say(line(kind,cust0.current),{who:'cust',keep:true});
+    say(line(kind,cust0.current),{who:'cust',hold:CFG.CUST_HOLD_MS});
     setTimeout(()=>{if(G.current.q===qq&&G.current.phase==='ask'){G.current.typed='';setScr(s=>({...s,typed:'',st:''}))}},750);
     if(g.wrongQ>=CFG.HINT_AFTER&&mode==='keys'){g.stats.hinted++;setOpts(qq.opts&&qq.opts.includes(qq.ans)?qq.opts:makeOpts(qq.ans));setFallen([]);setTimeout(()=>{if(G.current.q===qq)setMode('opts')},500)}
   }
@@ -642,10 +654,10 @@ function App(){
     if(!bubble)return null;
     if(bubble.who==='cust'&&cs){
       // over the head when there is room; else at the side of the head (away from the register), the tail toward it
-      const bw=Math.min(300,W-80), head=cs.top+cs.st, left=Math.max(62,Math.min(W-bw-10,custX-bw/2));
-      if(head>110||custX-cs.w*.5<180)return <div className="say" key={bubble.n} style={{left,width:'max-content',maxWidth:bw,bottom:H-Math.max(head,64)+10,'--tx':Math.max(18,Math.min(bw-18,custX-left))+'px'}}>{bubble.text}</div>;
-      const right=W-(custX-cs.w*.42);
-      return <div className="say hero" key={bubble.n} style={{right,top:Math.max(12,head+cs.sh*.12),width:'max-content',maxWidth:Math.min(bw,custX-cs.w*.42-70)}}>{bubble.text}</div>;
+      const bw=Math.min(300,W-80), head=cs.top+cs.st, left=Math.max(62,Math.min(W-bw-10,custPX-bw/2));
+      if(head>110||custPX-cs.w*.5<180)return <div className="say" key={bubble.n} style={{left,width:'max-content',maxWidth:bw,bottom:H-Math.max(head,64)+10,'--tx':Math.max(18,Math.min(bw-18,custPX-left))+'px'}}>{bubble.text}</div>;
+      const right=W-(custPX-cs.w*.42);
+      return <div className="say hero" key={bubble.n} style={{right,top:Math.max(12,head+cs.sh*.12),width:'max-content',maxWidth:Math.min(bw,custPX-cs.w*.42-70)}}>{bubble.text}</div>;
     }
     if(bubble.who==='hero'){const right=W-(heroX-hw*.42);return <div className="say hero" key={bubble.n} style={{right,top:Math.round(seatY-backH-hs*.05),maxWidth:Math.min(240,heroX-hw*.42-20)}}>{bubble.text}</div>}
     return null;
@@ -667,14 +679,14 @@ function App(){
       <div className="main">
         <div className="board" ref={boardRef}>
           <WallBG W={W} H={H} top={ctop} cx={custX} cw={unit}/>
-          {cust&&<div ref={custRef} className="cust hov" data-hop="" style={{left:custX-cs.dx,top:cs.top,width:cs.w,height:cs.h,transform:`translateX(${cust.d.side<0?-(custX+cs.w):W-custX+cs.w}px)`}}>
+          {cust&&<div ref={custRef} className="cust hov" data-hop="" style={{left:custPX-cs.dx,transition:`left ${CFG.CUST_STEP_MS}ms cubic-bezier(.35,.1,.45,1)`,top:cs.top,width:cs.w,height:cs.h,transform:`translateX(${cust.d.side<0?-(custX+cs.w):W-custX+cs.w}px)`}}>
             <Actor key={cust.d.id} vb={cust.d.vb} w={cs.w} h={cs.h} acts={CUST_ACTS} turn={.35} make={cust.d.build} input={custInput}/>
             {bag==='carried'&&<Carry from={[bagX-bagW/2-(custX-cs.dx),bagY-cs.top]} at={[cs.hand[0]-bagW*.2,cs.hand[1]]} s={bagW}/>}
           </div>}
           <div className="ctop" style={{top:ctop,height:cdep}}/>
           <div className="cfront" style={{top:ctop+cdep}}/>
           {bagOn&&<div ref={bagBackRef} className="bag in" style={{left:bagX-bagW/2,top:bagY,width:bagW,zIndex:5}}><BagArt s={bagW} part="back"/></div>}
-          {prods.map(p=><Prod key={p.id} p={p} x={slots[p.slot]-ps/2} y={prodY} ps={ps} tagF={tagF} from={[custX-slots[p.slot],-ps*1.4]}
+          {prods.map(p=><Prod key={p.id} p={p} x={slots[p.slot]-ps/2} y={prodY} ps={ps} tagF={tagF} from={[custPX-slots[p.slot],-ps*1.4]}
             into={[bagX-slots[p.slot],bagY+bagH*.6-(prodY+ps/2)]} peak={bagY-ps*.9-(prodY+ps/2)}/>)}
           {money&&(()=>{const mw=ps*.95, mh=mw*STACK_VB[3]/STACK_VB[2], st=money.state;
             const onCounter=ctop+cdep*.55, pushed=[slots[1]+(heroX>slots[1]?1:-1)*CFG.PUSH_PX,onCounter];
@@ -684,7 +696,7 @@ function App(){
             const tr=st==='pull'?`left ${CFG.REACH_BACK_MS}ms cubic-bezier(.5,0,.8,.4),top ${CFG.REACH_BACK_MS}ms cubic-bezier(.5,0,.8,.4)`
               :st==='giveOut'?`left ${CFG.REACH_MS}ms cubic-bezier(.3,1.25,.5,1),top ${CFG.REACH_MS}ms cubic-bezier(.3,1.25,.5,1)`:st==='give'?'none':st==='change'?'left .9s ease-in-out,top .9s ease-in-out':undefined;
             return <div key={st==='give'||st==='giveOut'||st==='change'||st==='taken'?'ch':'m'} className={'money'+(st==='in'?' prod in':'')}
-              style={{left:cx-mw/2,top:by-mh,width:mw,'--fx':(custX-slots[1])+'px','--fy':-ps*1.4+'px',transition:tr,zIndex:st==='taken'||st==='change'?9:5,
+              style={{left:cx-mw/2,top:by-mh,width:mw,'--fx':(custPX-slots[1])+'px','--fy':-ps*1.4+'px',transition:tr,zIndex:st==='taken'||st==='change'?9:5,
                 transform:st==='chest'?'scale(.35)':st==='taken'?'scale(.5)':undefined,opacity:st==='chest'||st==='taken'?0:1}}>
               <MoneyArt s={mw} m={money.m}/>{st!=='chest'&&<span className="tag money" style={{fontSize:tagF}}><small>₪</small>{money.m}</span>}</div>})()}
           <ReachArm on={!!money&&(money.state==='held'||money.state==='giveOut')} from={shoulder} to={reachTo} w={Math.max(12,hw*.13)} W={W} H={H}/>
