@@ -478,7 +478,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       const worlds = [...m.worlds.slice(0, steps), nextLesson.id]
       const next = { ...m, steps, worlds, ...(engaged ? { kinds: kindsAt(m, buildingOf(act.stage, act.game?.page)) } : {}), last: { lessonId: act.lessonId, stage: act.stage, ok: success } }
       const of = course.lessons.find(l => l.id === act.lessonId)
-      return success && act.game && of ? gamePlayed(next, of, act.game.page) : next
+      return success && act.game && of ? gamePlayed(next, of, act.game.page, course) : next
     })
     setAct(null)
     if (success) guide.noteDone(act.stage)

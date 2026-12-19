@@ -51,6 +51,8 @@ export type Course = {
   lessons: Lesson[]
   /** המשחקים בסבב של שלב 3 (lib/course/games.ts) */
   rotation?: RotationGame[]
+  /** משחק שבא לפני המשחק הראשי (בפעם הראשונה ביום) בשיעורים שבהם הראשי הוא רק תרגול מול אויב — עם התרגילים של השיעור (?key=) */
+  lead?: { href: string; keys: string[] }
 }
 
 const COURSES: Record<string, Course> = {
