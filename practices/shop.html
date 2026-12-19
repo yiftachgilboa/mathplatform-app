@@ -15,7 +15,7 @@
 :root{--ink:#33373b;--kblue:#176fbe;--coral:#EF5C55;--sky:#2EB6EA;--ok:#1FA36A}
 *{box-sizing:border-box;margin:0}
 html,body{overflow:hidden;height:100%}
-body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);background:#F3E3C3;-webkit-tap-highlight-color:transparent}
+body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);background:#FCF6EA;-webkit-tap-highlight-color:transparent}
 button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;height:100dvh;user-select:none;-webkit-user-select:none}
 .side{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center}
@@ -36,9 +36,9 @@ header{position:absolute;right:14px;top:10px;display:flex;align-items:center;z-i
 .board>*{position:absolute}
 .wall{left:0;top:0;display:block;pointer-events:none}
 /* the counter: the top (light wood) and the front (darker), over the customer's legs */
-.ctop{left:0;right:0;z-index:4;background:#E7BB80;box-shadow:inset 0 3px 0 #F3D09C,inset 0 -4px 0 #C99A5E;pointer-events:none}
-.cfront{left:0;right:0;bottom:0;z-index:4;background:#B9783F;pointer-events:none;
-  background-image:linear-gradient(90deg,transparent 0 calc(25% - 2px),#A5672F calc(25% - 2px) calc(25% + 2px),transparent 0 calc(50% - 2px),#A5672F calc(50% - 2px) calc(50% + 2px),transparent 0 calc(75% - 2px),#A5672F calc(75% - 2px) calc(75% + 2px),transparent 0)}
+.ctop{left:0;right:0;z-index:4;background:#EDD3A6;box-shadow:inset 0 3px 0 #F7E3C1,inset 0 -4px 0 #D2B07C;pointer-events:none}
+.cfront{left:0;right:0;bottom:0;z-index:4;background:#A3CDB0;pointer-events:none;
+  background-image:linear-gradient(90deg,transparent 0 calc(25% - 2px),#8AB99A calc(25% - 2px) calc(25% + 2px),transparent 0 calc(50% - 2px),#8AB99A calc(50% - 2px) calc(50% + 2px),transparent 0 calc(75% - 2px),#8AB99A calc(75% - 2px) calc(75% + 2px),transparent 0)}
 .cust{left:0;top:0;z-index:3;will-change:transform}
 .carry{position:absolute;line-height:0}
 .prod{z-index:5;line-height:0;will-change:transform}
@@ -46,9 +46,11 @@ header{position:absolute;right:14px;top:10px;display:flex;align-items:center;z-i
 @keyframes prodIn{from{transform:translate(var(--fx),var(--fy)) scale(.5);opacity:0}30%{opacity:1}}
 .prod.tobag{transition:transform .5s cubic-bezier(.5,0,.7,1),opacity .2s .4s;opacity:0}
 .tag{position:absolute;top:-6%;right:-14%;display:flex;align-items:baseline;gap:1px;background:#fff;color:var(--ink);font-weight:500;line-height:1;border-radius:14px;padding:.18em .38em .2em;box-shadow:0 3px 0 rgba(120,70,20,.28);transform:rotate(-6deg);direction:ltr}
-.tag small{font-size:.55em;color:#7a8088}
+.tag small{display:inline-block;overflow:hidden;max-width:1em;font-size:.55em;color:#7a8088;animation:shekOut .5s 5s forwards}
+@keyframes shekOut{to{max-width:0;opacity:0}}
 .tag.money{background:#EAF7EF;color:#14774a}
-.bag{z-index:6;line-height:0;will-change:transform}
+.bag{line-height:0;will-change:transform;pointer-events:none}
+.prod.jump{z-index:6}
 .bag.in{animation:bagIn .45s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes bagIn{from{transform:translateY(-30px) scale(.4);opacity:0}}
 .bag.hop{animation:bagHop .3s}
@@ -74,7 +76,7 @@ header{position:absolute;right:14px;top:10px;display:flex;align-items:center;z-i
 @media(min-width:700px){.say{font-size:19px;padding:10px 16px}}
 
 /* the register's keys, at the bottom: two rows (1–5 ⌫, 6–0 ✓) */
-.bottom{position:absolute;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;padding:8px 10px max(12px,env(safe-area-inset-bottom));background:#8E5A2E;box-shadow:inset 0 4px 0 #A56B39}
+.bottom{position:absolute;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;padding:8px 10px max(12px,env(safe-area-inset-bottom));background:#6F9E83;box-shadow:inset 0 4px 0 #82AE94}
 .pad{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;direction:ltr;width:min(100%,430px)}
 .key{height:52px;border-radius:14px;font-size:28px;font-weight:500;color:var(--ink);background:#F7F1E6;box-shadow:0 5px 0 #CDBFA6;transition:transform .08s}
 .key:active,.key.down{transform:translateY(4px);box-shadow:0 1px 0 #CDBFA6}
@@ -138,7 +140,11 @@ const CFG={
   SHOW_EX:true,                   // the register's screen shows the sum (6 + 3 =) while they type; false = only what they type
   MAN_PITCH:.85,
   ABOVE:.84,                      // how much of a customer (standing) is seen over the counter
-  HERO_K:1.15,                    // the hero, near us, is bigger than the customers                  // a male customer talks in the man's voice (pitch < .95 = George)
+  HERO_K:1.15,
+  HERO_HAIR:.42,                  // the hero sits so high that its hair reaches this far down the register (0 = its top), by the screen's line
+  SEAT_AT:.66,                    // the stool's top, down the sitting hero (0 = the top of its hair)
+  HERO_TURN:.5,                   // sitting, the hero turns this much toward the customer
+  BAG_JUMP_MS:1300,               // a product's jump into the bag (slow, to enjoy)                    // the hero, near us, is bigger than the customers                  // a male customer talks in the man's voice (pitch < .95 = George)
 };
 
 /* ---------- the sums: ?op=add (two products), sub (a product and money: the change), ten (the change from 10) ---------- */
@@ -227,17 +233,49 @@ const PRODUCTS={
   carrot:P('19,20 41,20 31,58','#F07E14')+P('19,20 30,20 31,58','#FFA040')+P('25,21 21,6 28,13 30,3 33,13 39,6 35,21','#3fa88f')+P('25,21 21,6 28,13 30,3 30,21','#58C9AD'),
   ball:P('30,30 30,7 46,13','#E5483F')+P('30,30 46,13 53,30','#F2F2F2')+P('30,30 53,30 46,47','#1A86B8')+P('30,30 46,47 30,53','#D9A600')+P('30,30 30,53 14,47','#E5483F')+P('30,30 14,47 7,30','#DDDDDD')+P('30,30 7,30 14,13','#2EB6EA')+P('30,30 14,13 30,7','#F2B705'),
   cookie:P('30,6 47,13 54,30 47,47 30,54 13,47 6,30 13,13','#C98F52')+P('30,6 13,13 6,30 13,47 30,30','#DDA868')+P('22,18 27,17 26,22','#5a3a20')+P('36,24 41,25 38,29','#5a3a20')+P('20,34 25,33 24,38','#5a3a20')+P('33,40 38,39 37,44','#5a3a20')+P('39,13 43,14 41,17','#5a3a20'),
+  pear:P('30,12 36,18 40,30 46,40 44,52 36,57 24,57 16,52 14,40 20,30 24,18','#94BC3A')+P('30,12 24,18 20,30 14,40 16,52 24,57 30,57','#B2D45A')+P('29,4 32,4 31,12 29,12','#7a5034')+P('31,9 39,4 41,7 33,11','#3fa88f'),
+  orange:P('30,10 44,16 50,30 44,48 30,54 16,48 10,30 16,16','#EC8416')+P('30,10 16,16 10,30 16,48 30,54 30,30','#FFA640')+P('30,10 38,4 41,8 32,12','#3fa88f'),
+  strawberry:P('14,22 46,22 40,40 30,56 20,40','#D8403A')+P('14,22 30,22 30,56 20,40','#EF5C55')+P('22,30 24,30 23,33','#FFE7A8')+P('34,34 36,34 35,37','#FFE7A8')+P('27,42 29,42 28,45','#FFE7A8')+P('14,22 20,13 26,19 30,11 34,19 40,13 46,22','#3fa88f')+P('14,22 20,13 26,19 30,11 30,22','#58C9AD'),
+  melon:P('30,12 54,50 6,50','#E5483F')+P('30,12 30,50 6,50','#F2685C')+P('6,50 54,50 56,57 4,57','#2F8F5A')+P('6,50 30,50 30,57 4,57','#3fa88f')+P('24,38 26,38 25,42','#33373b')+P('34,38 36,38 35,42','#33373b')+P('29,28 31,28 30,32','#33373b'),
+  bread:P('8,30 14,21 30,17 46,21 52,30 52,55 8,55','#C9873A')+P('8,30 14,21 30,17 30,55 8,55','#E0A65A')+P('18,24 22,22 26,30 22,31','#F2C58A')+P('34,22 38,23 40,31 36,31','#D99A4E'),
+  cheese:P('6,30 54,22 54,52 6,56','#E9B520')+P('6,30 30,14 54,22','#FFDC5C')+P('16,38 22,37 23,43 17,44','#C99400')+P('36,34 41,33 42,38 37,39','#C99400')+P('42,44 47,43 47,48 43,48','#C99400'),
+  milk:P('16,24 38,24 38,56 16,56','#F4F7FA')+P('38,24 46,19 46,51 38,56','#C9D3DD')+P('16,24 27,11 38,24','#2EB6EA')+P('27,11 35,6 46,19 38,24','#1A86B8')+P('16,36 38,36 38,44 16,44','#2EB6EA')+P('38,36 46,31 46,39 38,44','#1A86B8'),
+  honey:P('14,22 46,22 48,55 12,55','#E89A10')+P('14,22 30,22 30,55 12,55','#FFBB3A')+P('16,13 44,13 46,22 14,22','#C9413B')+P('16,13 30,13 30,22 14,22','#E5483F')+P('20,32 40,32 40,44 20,44','#FFF3D6'),
+  lolly:P('29,30 31,30 31,58 29,58','#E3E8EE')+P('30,4 40,8 44,18 40,28 30,32 20,28 16,18 20,8','#E86F9A')+P('30,4 20,8 16,18 20,28 30,32 30,18','#F6ADC3')+P('30,18 40,8 44,18','#FFFFFF'),
+  donut:P('30,24 46,27 54,38 50,50 30,56 10,50 6,38 14,27','#C98F52')+P('30,24 46,27 52,36 44,43 30,45 16,43 8,36 14,27','#F08BAA')+P('30,24 14,27 8,36 16,43 30,45','#F6ADC3')+P('24,33 36,33 38,36 22,36','#8a5a2a')+P('20,30 23,29 22,32','#2EB6EA')+P('40,32 43,33 41,35','#F2B705'),
+  cereal:P('12,10 40,10 40,56 12,56','#F2B705')+P('40,10 48,5 48,51 40,56','#C99400')+P('12,10 20,5 48,5 40,10','#FFD84A')+P('16,30 36,30 32,42 20,42','#FFFFFF')+P('18,26 34,26 33,30 19,30','#E5483F'),
+  soda:P('18,14 42,14 42,56 18,56','#2FA36B')+P('18,14 30,14 30,56 18,56','#48BC84')+P('20,9 40,9 42,14 18,14','#D7DEE6')+P('18,30 42,30 42,37 18,37','#FFFFFF'),
+  candy:P('20,32 40,32 40,46 20,46','#7b3fd1')+P('20,32 30,32 30,46 20,46','#a874d1')+P('8,30 20,34 20,44 8,48','#a874d1')+P('52,30 40,34 40,44 52,48','#7b3fd1'),
+  car:P('6,42 14,32 34,30 44,38 54,40 54,50 6,50','#2EB6EA')+P('6,42 14,32 30,31 30,50 6,50','#5AC6EE')+P('16,34 31,32 37,38 16,39','#E7F6FC')+P('9,48 18,48 20,53 14,57 8,53','#33373b')+P('38,48 47,48 49,53 43,57 37,53','#33373b'),
 };
 const PROD_KEYS=Object.keys(PRODUCTS);
+/* each picture's box in its 60 × 60 (the shelves set it on the line) */
+const PROD_BOX=Object.fromEntries(PROD_KEYS.map(k=>{const n=[...PRODUCTS[k].matchAll(/points="([^"]+)"/g)].flatMap(m=>m[1].trim().split(/[\s,]+/).map(Number));
+  const xs=n.filter((_,i)=>i%2===0), ys=n.filter((_,i)=>i%2===1), x=Math.min(...xs), y=Math.min(...ys);return [k,{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}]}));
 const ProdArt=({k,s})=><svg width={s} height={s} viewBox="0 0 60 60" style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:PRODUCTS[k]}}/>;
+/* a product on the counter: it drops in from the customer's hands; at the end it jumps (slowly, in an arc) into the bag, between its back and its front */
+function Prod({p,x,y,ps,tagF,from,into,peak}){
+  const ref=useRef(null);
+  useEffect(()=>{if(p.state!=='tobag'||!ref.current)return;
+    const [dx,dy]=into, sw=dx>0?14:-14;
+    const a=ref.current.animate([{transform:'translate(0,0)'},{transform:'translate(0,4px) scale(1.12,.86)',offset:.1},
+      {transform:`translate(${dx*.55}px,${peak}px) rotate(${sw}deg) scale(.95)`,offset:.5,easing:'cubic-bezier(.4,0,.6,1)'},
+      {transform:`translate(${dx}px,${dy-ps*.75}px) rotate(${sw*.3}deg) scale(.82)`,offset:.78,easing:'cubic-bezier(.5,0,.8,.6)'},
+      {transform:`translate(${dx}px,${dy}px) scale(.75)`}],{duration:CFG.BAG_JUMP_MS,easing:'cubic-bezier(.3,.2,.5,1)',fill:'forwards'});
+    return()=>a.cancel()},[p.state]);
+  return <div ref={ref} className={'prod hov'+(p.state==='in'?' in':' jump')} data-hop={p.state==='in'?'':undefined} style={{left:x,top:y,width:ps,height:ps,'--fx':from[0]+'px','--fy':from[1]+'px'}}>
+    <ProdArt k={p.k} s={ps}/>{p.state==='in'&&<span className="tag" style={{fontSize:tagF}}><small>₪</small>{p.price}</span>}</div>;
+}
 /* the customer's money (the change lessons): a stack of silver shekels with a tag */
 const MONEY=P('8,40 30,34 52,40 30,46','#E3E8EE')+P('8,40 30,46 30,52 8,46','#B4BEC9')+P('30,46 52,40 52,46 30,52','#98A4B1')
   +P('10,31 31,25 51,31 31,37','#EEF1F5')+P('10,31 31,37 31,42 10,37','#BCC5CF')+P('31,37 51,31 51,36 31,42','#A0ACB8')
   +P('12,22 32,16 50,22 32,28','#F6F8FA')+P('12,22 32,28 32,33 12,28','#C6CED7')+P('32,28 50,22 50,27 32,33','#AAB5C0')+P('24,21 32,19 40,21 32,24','#D9DFE6');
 const MoneyArt=({s})=><svg width={s} height={s} viewBox="0 0 60 60" style={{display:'block'}} dangerouslySetInnerHTML={{__html:MONEY}}/>;
 /* the paper bag */
-const BAG=P('10,22 44,22 46,68 8,68','#D7A25E')+P('44,22 54,17 56,62 46,68','#B9843F')+P('10,22 20,17 54,17 44,22','#6E4A22')+P('10,22 44,22 44,27 10,27','#E6B676')+P('8,46 46,46 46,52 8,52','#3D6FE0')+P('46,46 55,41 55.5,47 46,52','#2D57C2');
-const BagArt=({s})=><svg width={s} height={s*70/60} viewBox="0 0 60 70" style={{display:'block'}} dangerouslySetInnerHTML={{__html:BAG+'<path d="M19 22 Q27 6 35 22" fill="none" stroke="#8a5a2a" stroke-width="2.6"/>'}}/>;
+const BAG_BACK='<path d="M28 15 Q39 -1 50 15" fill="none" stroke="#9a6a35" stroke-width="2.6"/>'+P('10,22 44,22 54,15 20,15','#6E4A22')+P('20,15 54,15 54,17 22,17','#8a5a2a');
+const BAG_FRONT=P('10,22 44,22 46,68 8,68','#D7A25E')+P('44,22 54,15 56,61 46,68','#B9843F')+P('10,22 44,22 44,27 10,27','#E6B676')+P('8,46 46,46 46,52 8,52','#3D6FE0')+P('46,46 55.3,40 55.6,46 46,52','#2D57C2')
+  +'<path d="M17 22 Q27 7 37 22" fill="none" stroke="#B9843F" stroke-width="2.6"/>';
+const BagArt=({s,part})=><svg width={s} height={s*70/60} viewBox="0 0 60 70" style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:part==='back'?BAG_BACK:part==='front'?BAG_FRONT:BAG_BACK+BAG_FRONT}}/>;
 /* the register: a blue body, a drawer; the screen is HTML over it (big, crisp digits) */
 const REG=P('6,58 154,58 158,106 2,106','#2D57C2')+P('6,58 80,58 80,106 2,106','#3D6FE0')+P('14,36 146,36 154,58 6,58','#6C92E7')+P('14,36 80,36 80,58 6,58','#7FA2EC')
   +P('16,74 144,74 146,98 14,98','#24489E')+P('70,84 90,84 90,88 70,88','#AFC4F2')+P('22,0 138,0 138,40 22,40','#2A2D33')+P('22,0 80,0 80,40 22,40','#33373b')
@@ -245,18 +283,22 @@ const REG=P('6,58 154,58 158,106 2,106','#2D57C2')+P('6,58 80,58 80,106 2,106','
 const REG_VB=[0,0,160,106];
 const RegArt=({w})=><svg width={w} height={w*REG_VB[3]/REG_VB[2]} viewBox={REG_VB.join(' ')} style={{display:'block'}} dangerouslySetInnerHTML={{__html:REG}}/>;
 /* the stool the hero sits on */
-const SEAT=P('4,8 56,8 60,14 0,14','#EF5C55')+P('0,14 60,14 56,20 4,20','#C9413B')+P('26,20 34,20 34,70 26,70','#7d858c')+P('26,20 30,20 30,70 26,70','#9aa3ad');
-const SeatArt=({w})=><svg width={w} height={w*70/60} viewBox="0 0 60 70" style={{display:'block'}} dangerouslySetInnerHTML={{__html:SEAT}}/>;
+const SEAT=P('6,0 54,0 60,7 0,7','#F2685C')+P('0,7 60,7 55,14 5,14','#C9413B');
+const SeatArt=({w})=><><svg width={w} height={w*14/60} viewBox="0 0 60 14" style={{display:'block',position:'relative',zIndex:1}} dangerouslySetInnerHTML={{__html:SEAT}}/>
+  <i style={{position:'absolute',left:'44%',width:'12%',top:w*12/60,bottom:0,background:'linear-gradient(90deg,#9aa3ad 50%,#7d858c 50%)'}}/></>;
 
 /* ---------- the shop's wall: two tones, shelves with goods at the sides (never behind the customer) ---------- */
 const WallBG=React.memo(function WallBG({W,H,top,cx,cw}){
   const html=useMemo(()=>{
     const out=[], f=n=>n.toFixed(1);
-    out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#F6E7C8"/><rect x="0" y="${f(top*.62)}" width="${W}" height="${f(H)}" fill="#EED7AE"/><rect x="0" y="${f(top*.62)}" width="${W}" height="5" fill="#E3C796"/>`);
+    out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#FCF6EA"/><rect x="0" y="${f(top*.62)}" width="${W}" height="${f(H)}" fill="#F6EBD5"/><rect x="0" y="${f(top*.62)}" width="${W}" height="5" fill="#EADBBD"/>`);
     // shelves: left of the customer and right of it, each with a row of small goods
-    const shelf=(x0,x1,y)=>{if(x1-x0<40)return;out.push(`<rect x="${f(x0)}" y="${f(y)}" width="${f(x1-x0)}" height="8" fill="#B9783F"/><rect x="${f(x0)}" y="${f(y+8)}" width="${f(x1-x0)}" height="4" fill="#8E5A2E"/>`);
-      const keys=PROD_KEYS, s=Math.min(34,(y>60?32:28)), n=Math.floor((x1-x0-8)/(s+6));
-      for(let i=0;i<n;i++){const k=keys[(i*3+Math.round(y))%keys.length], x=x0+6+i*(s+6);out.push(`<g transform="translate(${f(x)},${f(y-s)}) scale(${f(s/60)})" opacity=".92">${PRODUCTS[k]}</g>`)}};
+    const shelf=(x0,x1,y)=>{if(x1-x0<40)return;out.push(`<rect x="${f(x0)}" y="${f(y)}" width="${f(x1-x0)}" height="8" fill="#D9AE7A"/><rect x="${f(x0)}" y="${f(y+8)}" width="${f(x1-x0)}" height="4" fill="#B88A58"/>`);
+      const s=30, n=Math.min(pool.length,Math.floor((x1-x0-8)/(s+8)));if(!n)return;
+      const step=(x1-x0)/n;
+      for(let i=0;i<n;i++){const k=pool.shift(), b=PROD_BOX[k], sc=s/Math.max(b.w,b.h), cxI=x0+step*(i+.5);
+        out.push(`<g transform="translate(${f(cxI-(b.x+b.w/2)*sc)},${f(y-(b.y+b.h)*sc)}) scale(${f(sc)})">${PRODUCTS[k]}</g>`)}};
+    const pool=[...PROD_KEYS].sort(()=>Math.random()-.5);
     const gap=cw*.85, l1=Math.max(0,cx-gap), r0=Math.min(W,cx+gap);
     [top*.36,top*.68].forEach(y=>{if(y<70)return;shelf(8,l1,y);shelf(r0,W-8,y)});
     return out.join('');
@@ -297,15 +339,16 @@ function App(){
   const cw=Math.min(W,760), ox=(W-cw)/2;
   const ctop=Math.round(S*.6), cdep=Math.round(18*k+6);
   const unit=Math.round(Math.max(118,220*k));            // a character of size 100 (the hero, a buddy) is this tall
-  const custX=Math.round(ox+cw*(W<560?.36:.4)), regX=Math.round(ox+cw*(W<560?.75:.72));
-  const regW=Math.round(Math.max(140,180*k)), regH=Math.round(regW*REG_VB[3]/REG_VB[2]);
+  const custX=Math.round(ox+cw*(W<560?.32:.4)), regX=Math.round(ox+cw*(W<560?.75:.72));
+  const regW=Math.round(Math.max(168,216*k)), regH=Math.round(regW*REG_VB[3]/REG_VB[2]);
   const ps=Math.round(Math.max(48,70*k));                // a product
   const tagF=Math.round(Math.max(18,26*k));
   const slots=[custX-ps*1.05,custX+ps*.95];                 // where the two products stand (the money takes the second)
   const prodY=ctop+cdep*.55-ps;
-  const bagW=Math.round(ps*1.05), bagX=Math.round((custX+ps*1.2+regX-regW/2)/2), bagY=Math.round(ctop+cdep*.5-bagW*70/60);
+  const bagW=Math.round(ps*1.7), bagH=Math.round(bagW*70/60), bagX=Math.round(custX+ps*.95), bagY=Math.round(ctop+cdep*.55-bagH);
   const pxu=unit/STAND_H;                                   // px for one unit of the library (a size-100 character standing = unit px)
-  const hs=Math.round(HERO_VB[3]*pxu*CFG.HERO_K), hw=Math.round(hs*HERO_AR), heroX=regX, heroTop=Math.round(ctop+cdep*.7-(SIT_BOX[1]-HERO_VB[1])*pxu*CFG.HERO_K);
+  const hs=Math.round(HERO_VB[3]*pxu*CFG.HERO_K), hw=Math.round(hs*HERO_AR), heroX=regX, regTop=Math.round(ctop+cdep*.6-regH);
+  const heroTop=Math.round(regTop+regH*CFG.HERO_HAIR-(SIT_BOX[1]-HERO_VB[1])*pxu*CFG.HERO_K), seatY=Math.round(heroTop+(SIT_BOX[1]+SIT_BOX[3]*CFG.SEAT_AT-HERO_VB[1])*pxu*CFG.HERO_K), seatW=Math.round(hw*.8);
   // a customer: its standing body CFG.ABOVE above the counter, centred on custX
   const custSize=d=>{const h=Math.round(d.vb[3]*pxu), w=Math.round(d.vb[2]*pxu), sb=d.sb;
     return {w,h,top:Math.round(ctop-CFG.ABOVE*sb[3]*pxu-(sb[1]-d.vb[1])*pxu),dx:Math.round((sb[0]+sb[2]/2-d.vb[0])*pxu),st:Math.round((sb[1]-d.vb[1])*pxu),sh:Math.round(sb[3]*pxu),hand:[Math.round((sb[0]+sb[2]*.78-d.vb[0])*pxu),Math.round((sb[1]+sb[3]*.5-d.vb[1])*pxu)]}};
@@ -345,17 +388,23 @@ function App(){
     // the hero walks in, hops on the stool, turns its back to us and says "next in line"
     await wait(60);if(!alive(run))return;
     const hel=heroRef.current, gm=geo.current;
+    setHeroFront(false);
     await walk(hel,gm.W-regXRef.current+hwRef.current,0,1400);if(!alive(run))return;
-    g.heroPose='hop';sfx.hop();
-    await wait(380);if(!alive(run))return;
-    g.heroPose='sit';g.heroRot=Math.PI;sfx.thud();
-    await wait(450);if(!alive(run))return;
+    g.heroPose='hop';g.heroRot=Math.PI;sfx.hop();
+    const up=hopRef.current&&hopRef.current.animate([{transform:'translateY(0)'},{transform:`translateY(${-Math.round(hsRef.current*.45)}px)`}],{duration:340,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'});
+    await wait(340);if(!alive(run))return;
+    setHeroFront(true);g.heroPose='sit';
+    const down=hopRef.current&&hopRef.current.animate([{transform:`translateY(${-Math.round(hsRef.current*.45)}px)`},{transform:'translateY(0)'}],{duration:300,easing:'cubic-bezier(.6,0,.8,.5)',fill:'forwards'});
+    await wait(300);if(!alive(run))return;
+    if(up)up.cancel();if(down)down.cancel();sfx.thud();
+    await wait(400);if(!alive(run))return;
     for(let i=0;i<CFG.CUSTOMERS;i++){
       await customer(run,i);if(!alive(run))return;
     }
     win();
   }
-  const regXRef=useRef(0), hwRef=useRef(0);regXRef.current=regX;hwRef.current=hw;
+  const regXRef=useRef(0), hwRef=useRef(0), hsRef=useRef(0), hopRef=useRef(null);regXRef.current=regX;hwRef.current=hw;hsRef.current=hs;
+  const [heroFront,setHeroFront]=useState(false);
 
   async function customer(run,i){
     const g=G.current;
@@ -411,11 +460,11 @@ function App(){
     setBag('counter');sfx.rustle();await wait(420);if(!alive(run))return;
     g.heroPose='sitType';
     const n=qq.op==='add'?2:1;
-    for(let j=0;j<n;j++){setProds(p=>p.map((x,ii)=>ii===j?{...x,state:'tobag'}:x));await wait(300);sfx.put();setBag('hop');await wait(260);setBag('counter');if(!alive(run))return}
+    for(let j=0;j<n;j++){setProds(p=>p.map((x,ii)=>ii===j?{...x,state:'tobag'}:x));sfx.hop();await wait(CFG.BAG_JUMP_MS);if(!alive(run))return;sfx.rustle();setBag('hop');await wait(300);setBag('counter');if(!alive(run))return}
     g.heroPose='sit';
     say(line('give'),{who:'hero'});
     await wait(400);if(!alive(run))return;
-    g.custPose='hold';setBag('carried');sfx.rustle();
+    g.custPose='hold';setBag('carried');setProds([]);sfx.rustle();
     setServed(s=>s+1);
     await wait(350);if(!alive(run))return;
     await say(line('bye',d),{who:'cust'});if(!alive(run))return;
@@ -426,16 +475,12 @@ function App(){
     setCust(null);setProds([]);setBag(null);setQ(null);setScr({ex:'',typed:'',st:''});
     await wait(200);
   }
-  /* the customer's coin: to the hero's raised hand, then up to the counter in the bar */
+  /* the customer's coin: straight up to the counter in the bar */
   async function payCoin(){
     const g=G.current, c=custRef.current&&custRef.current.getBoundingClientRect(), h=heroRef.current&&heroRef.current.getBoundingClientRect();
     if(!c||!h)return;
-    const a=[c.left+c.width*.62,c.top+c.height*.42], b=[h.left+h.width*.66,h.top+h.height*.12];
-    g.heroPose='sitHold';
-    await flyCoin(a,b,650,true);sfx.tap();
-    await wait(200);g.heroPose='sit';
-    const t=countRef.current.getBoundingClientRect();
-    await flyCoin(b,[t.left+t.width/2,t.top+t.height/2],800);
+    const a=[c.left+c.width*.62,c.top+c.height*.42], t=countRef.current.getBoundingClientRect();
+    await flyCoin(a,[t.left+t.width/2,t.top+t.height/2],900);
     coinsRef.current++;setCoins(coinsRef.current);setBumpN(n=>n+1);sfx.coin();
   }
 
@@ -518,8 +563,9 @@ function App(){
     const talking=g.talkWho==='hero';
     if(ph==='win'){const e=endStageRef.current;return e==='chest'?{rot:Math.PI,pose:'sit',expression:'joy',look:null,idle:true}:{rot:0,pose:'sitCheer',expression:'joy',look:[0,0]}}
     // from behind: the body turns a little toward the customer, the eyes follow what happens
-    const at=ph==='ask'?mid(regRef.current,.3):mid(custRef.current,.3), L=look(el,at)||[0,-.2];
-    return {rot:g.heroRot,pose,look:[-L[0]*.6,L[1]],talking,expression:ph==='ask'&&g.wrongQ?'puzzled':'happy',idle:pose==='sit'&&!talking};
+    const at=mid(custRef.current,.3)||mid(regRef.current,.3), L=look(el,at)||[0,-.2];
+    const rot=g.heroPose==='walk'?g.heroRot:Math.PI+CFG.HERO_TURN*(custX<heroX?-1:1);
+    return {rot,pose,look:[-L[0]*.6,L[1]],talking,expression:ph==='ask'&&g.wrongQ?'puzzled':'happy',idle:pose==='sit'&&!talking};
   }
   function custInput(el){
     const g=G.current, now=performance.now(), talking=g.talkWho==='cust';
@@ -533,7 +579,7 @@ function App(){
   }
 
   /* ---------- render ---------- */
-  const cs=cust?custSize(cust.d):null;
+  const cs=cust?custSize(cust.d):null, bagOn=bag==='counter'||bag==='hop';
   const bubbleEl=(()=>{
     if(!bubble)return null;
     if(bubble.who==='cust'&&cs){
@@ -569,17 +615,16 @@ function App(){
           </div>}
           <div className="ctop" style={{top:ctop,height:cdep}}/>
           <div className="cfront" style={{top:ctop+cdep}}/>
-          {prods.map(p=>{const x=slots[p.slot]-ps/2, y=prodY, fx=custX-slots[p.slot], fy=-ps*1.4;
-            const tb=p.state==='tobag'?`translate(${bagX-slots[p.slot]}px,${bagY-y+bagW*.2}px) scale(.35)`:undefined;
-            return <div key={p.id} className={'prod hov'+(p.state==='in'?' in':' tobag')} data-hop="" style={{left:x,top:y,width:ps,height:ps,'--fx':fx+'px','--fy':fy+'px',transform:tb}}>
-              <ProdArt k={p.k} s={ps}/>{p.state==='in'&&<span className="tag" style={{fontSize:tagF}}>{p.price}<small>₪</small></span>}</div>})}
+          {bagOn&&<div className={'bag in'+(bag==='hop'?' hop':'')} style={{left:bagX-bagW/2,top:bagY,width:bagW,zIndex:5}}><BagArt s={bagW} part="back"/></div>}
+          {prods.map(p=><Prod key={p.id} p={p} x={slots[p.slot]-ps/2} y={prodY} ps={ps} tagF={tagF} from={[custX-slots[p.slot],-ps*1.4]}
+            into={[bagX-slots[p.slot],bagY+bagH*.6-(prodY+ps/2)]} peak={bagY-ps*.9-(prodY+ps/2)}/>)}
           {money&&(()=>{const x=slots[1]-ps/2, y=prodY;
             const tf=money.state==='toreg'?`translate(${regX-slots[1]}px,${-regH*.3}px) scale(.4)`:money.state==='change'?`translate(${(regX-slots[1])*.45}px,0)`:money.state==='taken'?`translate(${custX-slots[1]}px,${-ps}px) scale(.4)`:undefined;
             return <div key={money.state==='change'?'ch':'m'} className={'prod hov'+(money.state==='in'?' in':'')} data-hop="" style={{left:x,top:y,width:ps,height:ps,'--fx':(custX-slots[1])+'px','--fy':-ps*1.4+'px',transform:tf,
               transition:'transform .5s cubic-bezier(.5,0,.5,1),opacity .3s',opacity:money.state==='toreg'||money.state==='taken'?0:1,
               animation:money.state==='change'?'bagIn .45s cubic-bezier(.3,1.5,.5,1) both':undefined}}>
-              <MoneyArt s={ps}/><span className="tag money" style={{fontSize:tagF}}>{money.m}<small>₪</small></span></div>})()}
-          {(bag==='counter'||bag==='hop')&&<div ref={bagRef} className={'bag in'+(bag==='hop'?' hop':'')} style={{left:bagX-bagW/2,top:bagY,width:bagW}}><BagArt s={bagW}/></div>}
+              <MoneyArt s={ps}/><span className="tag money" style={{fontSize:tagF}}><small>₪</small>{money.m}</span></div>})()}
+          {bagOn&&<div ref={bagRef} className={'bag in'+(bag==='hop'?' hop':'')} style={{left:bagX-bagW/2,top:bagY,width:bagW,zIndex:7}}><BagArt s={bagW} part="front"/></div>}
           <div ref={regRef} className="reg hov" data-hop="" style={{left:regX-regW/2,top:ctop+cdep*.6-regH,width:regW,height:regH}}>
             <RegArt w={regW}/>
             <div className={'scr'+(scr.st?' '+scr.st:'')} key={scr.st==='bad'?'b'+scr.typed:'s'} style={{left:regW*.17,top:regH*.06,width:regW*.66,height:regH*.3,fontSize:scrF}}>
@@ -587,9 +632,9 @@ function App(){
               {phase==='ask'||scr.st?(scr.typed?<span className="typed">{scr.typed}</span>:<span className="cursor"/>):null}
             </div>
           </div>
-          <div className="seat" style={{left:heroX-hw*.34,top:Math.round(heroTop+(SIT_BOX[1]+SIT_BOX[3]*.62-HERO_VB[1])*pxu*CFG.HERO_K),width:hw*.68}}><SeatArt w={hw*.68}/></div>
-          <div ref={heroRef} className="hero hov" data-hop="" style={{left:heroX-hw/2,top:heroTop,width:hw,height:hs}}>
-            <div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div>
+          <div className="seat" style={{left:heroX-seatW/2,top:seatY,width:seatW,height:Math.max(20,S-seatY+20)}}><SeatArt w={seatW}/></div>
+          <div ref={heroRef} className="hero hov" data-hop="" style={{left:heroX-hw/2,top:heroTop,width:hw,height:hs,zIndex:heroFront?7:5}}>
+            <div ref={hopRef}><div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div>
           {endStage&&(()=>{const c=Math.round(Math.min(110,unit*.42));return <button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
             style={{left:Math.round(custX-c/2),top:ctop+cdep*.6-c*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={c}/></button>})()}
           {bubbleEl}
