@@ -43,5 +43,9 @@ export function cleanMap(v: unknown): MapSave | null {
       if (k.length < 80 && typeof v === 'number' && Number.isFinite(v)) at[k] = v
     games = { day, main, at }
   }
-  return { steps, worlds: m.worlds as string[], ...(kinds ? { kinds } : {}), last, ...(warm ? { warm } : {}), ...(check ? { check } : {}), ...(games ? { games } : {}) }
+  const pick = Array.isArray(m.pick)
+    ? m.pick.filter((p): p is { id: string; stage: number } => !!p && typeof p === 'object' && typeof (p as { id?: unknown }).id === 'string'
+        && (p as { id: string }).id.length < 40 && Number.isInteger((p as { stage?: unknown }).stage)).map(p => ({ id: p.id, stage: p.stage })).slice(-2)
+    : undefined
+  return { steps, worlds: m.worlds as string[], ...(pick?.length ? { pick } : {}), ...(kinds ? { kinds } : {}), last, ...(warm ? { warm } : {}), ...(check ? { check } : {}), ...(games ? { games } : {}) }
 }

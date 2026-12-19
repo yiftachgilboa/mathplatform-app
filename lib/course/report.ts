@@ -17,6 +17,8 @@ export type LessonReport = {
   /** אחוז תשובות נכונות במפגש התרגול האחרון (תרגול, ואם אין — התנסות), או null */
   lastPct: number | null
   test: number | null
+  /** רמת השליטה: דיוק בתרגול, באחוזים (או null) */
+  mastery: number | null
   lastAt: string | null
 }
 export type ParentReport = {
@@ -99,6 +101,7 @@ export function buildReport(course: Course, state: CourseState, answers: AnswerR
       solved: solved[l.id] ?? 0,
       lastPct: lastSessionPct(p3.length ? p3 : mine.filter(a => a.stage === 2)),
       test: state.testScore[l.id] ?? null,
+      mastery: state.accuracy[l.id] == null ? null : Math.round((state.accuracy[l.id] as number) * 100),
       lastAt: last[l.id] ?? null,
     }
   })

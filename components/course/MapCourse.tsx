@@ -432,7 +432,10 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     }
     if (act.stage === WARM) {   // הבדיקה נגמרה: בלי טעויות חוזרות = צעד במפה; אבנים שצריכות חיזוק = ״חיזוק״ בלוח. יצא באמצע = נשארים
       if (ok.current) {
-        const weak = warmWeak.current.map(k => warmList.current.find(l => exerciseKey(l) === k)?.id).filter((id): id is string => !!id && !!course.lessons.find(l => l.id === id)?.stages.interactive?.page)
+        const found = warmWeak.current.map(k => warmList.current.find(l => exerciseKey(l) === k)?.id).filter((id): id is string => !!id && !!course.lessons.find(l => l.id === id)?.stages.interactive?.page)
+        // מה שההורה סימן בדוח: ההתנסות שלו נכנסת לחיזוק גם בלי טעויות
+        const marked = (map?.pick ?? []).map(p => p.id).filter(id => !!course.lessons.find(l => l.id === id)?.stages.interactive?.page)
+        const weak = [...new Set([...marked, ...found])]
         if (weak.length) { setWarm(w => w && { ...w, weak }); warmStep() }   // הבדיקה נגמרה = צעד, והחיזוק מחכה בלוח
         else endWarm()
       }

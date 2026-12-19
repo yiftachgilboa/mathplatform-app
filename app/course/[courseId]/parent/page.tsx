@@ -2,7 +2,8 @@ import { loginHref } from '@/lib/safe-next'
 import { redirect, notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { getCourse } from '@/lib/course/content'
-import { currentUser, enrollments, purchasedCourses, loadParentReport, CHILD_COOKIE } from '@/lib/course/admin'
+import { currentUser, enrollments, purchasedCourses, loadParentReport, loadMapSave, CHILD_COOKIE } from '@/lib/course/admin'
+import { cleanMap } from '@/lib/course/mapSave'
 import ParentReport from '@/components/course/ParentReport'
 
 /** דוח הורה לקורס. Server: הרשאה + נתונים; ה-UI ב-ParentReport. */
@@ -26,9 +27,10 @@ export default async function ParentReportPage({ params, searchParams }: {
   const want = requestedChild ?? (await cookies()).get(CHILD_COOKIE)?.value
   const enr = mine.find(e => e.child_id === want) ?? mine[0]
 
-  const report = await loadParentReport(enr.child_id, courseId, course)
+  const [report, saved] = await Promise.all([loadParentReport(enr.child_id, courseId, course), loadMapSave(enr.child_id, courseId)])
+  const pick = cleanMap(saved)?.pick ?? []
   return (
-    <ParentReport course={course} report={report} childId={enr.child_id} childName={enr.children?.name ?? ''}
+    <ParentReport courseId={courseId} course={course} initialPick={pick} report={report} childId={enr.child_id} childName={enr.children?.name ?? ''}
       kids={mine.map(e => ({ id: e.child_id, name: e.children?.name ?? '' }))}
       childHref={`/course/${courseId}/map?child=${enr.child_id}`} basePath={base} />
   )

@@ -59,7 +59,9 @@ type Kid = { id: string; name: string }
 
 /** זמן בדקות ← טקסט */
 
-export default function ParentReport({ course, report, childName, kids, childId, childHref, basePath, sample }: {
+export default function ParentReport({ courseId = '', initialPick = [], course, report, childName, kids, childId, childHref, basePath, sample }: {
+  courseId?: string
+  initialPick?: { id: string; stage: number }[]
   course: Course
   report: Report
   childName: string
@@ -70,6 +72,14 @@ export default function ParentReport({ course, report, childName, kids, childId,
   sample?: boolean
 }) {
   const ui = course.ui.parent
+  const [pick, setPick] = useState(initialPick)
+  // לחיצה על שלב: מסמנת/מבטלת. עד 2 — הסימון השלישי מבטל את הישן ביותר. נשמר במפה של הילד (sample = בלי שמירה)
+  const toggle = (id: string, stage: number) => {
+    const on = pick.some(p => p.id === id && p.stage === stage)
+    const next = on ? pick.filter(p => !(p.id === id && p.stage === stage)) : [...pick, { id, stage }].slice(-2)
+    setPick(next)
+    if (!sample) fetch('/api/course/pick', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ childId, courseId, pick: next }) }).catch(() => {})
+  }
   const lessonOf = (id: string) => course.lessons.find(l => l.id === id)!
   const cur = report.currentLessonId ? lessonOf(report.currentLessonId) : null
   const curIdx = cur ? course.lessons.indexOf(cur) : -1
@@ -77,6 +87,20 @@ export default function ParentReport({ course, report, childName, kids, childId,
   const lastActive = report.lessons.reduce((m, r, i) => r.status !== 'none' ? i : m, -1)
   const top = cur ? Math.max(curIdx, lastActive) : report.lessons.length - 1
   const floors = report.lessons.slice(0, top + 1).map((r, i) => ({ r, i })).reverse()
+
+  // סיכום: מה עכשיו, ומה נלמד בפעם האחרונה (השיעור עם הפעילות האחרונה) ובאיזו רמת שליטה
+  const lastRep = report.lessons.filter(r => r.lastAt).sort((a, b) => (b.lastAt as string).localeCompare(a.lastAt as string))[0]
+  const lastLesson = lastRep ? lessonOf(lastRep.id) : null
+  const summary = (
+    <section className="pr-sum">
+      <p>{cur && report.nextStage
+        ? fill(ui.sumNow, { action: ui.actions[String(report.nextStage) as keyof typeof ui.actions], n: curIdx + 1 })
+        : cur ? fill(ui.sumNow, { action: ui.actions['5'], n: curIdx + 1 }) : ui.allDone}</p>
+      <p>{lastLesson && lastRep
+        ? lastRep.mastery != null ? fill(ui.sumLast, { topic: lastLesson.tagline, pct: lastRep.mastery }) : fill(ui.sumLastNoPct, { topic: lastLesson.tagline })
+        : ui.sumStart}</p>
+    </section>
+  )
 
   return (
     <main className="pr">
@@ -98,6 +122,8 @@ export default function ParentReport({ course, report, childName, kids, childId,
           ))}
         </nav>
       )}
+
+      {summary}
 
       {/* המספרים: כל אחד באבן חתוכה משלו */}
       <section className="pr-facts">
@@ -130,14 +156,19 @@ export default function ParentReport({ course, report, childName, kids, childId,
                     </div>
                   </div>
                   <ul className="pr-checks">
-                    {r.stages.map(s => (
-                      <li key={s.stage} data-done={s.done || undefined}>
+                    {r.stages.map(s => {
+                      const picked = pick.some(p => p.id === r.id && p.stage === s.stage)
+                      return (
+                      <li key={s.stage} data-done={s.done || undefined} data-pick={picked || undefined}>
+                        <button type="button" className="pr-chk" aria-pressed={picked} title={picked ? ui.pickOn : undefined} onClick={() => toggle(r.id, s.stage)}>
                         <span className="pr-box" aria-hidden>
                           {s.done && <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
                         </span>
                         <span>{ui.stages[String(s.stage) as keyof typeof ui.stages]}</span>
+                        {picked && <span className="pr-pickon">{ui.pickOn}</span>}
+                        </button>
                       </li>
-                    ))}
+                    )})}
                   </ul>
                 </div>
                 {/* משמאל: הציון (הכי חשוב), תרגילים שנפתרו וזמן */}

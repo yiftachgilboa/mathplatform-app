@@ -39,7 +39,9 @@ export function warmupLessons(course: Course, state: CourseState, map: MapSave |
     if (list.length < 2) list = course.lessons.filter(ok).slice(0, 4)
   }
   const touched = (l: Lesson) => Math.max(Date.parse(state.lastAt?.[l.id] ?? '') || 0, map?.warm?.at?.[l.id] ?? 0)
-  const pick = [...list].sort((a, b) => touched(a) - touched(b)).slice(0, WARM_MAX)
+  const marked = course.lessons.filter(l => ok(l) && map?.pick?.some(p => p.id === l.id))
+  const rest = list.filter(l => !marked.includes(l)).sort((a, b) => touched(a) - touched(b))
+  const pick = [...marked, ...rest].slice(0, WARM_MAX)
   return course.lessons.filter(l => pick.includes(l))
 }
 
