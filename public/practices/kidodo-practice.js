@@ -231,8 +231,18 @@
       a.defaultPlaybackRate = a.playbackRate = speed || 1   // the pitch stays (preservesPitch is on by default)
       try { a.preservesPitch = a.webkitPreservesPitch = true } catch (e) {}
       var go = a.play()
-      fire(u, 'start')
-      if (go && go.catch) go.catch(function () { fallback(u) })
+      if (u.kidodoRetryOnTap && go && go.then) {
+        // An autoplay rejection is not a spoken sentence. Let the game retry in a gesture.
+        go.then(function () { if (cur === u) fire(u, 'start') }, function (err) {
+          if (cur !== u) return
+          if (err && err.name === 'NotAllowedError') {
+            cur = null; fire(u, 'error'); next()
+          } else fallback(u)
+        })
+      } else {
+        fire(u, 'start')
+        if (go && go.catch) go.catch(function () { fallback(u) })
+      }
     }
     var blobUrl = null
 
