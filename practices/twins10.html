@@ -67,6 +67,10 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto}
 @keyframes shake2{25%{transform:translateY(3px)}75%{transform:translateY(-2px)}}
 
 /* the rocks: flat cushion blocks, one colour per number. The 6 × 10 area has no visible frame */
+.ice{position:absolute;z-index:8;touch-action:none;filter:drop-shadow(0 7px 0 #134a7444);animation:iceIn .34s ease-out}
+.ice .ghost *{pointer-events:none}
+.iceGoal{position:absolute;top:29%;left:50%;transform:translate(-50%,-50%);font-weight:900;line-height:1;color:#114c85;text-shadow:0 4px 0 #fff;-webkit-text-stroke:2px #fff;paint-order:stroke fill}
+@keyframes iceIn{from{opacity:0;transform:translateY(-25px) scale(.88)}}
 .pile{z-index:6;left:0;top:0;direction:ltr;pointer-events:none}
 .blk{position:absolute;touch-action:none;cursor:grab;will-change:transform;pointer-events:auto}
 .blk svg{position:absolute;inset:1.5px;width:calc(100% - 3px);height:calc(100% - 3px);display:block}
@@ -429,7 +433,58 @@ function HandDemo({pts,cell,v}){
 }
 
 /* ---------- app ---------- */
+function IceGate({gate,w,h,x,y}){
+  const {goal,pair,open}=gate,drag=useRef(null),panel=useRef(null),done=useRef(false);
+  const [moving,setMoving]=useState(null),[hint,setHint]=useState(false);
+  const s=Math.floor(Math.min(w*.32,h*.32,128)),gap=Math.round(s*.64),mid=w/2,cy=h*.72;
+  const left=mid-s-gap/2,right=mid+gap/2;
+  const pts=useMemo(()=>[[left+s/2,cy],[left+s/2+gap,cy]],[w,h]);
+  useEffect(()=>{if(moving)return;const t=setTimeout(()=>setHint(true),1200);return()=>clearTimeout(t)},[moving]);
+  function start(e,i){
+    if(drag.current||done.current)return;
+    e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current={id:e.pointerId,i,x:e.clientX};setHint(false);setMoving({i,dx:0});sfx.pick();
+  }
+  function move(e){
+    const d=drag.current;if(!d||d.id!==e.pointerId)return;
+    const sign=d.i?-1:1,dx=Math.min(gap,Math.max(0,(e.clientX-d.x)*sign));
+    setMoving({i:d.i,dx:sign*dx});
+    if(dx>=gap*.92)crack();
+  }
+  function cancel(e){if(drag.current?.id===e.pointerId){drag.current=null;setMoving(null)}}
+  function crack(){
+    if(done.current)return;
+    done.current=true;drag.current=null;setHint(false);
+    const el=panel.current,box=el.getBoundingClientRect();
+    sfx.pop(3);sfx.coin();
+    const colors=['#efffff','#9decff','#40b5ed','#fff'];
+    for(let i=0;i<12;i++)burst(box.left+w*((i%4)+.5)/4,box.top+h*(Math.floor(i/4)+.5)/3,colors,7);
+    el.animate([{transform:'scale(1)'},{transform:'scale(1.04)',filter:'brightness(1.7)',offset:.32},{transform:'scale(.94)',opacity:0}],{duration:260,fill:'forwards'});
+    open();
+  }
+  return <div className="ice" ref={panel} style={{left:x,top:y,width:w,height:h}} dir="ltr">
+    <svg width="100%" height="100%" viewBox="0 0 400 400" preserveAspectRatio="none" style={{position:'absolute',inset:0}}>
+      <defs><linearGradient id="frost" x2=".3" y2="1"><stop stopColor="#f2ffff"/><stop offset=".58" stopColor="#9beaff"/><stop offset="1" stopColor="#50bdec"/></linearGradient></defs>
+      <path d="M36 3H364L397 36V365L365 398H35L3 365V36Z" fill="#429ecb" stroke="#dcffff" strokeWidth="4"/>
+      <path d="M36 5H364L397 36L375 50H25L3 36Z" fill="white"/>
+      <path d="M4 36L32 45V348L4 364Z" fill="#abf6ff"/>
+      <path d="M396 36L366 54V350L396 364Z" fill="#77dfff"/>
+      <path d="M42 18H356L380 42V340L351 374H48L20 344V42Z" fill="url(#frost)" stroke="#ceffff" strokeWidth="3"/>
+      <path fill="#fff" opacity=".42" d="M21 152L149 19H193L21 205ZM21 231L221 19H236L21 249ZM184 373L379 166V226L235 373Z"/>
+      <path fill="#258bd1" opacity=".2" d="M21 345L97 296L48 374ZM351 374L275 329L379 257ZM380 42L321 81L357 18ZM20 45L77 120L20 98Z"/>
+      <path fill="#c9fbff" d="M4 365L47 374L35 397ZM350 374L395 364L365 397ZM48 374L178 395L240 374Z"/>
+      {[[72,81,1],[316,136,.8],[342,100,.42],[84,192,.6],[300,338,.55]].map(([a,b,k])=><path key={a} transform={`translate(${a} ${b}) scale(${k})`} fill="white" d="M0 -22L4 -4L17 0L4 4L0 22L-4 4L-17 0L-4 -4Z"/>)}
+    </svg>
+    <div className="iceGoal" style={{fontSize:Math.min(w*.58,h*.49)}}>{goal}</div>
+    <div style={{position:'absolute',top:cy,left:mid,transform:'translate(-50%,-50%)',fontSize:s*.52,fontWeight:700,color:'#136798'}}>+</div>
+    {pair.map((v,i)=><Block key={i} b={{v}} cell={s} x={(i?right:left)+(moving?.i===i?moving.dx:0)} y={cy-s/2} dragging={moving?.i===i}
+      onDown={e=>start(e,i)} onMove={move} onUp={cancel}/>)}
+    {hint&&!done.current&&<HandDemo pts={pts} cell={s} v={pair[0]}/>}
+  </div>
+}
+
 function App(){
+  const [gate,setGate]=useState(null);
   const family=DESERT?'desert-pairs':'twins';
   const LKEY='kidodo-'+family+'-learned-'+((KP.ctx&&KP.ctx.childId)||'anon');
   const learned=useRef((KP.learnedMap?KP.learnedMap(family,LKEY):{}));
@@ -606,6 +661,16 @@ function App(){
     if(first){await sleep(700);if(!alive())return;setHero({walk:false,vis:true,cheer:false,win:false});sfx.thud();await sleep(500);if(!alive())return}
     // the rocks fall onto the path, column by column
     target=r.goal||10;
+    if(DESERT){
+      R.current.phase='ice';
+      say(instruction(target));
+      const pair=splits(target)[i%2];
+      await new Promise(open=>setGate({goal:target,pair,open}));
+      if(!alive())return;
+      R.current.phase='busy';
+      await sleep(270);if(!alive())return;
+      setGate(null);
+    }
     const list=r.tut?TUT.map(t=>({id:'b'+(++idN),v:t.v,c:t.c,r:t.r})):genPile(pairVals(r.n),r.h);
     r.n0=list.length;
     const p={};list.forEach(b=>{p[b.id]={dx:0,dy:ROWS+3,dur:fallDur(ROWS+3),delay:b.c*70+b.r*90+Math.random()*60,land:true}});
@@ -630,7 +695,6 @@ function App(){
     m.elapsed=0;m.retreat=false;m.active=true;m.nextGrowl=performance.now()+6000;
     if(DESERT){
       m.dur=Math.max(18,(pace||8)*1.2*r.pairs);
-      say(instruction(target));
     }else if(realI===0){
       if(!learned.current.monster){learn('monster');await say('זהירות, מפלצת! מפוצצים את כל הסלעים לפני שהיא מגיעה. גוררים כל סלע אל התאום שלו, שביחד הם 10.')}
       else quiet('עוד סלעים בדרך! מצמידים תאומי עשר.');
@@ -812,7 +876,7 @@ function App(){
       window.KidodoMusic?.sound(true);
       loadVoice();
       const text=pendingVoice.current;
-      if(text&&tts()&&performance.now()-retryAt>700&&R.current.phase==='play'&&text===instruction(target)){
+      if(text&&tts()&&performance.now()-retryAt>700&&['ice','play'].includes(R.current.phase)&&text===instruction(target)){
         retryAt=performance.now();
         pendingVoice.current=null;
         say(text);
@@ -825,7 +889,7 @@ function App(){
   function toggleSound(){const v=!sound;setSound(v);soundOn=v;if(v)audio();else pendingVoice.current=null;window.KidodoMusic&&KidodoMusic.sound(v);if(!v&&hasTTS)try{speechSynthesis.cancel()}catch(e){}}
   useEffect(()=>()=>{hush();clearTimeout(hintT.current)},[]);
   useEffect(()=>{if(KP.claimCorner)KP.claimCorner()},[]);
-  useEffect(()=>{if(KP.onResume)KP.onResume(()=>{if(R.current.round&&(DESERT||R.current.round.tut)&&R.current.phase==='play'&&lastSay.current&&!dragRef.current)say(lastSay.current)})},[]);
+  useEffect(()=>{if(KP.onResume)KP.onResume(()=>{if(R.current.round&&(DESERT||R.current.round.tut)&&['ice','play'].includes(R.current.phase)&&lastSay.current&&!dragRef.current)say(lastSay.current)})},[]);
   useEffect(()=>{start()},[]);
   useEffect(()=>{if(/[?&]debug=1/.test(location.search))window.__twins={caught:()=>caughtRef.current(),R,mon}},[]);   // tests only
 
@@ -871,6 +935,7 @@ function App(){
     <div className="world front" style={wstyle}>
       {decor.filter(d=>!d.tall).map(d=><div key={d.key} className="hov" data-hop="" style={{left:d.x,top:baseY+4-d.h}}><Decor spec={d.spec} h={d.h} seed={Math.abs(d.x>>3)}/></div>)}
     </div>
+    {gate&&<IceGate gate={gate} w={PCOLS*cell} h={ROWS*cell} x={gx} y={baseY-ROWS*cell}/>}
     <div className={'pile'+(jolt?' shake':'')} style={{width:W,height:H}}>
       {blocks.map(b=><Block key={b.id} b={b} cell={cell} x={cx(b.c)} y={cy(b.r)} dragging={drag===b.id} refFn={el=>{if(el)blkEls.current[b.id]=el;else delete blkEls.current[b.id]}}
         onDown={e=>blkDown(e,b)} onMove={blkMove} onUp={blkUp}/>)}
