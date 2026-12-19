@@ -692,3 +692,9 @@
 .course-entry-footer a{color:var(--muted);font-size:15px;min-height:44px;display:inline-flex;align-items:center}
 .course-entry-other summary{cursor:pointer;color:var(--muted);font-size:15px;min-height:44px;padding-block:12px}
 .course-entry-other form+form{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+
+/* מסך מלא של התנסות: clip-path של הלוח (פינות חתוכות) חותך גם אלמנט fixed, והשכבה של השלב נמוכה מהכותרת */
+.m-stage:has([data-big]){clip-path:none!important}
+.m-act:has([data-big]){z-index:100}
+.m-act:has([data-big]) .m-back{position:fixed;top:max(12px,env(safe-area-inset-top));z-index:70}
+.m-act:has([data-big]) .m-script{display:none}

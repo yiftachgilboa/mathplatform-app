@@ -69,6 +69,11 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
     sync()
   }, [sync])
 
+  // טלפון: כל כניסה לפעילות היא מסך מלא (שכבה על כל המסך; ה-X של השלב נשאר מעליה)
+  useEffect(() => {
+    if (autoPlay && window.matchMedia('(max-width:699px)').matches) setBig(true)   // eslint-disable-line react-hooks/set-state-in-effect
+  }, [autoPlay])
+
   // מסך אחר עלה על הקורס (במסך מלא הוא לא מכסה את המשחק)
   const covered = paused && !big
   useEffect(() => { if (covered) stop() }, [covered, stop])   // eslint-disable-line react-hooks/set-state-in-effect
