@@ -458,7 +458,7 @@
       }
     }
   ],
-  "lead": { "href": "/practices/shop.html", "keys": ["elevator", "reduction", "inversion"] },
+  "lead": { "href": "/practices/shop.html", "keys": ["stairs", "elevator", "reduction", "descent", "inversion", "slide", "jumps"] },
   "rotation": [
     { "href": "/practices/shop.html", "keys": "all" },
     { "href": "/practices/pop.html", "keys": "all" },
