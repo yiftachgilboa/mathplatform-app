@@ -149,6 +149,29 @@ function pieceSentences() {
   return out
 }
 
+/* ---------- 1b''. games whose sentences sit in a LINES table (kind → texts or (g, m) => text), picked at random:
+ * every text with every value it can get. file: the game; voice(kind): who says that kind; g: the grammatical gender
+ * (f, m) => one of them; ms: the values of m. */
+const LINE_SETS = [
+  // הקופה: the hero (the cashier) a woman, every customer a man (Yiftach, 19.12.2026); m = the money in the change lessons
+  { file: 'shop.html', voice: k => (k === 'next' || k === 'give' ? 'jessica' : 'george'), g: (f, m) => m, ms: range(5, 10) },
+]
+function lineSetSentences() {
+  const out = []
+  for (const t of LINE_SETS) {
+    const src = readFileSync(path.join(ROOT, 'practices', t.file), 'utf8')
+    const line = n => src.match(new RegExp(`^const ${n}=.*$`, 'm'))?.[0] ?? ''
+    const ctx = [...['UNITS', 'TEENS', 'TENS', 'UNITS_M', 'WORDS', 'SPOKEN'].map(line), src.match(/^function numHe\(n\)\{[\s\S]*?^\}/m)?.[0] ?? '',
+      line('toSpeech'), src.match(/^const LINES=\{[\s\S]*?^\};/m)[0], '[toSpeech, LINES]'].join('\n')
+    const [toSpeech, LINES] = vm.runInNewContext(ctx)
+    for (const [kind, list] of Object.entries(LINES)) for (const v of list) {
+      const texts = typeof v !== 'function' ? [v] : v.length > 1 ? t.ms.map(m => v(t.g, m)) : [v(t.g)]
+      for (const text of new Set(texts)) out.push({ v: t.voice(kind), text: cleanText(spokenNumbers(toSpeech(text))), from: `${t.file} (${kind})` })
+    }
+  }
+  return out
+}
+
 /* ---------- 1c. the numbers: a sentence with numbers is put together in the game from pieces (kidodo-practice.js,
  * withNumbers) — the text between the numbers is noted when it is said, the numbers are known ahead (each game's SPOKEN).
  * A piece in [brackets] is cut out of the sentence around it (recordCut), so it keeps the tone of its place in a sentence. */
@@ -281,7 +304,7 @@ async function recordCut(id, marked, local) {
 
 /* ---------- run ---------- */
 const want = new Map()   // key v/hash → { v, text, from, missing? }
-for (const s of [...gameSentences(), ...templateSentences(), ...pieceSentences(), ...numberWords(), ...guideSentences()]) want.set(`${s.v}/${sha1(s.text)}`, s)
+for (const s of [...gameSentences(), ...templateSentences(), ...lineSetSentences(), ...pieceSentences(), ...numberWords(), ...guideSentences()]) want.set(`${s.v}/${sha1(s.text)}`, s)
 const notes = {}
 for (const v of Object.keys(VOICE_NAMES)) {
   notes[v] = (await list(`tts/missing/${v}`)).filter(n => n.endsWith('.txt'))
