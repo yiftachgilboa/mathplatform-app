@@ -143,7 +143,8 @@ const CFG={
   BUBBLE_HOLD_MS:2000,            // a line's bubble closes this long after it is read
   CUST_HOLD_MS:250,               // the customer's question / hint: its bubble goes right after it is read (the screen keeps the sum)
   CUST_STEP_MS:1100,              // wide screens: the customer's walk from beside its products to its place
-  WIDE_REG:1.5,                   // wide screens: the register this much bigger, at the side of the hero
+  WIDE_REG:1.5,
+  NEAR:.26,                       // wide: the right product's edge this far left of the hero's middle (part of its box width)                   // wide screens: the register this much bigger, at the side of the hero
   WALK_MS:1500,                   // a customer walks in (and out) in this long
   SHOW_EX:true,                   // the register's screen shows the sum (6 + 3 =) while they type; false = only what they type
   MAN_PITCH:.85,                  // the customers talk in the man's voice (pitch < .95 = George)
@@ -381,7 +382,10 @@ function App(){
   const ctop=Math.round(S*.6), cdep=Math.round(18*k+6);
   const unit=Math.round(Math.max(118,220*k));            // a character of size 100 (the hero, a buddy) is this tall
   const wide=W>H&&W>=700;                                  // a computer / a phone on its side
-  const custX=Math.round(ox+cw*(W<560?.32:wide?.28:.4));let regX=Math.round(ox+cw*(W<560?.75:.72));
+  // wide: the hero at the side of a big register on the right, the customer's products right up to the hero (the right one just left of it)
+  const hw0=Math.round(Math.round(HERO_VB[3]*unit/STAND_H*CFG.HERO_K)*HERO_AR), regWw=Math.round(Math.max(168,216*k)*CFG.WIDE_REG), ps0=Math.round(Math.max(48,70*k));
+  const heroXw=Math.round(Math.min(ox+cw*.74,W-16-regWw-hw0*.34));
+  const custX=Math.round(wide?heroXw-hw0*CFG.NEAR-ps0*1.45:ox+cw*(W<560?.32:.4));let regX=Math.round(ox+cw*(W<560?.75:.72));
   const regW0=Math.round(Math.max(168,216*k)), regH0=Math.round(regW0*REG_VB[3]/REG_VB[2]);   // the hero's height is set by this one
   let regW=wide?Math.round(regW0*CFG.WIDE_REG):regW0;
   const ps=Math.round(Math.max(48,70*k));                // a product
@@ -393,7 +397,7 @@ function App(){
   const hs=Math.round(HERO_VB[3]*pxu*CFG.HERO_K), hw=Math.round(hs*HERO_AR), regTop=Math.round(ctop+cdep*.6-regH0);
   // wide: the register to the right of the hero's head, bigger (its screen big and readable)
   let heroX=regX;
-  if(wide){heroX=Math.round(Math.min(ox+cw*.74,W-16-regW-hw*.34));regX=Math.round(heroX+hw*.34+regW/2)}
+  if(wide){heroX=heroXw;regX=Math.round(heroX+hw*.34+regW/2)}
   const regH=Math.round(regW*REG_VB[3]/REG_VB[2]);
   const heroTop=Math.round(regTop+regH0*CFG.HERO_HAIR-(SIT_BOX[1]-HERO_VB[1])*pxu*CFG.HERO_K), seatY=Math.round(heroTop+(SIT_BOX[1]+SIT_BOX[3]*CFG.SEAT_AT-HERO_VB[1])*pxu*CFG.HERO_K), seatW=Math.round(hw*.8), backH=Math.round(hs*CFG.BACK_H);
   // a customer: its standing body CFG.ABOVE above the counter, centred on custX
