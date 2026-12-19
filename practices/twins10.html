@@ -173,6 +173,7 @@ const occMap=(list,skip)=>{const o={};list.forEach(b=>{if(b.id!==skip)o[key(b.c,
 /* a hint: the two twins that are closest, and a straight path (one turn at most) that brings one next to the other */
 function findMove(list){let best=null;
   for(const a of list)for(const b of list){if(a===b||a.v+b.v!==target)continue;
+    if(DESERT&&Math.abs(a.c-b.c)+Math.abs(a.r-b.r)===1)return {d:1,id:a.id,v:a.v,path:[[a.c,a.r],[b.c,b.r]]};
     for(const [dc,dr] of DIRS){const c=b.c+dc,r=b.r+dr;if(c<0||c>=GC||r<0||r>=ROWS||(c===a.c&&r===a.r))continue;
       const d=Math.abs(c-a.c)+Math.abs(r-a.r);
       if(!best||d<best.d)best={d,id:a.id,v:a.v,path:[[a.c,a.r],...(a.c!==c&&a.r!==r?[[c,a.r]]:[]),[c,r]]}}}
@@ -818,11 +819,11 @@ function App(){
       R.current.blocks=moved;
       await popPairs([[moved.find(b=>b.id===d.id),hit]],1,alive,true);
       if(!alive())return;
-      await chain(2,alive);
+      if(!DESERT)await chain(2,alive);
     }else{     // let go: it settles from where it is drawn, then everything falls
       sfx.drop();
       await fallTo(moved,{[d.id]:{dx:d.vx-c,dy:d.vy-r}},alive);if(!alive())return;
-      await chain(1,alive);
+      if(!DESERT)await chain(1,alive);
     }
     if(!alive())return;
     busy.current=false;
