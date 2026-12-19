@@ -48,8 +48,10 @@ header{position:absolute;right:14px;top:10px;display:flex;align-items:center;z-i
 .tag{position:absolute;top:-6%;right:-14%;display:flex;align-items:baseline;gap:1px;background:#fff;color:var(--ink);font-weight:500;line-height:1;border-radius:14px;padding:.18em .38em .2em;box-shadow:0 3px 0 rgba(120,70,20,.28);transform:rotate(-6deg);direction:ltr}
 .tag small{display:inline-block;overflow:hidden;max-width:1em;font-size:.55em;color:#7a8088;animation:shekOut .5s 5s forwards}
 @keyframes shekOut{to{max-width:0;opacity:0}}
-.tag.money{background:#EAF7EF;color:#14774a}
-.bag{line-height:0;will-change:transform;pointer-events:none}
+.tag.money{background:#FFF6D8;color:#C98A0A}
+.money{position:absolute;z-index:8;line-height:0;pointer-events:none;transition:left .6s cubic-bezier(.4,0,.3,1),top .6s cubic-bezier(.4,0,.3,1),transform .6s,opacity .35s}
+.money .tag{top:-30%;right:-22%}
+.bag{line-height:0;will-change:transform;pointer-events:none;transform-origin:50% 100%}
 .prod.jump{z-index:6}
 .bag.in{animation:bagIn .45s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes bagIn{from{transform:translateY(-30px) scale(.4);opacity:0}}
@@ -134,7 +136,7 @@ const {useState,useEffect,useRef,useMemo} = React;
 /* ---------- the game's numbers — change them here, not in the logic ---------- */
 const CFG={
   CUSTOMERS:5,                    // five customers, one sum each, then the treasure chest
-  HINT_AFTER:2,                   // after this many wrong sums the keys turn into three answers (until the right one)
+  HINT_AFTER:1,                   // after this many wrong sums the keys turn into three answers (until the right one)
   BUBBLE_HOLD_MS:2000,            // a line's bubble closes this long after it is read (the question stays until it is answered)
   WALK_MS:1500,                   // a customer walks in (and out) in this long
   SHOW_EX:true,                   // the register's screen shows the sum (6 + 3 =) while they type; false = only what they type
@@ -143,7 +145,9 @@ const CFG={
   HERO_K:1.15,
   HERO_HAIR:.42,                  // the hero sits so high that its hair reaches this far down the register (0 = its top), by the screen's line
   SEAT_AT:.66,                    // the stool's top, down the sitting hero (0 = the top of its hair)
-  HERO_TURN:.5,                   // sitting, the hero turns this much toward the customer
+  HERO_TURN:.7,
+  HERO_TILT:7,                    // sitting, the hero leans this many degrees toward the customer
+  HAND:[.27,.85],                   // where the hero holds the customer's money: from its middle toward the customer, down from its top (parts of its box)                   // sitting, the hero turns this much toward the customer
   BAG_JUMP_MS:1300,               // a product's jump into the bag (slow, to enjoy)                    // the hero, near us, is bigger than the customers                  // a male customer talks in the man's voice (pitch < .95 = George)
 };
 
@@ -210,9 +214,11 @@ const CUSTOMERS=[
   {who:'rabbit',g:'f',make:o=>LP.make.critter({...o,size:108,kind:'rabbit'})},
   {who:'monster',g:'m',make:o=>LP.make.critter({...o,size:100,kind:'monster'})},
 ];
-let lastWho=null;
+let custQ=[];   // this game's customers: shuffled, each one once (CUSTOMERS has more than CFG.CUSTOMERS)
+function newCustomers(){custQ=[...CUSTOMERS].sort(()=>Math.random()-.5)}
 function makeCustomer(){
-  const c=QS.get('who')?CUSTOMERS.find(x=>x.who===QS.get('who'))||CUSTOMERS[0]:pick(CUSTOMERS.filter(x=>x.who!==lastWho));lastWho=c.who;
+  if(!custQ.length)newCustomers();
+  const c=QS.get('who')?CUSTOMERS.find(x=>x.who===QS.get('who'))||CUSTOMERS[0]:custQ.shift();
   const tint=c.tint?pick(c.tint):null, side=Math.random()<.5?-1:1;
   const build=p=>c.make({pose:p.pose,t:p.t,rot:p.rot,expression:p.expression,gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows},tint);
   const vb=lpBox(['stand','walk','hold','holdBoth','think'].flatMap(pose=>[0,.25,.5].map(t=>build({pose,t,rot:0}))),A_OBJ,.03,0);
@@ -266,11 +272,6 @@ function Prod({p,x,y,ps,tagF,from,into,peak}){
   return <div ref={ref} className={'prod hov'+(p.state==='in'?' in':' jump')} data-hop={p.state==='in'?'':undefined} style={{left:x,top:y,width:ps,height:ps,'--fx':from[0]+'px','--fy':from[1]+'px'}}>
     <ProdArt k={p.k} s={ps}/>{p.state==='in'&&<span className="tag" style={{fontSize:tagF}}><small>₪</small>{p.price}</span>}</div>;
 }
-/* the customer's money (the change lessons): a stack of silver shekels with a tag */
-const MONEY=P('8,40 30,34 52,40 30,46','#E3E8EE')+P('8,40 30,46 30,52 8,46','#B4BEC9')+P('30,46 52,40 52,46 30,52','#98A4B1')
-  +P('10,31 31,25 51,31 31,37','#EEF1F5')+P('10,31 31,37 31,42 10,37','#BCC5CF')+P('31,37 51,31 51,36 31,42','#A0ACB8')
-  +P('12,22 32,16 50,22 32,28','#F6F8FA')+P('12,22 32,28 32,33 12,28','#C6CED7')+P('32,28 50,22 50,27 32,33','#AAB5C0')+P('24,21 32,19 40,21 32,24','#D9DFE6');
-const MoneyArt=({s})=><svg width={s} height={s} viewBox="0 0 60 60" style={{display:'block'}} dangerouslySetInnerHTML={{__html:MONEY}}/>;
 /* the paper bag */
 const BAG_BACK='<path d="M28 15 Q39 -1 50 15" fill="none" stroke="#9a6a35" stroke-width="2.6"/>'+P('10,22 44,22 54,15 20,15','#6E4A22')+P('20,15 54,15 54,17 22,17','#8a5a2a');
 const BAG_FRONT=P('10,22 44,22 46,68 8,68','#D7A25E')+P('44,22 54,15 56,61 46,68','#B9843F')+P('10,22 44,22 44,27 10,27','#E6B676')+P('8,46 46,46 46,52 8,52','#3D6FE0')+P('46,46 55.3,40 55.6,46 46,52','#2D57C2')
@@ -381,6 +382,7 @@ function App(){
   async function start(){
     audio();hush();
     const g=G.current, run=++g.run;
+    newCustomers();
     Object.assign(g,{stats:{answers:0,correct:0,wrong:0,hinted:0,t0:Date.now()},wrongQ:0,typed:'',heroPose:'walk',heroRot:-Math.PI/2,resolve:null});
     coinsRef.current=0;setCoins(0);setBumpN(0);setServed(0);setEndStage(null);setLidOpen(false);setChestHand(false);setLeaving(false);setPadHand(false);
     setCust(null);setProds([]);setMoney(null);setBag(null);setQ(null);setScr({ex:'',typed:'',st:''});setMode('keys');setBubble(null);setPhase('intro');
@@ -432,8 +434,10 @@ function App(){
     }else{
       setProds([{id:1,k:ks[0],price:qq.p,slot:0,state:'in'}]);sfx.put();await wait(380);if(!alive(run))return;
       sfx.beep();setScr(s=>({...s,ex:`${qq.p}`}));
-      setMoney({m:qq.m,state:'in'});sfx.coins();await wait(380);if(!alive(run))return;
+      setMoney({m:qq.m,state:'in'});sfx.coins();await wait(520);if(!alive(run))return;
       setScr(s=>({...s,ex:`${qq.m} − ${qq.p} =`}));
+      setMoney(m=>m&&{...m,state:'push'});sfx.tap();await wait(650);if(!alive(run))return;   // pushed along the counter to the hero
+      g.heroPose='sitHoldL';setMoney(m=>m&&{...m,state:'held'});await wait(450);if(!alive(run))return;
     }
     g.custPose='stand';
     // the question: the keys work at once (a child who already knows does not wait)
@@ -448,19 +452,23 @@ function App(){
     if(tut.current){tut.current=false;KP.learn&&KP.learn('shop')}
     await wait(500);if(!alive(run))return;
     if(qq.op==='sub'){   // the money into the register, the change back to the customer
-      setMoney(m=>m&&{...m,state:'toreg'});sfx.coins();await wait(550);if(!alive(run))return;
-      setMoney({m:qq.ans,state:'change'});sfx.drawer();await wait(700);if(!alive(run))return;
-      setMoney(m=>m&&{...m,state:'taken'});await wait(450);if(!alive(run))return;
+      const t=countRef.current.getBoundingClientRect(), b=boardRef.current.getBoundingClientRect();
+      setMoney(m=>m&&{...m,state:'chest',to:[t.left+t.width/2-b.left,t.top+t.height/2-b.top]});sfx.coins();await wait(650);if(!alive(run))return;
+      coinsRef.current++;setCoins(coinsRef.current);setBumpN(n=>n+1);sfx.coin();
+      setMoney({m:qq.ans,state:'give'});sfx.drawer();await wait(80);if(!alive(run))return;   // the change: from the hero's hand to the customer
+      setMoney(m=>m&&{...m,state:'change'});await wait(700);if(!alive(run))return;
+      g.heroPose='sit';setMoney(m=>m&&{...m,state:'taken'});await wait(500);if(!alive(run))return;
       setMoney(null);
+    }else{
+      g.custPose='hold';
+      await wait(300);if(!alive(run))return;
+      await payCoin();if(!alive(run))return;
     }
-    g.custPose='hold';
-    await wait(300);if(!alive(run))return;
-    await payCoin();if(!alive(run))return;
     g.custPose='stand';
     setBag('counter');sfx.rustle();await wait(420);if(!alive(run))return;
     g.heroPose='sitType';
     const n=qq.op==='add'?2:1;
-    for(let j=0;j<n;j++){setProds(p=>p.map((x,ii)=>ii===j?{...x,state:'tobag'}:x));sfx.hop();await wait(CFG.BAG_JUMP_MS);if(!alive(run))return;sfx.rustle();setBag('hop');await wait(300);setBag('counter');if(!alive(run))return}
+    for(let j=0;j<n;j++){setProds(p=>p.map((x,ii)=>ii===j?{...x,state:'tobag'}:x));sfx.hop();await wait(CFG.BAG_JUMP_MS);if(!alive(run))return;sfx.rustle();bagHop();await wait(300);if(!alive(run))return}
     g.heroPose='sit';
     say(line('give'),{who:'hero'});
     await wait(400);if(!alive(run))return;
@@ -472,10 +480,13 @@ function App(){
     const cs2=custSize(d), gm2=geo.current, out=d.side<0?gm2.W-gm2.custX+cs2.w:-(gm2.custX+cs2.w);
     sfx.door();
     await walk(custRef.current,0,out,CFG.WALK_MS);if(!alive(run))return;
+    if(custRef.current)custRef.current.style.visibility='hidden';
     setCust(null);setProds([]);setBag(null);setQ(null);setScr({ex:'',typed:'',st:''});
     await wait(200);
   }
   /* the customer's coin: straight up to the counter in the bar */
+  function bagHop(){[bagBackRef.current,bagRef.current].forEach(el=>el&&el.animate([{transform:'scale(1)'},{transform:'scale(1.1,.88)',offset:.4},{transform:'scale(1)'}],{duration:320,easing:'ease-out'}))}
+  const bagBackRef=useRef(null);
   async function payCoin(){
     const g=G.current, c=custRef.current&&custRef.current.getBoundingClientRect(), h=heroRef.current&&heroRef.current.getBoundingClientRect();
     if(!c||!h)return;
@@ -564,7 +575,7 @@ function App(){
     if(ph==='win'){const e=endStageRef.current;return e==='chest'?{rot:Math.PI,pose:'sit',expression:'joy',look:null,idle:true}:{rot:0,pose:'sitCheer',expression:'joy',look:[0,0]}}
     // from behind: the body turns a little toward the customer, the eyes follow what happens
     const at=mid(custRef.current,.3)||mid(regRef.current,.3), L=look(el,at)||[0,-.2];
-    const rot=g.heroPose==='walk'?g.heroRot:Math.PI+CFG.HERO_TURN*(custX<heroX?-1:1);
+    const rot=g.heroPose==='walk'?g.heroRot:Math.PI+CFG.HERO_TURN*(custX<heroX?1:-1);
     return {rot,pose,look:[-L[0]*.6,L[1]],talking,expression:ph==='ask'&&g.wrongQ?'puzzled':'happy',idle:pose==='sit'&&!talking};
   }
   function custInput(el){
@@ -579,7 +590,7 @@ function App(){
   }
 
   /* ---------- render ---------- */
-  const cs=cust?custSize(cust.d):null, bagOn=bag==='counter'||bag==='hop';
+  const cs=cust?custSize(cust.d):null, bagOn=bag==='counter';
   const bubbleEl=(()=>{
     if(!bubble)return null;
     if(bubble.who==='cust'&&cs){
@@ -609,22 +620,24 @@ function App(){
       <div className="main">
         <div className="board" ref={boardRef}>
           <WallBG W={W} H={H} top={ctop} cx={custX} cw={unit}/>
-          {cust&&<div ref={custRef} className="cust hov" data-hop="" style={{left:custX-cs.dx,top:cs.top,width:cs.w,height:cs.h}}>
+          {cust&&<div ref={custRef} className="cust hov" data-hop="" style={{left:custX-cs.dx,top:cs.top,width:cs.w,height:cs.h,transform:`translateX(${cust.d.side<0?-(custX+cs.w):W-custX+cs.w}px)`}}>
             <Actor key={cust.d.id} vb={cust.d.vb} w={cs.w} h={cs.h} acts={CUST_ACTS} turn={.35} make={cust.d.build} input={custInput}/>
             {bag==='carried'&&<div className="carry" style={{left:cs.hand[0]-bagW*.2,top:cs.hand[1]}}><BagArt s={bagW*.9}/></div>}
           </div>}
           <div className="ctop" style={{top:ctop,height:cdep}}/>
           <div className="cfront" style={{top:ctop+cdep}}/>
-          {bagOn&&<div className={'bag in'+(bag==='hop'?' hop':'')} style={{left:bagX-bagW/2,top:bagY,width:bagW,zIndex:5}}><BagArt s={bagW} part="back"/></div>}
+          {bagOn&&<div ref={bagBackRef} className="bag in" style={{left:bagX-bagW/2,top:bagY,width:bagW,zIndex:5}}><BagArt s={bagW} part="back"/></div>}
           {prods.map(p=><Prod key={p.id} p={p} x={slots[p.slot]-ps/2} y={prodY} ps={ps} tagF={tagF} from={[custX-slots[p.slot],-ps*1.4]}
             into={[bagX-slots[p.slot],bagY+bagH*.6-(prodY+ps/2)]} peak={bagY-ps*.9-(prodY+ps/2)}/>)}
-          {money&&(()=>{const x=slots[1]-ps/2, y=prodY;
-            const tf=money.state==='toreg'?`translate(${regX-slots[1]}px,${-regH*.3}px) scale(.4)`:money.state==='change'?`translate(${(regX-slots[1])*.45}px,0)`:money.state==='taken'?`translate(${custX-slots[1]}px,${-ps}px) scale(.4)`:undefined;
-            return <div key={money.state==='change'?'ch':'m'} className={'prod hov'+(money.state==='in'?' in':'')} data-hop="" style={{left:x,top:y,width:ps,height:ps,'--fx':(custX-slots[1])+'px','--fy':-ps*1.4+'px',transform:tf,
-              transition:'transform .5s cubic-bezier(.5,0,.5,1),opacity .3s',opacity:money.state==='toreg'||money.state==='taken'?0:1,
-              animation:money.state==='change'?'bagIn .45s cubic-bezier(.3,1.5,.5,1) both':undefined}}>
-              <MoneyArt s={ps}/><span className="tag money" style={{fontSize:tagF}}><small>₪</small>{money.m}</span></div>})()}
-          {bagOn&&<div ref={bagRef} className={'bag in'+(bag==='hop'?' hop':'')} style={{left:bagX-bagW/2,top:bagY,width:bagW,zIndex:7}}><BagArt s={bagW} part="front"/></div>}
+          {money&&(()=>{const mw=ps*.95, mh=mw*STACK_VB[3]/STACK_VB[2], st=money.state, dir=custX<heroX?-1:1;
+            const hand=[heroX+dir*hw*CFG.HAND[0],heroTop+hs*CFG.HAND[1]], onCounter=ctop+cdep*.55;
+            const [cx,by]=st==='in'?[slots[1],onCounter]:st==='push'?[heroX+dir*hw*.62,onCounter]:st==='held'||st==='give'?hand
+              :st==='chest'?[money.to[0],money.to[1]+mh*.2]:st==='change'?[slots[1],onCounter]:[custX,cs?cs.hand[1]:onCounter];
+            return <div key={st==='give'||st==='change'||st==='taken'?'ch':'m'} className={'money'+(st==='in'?' prod in':'')}
+              style={{left:cx-mw/2,top:by-mh,width:mw,'--fx':(custX-slots[1])+'px','--fy':-ps*1.4+'px',
+                transform:st==='chest'?'scale(.35)':st==='taken'?'scale(.5)':st==='held'||st==='give'?'scale(.85)':undefined,opacity:st==='chest'||st==='taken'?0:1}}>
+              <MoneyArt s={mw} m={money.m}/>{st!=='chest'&&<span className="tag money" style={{fontSize:tagF}}><small>₪</small>{money.m}</span>}</div>})()}
+          {bagOn&&<div ref={bagRef} className="bag in" style={{left:bagX-bagW/2,top:bagY,width:bagW,zIndex:7}}><BagArt s={bagW} part="front"/></div>}
           <div ref={regRef} className="reg hov" data-hop="" style={{left:regX-regW/2,top:ctop+cdep*.6-regH,width:regW,height:regH}}>
             <RegArt w={regW}/>
             <div className={'scr'+(scr.st?' '+scr.st:'')} key={scr.st==='bad'?'b'+scr.typed:'s'} style={{left:regW*.17,top:regH*.06,width:regW*.66,height:regH*.3,fontSize:scrF}}>
@@ -634,7 +647,7 @@ function App(){
           </div>
           <div className="seat" style={{left:heroX-seatW/2,top:seatY,width:seatW,height:Math.max(20,S-seatY+20)}}><SeatArt w={seatW}/></div>
           <div ref={heroRef} className="hero hov" data-hop="" style={{left:heroX-hw/2,top:heroTop,width:hw,height:hs,zIndex:heroFront?7:5}}>
-            <div ref={hopRef}><div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div>
+            <div ref={hopRef}><div style={{transform:`rotate(${heroFront&&phase!=='win'?(custX<heroX?-1:1)*CFG.HERO_TILT:0}deg)`,transformOrigin:'50% 80%',transition:'transform .6s'}}><div className={endStage==='coins'||endStage==='done'?'winhop':''}><Hero s={hs} input={heroInput}/></div></div></div></div>
           {endStage&&(()=>{const c=Math.round(Math.min(110,unit*.42));return <button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
             style={{left:Math.round(custX-c/2),top:ctop+cdep*.6-c*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={c}/></button>})()}
           {bubbleEl}
@@ -777,6 +790,8 @@ const sitOf=base=>t=>({...LP.poses[base](t),...SIT_LEGS,bob:-.16+.004*Math.sin(t
 LP.poses.sit=t=>({armL:.55,armR:.55,elbowL:.8,elbowR:.8,sideL:.25,sideR:.25,...SIT_LEGS,bob:-.16+.004*Math.sin(t*2.2)});
 LP.poses.sitType=t=>{const w=Math.sin(t*16);return {armL:.95+.15*w,armR:.95-.15*w,elbowL:.9,elbowR:.9,sideL:.2,sideR:.2,...SIT_LEGS,bob:-.16}};
 LP.poses.sitHold=sitOf('hold');
+/* holding the customer's money up in the hand on the customer's side (the left one, seen from behind) */
+LP.poses.sitHoldL=t=>({sideL:2.2,armL:.15,elbowL:.2,elbowSideL:.55,armR:.55,sideR:.25,elbowR:.8,...SIT_LEGS,bob:-.16+.004*Math.sin(t*2.2)});
 LP.poses.sitCheer=sitOf('cheer');
 LP.poses.sitWave=sitOf('wave');
 function lpMarkup(obj,a){const cam=LP.camera({a});return LP.draw(obj,cam)+LP.face(obj,cam)}
@@ -794,13 +809,23 @@ function Actor({vb,w,h,make,input,acts,turn,rest}){
   return <div ref={ref} data-lp="" style={LP.frame(vb,w,h)}/>;
 }
 
+/* the customer's money: our gold coins lying in a stack (the library's coin, laid on its back) */
+function coinStack(n){const meshes=[], S=40, r=S/2, t=S*.14, rand=LP.rng(n*7+3);
+  for(let i=0;i<n;i++){const c=LP.make.coin({size:S,seed:i+1}), jx=(rand()-.5)*S*.12, jy=(rand()-.5)*S*.12;
+    c.meshes.forEach(m=>{m.v=m.v.map(([x,y,z])=>[x+jx,z-r+jy,-y+t/2+i*t*1.02]);m.center=[jx,jy,t/2+i*t*1.02];meshes.push(m)})}
+  return {meshes,x:0,y:0,z:0,r:S*.5}}
+const STACK_N=m=>Math.max(2,Math.min(6,Math.ceil(m/2)));
+const STACK_VB=lpBox([coinStack(6)],A_OBJ,.04);
+const STACK_SVG={};
+const MoneyArt=({s,m})=>{const n=STACK_N(m), k='n'+n;if(!STACK_SVG[k])STACK_SVG[k]=lpMarkup(coinStack(n),A_OBJ);
+  return <svg width={s} height={s*STACK_VB[3]/STACK_VB[2]} viewBox={STACK_VB.join(' ')} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:STACK_SVG[k]}}/>};
 const COIN_OBJ=LP.make.coin({size:40,rot:.45}), COIN_VB=lpBox([COIN_OBJ],A_OBJ,.03);
 const COIN_SVG=`<svg width="30" height="30" viewBox="${COIN_VB.join(' ')}" style="display:block;overflow:visible">${lpMarkup(COIN_OBJ,A_OBJ)}</svg>`;
 
 /* the hero: the child's own character (the shop), only through LP.hero */
 let LOOK=(window.KidodoPractice&&window.KidodoPractice.look&&window.KidodoPractice.look())||{};
 function useLook(){const [v,setV]=useState(0);useEffect(()=>{const K=window.KidodoPractice;if(K&&K.onLook)K.onLook(l=>{LOOK=l;setV(n=>n+1)})},[]);return v}
-const HERO_VB=lpBox(['stand','walk','jump','sit','sitHold','sitCheer'].flatMap(p=>[0,.17,.33,.5].map(t=>LP.hero({},{pose:p,t,rot:0}))),A_OBJ,.02,0);
+const HERO_VB=lpBox(['stand','walk','jump','sit','sitHold','sitHoldL','sitCheer'].flatMap(p=>[0,.17,.33,.5].map(t=>LP.hero({},{pose:p,t,rot:0}))),A_OBJ,.02,0);
 const HERO_AR=HERO_VB[2]/HERO_VB[3];
 const STAND_H=lpBox([LP.hero({},{pose:'stand',t:0,rot:0})],A_OBJ,0,0)[3], SIT_BOX=lpBox([LP.hero({},{pose:'sit',t:0,rot:Math.PI})],A_OBJ,0,0);
 const HERO_ACTS=[{pose:'sitWave',expression:'happy',ms:1600},{expression:'joy',ms:1500},{expression:'surprised',ms:1200}];
