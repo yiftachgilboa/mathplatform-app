@@ -366,7 +366,7 @@
       "stages": {
         "video": { "src": "lessons/01/explain-v4.mp4", "poster": "lessons/01/explain-v4.webp" },
         "interactive": { "page": "/practices/decomposition.html" },
-        "practice": { "gameId": "bridge10", "href": "/practices/bridge10.html" },
+        "practice": { "gameId": "desert-pairs", "href": "/practices/desert-pairs.html" },
         "test": { "page": "/practices/penalty-decomp.html", "passScore": 0.8 }
       }
     },

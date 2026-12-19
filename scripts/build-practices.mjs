@@ -26,7 +26,7 @@ writeFileSync(join(root, 'public', 'art', 'lowpoly.js'), `/* generated from art/
 
 // one source, more pages: the page reads its own name (pirates-add.html = addition) — a page of its own = a game id of its own
 // in the course and on MATHPLATFORM (kidodo-<name>)
-const ALIASES = { 'pirates.html': ['pirates-add.html'],
+const ALIASES = { 'twins10.html': ['desert-pairs.html'], 'pirates.html': ['pirates-add.html'],
   'jumps.html': ['jumps-learn.html'],   // the jumps key: the practice (stage 2) is the game's tower with the three steps of the flashlight (the page's name)
   // the penalty test, one page per lesson (the page's name picks the exercises; penalty.html = the stairs)
   'penalty.html': ['elevator', 'decomp', 'twins', 'reduction', 'descent', 'inversion', 'gluing', 'thief', 'slide', 'jumps'].map(k => `penalty-${k}.html`) }
