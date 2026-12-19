@@ -1,4 +1,5 @@
 'use client'
+import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import { PlayIcon } from './art'
 import LessonArt from './LessonArt'
@@ -17,14 +18,21 @@ export default function VideoStage({ lessonId, src, poster, tint, playLabel, sta
 }) {
   const [playing, setPlaying] = useState(autoStart && !!src)
   const [failed, setFailed] = useState(!src)
+  // טלפון: הסרטון בשכבה על כל המסך (פורטל ל-body, כמו ב-PracticeStage)
+  const [portal] = useState(() => autoStart && typeof window !== 'undefined' && window.matchMedia('(max-width:699px)').matches)
+  useEffect(() => {
+    if (!portal || !playing) return
+    document.body.dataset.kdFull = '1'
+    return () => { delete document.body.dataset.kdFull }
+  }, [portal, playing])
   const sent = useRef(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   // החנות נפתחה מעל הסרטון → הסרטון נעצר (חוזרים ב-Play של הנגן)
   useEffect(() => { if (paused) videoRef.current?.pause() }, [paused])
 
   if (playing && !failed) {
-    return (
-      <div className="box panel-in" style={{ background: '#000' }}>
+    const node = (
+      <div className="box panel-in" style={portal ? { position: 'absolute', inset: 0, background: '#000' } : { background: '#000' }}>
         <video ref={videoRef} src={src} poster={poster} autoPlay controls playsInline
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }}
           onError={() => { setFailed(true); setPlaying(false); onRunning?.(false) }}
@@ -40,6 +48,7 @@ export default function VideoStage({ lessonId, src, poster, tint, playLabel, sta
           }} />
       </div>
     )
+    return portal ? createPortal(<div className="course" style={{ position: 'fixed', inset: 0, zIndex: 60, minHeight: 0 }}>{node}</div>, document.body) : node
   }
 
   return (
