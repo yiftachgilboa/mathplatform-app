@@ -160,12 +160,11 @@ export default function ParentReport({ courseId = '', initialPick = [], course, 
                       const picked = pick.some(p => p.id === r.id && p.stage === s.stage)
                       return (
                       <li key={s.stage} data-done={s.done || undefined} data-pick={picked || undefined}>
-                        <button type="button" className="pr-chk" aria-pressed={picked} title={picked ? ui.pickOn : undefined} onClick={() => toggle(r.id, s.stage)}>
+                        <button type="button" className="pr-chk" aria-pressed={picked} aria-label={ui.pickAdd} onClick={() => toggle(r.id, s.stage)}>
                         <span className="pr-box" aria-hidden>
-                          {s.done && <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+                          {(s.done || picked) && <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
                         </span>
                         <span>{ui.stages[String(s.stage) as keyof typeof ui.stages]}</span>
-                        {picked && <span className="pr-pickon">{ui.pickOn}</span>}
                         </button>
                       </li>
                     )})}

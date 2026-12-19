@@ -698,8 +698,6 @@ body[data-kd-full] .m-script{display:none}
 .pr-sum p:first-child{font-weight:500}
 .pr-chk{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;width:100%;-webkit-tap-highlight-color:transparent}
 .pr-chk:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
-.pr-checks li[data-pick]{color:var(--b1)}
-.pr-checks li[data-pick] .pr-box{box-shadow:0 0 0 3px var(--b-lite)}
-.pr-pickon{font-size:13px;background:var(--b-pale,#EEF6FD);color:var(--b1);padding:2px 8px}
+.pr-checks li[data-pick] .pr-box{background:var(--or);border-color:var(--or)}
 .pr-checks{gap:0}
 .pr-checks li:not(:last-child)::after{top:34px;height:20px}

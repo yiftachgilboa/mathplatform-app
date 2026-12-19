@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { fill, mediaUrl, type Course } from '@/lib/course/content'
+import { availableStages, fill, mediaUrl, type Course } from '@/lib/course/content'
 import { currentLessonIndex, windowAccuracy, type CourseState } from '@/lib/course/progress'
 import { useActivityTime } from './useActivityTime'
 import { gamePlayed, pickGame } from '@/lib/course/games'
@@ -101,7 +101,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const wui = mui.warm
   // weak: הבדיקה נגמרה, והשיעורים האלה צריכים חיזוק (ההתנסות שלהם) — הלוח מציע ״חיזוק״ מתחת לבדיקה
   // check: בדיקת הידע (שיעור 0) — פעם אחת, בכניסה הראשונה למפה; אותו לוח ואותו משחק (?mode=check)
-  const [warm, setWarm] = useState<{ forced: boolean; weak?: string[]; check?: boolean } | null>(null)
+  const [warm, setWarm] = useState<{ forced: boolean; weak?: { id: string; stage: number }[]; check?: boolean } | null>(null)
   const cui = mui.check
   const checkRes = useRef<{ level: number; known: string[]; stopped: boolean } | null>(null)
   const warmWeak = useRef<string[]>([])
@@ -335,7 +335,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     ok.current = false
     testRes.current = undefined
     if (warm?.weak?.length) {   // החיזוק: ההתנסות של השיעור הראשון שצריך חיזוק
-      setAct({ lessonId: warm.weak[0], stage: 2, started: performance.now() })
+      setAct({ lessonId: warm.weak[0].id, stage: warm.weak[0].stage, started: performance.now() })
       return
     }
     if (warm?.check) {
@@ -433,9 +433,10 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     if (act.stage === WARM) {   // הבדיקה נגמרה: בלי טעויות חוזרות = צעד במפה; אבנים שצריכות חיזוק = ״חיזוק״ בלוח. יצא באמצע = נשארים
       if (ok.current) {
         const found = warmWeak.current.map(k => warmList.current.find(l => exerciseKey(l) === k)?.id).filter((id): id is string => !!id && !!course.lessons.find(l => l.id === id)?.stages.interactive?.page)
-        // מה שההורה סימן בדוח: ההתנסות שלו נכנסת לחיזוק גם בלי טעויות
-        const marked = (map?.pick ?? []).map(p => p.id).filter(id => !!course.lessons.find(l => l.id === id)?.stages.interactive?.page)
-        const weak = [...new Set([...marked, ...found])]
+          .map(id => ({ id, stage: 2 }))
+        // מה שההורה סימן בדוח: כל שלב שסימן (סרטון, התנסות, משחק, מבחן) נכנס לחזרה גם בלי טעויות
+        const marked = (map?.pick ?? []).filter(p => { const l = course.lessons.find(x => x.id === p.id); return !!l && availableStages(l).includes(p.stage) })
+        const weak = [...marked, ...found].filter((b, i, a) => a.findIndex(x => x.id === b.id && x.stage === b.stage) === i)
         if (weak.length) { setWarm(w => w && { ...w, weak }); warmStep() }   // הבדיקה נגמרה = צעד, והחיזוק מחכה בלוח
         else endWarm()
       }
@@ -443,7 +444,11 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       return
     }
     if (warm?.weak) {   // החיזוק נגמר (או יצא ממנו באמצע — אז נשארים, החיזוק עוד מחכה)
-      if (ok.current) endWarm()
+      if (ok.current) {
+        const rest = warm.weak.slice(1)
+        if (rest.length) { setWarm(w => w && { ...w, weak: rest }); warmStep() }   // עוד שלב שהוריד סימן: הלוח עובר אליו
+        else endWarm()
+      }
       setAct(null)
       return
     }
@@ -607,11 +612,12 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }
   const panelLesson = course.lessons.find(l => l.id === shownId) ?? lesson
   // לוח החזרה: ״בדיקה״, ואחריה ״חיזוק״ כשצריך. ״מעבר לשיעור N״ — השיעור שבו הילד עצר
-  const boostLesson = warm?.weak?.length ? course.lessons.find(l => l.id === warm.weak![0]) : undefined
+  const boostLesson = warm?.weak?.length ? course.lessons.find(l => l.id === warm.weak![0].id) : undefined
+  const boostStage = warm?.weak?.[0]?.stage ?? 2
   const warmStages = boostLesson ? [TEST, 2] : [TEST]
   // the panel goes by what it shows (after the check it stays until the hero arrives, when warm is already null)
   const isCheck = warm ? !!warm.check : shownId === CHECK_ID
-  const warmLabels: Record<number, string> = { [TEST]: isCheck ? cui.stage : wui.stage, 2: boostLesson ? fill(wui.boost, { key: boostLesson.key }) : '' }
+  const warmLabels: Record<number, string> = { [TEST]: isCheck ? cui.stage : wui.stage, 2: boostLesson ? fill(boostStage === 2 ? wui.boost : wui.boostStage, { key: boostLesson.key, stage: mui.stages[String(boostStage) as '1'] }) : '' }
   const wTitle = isCheck ? cui.title : wui.title, wNumber = isCheck ? cui.number : wui.number
   const warmDoneSt = boostLesson ? [TEST] : []
   const warmArrow = boostLesson ? 2 : TEST
