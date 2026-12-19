@@ -20,7 +20,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;height:100dvh;user-select:none;-webkit-user-select:none}
 .side{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kblue);background:#F4F8FF;box-shadow:0 4px 0 rgba(23,111,190,.22)}
-header{position:absolute;right:14px;top:10px;display:flex;align-items:center;z-index:8}
+header{position:absolute;left:max(66px,calc(50% - 414px));top:10px;display:flex;align-items:center;z-index:8}
 .treasure{display:flex;align-items:center;gap:6px;padding:4px 0}
 .pwrap{position:relative;display:flex;align-items:center;padding-inline-start:16px}
 .pbar{position:relative;width:118px;height:16px;border-radius:8px;background:rgba(23,111,190,.16);overflow:hidden}
@@ -45,14 +45,14 @@ header{position:absolute;right:14px;top:10px;display:flex;align-items:center;z-i
 .prod.in{animation:prodIn .55s cubic-bezier(.3,1.3,.5,1) both}
 @keyframes prodIn{from{transform:translate(var(--fx),var(--fy)) scale(.5);opacity:0}30%{opacity:1}}
 .prod.tobag{transition:transform .5s cubic-bezier(.5,0,.7,1),opacity .2s .4s;opacity:0}
-.tag{position:absolute;top:-6%;right:-14%;display:flex;align-items:baseline;gap:1px;background:#fff;color:var(--ink);font-weight:500;line-height:1;border-radius:14px;padding:.18em .38em .2em;box-shadow:0 3px 0 rgba(120,70,20,.28);transform:rotate(-6deg);direction:ltr}
+.tag{position:absolute;bottom:100%;left:50%;margin-bottom:4px;translate:-50% 0;display:flex;align-items:baseline;gap:1px;background:#fff;color:var(--ink);font-weight:500;line-height:1;border-radius:14px;padding:.18em .38em .2em;box-shadow:0 3px 0 rgba(120,70,20,.28);direction:ltr;white-space:nowrap}
 .tag small{display:inline-block;overflow:hidden;max-width:1em;font-size:.55em;color:#7a8088;animation:shekOut .5s 5s forwards}
 @keyframes shekOut{to{max-width:0;opacity:0}}
 .tag.money{background:#7b3fd1;color:#FFD84A;box-shadow:0 3px 0 rgba(60,20,110,.35)}
 .tag.money small{color:#E6D4FF}
 .reach{position:absolute;left:0;top:0;z-index:6;pointer-events:none;overflow:visible}
 .money{position:absolute;z-index:9;line-height:0;pointer-events:none;transition:left .6s cubic-bezier(.4,0,.3,1),top .6s cubic-bezier(.4,0,.3,1),transform .6s,opacity .35s}
-.money .tag{top:-30%;right:-22%;line-height:1}
+.money .tag{line-height:1}
 .bag{line-height:0;will-change:transform;pointer-events:none;transform-origin:50% 100%}
 .prod.jump{z-index:6}
 .bag.in{animation:bagIn .45s cubic-bezier(.3,1.5,.5,1) both}
@@ -140,10 +140,10 @@ const {useState,useEffect,useRef,useMemo} = React;
 const CFG={
   CUSTOMERS:5,                    // five customers, one sum each, then the treasure chest
   HINT_AFTER:1,                   // after this many wrong sums the keys turn into three answers (until the right one)
-  BUBBLE_HOLD_MS:2000,
-  CUST_HOLD_MS:250,
+  BUBBLE_HOLD_MS:2000,            // a line's bubble closes this long after it is read
+  CUST_HOLD_MS:250,               // the customer's question / hint: its bubble goes right after it is read (the screen keeps the sum)
   CUST_STEP_MS:1100,              // wide screens: the customer's walk from beside its products to its place
-  WIDE_REG:1.5,                   // wide screens: the register this much bigger, at the side of the hero               // the customer's question: its bubble goes right after it is read (the screen keeps the sum)            // a line's bubble closes this long after it is read (the question stays until it is answered)
+  WIDE_REG:1.5,                   // wide screens: the register this much bigger, at the side of the hero
   WALK_MS:1500,                   // a customer walks in (and out) in this long
   SHOW_EX:true,                   // the register's screen shows the sum (6 + 3 =) while they type; false = only what they type
   MAN_PITCH:.85,                  // the customers talk in the man's voice (pitch < .95 = George)
@@ -328,7 +328,7 @@ const SeatArt=({w})=><><svg width={w} height={w*14/60} viewBox="0 0 60 14" style
   <i style={{position:'absolute',left:'44%',width:'12%',top:w*12/60,bottom:0,background:'linear-gradient(90deg,#9aa3ad 50%,#7d858c 50%)'}}/></>;
 
 /* ---------- the shop's wall: two tones, shelves with goods at the sides (never behind the customer) ---------- */
-const WallBG=React.memo(function WallBG({W,H,top,cx,cw}){
+const WallBG=React.memo(function WallBG({W,H,top,cx,cw,end}){
   const html=useMemo(()=>{
     const out=[], f=n=>n.toFixed(1);
     out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#FCF6EA"/><rect x="0" y="${f(top*.62)}" width="${W}" height="${f(H)}" fill="#F6EBD5"/><rect x="0" y="${f(top*.62)}" width="${W}" height="5" fill="#EADBBD"/>`);
@@ -340,9 +340,9 @@ const WallBG=React.memo(function WallBG({W,H,top,cx,cw}){
         out.push(`<g transform="translate(${f(cxI-(b.x+b.w/2)*sc)},${f(y-(b.y+b.h)*sc)}) scale(${f(sc)})">${PRODUCTS[k]}</g>`)}};
     const pool=[...PROD_KEYS].sort(()=>Math.random()-.5);
     const gap=cw*.85, l1=Math.max(0,cx-gap), r0=Math.min(W,cx+gap);
-    if(top*.36>=70)shelf(r0,W-8,top*.36);   // one shelf, top right (Yiftach 20.12: a clean wall, the numbers read better)
+    if(top*.36>=70)shelf(r0,Math.min(W-8,end),top*.36);   // wide: it ends before the register   // one shelf, top right (Yiftach 20.12: a clean wall, the numbers read better)
     return out.join('');
-  },[W,H,top,cx,cw]);
+  },[W,H,top,cx,cw,end]);
   return <svg className="wall" width={W} height={H} viewBox={`0 0 ${W} ${H}`} dangerouslySetInnerHTML={{__html:html}}/>;
 });
 
@@ -678,7 +678,7 @@ function App(){
         <span className="hov" data-hop="" style={{display:'inline-flex',flex:'none'}}><Chest key={'c'+served} bump={served>0} s={W<560?42:54}/></span></div></header>
       <div className="main">
         <div className="board" ref={boardRef}>
-          <WallBG W={W} H={H} top={ctop} cx={custX} cw={unit}/>
+          <WallBG W={W} H={H} top={ctop} cx={custX} cw={unit} end={wide?Math.round(regX-regW/2-16):W}/>
           {cust&&<div ref={custRef} className="cust hov" data-hop="" style={{left:custPX-cs.dx,transition:`left ${CFG.CUST_STEP_MS}ms cubic-bezier(.35,.1,.45,1)`,top:cs.top,width:cs.w,height:cs.h,transform:`translateX(${cust.d.side<0?-(custX+cs.w):W-custX+cs.w}px)`}}>
             <Actor key={cust.d.id} vb={cust.d.vb} w={cs.w} h={cs.h} acts={CUST_ACTS} turn={.35} make={cust.d.build} input={custInput}/>
             {bag==='carried'&&<Carry from={[bagX-bagW/2-(custX-cs.dx),bagY-cs.top]} at={[cs.hand[0]-bagW*.2,cs.hand[1]]} s={bagW}/>}
