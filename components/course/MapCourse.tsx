@@ -620,7 +620,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     <div className={lpui ? 'ui-lp' : undefined} style={{ display: 'contents' }}>
       <CourseHeader hello={fill(ui.welcome, { name: childName })} avatar={avatar} avatarLabel={ui.yourAvatar} logoutLabel={ui.logout}
         platformHref={`/child/${childId}`} platformLabel={ui.toPlatform}
-        parentHref={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`} parentLabel={ui.parent.link} parentButton warmLabel={wui.button} onWarm={openWarm} strip={heroProps && <HeroStrip {...heroProps} noHero />} />
+        parentHref={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`} parentLabel={ui.parent.link} parentButton warmLabel={wui.button} onWarm={openWarm} strip={heroProps && <HeroStrip {...heroProps} noHero bubble={null} />} />
       <div className="c-wrap m-wrap">
         <div className="c-side">
           {heroProps && <HeroCard {...heroProps} />}
@@ -674,6 +674,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
               skip={!act && !swap ? { label: wui.button, onSkip: openWarm } : undefined} />
           )}
           <section ref={stageRef} className="c-stage m-stage">
+            {/* טלפון: הבועה מתחת לדמות שבמפה ולא בראש המסך (במחשב היא בכרטיס הדמות) */}
+            {heroProps?.bubble && <div className="m-bubble-slot">{heroProps.bubble}</div>}
             {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act || shopOpen}
               onNext={!act && !worldDone && !swap ? () => { tapStation(); setMap(m => m && { ...m, steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], kinds: kindsAt(m, curKind), last: null }) } : undefined}
               kinds={map.kinds} kind={curKind} buildKey={warm ? (warm.check ? CHECK_ID : WARM_ID) : lesson.id} enterRef={enterRef}

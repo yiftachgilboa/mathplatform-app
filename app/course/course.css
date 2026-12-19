@@ -480,7 +480,12 @@
   .m-mini-stage .m-check{width:18px;height:18px;flex:none}
   .m-mini-name{font-weight:500;flex:none}
   .m-mini-stage .m-bar{flex:1;max-width:140px;margin:0 6px}
+  /* מסך קטן: למעלה רק שם השיעור, בלי הקטגוריה (השלב מתחיל מהתחנה במפה) */
+  .m-mini-stage{display:none}
+  .m-bubble-slot .c-bubble{top:56%;right:12px;left:12px;transform-origin:50% 0}
+  .m-bubble-slot .c-bubble::after{right:calc(50% - 11px)}
 }
+@media (min-width:700px){.m-bubble-slot{display:none}}
 
 
 /* ---------- ״Low Poly UI״ — ברירת המחדל מ-12.12.2026 (?ui=classic = הישן; LessonPathLP.tsx) — הכול תחת .ui-lp ----------
