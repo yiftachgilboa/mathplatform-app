@@ -59,6 +59,7 @@ const WORLDS: Record<string, World> = {
   'lesson-09': { theme: 'sunset', biome: 'rocky', landmark: ['ruin', {}], animals: ['critter:fox', 'bird'] },                            // גנב: סלעים בשקיעה
   'lesson-10': { theme: 'space', biome: 'crystal', landmark: ['dome', {}], animals: ['alien'] },                           // מגלשה: החלל
   'lesson-11': { theme: 'sunset', biome: 'meadow', landmark: ['tower', { roof: 'red' }], animals: ['critter:rabbit', 'bird'] },   // קפיצות: אחו בשקיעה, ארנבים קופצים
+  'lesson-12': { theme: 'noir', biome: 'meadow', landmark: ['officeTower', { mat: 'towerBlue', windows: 'windowLight', top: 'antenna' }], animals: ['bird', 'critter:fox'] }, // מעליות: עיר הלילה של הבלש, מגדלים גבוהים
 }
 
 export function worldOf(lessonId: string): World {

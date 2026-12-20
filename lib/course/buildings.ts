@@ -5,7 +5,7 @@ export type Building = 'cinema' | 'police' | 'temple' | 'soccer' | 'lake' | 'tow
 
 /** משחקים שמתרחשים באגם עם ספינה / בבניין קומות / על איים מרחפים (כל השאר — איים) */
 const LAKE = ['pirates', 'pirates-add']
-const TOWER = ['climb', 'pop', 'descend', 'icetowers']
+const TOWER = ['climb', 'pop', 'pop-elevators', 'descend', 'icetowers']
 /** משחקים שמתרחשים בחנות: סופרמרקט עם עגלה על הגג */
 const SHOP = ['shop']
 

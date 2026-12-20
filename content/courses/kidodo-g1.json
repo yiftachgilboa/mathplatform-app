@@ -456,9 +456,18 @@
         "practice": { "gameId": "jumps", "href": "/practices/jumps.html" },
         "test": { "page": "/practices/penalty-jumps.html", "passScore": 0.8 }
       }
+    },
+    {
+      "id": "lesson-12", "key": "מעליות", "tagline": "מחברים שני מספרים דו־ספרתיים: מעלית לעשרות, ואז מדרגות או גנב", "trick": "טריק המעליות: מתחילים מהמספר הגדול, עולים במעלית לפי העשרות, ואת האחדות עולים במדרגות או עם הגנב.", "range": "דו־ספרתי ועוד דו־ספרתי",
+      "tint": "#DFF3FF", "deep": "#176FBE", "icon": "M3 3h8v18H3z M13 3h8v18h-8z M5.5 10L7 8l1.5 2 M15.5 10L17 8l1.5 2 M5.5 14L7 16l1.5-2",
+      "stages": {
+        "interactive": { "page": "/practices/elevators.html" },
+        "practice": { "gameId": "pop-elevators", "href": "/practices/pop-elevators.html" },
+        "test": { "page": "/practices/penalty-elevators.html", "passScore": 0.8 }
+      }
     }
   ],
-  "lead": { "href": "/practices/shop.html", "keys": ["stairs", "elevator", "reduction", "descent", "inversion", "slide", "jumps"] },
+  "lead": { "href": "/practices/shop.html", "keys": ["stairs", "elevator", "reduction", "descent", "inversion", "slide", "jumps", "elevators"] },
   "rotation": [
     { "href": "/practices/shop.html", "keys": "all" },
     { "href": "/practices/pop.html", "keys": "all" },

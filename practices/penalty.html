@@ -516,7 +516,7 @@ const GEN=window.KidodoExercises.gen;
    right but slower than CHECK_MS = does not know it yet (the child sees a goal). Rounds of 5 kicks: a round with no miss = 5 more;
    after a round with a miss the recommendation is known — the chest comes, and the end screen recommends */
 const CHECK=new URLSearchParams(location.search).get('mode')==='check';
-const ORDER=['stairs','elevator','twins','reduction','descent','inversion','gluing','thief','slide','jumps'];
+const ORDER=['stairs','elevator','twins','reduction','descent','inversion','gluing','thief','slide','jumps','elevators'];
 let LIST=[];try{LIST=JSON.parse(new URLSearchParams(location.search).get('s')||'[]')}catch(e){}
 LIST=(Array.isArray(LIST)?LIST:[]).filter(l=>l&&GEN[l.k]&&l.k!=='decomp').slice(0,20);   // no decomposition (lesson 3) in the check
 if(CHECK&&!LIST.length)LIST=ORDER.map((k,i)=>({k,o:i+(i>1?2:1)}));

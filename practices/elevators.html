@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kidodo · הבלש והמעליות</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
+<script src="/practices/kidodo-practice.js"></script>
+<script src="../art/lowpoly.js"></script>
+<style>
+:root{--ink:#33373b;--night:#06070d;--panel:#12141f;--gold:#FFD65A;--ok:#1FA36A;--bad:#EF5C55;--sky:#2EB6EA}
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden;height:100%}
+body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);background:var(--night);-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.app{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;user-select:none;-webkit-user-select:none}
+.scene{position:relative;flex:1;min-height:0;overflow:hidden;overflow:clip}   /* clip: never scrolled sideways by focus (the blinds overflow it) */
+.scene>*{position:absolute}
+/* the city and the tower lose their color; every solved case gives some of it back */
+.gray{transition:filter 1.2s ease;pointer-events:none}
+.bg{inset:0;width:100%;height:100%;display:block}
+.blinds{inset:-20%;pointer-events:none;opacity:.5;background:repeating-linear-gradient(172deg,transparent 0 34px,rgba(235,232,255,.06) 38px 52px,transparent 58px 72px);-webkit-mask-image:radial-gradient(circle at 24% 34%,#000 0,transparent 46%);mask-image:radial-gradient(circle at 24% 34%,#000 0,transparent 46%)}
+.vig{inset:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse at 50% 48%,transparent 52%,rgba(6,8,24,.62) 100%)}
+.side{left:10px;top:10px;direction:ltr;display:flex;gap:6px;z-index:90}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#176fbe;background:#F4F8FF;box-shadow:0 4px 0 rgba(0,0,0,.28)}
+.iconbtn.off{color:#8b95a5}
+
+.slab.pop{animation:slabIn .3s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes slabIn{from{transform:translateY(-30px) scale(.7,1.2);opacity:0}}
+.plate{display:flex;align-items:center;justify-content:center;font-weight:500;color:#fff;background:rgba(13,16,40,.62);border-radius:8px;z-index:3;transition:transform .25s,background .25s,color .25s;pointer-events:none;animation:friendIn .4s cubic-bezier(.3,1.7,.5,1)}
+.plate.cur{background:var(--gold);color:#3a2b00;transform:scale(1.22);box-shadow:0 0 14px rgba(255,214,90,.7)}
+.glow{border-radius:50%;pointer-events:none;z-index:2;background:radial-gradient(circle,rgba(255,226,130,.95) 0 22%,rgba(255,214,90,.4) 45%,transparent 70%);mix-blend-mode:screen}
+.bulb{width:10px;height:10px;border-radius:50%;background:#ff7d6e;box-shadow:0 0 12px 4px rgba(255,110,90,.8);animation:blink 1.8s steps(1) infinite;z-index:3;pointer-events:none}
+@keyframes blink{0%,100%{opacity:1}55%{opacity:.1}70%{opacity:.8}78%{opacity:.1}}
+
+.boardx{z-index:6}
+.boardx>svg{position:absolute;left:0;top:0}
+.pin{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d90,#d63a3a 60%,#8f1c22);box-shadow:1px 3px 2px rgba(0,0,0,.4)}
+.paper{position:absolute;background:#fbf6e6;border-radius:3px;box-shadow:0 3px 0 rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;direction:ltr;font-weight:500;color:#2b2f33;transform:rotate(-1deg)}
+.paper .n{background:none;font-weight:500;font-size:inherit;line-height:1;padding:0;position:relative;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:opacity .3s,transform .3s,color .3s}
+.paper .n.ask{animation:ring 1.1s infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(46,182,234,.75)}70%,100%{box-shadow:0 0 0 11px rgba(46,182,234,0)}}
+.paper .n.lit{color:#b06f00;transform:scale(1.18);background:radial-gradient(circle,rgba(255,226,120,.95),rgba(255,226,120,.25) 60%,transparent 72%)}
+.paper .dim{opacity:.28}
+.paper .s{padding:0 .12em;transition:opacity .3s}
+.paper .res{color:#9aa3ad;min-width:.9em;text-align:center}
+.paper .res.bad{color:var(--bad);animation:shake .4s}
+.paper.blank>*{opacity:0!important;transition:none!important}
+.pol.sil svg{filter:brightness(0);opacity:.7}
+.pol.show{animation:qm 1s ease-in-out 3}
+.paper .d{display:inline-block;border-radius:40%;padding:0 .02em;transition:opacity .3s,transform .3s,color .3s,background .3s}
+.paper .d.lit{color:#b06f00;transform:scale(1.22);background:radial-gradient(circle,rgba(255,226,120,.95),rgba(255,226,120,.25) 60%,transparent 72%)}
+.paper .d.dim{opacity:.28}
+.paper .n{padding:0 .06em;border-radius:40%}
+.plate.ten{background:#FFD65A;color:#3a2b00;box-shadow:0 0 16px rgba(255,214,90,.85)}
+.pip.ten{font-size:13px}
+.pip.ten.f{color:#3a2b00}
+.paper .res.done{color:var(--ok);animation:mpop .5s}
+@keyframes mpop{40%{transform:scale(1.5)}}
+.pols{position:absolute;display:flex;justify-content:space-between;direction:rtl}
+.pol{background:#fbf6e6;border-radius:2px;display:flex;align-items:center;justify-content:center;color:#b8b09a;font-weight:500;box-shadow:0 2px 0 rgba(0,0,0,.3);overflow:hidden}
+.pol.now{outline:2px solid var(--gold)}
+.pol.in svg{animation:mpop .5s}
+
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.beam{inset:0;width:100%;height:100%;pointer-events:none;z-index:7;transition:opacity .3s}
+.lift,.herox{left:0;top:0;will-change:transform;pointer-events:none}
+.hov{pointer-events:auto}
+.herox .hop{animation:winHop .5s cubic-bezier(.3,0,.5,1) infinite alternate}
+@keyframes winHop{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-14%)}}
+.qm{position:absolute;font-weight:500;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.5);animation:qm 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes qm{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-8px) rotate(8deg)}}
+.friend{z-index:6;pointer-events:none;transform-origin:50% 100%;animation:friendIn .6s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes friendIn{from{transform:scale(0)}}
+.plus1{z-index:10;font-weight:500;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.55);pointer-events:none;animation:plus 1.1s both;direction:ltr}
+@keyframes plus{0%{opacity:0;transform:translateY(14px) scale(.6)}25%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+.stamp{z-index:30;pointer-events:none;border:5px double currentColor;color:#ff6a5e;background:rgba(20,16,36,.55);border-radius:10px;padding:8px 18px;font-weight:500;white-space:nowrap;transform:translate(-50%,-50%) rotate(-12deg);animation:stamp .5s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes stamp{from{transform:translate(-50%,-50%) rotate(-30deg) scale(3);opacity:0}60%{transform:translate(-50%,-50%) rotate(-10deg) scale(.92);opacity:1}}
+
+/* the panel under the stage: what is said, and what can be pressed now */
+.panel{flex:none;position:relative;z-index:40;background:linear-gradient(180deg,var(--panel),#0a0b12);padding:10px 12px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;align-items:center}
+.say{position:relative;width:100%;max-width:820px;background:#fff;border-radius:14px;padding:8px 14px;font-size:17px;line-height:1.3;font-weight:500;min-height:60px;display:flex;align-items:center;gap:10px;text-align:right;cursor:pointer}
+.say .rep{flex:none;margin-inline-start:auto;width:44px;height:44px;border-radius:50%;border:0;background:#e8f1fb;color:#176fbe;display:grid;place-items:center;cursor:pointer;padding:0}
+.say .tail{position:absolute;top:-11px;border:11px solid transparent;border-bottom-color:#fff;border-top:0;margin-left:-11px;transition:left .25s}
+.say .who{flex:none;font-size:13px;font-weight:500;color:#7a5a2e;background:#f4e6cb;border-radius:8px;padding:3px 8px}
+.say .who.kid{color:#8f1c22;background:#ffdcd7}
+.say .txt{animation:txtIn .3s both}
+@keyframes txtIn{from{opacity:0;transform:translateY(6px)}}
+.acts{width:100%;min-height:106px;display:flex;align-items:center;justify-content:center;gap:12px;direction:ltr;flex-wrap:wrap}
+.big{min-width:84px;height:72px;padding:0 16px;border-radius:18px;font-size:38px;font-weight:500;background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .1s}
+.big:active{transform:translateY(4px)}
+.big.good{background:var(--ok);color:#fff}
+.skipb{height:46px;padding:0 22px;border-radius:23px;background:rgba(255,255,255,.14);color:#fff;font-size:17px;font-weight:500;direction:rtl}
+.pips{display:flex;gap:14px;align-items:center}
+.pip{width:34px;height:34px;border-radius:50%;border:4px dashed rgba(255,255,255,.55);color:transparent;font-weight:500;font-size:21px;font-style:normal;display:flex;align-items:center;justify-content:center}
+.pip.f{background:var(--gold);border:0;color:#3a2b00;animation:mpop .35s}
+.pip.f.over{background:var(--bad);color:#fff}
+@media(min-width:700px){.say{font-size:20px;padding:10px 18px}.acts{min-height:92px}}
+@media(min-width:700px) and (max-height:700px){.say{font-size:18px;min-height:50px;padding:6px 16px}.acts{min-height:80px}.big{height:64px}}
+/* a low wide window (phone on its side): the panel sits beside the stage */
+@media(max-height:480px) and (min-aspect-ratio:5/4){.app{flex-direction:row}.panel{width:44%;justify-content:center;order:0}.scene{order:1}.say .tail{display:none}.acts{min-height:0}.big{height:60px}.big{min-width:68px}}
+
+.wchest{background:none;padding:0;line-height:0;filter:drop-shadow(0 6px 0 rgba(0,0,0,.3))}
+.wchest.idle .chest{animation:chestBreath 1.1s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes chestBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+.hand{position:absolute;left:0;top:0;z-index:70;pointer-events:none;opacity:0;filter:drop-shadow(0 4px 4px rgba(0,0,0,.4))}
+.pt{position:fixed;pointer-events:none;z-index:999;will-change:transform,opacity}
+.coinp{position:fixed;left:0;top:0;pointer-events:none;z-index:1001;will-change:transform,opacity;line-height:0}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;z-index:80}
+.endscreen{background:rgba(16,19,46,.62);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.stars{display:flex;gap:14px;align-items:flex-end}
+.star{width:min(26vw,120px);aspect-ratio:100/96;animation:starIn .55s cubic-bezier(.3,1.6,.5,1) both}
+.star:nth-child(2){width:min(32vw,150px)}
+@keyframes starIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
+.rise{animation:rise .5s ease-out both}
+@keyframes rise{from{transform:translateY(24px);opacity:0}}
+.endbtns{margin-top:clamp(28px,7dvh,64px);display:flex;justify-content:center}
+.endagain{position:fixed;left:10px;top:10px;z-index:95;animation:rise .5s ease-out 1.2s both}
+.endagain.sa,.kp-standalone .endagain{left:auto;right:10px}
+/* end buttons: bevelled tiles like the rocks of ״תאומי עשר״ (one shape for every game), a white icon on the face */
+.endbtn{width:92px;height:92px;display:flex;align-items:center;justify-content:center;background:none center/100% 100% no-repeat;filter:drop-shadow(0 6px 0 rgba(20,10,40,.28));transition:transform .12s}
+.endbtn svg{width:40px;height:40px}
+.endbtn:active{transform:scale(.93)}
+.endbtn:disabled{opacity:.6}
+.endbtn.next{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%2372c09a%22 stroke=%22%2372c09a%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%235db78c%22 stroke=%22%235db78c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23288c5c%22 stroke=%22%23288c5c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%23257f53%22 stroke=%22%23257f53%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%2322774e%22 stroke=%22%2322774e%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%232c9965%22 stroke=%22%232c9965%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%234cb080%22 stroke=%22%234cb080%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%2361b98f%22 stroke=%22%2361b98f%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%232fa36b%22/%3E%3C/svg%3E")}
+.endbtn.again{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%237b9dea%22 stroke=%22%237b9dea%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%23688fe7%22 stroke=%22%23688fe7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23345fc1%22 stroke=%22%23345fc1%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%233057af%22 stroke=%22%233057af%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%232d51a4%22 stroke=%22%232d51a4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%233968d3%22 stroke=%22%233968d3%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%235883e4%22 stroke=%22%235883e4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%236c92e7%22 stroke=%22%236c92e7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%233D6FE0%22/%3E%3C/svg%3E")}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useLayoutEffect,useRef,useMemo} = React;
+
+/* ---------- the game's numbers — change them here, not in the logic ---------- */
+/* ״הבלש והמעליות״ (lesson 12, the elevators key): a two-digit number + a two-digit number. The order of thinking (Yiftach 20.12.2026):
+   start on the floor of the big number, ride the elevator by the tens of the other one (it stops every 10 floors), and then the
+   stairs (the units do not cross the ten) or the thief (they do) up to the last floor. The flashlight shows what matters at each step.
+   The first GUIDED cases go step by step; after them the child solves alone, and only a mistake brings the steps back, one by one. */
+const CFG={
+  CASES:6, GUIDED:3,
+  BIG:[31,68],                    // the big number
+  SMALL_T:[1,3],                  // the tens of the small number (its units 1–9)
+  TOP:99,                         // the highest answer
+  CROSS:[false,true],             // the guided cases: the first one with the stairs, the second with the thief, the third at random
+  FIRST:[46,23],                  // the first case of the first game
+  VIEW:12.75,                     // floors on the screen (the camera follows the hero)
+  BELOW:3.2,                      // floors under the hero when the camera follows him
+  RIDE_MS:1900,                   // the ride from the street to the big number
+  STOP_MS:1500, STOP_WAIT:650,    // one stop of the elevator (10 floors), and the wait on it
+  STEP_MS:720,                    // one floor up the stairs
+  BPM:96, MUSIC_VOL:.5,
+};
+
+/* ---------- helpers ---------- */
+const SPOKEN=(()=>{const U=['אֶפֶס','אַחַת','שְׁתַּיִם','שָׁלוֹשׁ','אַרְבַּע','חָמֵשׁ','שֵׁשׁ','שֶׁבַע','שְׁמוֹנֶה','תֵּשַׁע','עֶשֶׂר','אַחַת עֶשְׂרֵה','שְׁתֵּים עֶשְׂרֵה','שְׁלוֹשׁ עֶשְׂרֵה','אַרְבַּע עֶשְׂרֵה','חֲמֵשׁ עֶשְׂרֵה','שֵׁשׁ עֶשְׂרֵה','שְׁבַע עֶשְׂרֵה','שְׁמוֹנֶה עֶשְׂרֵה','תְּשַׁע עֶשְׂרֵה'],T=['','','עֶשְׂרִים','שְׁלוֹשִׁים','אַרְבָּעִים','חֲמִשִּׁים','שִׁשִּׁים','שִׁבְעִים','שְׁמוֹנִים','תִּשְׁעִים'],V=['','וְאַחַת','וּשְׁתַּיִם','וְשָׁלוֹשׁ','וְאַרְבַּע','וְחָמֵשׁ','וְשֵׁשׁ','וָשֶׁבַע','וּשְׁמוֹנֶה','וָתֵשַׁע'];const a=U.slice();for(let n=20;n<100;n++)a.push(n%10?T[n/10|0]+' '+V[n%10]:T[n/10|0]);a.push('מֵאָה');return a})();
+const toSpeech=t=>t.replace(/[⁦-⁩]/g,'').replace(/\s*\+\s*/g,' ועוד ').replace(/\d+/g,m=>SPOKEN[+m]??m);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const REDUCE=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NUM_F=['','אחת','שתי','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע'];      // counting words (feminine), so ״2 קומות״ is never read ״שתיים קומות״
+const floorsW=k=>k===1?'קומה אחת':k<10?`${NUM_F[k]} קומות`:`${k} קומות`;
+const stopsW=k=>k===1?'עצירה אחת':`${NUM_F[k]} עצירות`;
+const tensW=k=>k===1?'עשרת אחת':`${NUM_F[k]} עשרות`;
+const ORD=['ראשונה','שנייה','שלישית','רביעית','חמישית','שישית','שביעית'];
+const exText=(a,b)=>`\u2066${a} + ${b}\u2069`;      // an exercise inside a Hebrew sentence, left to right
+/* one case: big + small, both two digits, never a round answer (the thief would leave nothing), crossing the ten or not as asked */
+function makeCase(cross,used,fixed){
+  for(let n=0;n<600;n++){
+    let big,small;
+    if(fixed)[big,small]=fixed;else{big=rand(CFG.BIG[0],CFG.BIG[1]);small=rand(CFG.SMALL_T[0],CFG.SMALL_T[1])*10+rand(1,9)}
+    const ans=big+small,bu=big%10,u=small%10,t=Math.floor(small/10);
+    if(!fixed&&(bu===0||small>=big||ans>CFG.TOP||ans%10===0||(bu+u>=10)!==cross||used.has(big+'+'+small)))continue;
+    used.add(big+'+'+small);
+    return {big,small,ans,t,u,bu,cross:bu+u>=10,E:big+10*t,round:big+10*t-bu+10,need:10-bu};
+  }
+}
+/* six cases: three guided (stairs, thief, either), three alone (thief and stairs mixed). In about half the small number is written first */
+function makeCases(first){
+  const used=new Set(), guided=[...CFG.CROSS,Math.random()<.5].slice(0,CFG.GUIDED), solo=shuffle([true,false,true,false,true].slice(0,CFG.CASES-CFG.GUIDED));
+  const who=shuffle(FRIENDS).sort((a,b)=>(b.id==='monster')-(a.id==='monster'));who[CFG.CASES-1]=TREASURE;   // the monster hides first, the treasure chest last
+  const flips=[false,...shuffle([true,false,true,true,false,true]).slice(0,CFG.CASES-1)];
+  return [...guided,...solo].map((cross,i)=>{
+    const c=makeCase(cross,used,first&&i===0?CFG.FIRST:null), flip=flips[i];
+    return {...c,flip,a:flip?c.small:c.big,b:flip?c.big:c.small,friend:who[i],solo:i>=CFG.GUIDED};
+  });
+}
+/* the answers of each question — the wrong ones are the real mistakes */
+const row3=(ans,lo)=>{let s=ans-rand(0,2);if(s<lo)s=lo;return [s,s+1,s+2]};                                       // a floor up the stairs
+const tensOpts=c=>[c.E,c.big+c.t,c.t>=2&&Math.random()<.5?c.E-10:c.E+10].sort((x,y)=>x-y);                       // the tens as floors (46 + 2), one stop too many / few
+const stealOpts=need=>{let s=need-rand(0,2);if(s<1)s=1;if(s>7)s=7;return [s,s+1,s+2]};                            // how many floors up to the round ten
+const soloOpts=c=>[...new Set([c.ans,c.cross?c.ans-10:(Math.random()<.5&&c.ans+10<=CFG.TOP?c.ans+10:c.ans-10),Math.random()<.5?c.ans+1:c.ans-1])].sort((x,y)=>x-y);   // crossing: the ten the thief made is forgotten
+
+/* ---------- sound: everything made in code (Web Audio), no files ---------- */
+let heVoice=null, actx=null, soundOn=true, musicOn=true, noiseBuf=null, musicGain=null;
+const hasTTS=typeof window!=='undefined'&&'speechSynthesis' in window;
+function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/avri|asaf|male/i.test(v.name)&&!/female/i.test(v.name))||hv[0]||null}catch(e){}}
+if(hasTTS){loadVoice();try{speechSynthesis.onvoiceschanged=loadVoice}catch(e){}}
+function audio(){if(window.KidodoMusic)KidodoMusic.play();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();music()}catch(e){}}
+function tone(f,d=.15,type='triangle',vol=.12,slideTo,at=0,out){
+  if(!actx||(!soundOn&&!out))return;
+  try{const t=actx.currentTime+at,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(out||actx.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+function noise(d,{type='bandpass',f=800,f2,q=1,vol=.25,at=0,out}={}){
+  if(!actx||(!soundOn&&!out))return;
+  try{
+    if(!noiseBuf){noiseBuf=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}
+    const t=actx.currentTime+at,s=actx.createBufferSource(),fl=actx.createBiquadFilter(),g=actx.createGain();
+    s.buffer=noiseBuf;fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    s.connect(fl).connect(g).connect(out||actx.destination);s.start(t);s.stop(t+d)}catch(e){}
+}
+const NOTES=[262,294,330,349,392,440,494,523,587,659,698];
+const sfx={
+  pop(){tone(500,.09,'sine',.1,1400)},
+  build(){tone(70,.16,'sine',.35,48);noise(.1,{type:'lowpass',f:420,vol:.35})},
+  lamp(){noise(.03,{f:3000,q:2,vol:.3});tone(2500,.05,'square',.035)},
+  tap(){tone(520,.06,'sine',.08)},
+  motor(s){tone(90,s,'sawtooth',.045,130);tone(45,s,'triangle',.1,65)},
+  ding(){tone(659,1.1,'sine',.16);tone(523,1.6,'sine',.16,undefined,.32);tone(1318,.8,'sine',.04);tone(1046,1,'sine',.04,undefined,.32)},
+  foot(at=0){noise(.07,{type:'lowpass',f:380,vol:.4,at})},
+  count(f){tone(NOTES[f]*1.5,.22,'triangle',.14)},
+  buzz(){tone(110,.16,'sawtooth',.09);tone(116,.16,'square',.05);tone(92,.22,'sawtooth',.09,undefined,.2);tone(98,.22,'square',.05,undefined,.2)},
+  tada(){[523,659,784,1047].forEach((f,i)=>tone(f,i===3?.6:.2,'triangle',.14,undefined,i*.11))},
+  stamp(){tone(55,.3,'sine',.5,40);noise(.18,{f:1400,f2:500,q:.8,vol:.28})},
+  coin(){tone(988,.08,'square',.05);tone(1319,.25,'square',.05,undefined,.08)},
+  jackpot(){tone(330,.12,'square',.05);tone(660,.1,'square',.05,undefined,.07);
+    for(let i=0;i<7;i++){const at=.14+i*.07+Math.random()*.05,f=1600+Math.random()*900;tone(f,.09,'triangle',.08,undefined,at);tone(f*1.5,.12,'sine',.06,undefined,at+.045)}},
+};
+/* walking bass in A minor + a soft brush between the beats. Scheduled on the audio clock, so the course's pause stops it too */
+const BASS=[110,130.8,146.8,164.8,196,164.8,146.8,123.5];
+let mNext=0,mStep=0,mTimer=null;
+function music(){if(window.KidodoMusic){KidodoMusic.play();return}
+  if(!musicGain){musicGain=actx.createGain();musicGain.gain.value=musicOn?CFG.MUSIC_VOL:0;musicGain.connect(actx.destination)}
+  if(mTimer)return;
+  mNext=actx.currentTime+.15;
+  mTimer=setInterval(()=>{
+    if(!actx||actx.state!=='running')return;
+    if(mNext<actx.currentTime-.5)mNext=actx.currentTime+.05;      // after a pause: go on from now
+    const beat=60/CFG.BPM;
+    while(mNext<actx.currentTime+.35){
+      const at=mNext-actx.currentTime;
+      if(musicOn&&at>=0){
+        tone(BASS[mStep%8]/2*1.0,beat*.85,'triangle',.22,undefined,at,musicGain);tone(BASS[mStep%8],beat*.5,'sine',.05,undefined,at,musicGain);
+        noise(.06,{type:'highpass',f:6500,vol:mStep%2?.05:.025,at:at+beat*.64,out:musicGain});
+        if(mStep%2)noise(.12,{f:4200,q:.5,vol:.03,at,out:musicGain});
+      }
+      mStep++;mNext+=beat;
+    }
+  },120);
+}
+function duck(on){if(window.KidodoMusic){KidodoMusic.duck(on);return}try{if(musicGain)musicGain.gain.setTargetAtTime(musicOn?(on?CFG.MUSIC_VOL*.4:CFG.MUSIC_VOL):0,actx.currentTime,.12)}catch(e){}}
+const log=(ev,data)=>console.log('[kidodo]',ev,data||'');
+const KP=window.KidodoPractice||{inCourse:false,answer(){},complete:()=>Promise.resolve(),next(){location.reload()},exit(){history.back()}};
+
+/* ---------- particles (same as the bridge game) ---------- */
+function burst(x0,y0,colors,n=22,spread=1){
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div');p.className='pt';const s=5+Math.random()*9;
+    p.style.cssText=`left:${x0}px;top:${y0}px;width:${s}px;height:${s}px;background:${colors[i%colors.length]};`+(i%3===0?'border-radius:50%;':i%3===1?'clip-path:polygon(50% 0,100% 100%,0 100%);':'border-radius:2px;');
+    document.body.appendChild(p);
+    const ang=-Math.PI/2+(Math.random()-.5)*2.4*spread, dist=50+Math.random()*110, dx=Math.cos(ang)*dist, dy=Math.sin(ang)*dist;
+    const a=p.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${dx*.7}px,${dy*.7}px) rotate(${Math.random()*360}deg)`,opacity:1,offset:.55},
+      {transform:`translate(${dx}px,${dy+90}px) rotate(${Math.random()*720}deg) scale(.4)`,opacity:0}],{duration:700+Math.random()*500,easing:'cubic-bezier(.15,.7,.4,1)'});
+    a.onfinish=()=>p.remove();
+  }
+}
+let liveCoins=0;
+function coinBurst(el,n=26){
+  if(!el)return; const r=el.getBoundingClientRect(); if(!r.width)return;
+  const x0=r.left+r.width/2, y0=r.top+r.height*.38, H=window.innerHeight;
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  n=Math.min(n,Math.max(0,140-liveCoins)); if(reduce)n=Math.min(n,8);
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div');c.className='coinp';const s=22+Math.random()*16;c.style.width=c.style.height=s+'px';
+    c.innerHTML=COIN_SVG.replace('width="30" height="30"','width="100%" height="100%"');
+    document.body.appendChild(c);liveCoins++;
+    const vx=(Math.random()-.5)*Math.min(900,window.innerWidth*1.6), vy=-(520+Math.random()*520), g=1500;
+    const T=Math.max(1.1,(-vy+Math.sqrt(vy*vy+2*g*(H-y0+60)))/g), spin=2+Math.floor(Math.random()*4), frames=[];
+    for(let k=0;k<=12;k++){const t=T*k/12, x=x0+vx*t-s/2, y=y0+vy*t+.5*g*t*t-s/2;
+      frames.push({transform:`translate(${x}px,${y}px) scaleX(${Math.cos(k/12*spin*Math.PI*2).toFixed(2)})`,opacity:k===0?0:1})}
+    const a=c.animate(frames,{duration:T*1000,delay:i*18,easing:'linear',fill:'both'});
+    a.onfinish=()=>{c.remove();liveCoins--};
+  }
+}
+/* ---------- art: the kidodo Soft Low-Poly library (art/lowpoly.js, inlined by the build) ---------- */
+LP.useTheme('noir');
+const A_OBJ=.3, A_W=.16, SA=Math.sin(A_W), CA=Math.cos(A_W);
+function lpMarkup(obj,a){const cam=LP.camera({a});return LP.draw(obj,cam)+LP.face(obj,cam)}
+function lpBox(objs,a,pad=.04,padB=pad){const cam=LP.camera({a});let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  objs.forEach(o=>{const b=LP.bounds(LP.facets(o,cam));x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)});
+  const p=Math.max(x1-x0,y1-y0)*pad, pb=Math.max(x1-x0,y1-y0)*padB;return [x0-p,y0-p,x1-x0+2*p,y1-y0+p+pb].map(v=>+v.toFixed(1))}
+/* a live object, drawn with a fixed pool of polygons (the performance rule from the bridge game) */
+function LPLive({build,a=A_OBJ,vb,fps=20,run=true,until,dep,className,style,width,height,innerRef}){
+  const ref=useRef(null), b=useRef(build); b.current=build;
+  useEffect(()=>LP.live(ref.current,{build:t=>b.current(t),a,vb,fps,run,until}),[run,a,fps,dep,vb.join()]);
+  return <div ref={el=>{ref.current=el;if(innerRef)innerRef.current=el}} data-lp="" className={className} style={{...LP.frame(vb,width,height),...style}}/>;
+}
+const COIN_OBJ=LP.make.coin({size:40,rot:.45}), COIN_VB=lpBox([COIN_OBJ],A_OBJ,.03);
+const COIN_SVG=`<svg width="30" height="30" viewBox="${COIN_VB.join(' ')}" style="display:block;overflow:visible">${lpMarkup(COIN_OBJ,A_OBJ)}</svg>`;
+/* the child's own hero: the detective's helper, and the one who rides the elevator */
+let LOOK=(window.KidodoPractice&&window.KidodoPractice.look&&window.KidodoPractice.look())||{};
+function useLook(){const [v,setV]=useState(0);useEffect(()=>{const K=window.KidodoPractice;if(K&&K.onLook)K.onLook(l=>{LOOK=l;setV(n=>n+1)})},[]);return v}
+const HERO_VB=lpBox(['stand','walk','think','cheer'].flatMap(p=>[0,.17,.33,.5].map(t=>LP.hero({},{pose:p,t,rot:0}))),A_OBJ,.02,0);
+const HERO_AR=HERO_VB[2]/HERO_VB[3];
+/* a living character: eyes, brows, blinks, faces and small acts all come from the art library (LP.mind / LP.perform) */
+function Actor({vb,w,h,make,input,acts,turn,rest,talkBody}){
+  const ref=useRef(null), live=useRef({}); live.current={make,input};
+  useEffect(()=>LP.perform(ref.current,{a:A_OBJ,vb,fps:18,talkBody,mind:LP.mind({acts,turn,rest}),make:p=>live.current.make(p),input:()=>live.current.input(ref.current)}),[]);
+  return <div ref={ref} data-lp="" style={LP.frame(vb,w,h)}/>;
+}
+const Hero=({s,input})=>{const lookV=useLook();
+  return <Actor vb={HERO_VB} w={s*HERO_AR} h={s} make={({pose,t,rot,expression,gaze,blink,talk,brows})=>LP.hero(LOOK,{size:100,pose,t,rot,expression,gaze,blink,talk,brows})} input={el=>({...input(el),redraw:lookV})}/>};
+
+/* the detective (new outfit on the head-body character): the flashlight arm turns to the target */
+const DET_ROT=.2;
+const detObj=(aim,o)=>LP.make.buddy({outfit:'detective',size:100,pose:'aim',aim,rot:DET_ROT,...o});
+const DET_VB=lpBox([0,.5,1,1.5,2.1].map(a=>detObj(a)),A_OBJ,.02,0), DET_AR=DET_VB[2]/DET_VB[3];
+const SHOULDER=(()=>{const q=LP.project([33*Math.cos(DET_ROT),33*Math.sin(DET_ROT)*.9,56],LP.camera({a:A_OBJ}));return [(q[0]-DET_VB[0])/DET_VB[3],(q[1]-DET_VB[1])/DET_VB[3]]})();   // in units of the drawing's height
+const tipOf=aim=>{const q=LP.project(detObj(aim).tip,LP.camera({a:A_OBJ}));return [(q[0]-DET_VB[0])/DET_VB[3],(q[1]-DET_VB[1])/DET_VB[3]]};
+function Detective({s,aim,resting,input}){
+  const cur=useRef(aim), want=useRef(aim); want.current=aim; const rest=useRef(resting); rest.current=resting;
+  return <Actor vb={DET_VB} w={s*DET_AR} h={s} acts={[]} turn={.07} rest="aim" talkBody
+    make={({aimNow,t,rot,expression,gaze,blink,talk,brows})=>detObj(aimNow,{t,rot,expression,gaze,blink,talk,brows})}
+    input={el=>{const sway=rest.current?.07*Math.sin(performance.now()/900):0;cur.current+=(want.current+sway-cur.current)*.28;return {...input(el),rot:DET_ROT,pose:'aim',aimNow:cur.current,redraw:Math.round(cur.current*60)}}}/>;
+}
+
+/* treasure chest (library chest) */
+const chestObj=phi=>LP.make.chest({size:100,rot:0,open:phi});
+const CHEST_VB=lpBox([chestObj(0)],A_OBJ,.03);
+const lidAt=t=>{const k=Math.min(1,t/.45);return 2*(1-Math.pow(1-k,3))+Math.sin(k*Math.PI)*.3};
+const Chest=({open,s=62,innerRef})=>(<LPLive innerRef={innerRef} className="chest" vb={CHEST_VB} width={s} height={s*CHEST_VB[3]/CHEST_VB[2]}
+  dep={open?'o':'c'} run={!!open} until={.5} fps={30} build={t=>chestObj(open?lidAt(t):0)}/>);
+/* who hides in the tower: the library's approved animals and creatures */
+const FR=(id,name,hides,mk)=>{const o=mk(), vb=lpBox([o],A_OBJ,.03,0);return {id,name,hides,vb,ar:vb[2]/vb[3],html:lpMarkup(o,A_OBJ)}};
+const FRIENDS=[
+  FR('fox','השועל','שועל מסתתר',()=>LP.make.critter({kind:'fox',size:100,rot:.25})), FR('rabbit','הארנב','ארנב מסתתר',()=>LP.make.critter({kind:'rabbit',size:100,rot:.25})),
+  FR('bear','הדוב','דוב מסתתר',()=>LP.make.critter({kind:'bear',size:100,rot:.25})), FR('bird','הציפור','ציפור מסתתרת',()=>LP.make.bird({size:100,rot:.3})),
+  FR('alien','החייזר','חייזר מסתתר',()=>LP.make.alien({size:100,rot:.2})), FR('monster','המפלצת','מפלצת מסתתרת',()=>LP.make.critter({kind:'monster',size:100,rot:.25})),
+  FR('hedgehog','הקיפוד','קיפוד מסתתר',()=>LP.make.hedgehog({size:100,rot:.25})),
+];
+const TREASURE=FR('chest','תיבת האוצר','תיבת אוצר מסתתרת',()=>LP.make.chest({size:100,rot:0}));
+const Friend=({f,h,w})=>{if(w&&h*f.ar>w)h=w/f.ar;return <svg viewBox={f.vb.join(' ')} width={h*f.ar} height={h} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:f.html}}/>};
+
+const NoirBG=React.memo(function NoirBG({x0,x1}){      // x0–x1: the game's tower; no building of the city stands behind it
+  const html=useMemo(()=>LP.scenes.noir({sky:['#020307','#05060d','#0b0d18'],clear:[x0,x1]}),[x0,x1]);
+  return <svg className="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" style={{position:'absolute'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+const PAD=30;
+const Street=React.memo(function Street({w,h}){
+  const html=useMemo(()=>LP.draw(LP.make.ground({w:w+60,h:h+20,depth:Math.max(30,h*1.6),seed:2,top:LP.mat.stone,lip:LP.mat.stone,side:LP.mat.earth}),LP.camera({a:.3,ox:-30,oy:h*.55})),[w,h]);
+  return <svg width={w} height={h} style={{position:'absolute',left:0,bottom:0,overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+const FloorArt=React.memo(function FloorArt({w,fh,sw,winX,x0,x1,seed}){
+  const html=useMemo(()=>LP.draw(LP.make.towerFloor({w,h:fh/CA,shaft:sw,winX,sx0:x0,sx1:x1,seed}),LP.camera({a:A_W,ox:PAD,oy:fh+PAD})),[w,fh,sw,winX,x0,x1,seed]);
+  return <svg width={w+2*PAD} height={fh+2*PAD} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+const RoofArt=React.memo(function RoofArt({w,h}){
+  const html=useMemo(()=>LP.draw(LP.make.towerRoof({w,h,seed:3}),LP.camera({a:A_W,ox:PAD,oy:h*1.8})),[w,h]);
+  return <svg width={w+2*PAD} height={h*1.8+6} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+const LiftArt=React.memo(function LiftArt({w,h,part}){
+  const html=useMemo(()=>LP.draw(LP.make.lift({w,h,part}),LP.camera({a:A_W,ox:w,oy:h})),[w,h,part]);
+  return <svg width={2*w} height={h+8} style={{display:'block',overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+const BoardArt=React.memo(function BoardArt({w,h}){
+  const html=useMemo(()=>LP.draw(LP.make.board({w,h:h/CA,frame:6}),LP.camera({a:A_W,ox:w/2,oy:h})),[w,h]);
+  return <svg width={w} height={h} style={{overflow:'visible'}} dangerouslySetInnerHTML={{__html:html}}/>;
+});
+
+function starCount(m){return m<=1?3:m<=4?2:1}
+const StarIcon=({on})=>(<svg width="100%" height="100%" viewBox="0 0 100 96">
+  <polygon points="50,2 63,34 98,36 71,58 80,94 50,74 20,94 29,58 2,36 37,34" fill={on?'#FFC531':'#D9DEE6'}/>
+  <polygon points="50,2 63,34 98,36 71,58 50,52" fill={on?'#FFD95A':'#E6EAF0'}/><polygon points="50,52 71,58 80,94 50,74" fill={on?'#E9A913':'#C5CCD6'}/>
+  <polygon points="50,52 29,58 20,94 50,74" fill={on?'#F2B21B':'#CDD3DC'}/></svg>);
+const SpeakerIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+  <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>{on?<><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></>:<><path d="M16 9l5 6"/><path d="M21 9l-5 6"/></>}</svg>);
+const MusicIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+  <path d="M9 18V6l10-2v11"/><ellipse cx="6.5" cy="18" rx="2.6" ry="2.2" fill="currentColor"/><ellipse cx="16.5" cy="15" rx="2.6" ry="2.2" fill="currentColor"/>{!on&&<path d="M3 3l18 18"/>}</svg>);
+const HandIcon=()=>(<svg width="44" height="62" viewBox="0 0 44 62" style={{display:'block'}}>
+  <polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8"/><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A"/>
+  <polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A"/><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585"/>
+  <polygon points="4,26 34,26 36,46 8,48" fill="#FFDDB8"/><polygon points="20,26 34,26 36,46 22,47" fill="#F6C99A"/>
+  <polygon points="0,30 6,27 9,38 3,39" fill="#FFDDB8"/>
+  <polygon points="7,47 36,45 37,60 8,62" fill="#3D6FE0"/><polygon points="22,46 36,45 37,60 23,61" fill="#2D57C2"/></svg>);
+function TapHand({x,y}){
+  const ref=useRef(null);
+  useEffect(()=>{const a=ref.current.animate([{transform:`translate(${x-14}px,${y+18}px)`,opacity:1},{transform:`translate(${x-14}px,${y}px) scale(.92)`,opacity:1,offset:.45},
+    {transform:`translate(${x-14}px,${y+18}px)`,opacity:1}],{duration:1000,iterations:Infinity,easing:'ease-in-out'});return()=>a.cancel()},[x,y]);
+  return <div ref={ref} className="hand"><HandIcon/></div>;
+}
+/* ---------- app ---------- */
+const range=(a,b)=>{const r=[];for(let i=a;i<b;i++)r.push(i);return r};
+const ASKS=['tens','steal','answer','solo'];
+function App(){
+  const [cases,setCases]=useState(()=>makeCases(true));
+  const [ci,setCi]=useState(0);
+  const [stage,setStageS]=useState('intro'), stageRef=useRef('intro');   // explain intro pick ride tens stops steal answer climb recover solo auto solved end
+  const setStage=s=>{stageRef.current=s;setStageS(s)};
+  const [built,setBuilt]=useState(REDUCE?101:0);
+  const [bub,setBub]=useState({who:'det',text:'',n:0}), [talk,setTalk]=useState(null);
+  const [lit,setLit]=useState([]);                   // what the flashlight shows on the board: 'big' / 'small' (a number), 'b0' 'b1' 's0' 's1' (its tens / units digit)
+  const [target,setTarget]=useState(null);           // {k:'num',which} | {k:'dig',d:'s0'} | {k:'floor',f}
+  const [hint,setHint]=useState(false), [who,setWho]=useState(false), [polShow,setPolShow]=useState(false);
+  const [shown,setShown]=useState([]);               // floors whose number is on the tower: only where the hero stopped (nothing to count on)
+  const [tenF,setTenF]=useState(null);               // the round floor the thief reached
+  const [cur,setCur]=useState(null);                 // the floor the hero stands on
+  const [pips,setPips]=useState(null);               // {n,of,ten}: the elevator's stops (10 floors each) or the floors up the stairs
+  const [reveal,setReveal]=useState(false);
+  const [plus,setPlus]=useState(null);
+  const [shake,setShake]=useState({k:'',n:0});
+  const [good,setGood]=useState(null), [chosen,setChosen]=useState(null), [opts,setOpts]=useState([]);
+  const [stamp,setStamp]=useState(false), [friend,setFriend]=useState(null), [found,setFound]=useState(0);
+  const [pose,setPose]=useState('stand'), [rot,setRot]=useState(0), [expr,setExpr]=useState('happy'), [inLift,setInLift]=useState(false), [hop,setHop]=useState(false), [heroOn,setHeroOn]=useState(true);
+  const [mood,setMood]=useState('calm');
+  const [sound,setSound]=useState(true), [mus,setMus]=useState(true);
+  const [endStage,setEndStageS]=useState(null), endRef=useRef(null), setEndStage=v=>{endRef.current=v;setEndStageS(v)};
+  const [lidOpen,setLidOpen]=useState(false), [hand,setHand]=useState(null), [leaving,setLeaving]=useState(false);
+  const [size,setSize]=useState({w:360,h:440});
+  const [win,setWin]=useState(0), winRef=useRef(0), camRef=useRef(0);   // the floors drawn: around the camera
+  const sceneRef=useRef(null), heroRef=useRef(null), liftB=useRef(null), liftF=useRef(null), chestRef=useRef(null), appRef=useRef(null), floorsRef=useRef(null), actorsRef=useRef(null);
+  const numRefs={big:useRef(null),small:useRef(null)}, digRefs={b0:useRef(null),b1:useRef(null),s0:useRef(null),s1:useRef(null)};
+  const early=useRef(null), fast=useRef(false), firstGame=useRef(true), run=useRef(0), stats=useRef(null), wait=useRef(null);
+  const C=cases[ci];
+
+  useLayoutEffect(()=>{const el=sceneRef.current;const m=()=>setSize({w:el.clientWidth,h:el.clientHeight});m();
+    if(typeof ResizeObserver==='undefined'){window.addEventListener('resize',m);return()=>window.removeEventListener('resize',m)}
+    const ro=new ResizeObserver(m);ro.observe(el);return()=>ro.disconnect()},[]);
+
+  /* ---------- geometry ---------- */
+  const W=size.w, H=size.h, stH=Math.max(22,Math.round(H*.07));
+  const fh=Math.max(16,(H-stH-6)/CFG.VIEW), CW=Math.min(W,H*1.75), cx0=(W-CW)/2;
+  const nw=Math.max(30,Math.round(fh*1.15)), TW=Math.round(Math.min(fh*5.8,CW*.5-nw-4)), over=TW*.08;
+  const tx=Math.round(cx0+CW-Math.max(8,CW*.02)-over-TW);
+  const sw=Math.round(Math.min(TW*.28,fh*1.25)), xL=TW*.61, xR=TW*.87, winX=sw+(xL-sw)*.5;
+  const yb=H-stH, Y=f=>yb-f*fh, landX=f=>f%2?xR:xL;
+  const leftW=tx-nw-cx0, bw=Math.round(Math.min(leftW-16,fh*10,440)), ef=Math.min(50,bw/6.4), polS=Math.max(8,Math.min(46,(bw-28)/CFG.CASES*.92)), paperH=Math.max(46,ef*1.6), bh=Math.round(paperH+polS*1.08+30);
+  const bx=Math.round(cx0+Math.max(8,(leftW-bw)*.35)), by=62;
+  const dh=Math.round(Math.min(leftW*.82,(H-by-bh-stH)*1.02,300)), dw=dh*DET_AR, detX=cx0+Math.max(2,leftW*.02)+(leftW>400?leftW*.06:0), detY=H-stH*.35-dh;
+  const hs=dh*.66, heroStreetX=Math.min(detX+dw*.98,tx-nw-hs*HERO_AR*.2)+(leftW>400?leftW*.12:0), small=Math.min(1,fh*1.02/hs);
+  const geo=useRef({});geo.current={Y,tx,sw,landX,hs,H,stH,fh,heroStreetX,small,yb};
+  const spot=s=>{const g=geo.current;return s.k==='street'?{x:g.heroStreetX,y:g.H-g.stH*.3,s:1}:s.k==='lift'?{x:g.tx+g.sw/2,y:g.Y(s.f),s:g.small*.92}:{x:g.tx+(s.x!=null?s.x:g.landX(s.f)),y:g.Y(s.f)+1,s:g.small}};
+  const lvOf=s=>s.k==='street'?0:s.f;
+  const at=useRef({a:{k:'street'},b:{k:'street'},p:1,dy:0}), liftLv=useRef(0);
+  /* the hero, the elevator, and the camera: it follows the hero's floor, so the whole tower (100 floors) never has to fit */
+  function place(){
+    const g=geo.current,m=at.current,a=spot(m.a),b=spot(m.b),q=m.p,x=a.x+(b.x-a.x)*q,y=a.y+(b.y-a.y)*q-(m.dy||0),s=a.s+(b.s-a.s)*q,w=g.hs*HERO_AR;
+    const lv=lvOf(m.a)+(lvOf(m.b)-lvOf(m.a))*q, cam=Math.max(0,Math.min(102-CFG.VIEW,lv-CFG.BELOW));camRef.current=cam;
+    const ty=`translateY(${(cam*g.fh).toFixed(1)}px)`;
+    [floorsRef,actorsRef].forEach(r=>{if(r.current)r.current.style.transform=ty});
+    if(heroRef.current)heroRef.current.style.transform=`translate(${(x-w/2).toFixed(1)}px,${(y-g.hs).toFixed(1)}px) scale(${s.toFixed(3)})`;
+    [liftB,liftF].forEach(r=>{if(r.current)r.current.style.transform=`translate(${(g.tx+g.sw/2-g.sw*.92).toFixed(1)}px,${(g.Y(liftLv.current)-g.fh*.95).toFixed(1)}px)`});
+    const w0=Math.floor(cam/4)*4;if(w0!==winRef.current){winRef.current=w0;setWin(w0)}
+  }
+  useLayoutEffect(place);
+  const tween=(ms,fn)=>new Promise(res=>{if(REDUCE)ms=Math.min(ms,60);const t0=performance.now();
+    const f=now=>{const q=fast.current?1:Math.min(1,Math.max(0,(now-t0)/ms));fn(q);place();if(q<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+  async function go(b,ms,{bounce=0,hops=1}={}){const a=at.current.b;at.current={a,b,p:0,dy:0};
+    await tween(ms,q=>{at.current.p=q;at.current.dy=bounce?Math.abs(Math.sin(q*Math.PI*hops))*bounce:0});at.current={a:b,b,p:1,dy:0};place()}
+
+  /* ---------- flashlight ---------- */
+  const [beam,setBeam]=useState(null);
+  useLayoutEffect(()=>{
+    if(!target){setBeam(null);return}
+    let x,y,r;
+    if(target.k==='num'||target.k==='dig'){const el=(target.k==='num'?numRefs[target.which]:digRefs[target.d]).current;if(!el)return;const e=el.getBoundingClientRect(),s=sceneRef.current.getBoundingClientRect();x=e.left+e.width/2-s.left;y=e.top+e.height/2-s.top;r=target.k==='num'?Math.max(24,ef*1.05):Math.max(16,ef*.55)}
+    else{x=tx+winX;y=Y(target.f)-fh*.5+camRef.current*fh;r=fh*.62}
+    const aim=Math.max(.05,Math.min(2.3,Math.atan2(detY+SHOULDER[1]*dh-y,x-(detX+SHOULDER[0]*dh))));
+    const tp=tipOf(aim);
+    setBeam({x,y,r,aim,tx:detX+tp[0]*dh,ty:detY+tp[1]*dh});
+  },[target,size,ci,stage==='pick']);
+  const aim=beam?beam.aim:.35;
+
+  /* ---------- where the two characters look (the eyes and the body follow) ---------- */
+  const actsRef=useRef(null), detRef=useRef(null), beamT=useRef(0);
+  useEffect(()=>{beamT.current=performance.now()},[beam]);
+  const mid=(el,fy=.5)=>{const r=el&&el.getBoundingClientRect();return r&&r.width?[r.left+r.width/2,r.top+r.height*fy]:null};
+  const beamPt=()=>{const s=sceneRef.current&&beam&&sceneRef.current.getBoundingClientRect();return s?[s.left+beam.x,s.top+beam.y]:null};
+  const waiting=stage==='pick'||ASKS.includes(stage);
+  const look=(el,p)=>p?LP.lookAt(el,p[0],p[1]):[0,0];     // [0,0] = at the child who plays
+  function heroInput(el){
+    const now=performance.now(), c=now%4600, lit=now-beamT.current<1700;
+    let l;
+    if(pose==='walk'||pose==='cheer')l=[0,0];
+    else if(stage==='end')l=look(el,mid(chestRef.current));
+    else if(lit&&beam)l=look(el,beamPt());
+    else if(talk==='det')l=look(el,beam&&c>3300?beamPt():mid(detRef.current,.4));
+    else if(talk==='kid'||inLift&&!waiting)l=[0,0];
+    else if(waiting)l=c<2300?look(el,mid(actsRef.current)):c<3300?[0,0]:look(el,beamPt()||mid(numRefs.big.current));
+    return {look:l,talking:talk==='kid'&&pose==='stand',pose,expression:expr,rot,idle:waiting&&!talk,mood:mood==='happy'?'happy':'calm'};
+  }
+  function detInput(el){
+    const now=performance.now(), c=(now+1900)%4400, lit=now-beamT.current<1500, hero=()=>look(el,mid(heroRef.current,.4));
+    let l;
+    if(stage==='end')l=c<2600?look(el,mid(chestRef.current)):[0,0];
+    else if(lit&&beam)l=look(el,beamPt());
+    else if(talk==='det')l=c<2500?[0,0]:hero();
+    else if(talk==='kid'||['ride','stops','climb','auto','solved'].includes(stage))l=hero();
+    else if(waiting)l=c<1700?look(el,mid(actsRef.current)):c<3200?[0,0]:hero();
+    return {look:l,talking:talk==='det',expression:stage==='solved'||stage==='end'?'joy':undefined,mood};
+  }
+
+  /* ---------- talk (a practice: the bubble stays — it is the instruction; 🔊 in it replays it) ---------- */
+  const fin=useRef(null), sayId=useRef(0);
+  function say(who,text,{show=true,voice=true}={}){
+    if(early.current!=null)return Promise.resolve();      // fast-forwarding after a press
+    if(fin.current)fin.current();
+    ++sayId.current;
+    if(show){setBub(b=>({who,text,n:b.n+1}));sfx.pop()}
+    return new Promise(res=>{
+      let done=false,tm;const end=()=>{if(done)return;done=true;clearTimeout(tm);if(fin.current===end){fin.current=null;setTalk(null);duck(false)}res()};fin.current=end;
+      setTalk(who);duck(true);
+      const est=900+text.length*52;
+      if(voice&&soundOn&&hasTTS&&(heVoice||window.KidodoVoice)){
+        try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(toSpeech(text));u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;u.pitch=who==='det'?.75:1.35;u.onend=end;u.onerror=end;speechSynthesis.speak(u);tm=setTimeout(end,est*2.2+2500)}
+        catch(e){tm=setTimeout(end,est)}
+      }else tm=setTimeout(end,est);
+    });
+  }
+  const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){};if(fin.current)fin.current()};
+
+  /* ---------- the flow ---------- */
+  // a press during what comes after a mistake on the stairs (stage 'recover') is kept in `early`; the rest runs at once (fast) and the next ask takes it
+  const ask=st=>{setStage(st);if(early.current!=null){const v=early.current;early.current=null;fast.current=false;return Promise.resolve(v)}return new Promise(res=>{wait.current=res})};
+  const rush=v=>{if(early.current!=null)return;early.current=v;fast.current=true;hush()};
+  const answered=v=>{const r=wait.current;wait.current=null;if(r)r(v)};
+  const narr=useRef(null);      // the running explanation of a riddle; a press stops it
+  const mark=ok=>{const s=stats.current;s.answers++;KP.answer(ok);if(ok)s.correct++;else{s.wrong++;s.caseWrong++}};
+  function wrong(key,hint){narr.current=null;setPose('stand');setExpr('sad');setMood('unhappy');setTimeout(()=>setExpr(e=>e==='sad'?'happy':e),1800);sfx.buzz();setShake(s=>({k:key,n:s.n+1}));return say('det',hint)}
+  const happy=()=>{setExpr('happy');setMood('happy');setTimeout(()=>setMood(m=>m==='happy'?'calm':m),1500)};
+
+  function resetCase(){
+    setLit([]);setTarget(null);setCur(null);setShown([]);setTenF(null);setPips(null);setOpts([]);setReveal(false);setGood(null);setChosen(null);setStamp(false);setFriend(null);setHop(false);setInLift(false);setHint(false);setWho(false);setPlus(null);
+    stats.current.caseWrong=0;liftLv.current=0;at.current={a:{k:'street'},b:{k:'street'},p:1,dy:0};
+    setPose('stand');setExpr('happy');setMood('calm');setRot(.2);setHeroOn(true);place();
+  }
+  /* into the elevator on the street, and straight up to the big number; the hero stays in the cabin */
+  async function rideUp(f,ck){
+    setPose('walk');setRot(1.1);sfx.foot();sfx.foot(.25);sfx.foot(.5);
+    await go({k:'lift',f:0},850);ck();
+    setInLift(true);setPose('stand');setRot(0);await sleep(fast.current?0:150);ck();
+    sfx.motor(CFG.RIDE_MS/1000);await liftTo(0,f,CFG.RIDE_MS,ck);
+    setCur(f);sfx.ding();setShown([f]);
+  }
+  async function liftTo(a,b,ms,ck){
+    at.current={a:{k:'lift',f:a},b:{k:'lift',f:b},p:0,dy:0};
+    await tween(ms,q=>{const e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;at.current.p=e;liftLv.current=a+(b-a)*e});ck();
+    at.current={a:{k:'lift',f:b},b:{k:'lift',f:b},p:1,dy:0};liftLv.current=b;place();
+  }
+  /* the tens: a stop every 10 floors, a number on the tower at every stop */
+  async function tensRide(c,ck){
+    setPips({n:0,of:c.t,ten:true});
+    for(let s=1;s<=c.t;s++){
+      const a=c.big+10*(s-1),b=a+10;
+      sfx.motor(CFG.STOP_MS/1000);await liftTo(a,b,CFG.STOP_MS,ck);
+      setCur(b);sfx.ding();setPips({n:s,of:c.t,ten:true});setPlus({f:b,t:'+10',id:Math.random()});setShown(sh=>[...sh,b]);
+      await sleep(fast.current?0:CFG.STOP_WAIT);ck();
+    }
+  }
+  async function exitLift(f,ck){
+    setInLift(false);setPose('walk');setRot(1.1);[0,.2,.4].forEach(t=>sfx.foot(t));
+    await go({k:'floor',f},700);ck();setPose('stand');setRot(0);
+  }
+  async function stair(from,to,ms,ck){
+    setPose('walk');setRot(Math.max(from,to)%2===(to>from?1:0)?1.1:-1.1);[0,.17,.34,.51].forEach(t=>sfx.foot(t*ms/720));
+    await go({k:'floor',f:to},ms,{bounce:fh*.1,hops:4});ck();
+    setPose('stand');setRot(0);setCur(to);
+  }
+  /* up the stairs, floor by floor (+1 for each, nothing counted aloud); the number shows only where he stops */
+  async function climb(from,to,ck,ms=CFG.STEP_MS){
+    setPips(p=>({n:0,of:p&&!p.ten?p.of:to-from}));
+    for(let f=from+1;f<=to;f++){
+      await stair(f-1,f,ms,ck);
+      setPips(p=>({...p,n:f-from}));sfx.count(Math.min(10,f-from));setPlus({f,t:'+1',id:Math.random()});
+      if(f===to)setShown(sh=>[...sh,to]);
+      await sleep(fast.current?0:200);ck();
+    }
+  }
+  /* k floors up the stairs from `from`: first the child says where we get to, then the hero climbs and sees. Wrong = nobody there, back down */
+  async function floorStep(c,from,k,line,ck,nap){
+    setOpts(row3(from+k,from+1));
+    for(let tries=0;;tries++){
+      setChosen(null);setPips({n:0,of:k});
+      say('det',tries?`ננסה שוב: אנחנו בקומה ${from}, ועולים עוד ${floorsW(k)}. לאיזו קומה נגיע?`:line);
+      const v=await ask('answer');ck();mark(v===from+k);
+      setStage('climb');setChosen(v);setTarget(null);
+      say('kid',`עולים לקומה ${v}.`);await nap(800);
+      await climb(from,v,ck);
+      if(v===from+k)break;
+      const up=v-from;setStage('recover');
+      setPose('stand');setExpr('sad');setMood('unhappy');sfx.buzz();setShake(s=>({k:'res',n:s.n+1}));setReveal(true);
+      await say('det',`${c.friend===TREASURE?'התיבה לא פה':'אין פה אף אחד'}. עלינו ${up<k?'רק ':''}${floorsW(up)}, וצריך לעלות ${up>k?'רק ':''}${floorsW(k)}.`);ck();
+      setShown(sh=>sh.filter(f=>f!==v));say('det',`חוזרים לקומה ${from}.`);
+      for(let f=v;f>from;f--){await stair(f,f-1,560,ck);setPips(p=>({...p,n:f-1-from}))}
+      await nap(350);
+    }
+  }
+  /* the steps, one by one: the big number, the elevator by the tens, then the stairs or the thief. full = say everything (the first case) */
+  async function guided(c,full,lead,ck,nap){
+    // 1. the big number: the two numbers can be pressed all along (a child who knows does not wait)
+    setHint(true);sfx.tap();setPose('think');setExpr(undefined);
+    const id=narr.current={}, on=()=>narr.current===id;
+    const picked=ask('pick');
+    (async()=>{
+      if(lead){await lead;if(!on())return;await say('det',`הרמז הוא: ${exText(c.a,c.b)}.`);if(!on())return}
+      setPose('stand');setExpr('happy');
+      await say('det',full||!lead?'איזה מספר גדול יותר? לחצו עליו.':'מתחילים מהמספר הגדול יותר.');
+    })();
+    await picked;ck();narr.current=null;hush();setPose('stand');setExpr('joy');happy();
+    sfx.lamp();setLit(['big']);setTarget({k:'num',which:'big'});
+    setStage('ride');
+    say('det',full?`${c.big}. מתחילים מהמספר הגדול, ועולים ישר לקומה ${c.big}.`:`${c.big}. עולים ישר לקומה ${c.big}.`);
+    await nap(1100);setTarget(null);
+    await rideUp(c.big,ck);
+    // 2. the tens of the small number: where does the elevator stop?
+    setOpts(tensOpts(c));
+    sfx.lamp();setLit(['s0']);setTarget({k:'dig',d:'s0'});setExpr('happy');setMood('calm');
+    say('det',full?`ב־${c.small} יש ${tensW(c.t)}. כל עשרת היא עצירה של המעלית: 10 קומות. לאיזו קומה המעלית תגיע?`:`${tensW(c.t)} במעלית. לאיזו קומה נגיע?`);
+    for(;;){
+      const v=await ask('tens');ck();mark(v===c.E);
+      if(v===c.E)break;
+      wrong('a'+v,v===c.big+c.t?`${v} זה רק ${floorsW(c.t)} למעלה. ה־${c.t} של ${c.small} הוא ${tensW(c.t)}, ${c.t*10} קומות.`
+        :`המעלית עוצרת ${stopsW(c.t)}, וכל עצירה היא 10 קומות.`);
+    }
+    hush();setTarget(null);happy();setStage('stops');
+    say('det',`${stopsW(c.t)} של 10 קומות.`);
+    await nap(700);
+    await tensRide(c,ck);
+    await exitLift(c.E,ck);
+    // 3. the units: they do not cross the ten → the stairs; they do → the thief takes us to the round ten first
+    sfx.lamp();setLit(['b1','s1']);setTarget({k:'dig',d:'s1'});setPips(null);
+    if(!c.cross){
+      await floorStep(c,c.E,c.u,full?`נשארו האחדות. ${c.bu} ועוד ${c.u} לא עוברים את העשר, אז עולים במדרגות עוד ${floorsW(c.u)}. לאיזו קומה נגיע?`
+        :`${c.bu} ועוד ${c.u} לא עוברים את העשר. במדרגות: עוד ${floorsW(c.u)}. לאיזו קומה נגיע?`,ck,nap);
+      return;
+    }
+    setOpts(stealOpts(c.need));
+    const sid=narr.current={};
+    const head=say('det',`${c.bu} ועוד ${c.u} עוברים את העשר. כאן עובד הגנב.`);
+    const q=ask('steal');
+    (async()=>{await head;if(narr.current===sid&&wait.current)say('det',`כמה קומות חסרות מ־${c.E} עד ${c.round}?`)})();
+    for(let v=await q;;v=await ask('steal')){
+      ck();mark(v===c.need);
+      if(v===c.need)break;
+      wrong('a'+v,`${c.E} ועוד ${v} זה ${c.E+v}, לא ${c.round}.`);
+    }
+    narr.current=null;hush();setTarget(null);happy();setStage('climb');setLit(['b1','s1']);
+    say('det',`הגנב לוקח ${c.need} מה־${c.u}, ועולים עד ${c.round}.`);
+    await climb(c.E,c.round,ck);setTenF(c.round);tone(880,.18,'triangle',.1);
+    const rest=c.u-c.need;
+    setTarget({k:'dig',d:'s1'});
+    await floorStep(c,c.round,rest,`${rest===1?'נשארה קומה אחת':`נשארו ${floorsW(rest)}`} מה־${c.u}. לאיזו קומה נגיע?`,ck,nap);
+  }
+  /* a case solved alone, right the first time: the hero goes the same way by himself, so the child sees the steps */
+  async function autoRoute(c,ck,nap){
+    setStage('auto');
+    sfx.lamp();setLit(['big']);setTarget({k:'num',which:'big'});await nap(800);setTarget(null);
+    await rideUp(c.big,ck);await nap(250);
+    sfx.lamp();setLit(['s0']);setTarget({k:'dig',d:'s0'});await nap(700);setTarget(null);
+    await tensRide(c,ck);
+    await exitLift(c.E,ck);
+    sfx.lamp();setLit(['b1','s1']);setTarget({k:'dig',d:'s1'});await nap(600);setTarget(null);
+    if(c.cross){setPips({n:0,of:c.need});await climb(c.E,c.round,ck,560);setTenF(c.round);tone(880,.18,'triangle',.1);await nap(300);setPips({n:0,of:c.ans-c.round});await climb(c.round,c.ans,ck,560)}
+    else{setPips({n:0,of:c.u});await climb(c.E,c.ans,ck,560)}
+  }
+  /* the opening (the first game): the detective says the key, and the tower is built */
+  async function explain(ck){
+    const nap=async ms=>{await sleep(fast.current?0:ms);ck()};
+    setStage('explain');
+    const t=say('det','עכשיו בואו נתנסה במפתח המעליות.');
+    if(!REDUCE)for(let f=1;f<=15;f++){setBuilt(f);sfx.build();await nap(120)}
+    setBuilt(101);await t;ck();
+    await say('det','במגדל הזה יש מעלית מהירה: היא עוצרת רק כל 10 קומות.');ck();
+    setPolShow(true);
+    await say('det','ככה מחברים שני מספרים גדולים: מתחילים מהמספר הגדול, עולים במעלית לפי העשרות, ואת השאר עולים במדרגות או עם הגנב.');ck();
+    setPolShow(false);
+  }
+  async function play(list,tk,withIntro){
+    const ck=()=>{if(tk!==run.current)throw 'stop'};
+    const nap=async ms=>{await sleep(fast.current?0:ms);ck()};
+    fast.current=false;resetCase();
+    if(withIntro){
+      setBub({who:'det',text:'',n:0});await nap(350);
+      try{await explain(()=>{ck();if(fast.current)throw 'skip'})}catch(e){if(e!=='skip')throw e}
+      hush();fast.current=false;setBuilt(101);setPolShow(false);await nap(300);
+    }else if(!REDUCE){for(let f=1;f<=15;f++){setBuilt(f);sfx.build();await nap(70)}setBuilt(101)}
+    for(let i=0;i<list.length;i++){
+      const c=list[i];
+      setCi(i);resetCase();setStage('intro');await nap(250);setWho(true);
+      const head=i===0?(withIntro?'אוקי, חידה ראשונה.':'חידה ראשונה.'):i===list.length-1?'חידה אחרונה.':`חידה ${ORD[i]}.`;
+      if(!c.solo){
+        const line1=say('det',`${head} ${c.friend.hides} בקומה כלשהי.`);
+        if(i===0){await line1;ck()}
+        await guided(c,i===0,line1,ck,nap);
+      }else{
+        // alone: the exercise and three answers. Right → the hero shows the way; wrong → the steps, one by one
+        setHint(true);setOpts(soloOpts(c));setPose('think');setExpr(undefined);
+        say('det',i===CFG.GUIDED?`עכשיו אתם הבלשים. ${c.friend.hides} בקומה כלשהי, והרמז הוא ${exText(c.a,c.b)}. נסו לפתור לבד: לאיזו קומה נגיע?`
+          :`${head} הרמז הוא ${exText(c.a,c.b)}. לאיזו קומה נגיע?`);
+        const v=await ask('solo');ck();mark(v===c.ans);hush();setChosen(v);setPose('stand');
+        if(v===c.ans){setExpr('joy');happy();say('det','נכון. בואו נראה את הדרך.');await autoRoute(c,ck,nap)}
+        else{
+          setReveal(true);setStage('intro');await wrong('res',`${v}? לא בדיוק. נפתור יחד, שלב אחר שלב.`);ck();
+          setChosen(null);setReveal(false);await guided(c,false,null,ck,nap);
+        }
+      }
+      // solved
+      setStage('solved');setReveal(true);setGood(c.ans);setTarget({k:'floor',f:c.ans});sfx.lamp();setPose('cheer');setExpr('joy');setMood('happy');setHop(true);sfx.tada();setFriend(c.friend);setPips(null);
+      await nap(250);setFound(i+1);
+      const fr=friendRef.current&&friendRef.current.getBoundingClientRect();if(fr)burst(fr.left+fr.width/2,fr.top+fr.height/2,['#FFD65A','#fff','#2EB6EA','#EF5C55'],20);
+      const line=say('kid',`מצאנו את ${c.friend.name}. ${c.a} ועוד ${c.b} הם ${c.ans}.`);
+      await nap(650);setStamp(true);sfx.stamp();
+      log('CASE',{n:i+1,a:c.a,b:c.b,ans:c.ans,solo:c.solo,cross:c.cross,wrong:stats.current.caseWrong});
+      await line;ck();await nap(700);
+      setStamp(false);
+      if(i<list.length-1){setHeroOn(false);setFriend(null);await nap(350)}
+    }
+    setStage('end');setTarget(null);setPlus(null);setLit([]);hush();
+    chestFrom.current=friendRef.current&&friendRef.current.getBoundingClientRect();setFriend(null);setEndStage('chest');
+    [523,659,784,1047,1319].forEach((f,j)=>tone(f,.25,'triangle',.12,undefined,j*.12));
+    log('GAME_OVER',{won:true,wrong:stats.current.wrong,answers:stats.current.answers});
+    say('det','כל החידות נפתרו, ומצאנו את תיבת האוצר.');
+    await nap(1100+3000);
+    if(endRef.current==='chest')setHand(true);
+  }
+  const friendRef=useRef(null), chestFrom=useRef(null), chestFly=useRef(null);
+  useLayoutEffect(()=>{const el=chestFly.current,from=chestFrom.current;if(endStage!=='chest'||!el||!from||REDUCE)return;
+    const r=el.getBoundingClientRect(),dx=from.left+from.width/2-(r.left+r.width/2),dy=from.bottom-r.bottom,k=from.width/r.width;
+    el.animate([{transform:`translate(${dx}px,${dy}px) scale(${k})`},{transform:`translate(${dx*.5}px,${dy*.75-40}px) scale(${(1+k)/2})`,offset:.5},{transform:'none',offset:.86},{transform:'scale(1.06,.92)',offset:.93},{transform:'none'}],{duration:1000,easing:'ease-in-out'});
+    setTimeout(()=>sfx.stamp(),860)},[endStage]);
+
+  function start(){
+    audio();narr.current=null;hush();const tk=++run.current,first=firstGame.current,list=makeCases(first);firstGame.current=false;
+    stats.current={wrong:0,caseWrong:0,answers:0,correct:0};doneReq.current=null;wait.current=null;early.current=null;fast.current=false;
+    setCases(list);setCi(0);setFound(0);setBuilt(REDUCE?101:0);setEndStage(null);setLidOpen(false);setHand(null);setLeaving(false);
+    log('game_start',{cases:list.map(c=>c.a+'+'+c.b)});
+    play(list,tk,first).catch(e=>{if(e!=='stop')console.error(e)});
+  }
+
+  /* ---------- what the child presses ---------- */
+  function pick(v){if(stageRef.current!=='pick'||!wait.current)return;audio();sfx.tap();
+    if(v===C.big){mark(true);answered(v)}else{mark(false);wrong('small','זה המספר הקטן. נסו את השני.')}}
+  function choose(v){const st=stageRef.current;if(!(ASKS.includes(st)&&wait.current||st==='recover'&&early.current==null))return;audio();sfx.tap();
+    log('ANSWER',{q:C.a+'+'+C.b,stage:st,chosen:v});
+    if(st==='recover')rush(v);else answered(v)}
+  function skipIntro(){fast.current=true;hush()}
+
+  // keyboard: type the number; Enter / Space presses the focused button as usual
+  const keyBuf=useRef({s:'',t:0});
+  useEffect(()=>{const onKey=e=>{
+      const st=stageRef.current;
+      if(!/^[0-9]$/.test(e.key))return;
+      const list=st==='pick'?[C.big,C.small]:ASKS.includes(st)||st==='recover'?opts:null;if(!list)return;
+      const b=keyBuf.current;b.s=(performance.now()-b.t<1200?b.s:'')+e.key;b.t=performance.now();const s=b.s;
+      const hit=list.find(o=>String(o)===s), longer=list.some(o=>String(o).length>s.length&&String(o).startsWith(s));
+      const act=v=>{b.s='';st==='pick'?pick(v):choose(v)};
+      if(hit!=null&&!longer)act(hit);else if(hit!=null&&longer)setTimeout(()=>{if(b.s===s&&stageRef.current===st)act(hit)},700);else if(!longer)b.s=''};
+    window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)});
+
+  /* ---------- end: chest → coins → stars (as in the other games) ---------- */
+  function tapChest(){
+    if(endRef.current!=='chest')return;
+    audio();setHand(null);setEndStage('coins');setLidOpen(true);sfx.jackpot();
+    const t0=performance.now(),el=chestRef.current;
+    const iv=setInterval(()=>{coinBurst(el,9);if(Math.random()<.5)sfx.coin();if(performance.now()-t0>3000)clearInterval(iv)},200);
+    setTimeout(()=>{clearInterval(iv);setEndStage('done');finish()},3200);
+  }
+  const mistakes=()=>stats.current?stats.current.wrong:0;
+  useEffect(()=>{if(endStage!=='done')return;const n=starCount(mistakes());for(let i=0;i<3;i++)setTimeout(()=>i<n?tone(784+i*196,.3,'sine',.12):tone(260,.15,'triangle',.05),150+i*350)},[endStage]);
+  const doneReq=useRef(null);
+  function finish(){const s=stats.current;if(!doneReq.current)doneReq.current=KP.complete({answers:s.answers,correct:s.correct,wrong:s.wrong,stars:starCount(s.wrong)});return doneReq.current}
+  async function goNext(){if(leaving)return;setLeaving(true);hush();await finish();KP.next()}
+  function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);audio();if(!v)hush()}
+  function toggleMusic(){const v=!mus;setMus(v);musicOn=v;window.KidodoMusic&&KidodoMusic.set(v);audio();duck(false)}
+
+  useEffect(()=>{if(KP.claimCorner)KP.claimCorner()},[]);
+  const bubRef=useRef(bub);bubRef.current=bub;
+  useEffect(()=>{if(KP.onResume)KP.onResume(()=>{const b=bubRef.current;if(wait.current&&b.text)say(b.who,b.text)})},[]);
+  useEffect(()=>{start();return()=>{run.current++;narr.current=null;hush()}},[]);
+
+  /* ---------- render ---------- */
+  const color=found/CFG.CASES, grayFilter=`grayscale(${(1-color).toFixed(2)}) brightness(${(1.12-.1*color).toFixed(2)})`;
+  const litFloor=cur!=null&&cur>0&&!inLift?cur:null;
+  const dimOther=lit.length>0;
+  const num=which=>{const v=C[which],k=which[0],whole=lit.includes(which);return(
+    <button data-hop="self" ref={numRefs[which]} key={which} className={'n'+(stage==='pick'?' ask':'')+(whole?' lit':'')+(shake.k===which?' shake':'')} style={{height:paperH-6,minWidth:ef*1.5}}
+      tabIndex={-1} aria-hidden="true" onClick={()=>pick(v)}><span key={shake.k===which?shake.n:0} className={shake.k===which?'shake':''} style={{display:'flex'}}>
+      {String(v).split('').map((d,j)=><span key={j} ref={digRefs[k+j]} className={'d'+(lit.includes(k+j)?' lit':dimOther&&!whole?' dim':'')}>{d}</span>)}</span></button>)};
+  const speakerX=bub.who==='det'?detX+dw*.42:at.current.b.k==='street'?heroStreetX:tx+TW*.5;
+  const bgS=Math.max(W/1200,H/800), bgX=(W-1200*bgS)/2;
+  const mk=n=>Array.from({length:n});
+  const f0=Math.max(0,win-2), f1=Math.min(100,win+Math.ceil(CFG.VIEW)+6);
+  const chW=Math.max(40,Math.min(230,Math.max(dh*.86,leftW*.66))), chH=chW*CHEST_VB[3]/CHEST_VB[2], chX=Math.max(detX+dw*.66,heroStreetX-chW/2);
+  const res=good!=null?good:chosen!=null?chosen:'?';
+  return(
+    <div className="app" ref={appRef} onPointerDownCapture={()=>audio()}>
+      <div className="scene" ref={sceneRef}>
+        <div className="gray" style={{inset:0,filter:grayFilter}}>
+          <NoirBG x0={Math.floor((tx-over-nw*.4-bgX)/bgS/10)*10} x1={Math.ceil((tx+TW+over+8-bgX)/bgS/10)*10}/>
+          <Street w={W} h={stH}/>
+        </div>
+        <div className="blinds"/>
+        {/* the tower: 100 floors, only the ones around the camera are drawn; they go down behind the street when the camera rises */}
+        <div className="gray" style={{left:0,top:0,right:0,bottom:stH*.45,overflow:'hidden',filter:grayFilter,zIndex:1}}>
+          <div ref={floorsRef} style={{position:'absolute',inset:0,willChange:'transform'}}>
+            {range(f0,f1).map(f=>f<built&&<div key={f} className={'slab'+(built<101?' pop':'')} style={{position:'absolute',left:tx-PAD,top:Y(f+1)-PAD,zIndex:f}}>
+              <FloorArt w={TW} fh={fh} sw={sw} winX={winX} x0={f<99?landX(f):null} x1={f<99?landX(f+1):null} seed={f%11+1}/></div>)}
+            {built>=101&&f1>=100&&<div className="slab" style={{position:'absolute',left:tx-PAD,top:Y(100)-fh*1.05*1.8,zIndex:120}}><RoofArt w={TW} h={fh*1.05}/></div>}
+            {litFloor!=null&&<div className="glow" style={{position:'absolute',left:tx+winX-fh*.75,top:Y(litFloor)-fh*1.25,width:fh*1.5,height:fh*1.5,zIndex:130}}/>}
+            {shown.map(f=><div key={f} className={'plate'+(cur===f?' cur':'')+(tenF===f?' ten':'')} style={{position:'absolute',left:tx-nw,top:Y(f)-fh*.86,width:nw-5,height:fh*.72,fontSize:Math.max(14,fh*.5),zIndex:140}}>{f}</div>)}
+          </div>
+        </div>
+        <div ref={actorsRef} style={{left:0,top:0,right:0,bottom:0,zIndex:2,pointerEvents:'none',willChange:'transform'}}>
+          {built>=1&&<>
+            <div ref={liftB} className="lift" style={{position:'absolute',zIndex:3}}><LiftArt w={sw*.92} h={fh*.95} part="back"/></div>
+            <div ref={liftF} className="lift" style={{position:'absolute',zIndex:5}}><LiftArt w={sw*.92} h={fh*.95} part="front"/></div></>}
+          <div ref={heroRef} className="herox hov" data-hop="" style={{position:'absolute',width:hs*HERO_AR,height:hs,zIndex:inLift?4:6,transformOrigin:'50% 100%',opacity:heroOn&&built>=1?1:0,transition:'opacity .25s'}}>
+            <div className={hop?'hop':''} style={{transformOrigin:'50% 100%'}}><Hero s={hs} input={heroInput}/></div>
+            {pose==='think'&&!inLift&&[[-6,-12,0],[38,-26,.4],[78,-10,.8]].map(([l,t,d],i)=><span key={i} className="qm" style={{left:l+'%',top:t+'%',fontSize:hs*(i===1?.34:.24),animationDelay:d+'s'}}>?</span>)}
+          </div>
+          {friend&&<div ref={friendRef} className="friend" key={friend.id} style={{position:'absolute',left:tx+winX-fh*.2-fh*.6*friend.ar,top:Y(C.ans)-fh*1.2}}><Friend f={friend} h={fh*1.2}/></div>}
+          {plus&&<div className="plus1" key={plus.id} style={{position:'absolute',left:tx-nw-fh*1.9,top:Y(plus.f)-fh*1.1,fontSize:Math.max(18,fh*.7),textAlign:'center'}}>{plus.t}</div>}
+        </div>
+        {/* the evidence board */}
+        <div className="boardx" style={{left:bx,top:by,width:bw,height:bh}}>
+          <BoardArt w={bw} h={bh}/>
+          <div className={'paper'+(hint?'':' blank')} style={{left:9,top:11,width:bw-18,height:paperH,fontSize:ef}} role="img" aria-label={hint?`${C.a} ועוד ${C.b}`:''}>
+            {num(C.flip?'small':'big')}<span className={'s'+(dimOther?' dim':'')}>+</span>{num(C.flip?'big':'small')}<span className={'s'+(dimOther?' dim':'')}>=</span>
+            <span key={shake.k==='res'?shake.n:'r'} className={'res'+(good!=null?' done':chosen!=null&&reveal&&chosen!==C.ans?' bad':'')}>{res}</span></div>
+          <div className="pin" style={{left:bw/2-6,top:5}}/>
+          <div className="pols" style={{left:12,right:12,bottom:11}}>
+            {cases.map((c,i)=><div key={i} className={'pol'+(i<found?' in':i===ci&&who?' now sil':'')+(polShow?' show':'')} style={{width:polS,height:polS*1.08,fontSize:polS*.5}}>{i<found||i===ci&&who?<Friend f={c.friend} h={polS*.86} w={polS*.86}/>:'?'}</div>)}</div>
+        </div>
+        {/* the detective and the child's hero */}
+        <div ref={detRef} className="hov" data-hop="" style={{left:detX,top:detY,zIndex:5}}><Detective s={dh} aim={aim} resting={!beam} input={detInput}/></div>
+        {beam&&<svg className="beam"><defs><linearGradient id="bm" gradientUnits="userSpaceOnUse" x1={beam.tx} y1={beam.ty} x2={beam.x} y2={beam.y}><stop offset="0" stopColor="#FFF3C4" stopOpacity=".75"/><stop offset="1" stopColor="#FFE08A" stopOpacity=".22"/></linearGradient></defs>
+          {(()=>{const dx=beam.x-beam.tx,dy=beam.y-beam.ty,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,r=beam.r;return <>
+            <polygon points={[[beam.tx+nx*5,beam.ty+ny*5],[beam.x+nx*r,beam.y+ny*r],[beam.x-nx*r,beam.y-ny*r],[beam.tx-nx*5,beam.ty-ny*5]].map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')} fill="url(#bm)"/>
+            <circle cx={beam.x} cy={beam.y} r={r} fill="#FFE9A8" opacity=".26"/></>})()}</svg>}
+        {stamp&&<div className="stamp" style={{left:cx0+leftW*.52,top:by+bh+Math.max(30,(H-by-bh-stH)*.3),fontSize:Math.max(20,Math.min(44,leftW*.125))}}>החידה נפתרה</div>}
+        <div className="vig"/>
+        {endStage&&<div style={{left:chX,top:H-stH*.2-chH,width:chW,zIndex:20}}>
+          <div className="glow" style={{position:'absolute',left:-chW*.3,top:-chW*.35,width:chW*1.6,height:chW*1.6,opacity:.6,zIndex:0}}/>
+          <div ref={chestFly} style={{position:'relative',zIndex:1,transformOrigin:'50% 100%'}}><button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר" onClick={tapChest}><Chest open={lidOpen} s={chW}/></button></div>
+          {hand&&<TapHand x={chW/2} y={chH*.5}/>}
+        </div>}
+        <div className="side">
+          {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button data-hop="self" className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
+          <button data-hop="self" className={'iconbtn'+(sound?'':' off')} title="אפקטים" aria-label="אפקטים ודיבור" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
+          <button data-hop="self" className={'iconbtn'+(mus?'':' off')} title="מוזיקה" aria-label="מוזיקה" aria-pressed={mus} onClick={toggleMusic}><MusicIcon on={mus}/></button>
+        </div>
+      </div>
+      <div className="panel">
+        <div className="say" onClick={hush} style={{visibility:bub.text?'visible':'hidden'}}>
+          <span className="tail" style={{left:`clamp(24px,${(speakerX-(W-Math.min(W-24,820))/2).toFixed(0)}px,calc(100% - 24px))`}}/>
+          <span className={'who'+(bub.who==='kid'?' kid':'')}>{bub.who==='kid'?'העוזר':'הבלש'}</span>
+          <span className="txt" key={bub.n} aria-live="polite">{bub.text||'…'}</span>
+          <button className="rep" data-hop="self" aria-label="לשמוע שוב" style={{visibility:talk||!bub.text?'hidden':'visible'}} onClick={e=>{e.stopPropagation();say(bub.who,bub.text)}}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button></div>
+        <div className="acts" ref={actsRef} role="group" aria-label="מה עושים עכשיו">
+          {stage==='pick'&&[C.a,C.b].map((v,i)=><button data-hop="self" key={i} className={'big'+(shake.k==='small'&&v===C.small?' shake':'')} onClick={()=>pick(v)}>{v}</button>)}
+          {stage==='explain'&&<button data-hop="self" className="skipb" onClick={skipIntro}>דילוג על ההסבר</button>}
+          {pips&&['stops','climb','auto'].includes(stage)&&<div className="pips" role="img" aria-label={`${pips.n} מתוך ${pips.of}`}>{mk(Math.max(pips.of,pips.n)).map((_,i)=><i key={i} className={'pip'+(i<pips.n?' f':'')+(i>=pips.of?' over':'')+(pips.ten?' ten':'')}>{pips.ten&&i<pips.n?'10':''}</i>)}</div>}
+          {(ASKS.includes(stage)||stage==='recover')&&opts.map(v=><button data-hop="self" key={v+(shake.k==='a'+v?'-'+shake.n:'')} className={'big'+(good===v?' good':'')+(shake.k==='a'+v?' shake':'')} onClick={()=>choose(v)}>{v}</button>)}
+        </div>
+      </div>
+      {endStage==='done'&&(()=>{const n=starCount(mistakes());return(
+        <div className="center endscreen" style={{justifyContent:'flex-start',paddingTop:'max(70px,13dvh)'}}>
+          <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
+          <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div ref={KP.coinBadge}/></div>
+          <button data-hop="self" className={'iconbtn endagain'+(KP.embedded?'':' sa')} onClick={start} aria-label="להתחיל מחדש" title="להתחיל מחדש">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
+          <div className="endbtns rise" style={{animationDelay:'1.2s'}}>
+            <button data-hop="self" className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
+          </div>
+        </div>)})()}
+    </div>);
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

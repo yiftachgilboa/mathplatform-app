@@ -1,7 +1,7 @@
 /* The exercises of every key (lesson), one place for all the games that need them: the penalty test (one page per lesson)
  * and the warm-up (a stone from every key already learned). Served as is (not built) — edit here.
  *   KidodoExercises.gen.<key>(i) → { text, ans, opts }  i = 0–2 easier, 3–4 harder (the test's five kicks)
- *   keys: stairs elevator decomp twins reduction descent inversion gluing thief slide jumps
+ *   keys: stairs elevator decomp twins reduction descent inversion gluing thief slide jumps elevators
  *   KidodoExercises.hard.<key>() → the hardest exercise of the key (the knowledge check)
  *   KidodoExercises.keyOfTest(page) → the key of a lesson from its test page (penalty.html = stairs, penalty-<key>.html)
  */
@@ -44,7 +44,12 @@ const GEN={
   slide(i){let N,k;do{N=rand(11,18);k=rand(2,9)}while(k<=N-10||N-k<1||(i<3&&k-(N-10)>2));return {text:MINUS(N,k),ans:N-k,opts:row(N-k,1,1)}},
   // קפיצות: a two-digit number + a jump of 3–9 (reduction, then the thief or not, then gluing): no crossing the ten first, then crossing
   jumps(i){let N,k;do{N=rand(11,79);k=rand(3,9)}while(N%10===0||(i<2?N%10+k>=10:N%10+k<10));return {text:PLUS(N,k),ans:N+k,opts:row(N+k,1,1)}},
+  // מעליות: two digits + two digits (the big one, the elevator by the tens, then the stairs or the thief): no crossing the ten first, then crossing.
+  // A crossing exercise has the real mistake among the answers: the ten the thief made, forgotten (46 + 28 → 64)
+  elevators(i){let a,b;do{a=rand(21,68);b=rand(11,39)}while(a%10===0||b%10===0||b>=a||a+b>99||(a+b)%10===0||(i<2?a%10+b%10>=10:a%10+b%10<10));
+    const [x,y]=Math.random()<.5?[a,b]:[b,a],ans=a+b;return {text:PLUS(x,y),ans,opts:i<2?row(ans,1,1):tenOff(ans)}},
 };
+const tenOff=ans=>[ans-10,ans,ans+(Math.random()<.5?1:-1)].sort((x,y)=>x-y);
 /* the knowledge check (lesson 0): the hardest exercise of every key (Yiftach 15.12.2026: 9 + 1 is much easier than 4 + 7 —
    the further from consecutive numbers and from 9/10, the bigger the challenge). Still the lesson's own trick, never beyond it */
 const pick=a=>a[rand(0,a.length-1)];
@@ -63,11 +68,13 @@ const HARD={
   thief(){let a,b;do{a=rand(4,8);b=rand(4,8)}while(a+b<11);return {text:PLUS(a,b),ans:a+b,opts:row(a+b,1,10)}},   // 4 + 7, 6 + 8: no 9
   slide(){let N,k;do{N=rand(11,14);k=rand(5,8)}while(k-(N-10)<4);return {text:MINUS(N,k),ans:N-k,opts:row(N-k,1,1)}},   // 12 − 7: a long slide
   jumps(){let N,k;do{N=rand(2,7)*10+rand(3,7);k=rand(6,8)}while(N%10+k<11);return {text:PLUS(N,k),ans:N+k,opts:row(N+k,1,1)}},   // 46 + 7
+  elevators(){let a,b;do{a=rand(4,6)*10+rand(5,8);b=rand(2,3)*10+rand(5,8)}while(a+b>99||(a+b)%10===0);return {text:PLUS(b,a),ans:a+b,opts:tenOff(a+b)}},   // 27 + 46
 };
 /* the games in the rotation (lib/course/games.ts): a game opened with ?key=<key> takes its exercises from here — only the numbers change.
    KidodoExercises.key = that key (null = the game's own exercises). ask(i) → {toks, ans, opts}: toks = the exercise in parts,
    '?' = where the answer goes (no '?' = the answer comes after '='). The same exercise twice in a row is skipped */
-const urlKey=(()=>{try{const k=new URLSearchParams(location.search).get('key');return k&&GEN[k]?k:null}catch(e){return null}})();
+// or the page's name: a game that is the main game of a lesson with its exercises is a page of its own, <game>-<key>.html (pop-elevators.html; made by the build)
+const urlKey=(()=>{try{const k=new URLSearchParams(location.search).get('key')||(location.pathname.match(/\/(?!penalty-)[a-z0-9]+-([a-z]+)\.html$/)||[])[1];return k&&GEN[k]?k:null}catch(e){return null}})();
 let lastText='';
 function ask(i,key=urlKey){const g=GEN[key];let e,n=0;do{e=g(Math.max(0,Math.min(4,i)))}while(e.text===lastText&&++n<20);lastText=e.text;
   return {toks:e.text.split(' '),ans:e.ans,opts:e.opts}}
