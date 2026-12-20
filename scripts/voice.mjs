@@ -125,7 +125,64 @@ const PIECE_SETS = [
   // ״קופצים לפני המים״ (the jumps key): the instruction, from any two-digit island with a jump of 3–9
   { file: 'jumps.html', fns: ['instruction'], sentences: c => range(11, 89).filter(N => N % 10).flatMap(N => range(3, 9).map(k => c.instruction({ N, k }))) },
   { file: 'pop.html', fns: ['exTxt'], sentences: c => range(11, 19).flatMap(a => range(1, 8).filter(b => a % 10 + b <= 9).map(b => `מפוצצים מפלצות בתשובה נכונה. כמה זה ${c.exTxt({ toks: [a, '+', b] })}?`)) },
+  // pop-elevators.html (the elevators key's main game): two digits + two digits
+  { file: 'pop.html', fns: ['exTxt'], sentences: c => elevatorPairs().flatMap(([big, small]) => [[big, small], [small, big]]).map(([a, b]) => `מפוצצים מפלצות בתשובה נכונה. כמה זה ${c.exTxt({ toks: [a, '+', b] })}?`) },
+  // ״הבלש והמעליות״ (lesson 12): every sentence of practices/elevators.html with numbers, for every case it can make — [who, text]
+  { file: 'elevators.html', fns: [], sentences: elevatorsSentences },
 ]
+/* the cases of elevators.html (makeCase): big 31–68, small 11–39, no zero units, the sum up to 99 and not round, and the first case 46 + 23 */
+function elevatorPairs() {
+  const out = []
+  for (const big of range(31, 68)) for (const small of range(11, 39))
+    if (big % 10 && small % 10 && small < big && big + small <= 99 && (big + small) % 10) out.push([big, small])
+  return out
+}
+/* copies of the sentences in practices/elevators.html (keep them the same when its wording changes) */
+function elevatorsSentences() {
+  const NUM_F = ['', 'אחת', 'שתי', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע']
+  const floorsW = k => k === 1 ? 'קומה אחת' : k < 10 ? `${NUM_F[k]} קומות` : `${k} קומות`
+  const stopsW = k => k === 1 ? 'עצירה אחת' : `${NUM_F[k]} עצירות`
+  const tensW = k => k === 1 ? 'עשרת אחת' : `${NUM_F[k]} עשרות`
+  const FRIENDS = [['השועל', 'שועל מסתתר'], ['הארנב', 'ארנב מסתתר'], ['הדוב', 'דוב מסתתר'], ['הציפור', 'ציפור מסתתרת'], ['החייזר', 'חייזר מסתתר'], ['המפלצת', 'מפלצת מסתתרת'], ['הקיפוד', 'קיפוד מסתתר'], ['תיבת האוצר', 'תיבת אוצר מסתתרת']]
+  const out = new Set(), det = t => out.add('det\t' + t), kid = t => out.add('kid\t' + t)
+  // without numbers, but built in code
+  for (const [, hides] of FRIENDS) for (const head of ['אוקי, חידה ראשונה.', 'חידה ראשונה.', 'חידה שנייה.', 'חידה שלישית.']) det(`${head} ${hides} בקומה כלשהי.`)
+  ;['איזה מספר גדול יותר? לחצו עליו.', 'מתחילים מהמספר הגדול יותר.', 'זה המספר הקטן. נסו את השני.', 'נכון. בואו נראה את הדרך.'].forEach(det)
+  for (const t of range(1, 3)) { det(`${stopsW(t)} של 10 קומות.`); det(`המעלית עוצרת ${stopsW(t)}, וכל עצירה היא 10 קומות.`); det(`${tensW(t)} במעלית. לאיזו קומה נגיע?`) }
+  for (const [big, small] of elevatorPairs()) {
+    const t = Math.floor(small / 10), u = small % 10, bu = big % 10, E = big + 10 * t, ans = big + small, cross = bu + u >= 10, round = E - bu + 10, need = 10 - bu
+    for (const [a, b] of [[big, small], [small, big]]) {
+      det(`הרמז הוא: ${a} + ${b}.`)
+      for (const head of ['חידה חמישית.', 'חידה אחרונה.']) det(`${head} הרמז הוא ${a} + ${b}. לאיזו קומה נגיע?`)
+      for (const [name, hides] of FRIENDS) { kid(`מצאנו את ${name}. ${a} ועוד ${b} הם ${ans}.`); det(`עכשיו אתם הבלשים. ${hides} בקומה כלשהי, והרמז הוא ${a} + ${b}. נסו לפתור לבד: לאיזו קומה נגיע?`) }
+    }
+    det(`${big}. מתחילים מהמספר הגדול, ועולים ישר לקומה ${big}.`); det(`${big}. עולים ישר לקומה ${big}.`)
+    det(`ב־${small} יש ${tensW(t)}. כל עשרת היא עצירה של המעלית: 10 קומות. לאיזו קומה המעלית תגיע?`)
+    det(`${big + t} זה רק ${floorsW(t)} למעלה. ה־${t} של ${small} הוא ${tensW(t)}, ${t * 10} קומות.`)
+    for (const v of [ans - 10, ans - 1, ans + 1, ans + 10]) det(`${v}? לא בדיוק. נפתור יחד, שלב אחר שלב.`)
+    const stairs = (from, k) => {   // floorStep
+      det(`ננסה שוב: אנחנו בקומה ${from}, ועולים עוד ${floorsW(k)}. לאיזו קומה נגיע?`); det(`חוזרים לקומה ${from}.`)
+      for (const v of range(from + 1, from + k + 2)) {
+        kid(`עולים לקומה ${v}.`)
+        const up = v - from
+        if (up !== k) for (const nobody of ['אין פה אף אחד', 'התיבה לא פה']) det(`${nobody}. עלינו ${up < k ? 'רק ' : ''}${floorsW(up)}, וצריך לעלות ${up > k ? 'רק ' : ''}${floorsW(k)}.`)
+      }
+    }
+    if (!cross) {
+      det(`נשארו האחדות. ${bu} ועוד ${u} לא עוברים את העשר, אז עולים במדרגות עוד ${floorsW(u)}. לאיזו קומה נגיע?`)
+      det(`${bu} ועוד ${u} לא עוברים את העשר. במדרגות: עוד ${floorsW(u)}. לאיזו קומה נגיע?`)
+      stairs(E, u)
+    } else {
+      const rest = u - need
+      det(`${bu} ועוד ${u} עוברים את העשר. כאן עובד הגנב.`); det(`כמה קומות חסרות מ־${E} עד ${round}?`)
+      for (const v of range(1, 9)) if (v !== need) det(`${E} ועוד ${v} זה ${E + v}, לא ${round}.`)
+      det(`הגנב לוקח ${need} מה־${u}, ועולים עד ${round}.`)
+      det(`${rest === 1 ? 'נשארה קומה אחת' : `נשארו ${floorsW(rest)}`} מה־${u}. לאיזו קומה נגיע?`)
+      stairs(round, rest)
+    }
+  }
+  return [...out].map(s => s.split('\t'))
+}
 const splitter = (() => {
   const src = readFileSync(path.join(ROOT, 'public/practices/kidodo-practice.js'), 'utf8')
   const m = src.match(/(var NIK = [\s\S]*?)\n\s*function setting\(/)
@@ -139,11 +196,13 @@ function pieceSentences() {
     const names = ['SPOKEN', 'WORDS', 'UNITS', 'TEENS', 'TENS', 'HUND', ...t.fns, 'toSpeech']
     const code = [...names.map(n => grab(new RegExp(`^const ${n}=.*$`, 'm'))), grab(/^function numHe\(n\)\{[\s\S]*?^\}/m)].join('\n')
     const ctx = vm.runInNewContext(code + `\n({ ${[...t.fns, 'toSpeech'].join(', ')} })`)
-    for (const s of t.sentences(ctx)) {
+    for (const s0 of t.sentences(ctx)) {
+      // a sentence, or [who, sentence]: the detective ('det') speaks in george's voice, everyone else in jessica's
+      const [who, s] = Array.isArray(s0) ? s0 : ['', s0], v = who === 'det' ? 'george' : 'jessica'
       const text = spokenNumbers(ctx.toSpeech(s)).replace(/[‎‏⁦-⁩]/g, '').trim()
-      if (!splitter.hasNum(text)) continue
+      if (!splitter.hasNum(text)) { out.push({ v, text: cleanText(text), from: `${t.file} (whole)` }); continue }   // built in code, but no number: the whole sentence
       const ps = splitter.parts(text)
-      ps.forEach((p, i) => out.push({ v: 'jessica', text: cleanText(splitter.carrier(ps, i)), from: `${t.file} (piece)` }))
+      ps.forEach((p, i) => out.push({ v, text: cleanText(splitter.carrier(ps, i)), from: `${t.file} (piece)` }))
     }
   }
   return out
@@ -318,7 +377,8 @@ for (const v of Object.keys(VOICE_NAMES)) {
 const have = new Set()
 for (const v of Object.keys(VOICE_NAMES)) for (const n of await list(`tts/el/${v}`)) have.add(`${v}/${n.replace(/\.mp3$/, '')}`)
 
-const todo = [...want.entries()].filter(([k]) => !have.has(k))
+// the numbers first: every sentence with numbers is put together from them, so they are worth the most when the month's credits run short
+const todo = [...want.entries()].filter(([k]) => !have.has(k)).sort(([, a], [, b]) => / \(number\)$/.test(b.from) - / \(number\)$/.test(a.from))
 const chars = todo.reduce((a, [, s]) => a + s.text.length, 0)
 console.log(`sentences: ${want.size} (recorded ${want.size - todo.length}, to record ${todo.length}, ~${chars} credits)`)
 if (DRY) {
@@ -340,14 +400,14 @@ const LEFT = (sub.character_limit ?? 0) - (sub.character_count ?? Infinity) - 10
 console.log(`plan: ${sub.tier}, used ${sub.character_count} of ${sub.character_limit} this month`)
 const CAP = Math.min(MAX, LEFT)
 if (CAP <= 0) { console.log('no plan credits left this month (keeping 1000 aside) — nothing recorded'); process.exit(0) }
-let used = 0, made = 0
+let used = 0, made = 0, skipped = 0
 for (const [k, s] of todo) {
   try {
     // every recording is kept on this computer first: a failed upload never pays for the same sentence twice
     const local = path.join(CACHE, `${k}.mp3`)
     let fresh = false
     if (!existsSync(local)) {
-      if (used + s.text.length > CAP) { console.log(`stopped at the credit cap (${CAP}${CAP < MAX ? ", what the plan has left" : ""}); run again to go on`); break }
+      if (used + s.text.length > CAP) { skipped++; continue }   // over the cap: shorter ones after it may still fit
       mkdirSync(path.dirname(local), { recursive: true })
       if (s.text.includes('[')) await recordCut(ids[s.v], s.text, local)
       else writeFileSync(local, await record(ids[s.v], s.text))
@@ -366,3 +426,4 @@ for (const [k, s] of todo) {
   }
 }
 console.log(`recorded ${made}, ~${used} credits`)
+if (skipped) console.log(`${skipped} not recorded: over the credit cap (${CAP}${CAP < MAX ? ', what the plan has left' : ''}); run again next month to go on`)
