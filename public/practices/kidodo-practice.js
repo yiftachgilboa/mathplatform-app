@@ -686,6 +686,7 @@
   var platformGame = !inCourse && ctx.childId && p.get('gameId')   // opened from MATHPLATFORM
   var embedded = false
   try { embedded = window.parent !== window && window.parent.location.origin === location.origin } catch (e) {}
+  if (!embedded) document.documentElement.classList.add('kp-standalone')
 
   function tell(action, more) {
     try { window.parent.postMessage(Object.assign({ kidodo: action }, more || {}), location.origin) } catch (e) {}
@@ -799,7 +800,19 @@
     reward: reward,
     coinBadge: coinBadge,
     onResume: function (fn) { window.KidodoPause.onResume(fn) },
-    claimCorner: function () { this.corner = true; if (embedded) tell('corner') },
+    claimCorner: function () { this.corner = true; if (embedded) { tell('corner'); this.watchCorner() } },
+    // the end screen's restart button (.endagain) sits in that same top-left slot: while it shows, the course's button steps aside
+    watchCorner: function () {
+      if (!embedded || window.__kidodoCornerWatch) return
+      window.__kidodoCornerWatch = true
+      var busy = false, t = 0
+      function check() {
+        t = 0
+        var el = document.querySelector('.endagain'), on = !!(el && el.getClientRects().length)
+        if (on !== busy) { busy = on; tell('cornerBusy', { on: on }) }
+      }
+      new MutationObserver(function () { if (!t) t = setTimeout(check, 60) }).observe(document.body, { subtree: true, childList: true, attributes: true })
+    },
     // the tutorial is taught once per child, in every game: learned('pop') → the child already went through it (no reading, no hands)
     learned: function (game) { try { return localStorage.getItem('kidodo-learned-' + game + '-' + ((ctx && ctx.childId) || 'anon')) === '1' } catch (e) { return false } },
     learn: function (game) { try { localStorage.setItem('kidodo-learned-' + game + '-' + ((ctx && ctx.childId) || 'anon'), '1') } catch (e) {} },

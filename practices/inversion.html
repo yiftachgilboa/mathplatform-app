@@ -121,7 +121,9 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes starIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
 .rise{animation:rise .5s ease-out both}
 @keyframes rise{from{transform:translateY(24px);opacity:0}}
-.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
+.endbtns{margin-top:clamp(28px,7dvh,64px);display:flex;justify-content:center}
+.endagain{position:fixed;left:10px;top:10px;z-index:95;animation:rise .5s ease-out 1.2s both}
+.endagain.sa,.kp-standalone .endagain{left:auto;right:10px}
 /* end buttons: bevelled tiles like the rocks of ״תאומי עשר״ (one shape for every game), a white icon on the face */
 .endbtn{width:92px;height:92px;display:flex;align-items:center;justify-content:center;background:none center/100% 100% no-repeat;filter:drop-shadow(0 6px 0 rgba(20,10,40,.28));transition:transform .12s}
 .endbtn svg{width:40px;height:40px}
@@ -809,9 +811,9 @@ function App(){
         <div className="center endscreen" style={{justifyContent:'flex-start',paddingTop:'max(70px,13dvh)'}}>
           <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
           <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div ref={KP.coinBadge}/></div>
+          <button data-hop="self" className={'iconbtn endagain'+(KP.embedded?'':' sa')} onClick={start} aria-label="להתחיל מחדש" title="להתחיל מחדש">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
           <div className="endbtns rise" style={{animationDelay:'1.2s'}}>
-            <button data-hop="self" className="endbtn again" onClick={start} aria-label="שוב" title="שוב">
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
             <button data-hop="self" className="endbtn next" onClick={goNext} disabled={leaving} aria-label="המשך" title="המשך">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
           </div>

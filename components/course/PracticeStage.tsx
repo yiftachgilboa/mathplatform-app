@@ -36,6 +36,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   // טלפון: ההתנסות כולה בשכבה על כל המסך (פורטל ל-body, כדי שאף אב בלוח לא יחתוך או יגביל אותה). נקבע פעם אחת, כדי שה-iframe לא ייטען מחדש
   const [portal] = useState(() => autoPlay && typeof window !== 'undefined' && window.matchMedia('(max-width:699px)').matches)
   const [big, setBig] = useState(portal)
+  const [cornerFree, setCornerFree] = useState(true)   // false = the game's end screen puts its own button in that slot
   const [corner, setCorner] = useState(false)   // the game asked for our button in its top-left slot
   const [running, setRunning] = useState(autoPlay)  // the child tapped Play
   const [started, setStarted] = useState(autoPlay)  // ...at least once
@@ -166,6 +167,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
       else if (a === 'next') { shrink(); onNextRef.current() }
       else if (a === 'exit') shrink()
       else if (a === 'corner') setCorner(true)
+      else if (a === 'cornerBusy') setCornerFree(!(e.data as { on?: unknown }).on)
     }
     window.addEventListener('message', onMsg)
     return () => window.removeEventListener('message', onMsg)
@@ -195,7 +197,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
           </div>
         </div>
       )}
-      {corner && !portal ? (
+      {corner && !portal ? (!cornerFree ? null :
         /* the game left its top-left slot free: our button sits exactly there (scaled with the game), light so it stands out —
            enlarge when small, shrink in full screen (the game has no ✕ inside the course) */
         <button type="button" className="press c-practice-corner" aria-label={big ? shrinkLabel || enlargeLabel : enlargeLabel} title={big ? shrinkLabel || enlargeLabel : enlargeLabel}

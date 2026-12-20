@@ -68,8 +68,12 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
 @keyframes starIn{from{transform:scale(0) rotate(-40deg);opacity:0}}
 .rise{animation:rise .5s ease-out both}
 @keyframes rise{from{transform:translateY(24px);opacity:0}}
-.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
-.endbtns{position:absolute;left:0;right:0;bottom:max(22px,5dvh);display:flex;justify-content:center;gap:clamp(56px,22vw,220px)}
+.endbtns{margin-top:clamp(28px,7dvh,64px);display:flex;justify-content:center}
+.endagain{position:fixed;left:10px;top:10px;z-index:95;animation:rise .5s ease-out 1.2s both}
+.endagain.sa,.kp-standalone .endagain{left:auto;right:10px}
+.endbtns{margin-top:clamp(28px,7dvh,64px);display:flex;justify-content:center}
+.endagain{position:fixed;left:10px;top:10px;z-index:95;animation:rise .5s ease-out 1.2s both}
+.endagain.sa,.kp-standalone .endagain{left:auto;right:10px}
 .endbtn{width:92px;height:92px;display:flex;align-items:center;justify-content:center;background:none center/100% 100% no-repeat;filter:drop-shadow(0 6px 0 rgba(20,10,40,.28));transition:transform .12s}
 .endbtn svg{width:40px;height:40px}
 .endbtn:active{transform:scale(.93)}
@@ -99,8 +103,8 @@ header{display:flex;align-items:center;flex:none;margin-inline-start:auto;margin
   <div class="stars" id="stars" dir="ltr"></div>
   <p class="rec rise" id="rec" hidden style="animation-delay:.9s"></p>
   <div class="rise" style="margin-top:14px;animation-delay:1s" id="badgeWrap"></div>
+  <button class="iconbtn endagain" id="again" aria-label="להתחיל מחדש" title="להתחיל מחדש" data-hop="self"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
   <div class="endbtns rise" style="animation-delay:1.2s">
-    <button class="endbtn again" id="again" aria-label="שוב" title="שוב"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
     <button class="endbtn next" id="next" aria-label="המשך" title="המשך"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
   </div>
 </div>
