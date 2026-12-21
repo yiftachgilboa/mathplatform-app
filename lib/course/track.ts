@@ -3,7 +3,7 @@
 // - לא הצליח בתרגיל האחרון של ההתנסות ← משחק אחד, ושוב ההתנסות.
 // - מבחן שלא עבר ← סבב חדש של כל המשחקים, ושוב מבחן. יותר טעויות מנכון ← קודם שוב ההתנסות.
 // - סגר באמצע (לא לייאש ילד מתוסכל): סרטון בפעם השנייה ← ממשיכים בלעדיו; התנסות חוזרת, או בפעם השנייה ← משחק ורק אחריו ההתנסות;
-//   משחק ← משחק אחר, והוא חוזר בסוף הסבב (נסגר שוב, או שאין אחר ← מוותרים עליו בסבב הזה).
+//   מבחן בפעם השנייה והלאה ← משחק, ואז המבחן; משחק ← משחק אחר, והוא חוזר בסוף הסבב (נסגר שוב, או שאין אחר ← מוותרים עליו בסבב הזה).
 // רק מבחן שעבר מסיים שיעור. פונקציות טהורות; המצב נשמר במפה (map.track, לכל שיעור).
 import type { Course, Lesson } from './content'
 import { lessonGames } from './games'
@@ -36,7 +36,7 @@ export function recommend(course: Course, lesson: Lesson, done: number[], map: M
   const first = order.find(s => s < 3 && s > from && !done.includes(s) && !waits(s))
   if (first != null) return first
   if (t.learn === 'now' && order.includes(2)) return 2
-  return order.includes(3) && gamesLeft(course, lesson, map).length ? 3 : TEST
+  return order.includes(3) && (t.extra || gamesLeft(course, lesson, map).length) ? 3 : TEST
 }
 
 /** השלבים שמסומנים בווי בלוח: משחק — רק כשכל הסבב שוחק; התנסות שצריך לחזור עליה — לא */
@@ -54,7 +54,7 @@ export function practiceDone(map: MapSave, course: Course, lesson: Lesson, lastO
 /** משחק נגמר: נספר בסבב, ואם ההתנסות מחכה לחזרה — עכשיו תורה */
 export function gameDone(map: MapSave, lesson: Lesson, page: string): MapSave {
   const t = trackOf(map, lesson.id)
-  return withTrack(map, lesson.id, { ...t, games: [...new Set([...(t.games ?? []), page])], closed: t.closed?.filter(p => p !== page), learn: t.learn && 'now' })
+  return withTrack(map, lesson.id, { ...t, games: [...new Set([...(t.games ?? []), page])], closed: t.closed?.filter(p => p !== page), learn: t.learn && 'now', extra: undefined })
 }
 
 /** נסגר באמצע. stage = מה להציע עכשיו (null = לפי המסלול) */
@@ -72,18 +72,28 @@ export function leftMidway(map: MapSave, course: Course, lesson: Lesson, done: n
     const m = next({ practice, learn: 'later' })
     return { map: m, stage: game(m) }
   }
+  if (stage === 3 && page && t.extra) {   // המשחק הנוסף שלפני המבחן: משחק אחר, ואם סגר את כולם — המבחן
+    const closed = [...new Set([...(t.closed ?? []), page])]
+    const more = lessonGames(course, lesson).some(p => !closed.includes(p))
+    return { map: next(more ? { closed } : { closed: [], extra: undefined }), stage: more ? 3 : null }
+  }
   if (stage === 3 && page) {
     const drop = t.closed?.includes(page) || !gamesLeft(course, lesson, map).some(p => p !== page)
     const m = next(drop ? { games: [...new Set([...(t.games ?? []), page])], closed: t.closed?.filter(p => p !== page) } : { closed: [...(t.closed ?? []), page] })
     return { map: m, stage: game(m) }
   }
-  return { map, stage }   // מבחן: נשארים בו
+  if (stage === TEST) {
+    const test = (t.test ?? 0) + 1
+    if (test < 2 || !lessonGames(course, lesson).length) return { map: next({ test }), stage: TEST }
+    return { map: next(gamesLeft(course, lesson, map).length ? { test } : { test, extra: true, closed: [] }), stage: 3 }
+  }
+  return { map, stage }
 }
 
 /** המבחן נגמר: עבר ← הסבב נמחק; לא עבר ← סבב חדש, ואם היו יותר טעויות מנכון ← קודם ההתנסות */
 export function testDone(map: MapSave, lesson: Lesson, passed: boolean, score?: { correct: number; wrong: number }): MapSave {
-  const { video, practice } = trackOf(map, lesson.id)   // מה שסגר כבר — לא מתחילים לספור מחדש
-  if (!passed) return withTrack(map, lesson.id, { video, practice, ...(score && score.wrong > score.correct ? { learn: 'now' as const } : {}) })
+  const { video, practice, test } = trackOf(map, lesson.id)   // מה שסגר כבר — לא מתחילים לספור מחדש
+  if (!passed) return withTrack(map, lesson.id, { video, practice, test, ...(score && score.wrong > score.correct ? { learn: 'now' as const } : {}) })
   const track = { ...map.track }
   delete track[lesson.id]
   return { ...map, track }

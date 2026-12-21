@@ -52,6 +52,8 @@ export function cleanMap(v: unknown): MapSave | null {
       if (Array.isArray(t.closed)) one.closed = t.closed.filter((p): p is string => typeof p === 'string' && p.length < 80).slice(0, 20)
       if (Number.isInteger(t.video) && (t.video as number) > 0) one.video = Math.min(t.video as number, 99)
       if (Number.isInteger(t.practice) && (t.practice as number) > 0) one.practice = Math.min(t.practice as number, 99)
+      if (Number.isInteger(t.test) && (t.test as number) > 0) one.test = Math.min(t.test as number, 99)
+      if (t.extra === true) one.extra = true
       track[id] = one
     }
   }

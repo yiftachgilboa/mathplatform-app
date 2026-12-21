@@ -31,7 +31,8 @@ export function pickGame(course: Course, lesson: Lesson, map: MapSave | null): {
   const all = lessonGames(course, lesson)
   if (!all.length) return null
   const at = map?.games?.at ?? {}
-  const page = gamesLeft(course, lesson, map)[0] ?? all.reduce((best, p) => ((at[p] ?? 0) < (at[best] ?? 0) ? p : best))
+  const fresh = all.filter(p => !map?.track?.[lesson.id]?.closed?.includes(p))   // לא את מה שסגר עכשיו
+  const page = gamesLeft(course, lesson, map)[0] ?? (fresh.length ? fresh : all).reduce((best, p) => ((at[p] ?? 0) < (at[best] ?? 0) ? p : best))
   return { page, key: page === mainGame(lesson) ? null : exerciseKey(lesson) }
 }
 
