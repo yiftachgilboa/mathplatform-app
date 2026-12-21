@@ -39,19 +39,19 @@ function pick(list: string[] | string): string {
 
 /**
  * הטקסט לבועה, וההסברים שנאמרו בו (useGuide זוכר אותם, כדי שלא יחזרו).
- * seen = הסברים שהילד כבר שמע.
+ * seen = הסברים שהילד כבר שמע. onMap = במפה: stage הוא תמיד מה שהמסלול מציע עכשיו (גם שלב שכבר נעשה: עוד משחק בסבב), ולא אומרים כמה נשאר לפי הדיוק.
  */
-export function guideText(course: Course, state: CourseState, lessonIdx: number, stage: number, name: string, ev: GuideEvent, seen: ReadonlySet<string> = new Set()): { text: string; parts: string[]; tips: TipKey[]; point: GuidePoint | null } {
+export function guideText(course: Course, state: CourseState, lessonIdx: number, stage: number, name: string, ev: GuideEvent, seen: ReadonlySet<string> = new Set(), onMap = false): { text: string; parts: string[]; tips: TipKey[]; point: GuidePoint | null } {
   const g = course.ui.guide
   const lesson = course.lessons[lessonIdx]
   const stages = availableStages(lesson)
   const done = state.done[lesson.id] ?? []
   const goal = Math.round(course.mastery.practice.accuracy * 100)
   // השיעור שהילד נמצא בו: הראשון שעוד לא הושג ויש בו תוכן. -1 = הכול הושג
-  const cur = course.lessons.findIndex(l => hasContent(l) && !isAchieved(course, state, l.id))
+  const cur = course.lessons.findIndex(l => hasContent(l) && !isAchieved(state, l.id))
   const measured = state.accuracy[lesson.id] != null || state.testScore[lesson.id] != null
   const pct = meterValue(state, lesson.id)
-  const achieved = isAchieved(course, state, lesson.id)
+  const achieved = isAchieved(state, lesson.id)
   const hasVideo = !!lesson.stages.video?.src
   const empty = !hasContent(lesson)
   const curDone = cur >= 0 ? finished(course.lessons[cur], state) : false
@@ -98,7 +98,7 @@ export function guideText(course: Course, state: CourseState, lessonIdx: number,
   }
   /** כמה מהשיעור עברנו (חוזר בכל פעם — חשוב). בלי אחוזים: היעד הוא לסיים את השיעור, והבר מלא ביעד */
   const progress = Math.min(1, pct / goal)
-  const status = () => (!measured || achieved ? '' : say(progress < .5 ? g.statusStart : progress < .8 ? g.statusHalf : g.statusNear))
+  const status = () => (!measured || achieved || onMap ? '' : say(progress < .5 ? g.statusStart : progress < .8 ? g.statusHalf : g.statusNear))
   const praise = (s: number) => say(g.praise[key(s)])
   const mastered = () => { if (cur >= 0) toLesson(cur); return say(cur < 0 ? g.achieved : cur < lessonIdx ? g.achievedBack : g.achievedNext) }
   // כל השלבים נעשו ועוד אין שליטה: לאן חוזרים
@@ -134,7 +134,7 @@ export function guideText(course: Course, state: CourseState, lessonIdx: number,
     case 'testFail':
       return out(say(g.testFail))
     case 'remind':
-      return out(done.includes(stage) && next ? goTo(next) : todo())
+      return out(!onMap && done.includes(stage) && next ? goTo(next) : todo())
   }
 
   function out(...parts: string[]) {

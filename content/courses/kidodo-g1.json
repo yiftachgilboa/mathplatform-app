@@ -336,7 +336,7 @@
   "courseTitle": "אבני הידע בחשבון — כיתה א׳",
   "grade": 1,
   "mastery": {
-    "practice": { "accuracy": 0.9, "minAnswers": 20, "window": 30 },
+    "practice": { "accuracy": 0.9, "window": 30 },
     "test": { "passScore": 0.9, "questions": 10 }
   },
   "avatars": [
@@ -470,7 +470,7 @@
   "lead": { "href": "/practices/shop.html", "keys": ["stairs", "elevator", "reduction", "descent", "inversion", "slide", "jumps", "elevators"] },
   "rotation": [
     { "href": "/practices/shop.html", "keys": "all" },
-    { "href": "/practices/pop.html", "keys": "all" },
+    { "href": "/practices/pop.html", "keys": "all", "same": ["/practices/pop-elevators.html"] },
     { "href": "/practices/pirates.html", "keys": "all", "same": ["/practices/pirates-add.html"] }
   ]
 }

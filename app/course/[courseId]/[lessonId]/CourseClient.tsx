@@ -115,7 +115,7 @@ export default function CourseClient({ course, childId, childName, avatar, initi
   const currentIdx = currentLessonIndex(course, state)
   const ctx = useMemo(() => ({ childId, courseId: course.courseId, lessonId: lesson.id }), [childId, course.courseId, lesson.id])
 
-  const achieved = course.lessons.map(l => isAchieved(course, state, l.id))
+  const achieved = course.lessons.map(l => isAchieved(state, l.id))
   const lessonStates: LessonState[] = course.lessons.map((_, i) =>
     achieved[i] ? 'done' : i === currentIdx ? 'cur' : 'future')
 

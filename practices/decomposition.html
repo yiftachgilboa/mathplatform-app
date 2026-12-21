@@ -627,7 +627,7 @@ function App(){
     let towerT=withIntro?CFG.EXPLAIN.T:0;
     for(let i=0;i<list.length;i++){
       const c=list[i], long=withIntro&&i===0, side=c.side, miss=other(side);
-      setCi(i);resetCase();setStage('intro');setShown([c.T]);
+      KP.exercise&&KP.exercise();setCi(i);resetCase();setStage('intro');setShown([c.T]);
       if(c.T!==towerT){             // a tower of the riddle's height: the top floor is the number we break apart
         setBuilt(0);await nap(60);
         if(!REDUCE)for(let f=1;f<=c.T;f++){setBuilt(f);sfx.build();await nap(85)}

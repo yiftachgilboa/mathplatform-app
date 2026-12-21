@@ -520,6 +520,7 @@ function App(){
       :(j===0?`ועכשיו בלי לראות. אנחנו בקומה ${N}, ו${andSteps(k)}. לאיזו קומה נגיע?`:`אנחנו בקומה ${N}, ו${andSteps(k)}. לאיזו קומה נגיע?`);
     resetEx(N,k,ans,opts);setExOn(true);setTilesOn(true);if(t.mode==='blind')setCover('on');
     setLit('k');sfx.pop();setTimeout(()=>setLit(l=>l==='k'?null:l),2200);
+    KP.exercise&&KP.exercise();
     let wrongs=0,support=t.mode==='feet',first=true;
     const ok=v=>{const r=v===ans;stats.current.answers++;KP.answer(r);log('ANSWER',{q:N+'+'+k,chosen:v,off:v-ans,correct:r,mode:support?'feet':t.mode});if(r)stats.current.correct++;else{stats.current.wrong++;wrongs++}setChosen(v);return r};
     for(;;){

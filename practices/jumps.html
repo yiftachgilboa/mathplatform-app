@@ -540,7 +540,7 @@ function App(){
   function ask(question,again){
     const g=G.current;
     setQ(question);setChosen(null);g.askT0=performance.now();
-    if(!again)setTried([]);
+    if(!again){setTried([]);KP.exercise&&KP.exercise();}
     if(LEARN_PAGE){setPhase(again?'ask':'learn');armHand();if(!again)learnQ(question);return}
     setPhase('ask');
     if(!again){const l=g.solved.slice(-2);g.T=(l.length?l.reduce((a,b)=>a+b,0)/l.length*CFG.PACE_FACTOR:CFG.START_T)*(question.cross?CFG.CROSS_BONUS:1);g.qT0=performance.now();

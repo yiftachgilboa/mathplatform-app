@@ -4,6 +4,8 @@
  * The course opens a practice as a full page:
  *   /practices/<name>.html?childId=…&courseId=…&lessonId=…
  * The practice calls:
+ *   KidodoPractice.exercise()        — EVERY practice (stage 2) calls it when a new exercise starts: a mistake in the last one
+ *                                      brings the practice back after one game (lib/course/track.ts)
  *   KidodoPractice.answer(correct)   — one answer (saved as a stage-2 answer, does not count for mastery)
  *   KidodoPractice.complete(extra)   — marks stage 2 as done (returns a Promise, never throws)
  *                                      extra.coins = a game where the child collects coins: it is paid what it collected (up to 100)
@@ -774,12 +776,15 @@
     })
   }
 
+  var lastOk = null   // the exercise the child is in was solved without a mistake so far (null = the page does not say when an exercise starts)
   window.KidodoPractice = {
     inCourse: inCourse,
     platform: !!platformGame,
     embedded: embedded,
     ctx: ctx,
+    exercise: function () { lastOk = true },
     answer: function (correct) {
+      if (!correct && lastOk) lastOk = false
       post('/api/course/answer', { correct: !!correct })
       if (embedded) try { window.parent.postMessage({ kidodo: 'answer', correct: !!correct }, location.origin) } catch (e) {}
     },
@@ -789,7 +794,7 @@
       var x = extra || {}, isTest = STAGE === 5 && !platformGame
       var r = platformGame ? platformOver(extra) : isTest ? post('/api/course/test', { correct: Number(x.correct) || 0, total: (Number(x.correct) || 0) + (Number(x.wrong) || 0) }) : post('/api/course/progress', extra)
       earned = (r.full || r).then(function (j) { return j && typeof j.coins === 'number' ? j.coins : fallback() })
-      if (embedded) r.then(function (j) { tell('complete', isTest ? { passed: j && typeof j.passed === 'boolean' ? j.passed : !!x.passed } : null) })
+      if (embedded) r.then(function (j) { tell('complete', isTest ? { passed: j && typeof j.passed === 'boolean' ? j.passed : !!x.passed, correct: Number(x.correct) || 0, wrong: Number(x.wrong) || 0 } : lastOk == null ? null : { lastOk: lastOk }) })
       return r
     },
     next: function () { if (embedded) tell('next'); else location.replace(courseUrl(STAGE + 1)) },

@@ -696,7 +696,7 @@ function App(){
     }else if(!REDUCE){for(let f=1;f<=15;f++){setBuilt(f);sfx.build();await nap(70)}setBuilt(101)}
     for(let i=0;i<list.length;i++){
       const c=list[i];
-      setCi(i);resetCase();setStage('intro');await nap(250);setWho(true);
+      KP.exercise&&KP.exercise();setCi(i);resetCase();setStage('intro');await nap(250);setWho(true);
       const head=i===0?(withIntro?'אוקי, חידה ראשונה.':'חידה ראשונה.'):i===list.length-1?'חידה אחרונה.':`חידה ${ORD[i]}.`;
       if(!c.solo){
         const line1=say('det',`${head} ${c.friend.hides} בקומה כלשהי.`);

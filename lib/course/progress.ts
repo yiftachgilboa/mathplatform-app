@@ -20,14 +20,14 @@ export type CourseState = {
   lastAt?: Record<string, string>
 }
 
-/** שיעור שהושג: שליטה שנרשמה בשרת, או 90% בתרגול / במבחן. ההגדרה היחידה: הווי הירוק, השיעור הנוכחי ומה שהדמות אומרת. */
-export function isAchieved(course: Course, state: CourseState, lessonId: string): boolean {
-  return state.mastered.includes(lessonId) || meterValue(state, lessonId) >= Math.round(course.mastery.practice.accuracy * 100)
+/** שיעור שהושג: עבר את המבחן (21.12.2026, יפתח — דיוק במשחקים כבר לא מסיים שיעור). ההגדרה היחידה: הווי הירוק, השיעור הנוכחי ומה שהדמות אומרת. */
+export function isAchieved(state: CourseState, lessonId: string): boolean {
+  return state.mastered.includes(lessonId)
 }
 
 /** "השיעור הנוכחי" = הראשון ברשימה שעוד לא הושג. הכל הושג → האחרון. */
 export function currentLessonIndex(course: Course, state: CourseState): number {
-  const i = course.lessons.findIndex(l => !isAchieved(course, state, l.id))
+  const i = course.lessons.findIndex(l => !isAchieved(state, l.id))
   return i === -1 ? course.lessons.length - 1 : i
 }
 
@@ -36,12 +36,6 @@ export function windowAccuracy(answers: boolean[], window: number): number | nul
   const w = answers.slice(0, window)
   if (w.length === 0) return null
   return w.filter(Boolean).length / w.length
-}
-
-export function practiceMastered(answers: boolean[], m: Mastery['practice']): boolean {
-  if (answers.length < m.minAnswers) return false
-  const acc = windowAccuracy(answers, m.window)
-  return acc !== null && acc >= m.accuracy
 }
 
 export function testPassed(scorePct: number, m: Mastery['test']): boolean {

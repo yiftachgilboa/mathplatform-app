@@ -572,7 +572,7 @@ function App(){
     }else if(!REDUCE){for(let f=1;f<=11;f++){setBuilt(f);sfx.build();await nap(90)}}
     for(let i=0;i<list.length;i++){
       const c=list[i];
-      setCi(i);resetCase();setStage('intro');await nap(250);
+      KP.exercise&&KP.exercise();setCi(i);resetCase();setStage('intro');await nap(250);
       // the riddle
       // the two numbers can be pressed all along (a child who already knows does not wait); what he says goes on meanwhile
       setWho(true);

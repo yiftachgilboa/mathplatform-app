@@ -568,6 +568,7 @@ function App(){
     const l1=say(`ניקח מעלית לקומה ${M}.`);
     await toFloor(M,ck);setPlates([{f:M},{f:N,c:'goal',lit:1}]);sfx.lit();await l1;ck();
     setTimeout(()=>setPlates(ps=>ps.map(p=>p.f===N&&p.c==='goal'?{f:N,c:'goal'}:p)),1400);
+    KP.exercise&&KP.exercise();
     let wrongs=0,support=t.mode==='feet',up=false,first=true;
     if(t.mode==='blind'&&N-M>=2)setFog('on');
     for(;;){

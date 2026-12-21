@@ -1,4 +1,4 @@
-import type { MapSave } from './path'
+import type { MapSave, Track } from './path'
 import { BUILDINGS } from './buildings'
 
 /** בדיקת מפה שהגיעה מהדפדפן או מהמסד: צורה נכונה וגודל סביר, אחרת null */
@@ -36,16 +36,25 @@ export function cleanMap(v: unknown): MapSave | null {
   let games: MapSave['games']
   const g = m.games as Record<string, unknown> | null | undefined
   if (g && typeof g === 'object') {
-    const day = typeof g.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.day) ? g.day : undefined
-    const main = Array.isArray(g.main) ? g.main.filter((k): k is string => typeof k === 'string' && k.length < 40).slice(0, 40) : []
     const at: Record<string, number> = {}
     if (g.at && typeof g.at === 'object') for (const [k, v] of Object.entries(g.at as Record<string, unknown>).slice(0, 60))
       if (k.length < 80 && typeof v === 'number' && Number.isFinite(v)) at[k] = v
-    games = { day, main, at }
+    games = { at }
+  }
+  let track: MapSave['track']
+  if (m.track && typeof m.track === 'object') {
+    track = {}
+    for (const [id, v] of Object.entries(m.track as Record<string, unknown>).slice(0, 40)) {
+      if (id.length >= 40 || !v || typeof v !== 'object') continue
+      const t = v as Record<string, unknown>, one: Track = {}
+      if (Array.isArray(t.games)) one.games = t.games.filter((p): p is string => typeof p === 'string' && p.length < 80).slice(0, 20)
+      if (t.learn === 'later' || t.learn === 'now') one.learn = t.learn
+      track[id] = one
+    }
   }
   const pick = Array.isArray(m.pick)
     ? m.pick.filter((p): p is { id: string; stage: number } => !!p && typeof p === 'object' && typeof (p as { id?: unknown }).id === 'string'
         && (p as { id: string }).id.length < 40 && Number.isInteger((p as { stage?: unknown }).stage)).map(p => ({ id: p.id, stage: p.stage })).slice(-2)
     : undefined
-  return { steps, worlds: m.worlds as string[], ...(pick?.length ? { pick } : {}), ...(kinds ? { kinds } : {}), last, ...(warm ? { warm } : {}), ...(check ? { check } : {}), ...(games ? { games } : {}) }
+  return { steps, worlds: m.worlds as string[], ...(pick?.length ? { pick } : {}), ...(kinds ? { kinds } : {}), last, ...(warm ? { warm } : {}), ...(check ? { check } : {}), ...(games ? { games } : {}), ...(track ? { track } : {}) }
 }

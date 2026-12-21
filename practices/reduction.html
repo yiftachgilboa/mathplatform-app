@@ -639,7 +639,7 @@ function App(){
     fast.current=false;
     for(let i=0;i<lst.length;i++){
       const e=lst[i], demo=withIntro&&i===0, last=i===lst.length-1, keys=keysOf(e);
-      setCi(i);resetEx(e);setStage('show');setShown(false);await nap(250);
+      KP.exercise&&KP.exercise();setCi(i);resetEx(e);setStage('show');setShown(false);await nap(250);
       if(demo){
         setShown(true);sfx.tap();setStage('explain');
         try{

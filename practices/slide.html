@@ -738,7 +738,7 @@ function App(){
     const lst=g.list, fpl=g.fps;
     for(let i=0;i<lst.length;i++){
       const e=lst[i], last=i===lst.length-1, early=i<2;
-      setCi(i);resetEx(e);setStage('show');setShown(false);await nap(250);
+      KP.exercise&&KP.exercise();setCi(i);resetEx(e);setStage('show');setShown(false);await nap(250);
       await say(last?'תרגיל אחרון.':i===0&&withIntro?'עכשיו תורכם. תרגיל ראשון.':'תרגיל הבא.');ck();
       setShown(true);setHeroF(e.a);setPlates([{f:e.a,v:e.a,k:'cur'}]);sfx.tap();await nap(350);
       // 1. the floors: how many floors to 10? The ״10״ is beside its floor from the start (Yiftach); help: the light on the ones digit

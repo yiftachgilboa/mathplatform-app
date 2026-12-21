@@ -18,12 +18,14 @@ const REMIND_AFTER = 60_000   // בלי נגיעה, בלי משחק פתוח: ת
  * נפתחת בכניסה, במעבר שיעור או שלב, בסיום שלב, בחזרה מהחנות, בנגיעה בדמות, ופעם אחת כשהילד תקוע.
  * נסגרת כשהדמות מסיימת לדבר, אחרי זמן קריאה כשהקול מושתק, לבד אחרי 30 שניות אם לא הוקראה, בנגיעה בשלב, וכשמשחק או סרטון מתחילים (busy).
  */
-export function useGuide({ enabled, course, childId, state, lessonIdx, stage, name, covered, busy, pending, skipTips }: {
+export function useGuide({ enabled, course, childId, state, lessonIdx, stage, name, covered, busy, pending, skipTips, onMap = false }: {
   enabled: boolean; course: Course; childId: string; state: CourseState; lessonIdx: number; stage: number; name: string; covered: boolean; busy: boolean
   /** רענון של מצב הילד מהשרת שעוד בדרך */
   pending: React.RefObject<Promise<void> | null>
   /** הסברים שלא מתאימים לעמוד הזה (במפה: ״המשולש הכחול״ — שם מתחילים ב״התחל״ על התחנה) */
   skipTips?: readonly TipKey[]
+  /** המפה: stage = מה שהמסלול מציע עכשיו (lib/course/track.ts) */
+  onMap?: boolean
 }) {
   const [msg, setMsg] = useState<{ text: string; parts: string[]; id: number } | null>(null)
   const [talking, setTalking] = useState(false)
@@ -66,11 +68,11 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
     const tipsKey = `kidodo-guide-tips:${childId}`
     let seen: string[] = []
     try { seen = JSON.parse(localStorage.getItem(tipsKey) ?? '[]') } catch {}
-    const { text, parts, tips, point: p } = guideText(l.course, l.state, l.lessonIdx, l.stage, l.name, ev, new Set([...seen, ...(skip.current ?? [])]))
+    const { text, parts, tips, point: p } = guideText(l.course, l.state, l.lessonIdx, l.stage, l.name, ev, new Set([...seen, ...(skip.current ?? [])]), onMap)
     if (tips.length) try { localStorage.setItem(tipsKey, JSON.stringify([...seen, ...tips])) } catch {}
     setMsg(m => ({ text, parts, id: (m?.id ?? 0) + 1 }))
     setPoint(p)
-  }, [enabled, quiet, pending, childId])
+  }, [enabled, quiet, pending, childId, onMap])
 
   /** שלב הושלם: השבח נאמר במעבר לשלב הבא */
   const noteDone = useCallback((s: number) => { justDone.current = s }, [])
@@ -114,11 +116,11 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
       if (!was) return show({ type: 'hello' })
       if (was.lesson !== lessonIdx) return show({ type: 'lesson' })
       if (failed) return show({ type: 'testFail' })
-      if (was.stage === stage) return show(just === stage ? { type: 'done', stage } : { type: 'remind' })
+      if (was.stage === stage) return show(just !== stage ? { type: 'remind' } : onMap ? { type: 'stage', done: stage } : { type: 'done', stage })
       show({ type: 'stage', done: just === was.stage ? just : undefined })
     }, SETTLE)
     return () => clearTimeout(t)
-  }, [enabled, covered, lessonIdx, stage, close, show])
+  }, [enabled, covered, lessonIdx, stage, close, show, onMap])
 
   // הקראה של בועה חדשה. לפני הנגיעה הראשונה בעמוד הדפדפן לא מרשה — אז היא נאמרת מיד אחריה, אם עדיין פתוחה
   useEffect(() => {

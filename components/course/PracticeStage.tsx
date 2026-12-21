@@ -17,10 +17,13 @@ type GameWindow = Window & { KidodoPause?: { pause: () => void; play: () => void
  * משחק SDK ישן (/games) לא יודע להיטען קפוא: הוא נטען רק ב-Play, ומקבל את אותו קובץ עצירה.
  * ההתנסות מדברת עם העמוד דרך postMessage (kidodo-practice.js): complete / next / exit.
  */
+/** מה שהמשחק מספר בסיום: התנסות — האם התרגיל האחרון נפתר בלי טעות; מבחן — כמה נכונות וכמה טעויות */
+export type PracticeResult = { lastOk?: boolean; correct?: number; wrong?: number }
+
 export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, paused = false, autoPlay = false, onRunning, onComplete, onNext, onAnswer, onWeak, onCheck }: {
   /** מתחיל מיד, בלי מסך Play (הלחיצה שפתחה את השלב היא ההתחלה — עמוד הילד) */
   autoPlay?: boolean
-  src: string; enlargeLabel: string; shrinkLabel?: string; startLabel: string; tint?: string; paused?: boolean; onComplete: (passed?: boolean) => void; onNext: () => void
+  src: string; enlargeLabel: string; shrinkLabel?: string; startLabel: string; tint?: string; paused?: boolean; onComplete: (passed?: boolean, r?: PracticeResult) => void; onNext: () => void
   /** החזרה הקצרה: מפתחות התרגילים של האבנים שצריכות חיזוק */
   onWeak?: (keys: string[]) => void
   /** בדיקת הידע נגמרה: השיעור שהרמה מתאימה לו, מה ידע, ואם נעצרה באמצע */
@@ -158,7 +161,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return
       const a = (e.data as { kidodo?: string } | null)?.kidodo
       if (a === 'answer') onAnswerRef.current?.(!!(e.data as { correct?: boolean }).correct)
-      else if (a === 'complete') onCompleteRef.current((e.data as { passed?: boolean }).passed)
+      else if (a === 'complete') onCompleteRef.current((e.data as { passed?: boolean }).passed, e.data as PracticeResult)
       else if (a === 'weak') onWeakRef.current?.(((e.data as { k?: unknown }).k as string[] | undefined)?.filter(x => typeof x === 'string') ?? [])
       else if (a === 'check') {
         const d = e.data as { level?: unknown; known?: unknown; stopped?: unknown }

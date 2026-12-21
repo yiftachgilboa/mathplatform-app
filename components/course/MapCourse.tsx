@@ -4,7 +4,8 @@ import { availableStages, fill, mediaUrl, type Course } from '@/lib/course/conte
 import { currentLessonIndex, windowAccuracy, type CourseState } from '@/lib/course/progress'
 import { useActivityTime } from './useActivityTime'
 import { gamePlayed, pickGame } from '@/lib/course/games'
-import { clearMap, loadMap, pathStages, recommend, saveMap, TEST, type MapSave } from '@/lib/course/path'
+import { clearMap, loadMap, pathStages, saveMap, TEST, type MapSave } from '@/lib/course/path'
+import { gameDone, gamesProgress, markGames, practiceDone, recommend, shownDone, testDone } from '@/lib/course/track'
 import { practiceUrl, prefetch, PRACTICE_ASSETS, warmSpeech } from '@/lib/course/practice'
 import { SHOP, SHOP_UI, mockShop, type ShopState } from '@/lib/shop/config'
 import { speak } from '@/lib/course/speak'
@@ -15,7 +16,7 @@ import { useIdleAct } from './Hero'
 import { useGuide } from './useGuide'
 import Shop from './Shop'
 import VideoStage, { videoPos } from './VideoStage'
-import PracticeStage from './PracticeStage'
+import PracticeStage, { type PracticeResult } from './PracticeStage'
 import WorldMap from './WorldMap'
 import { BOOST_BUILDING, WARM_BUILDING, buildingOf, type Building } from '@/lib/course/buildings'
 import LessonPath from './LessonPath'
@@ -136,24 +137,26 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }
 
   const stages = pathStages(lesson)
-  const rec = recommend(lesson, done, map?.last ?? null)
+  const rec = recommend(course, lesson, done, map)
+  /** הווי בלוח: משחק — כשכל הסבב שוחק (שיעור שהסתיים — הכול כמו שהיה) */
+  const panelDone = state.mastered.includes(lesson.id) ? done : shownDone(course, lesson, done, map)
   const [pick, setPick] = useState<number | null>(null)     // הורה / ילד גדול הזיז את החץ
   const arrow = pick != null && stages.includes(pick) ? pick : rec
-  // הבר של כל שלב: סרטון — כמה נצפה; התנסות ותרגול — הדיוק (90% = בר מלא); מבחן — הציון
+  // הבר של כל שלב: סרטון — כמה נצפה; התנסות — הדיוק (90% = בר מלא); משחק — כמה מהמשחקים של הסבב שוחקו; מבחן — הציון
   const goal = course.mastery.practice.accuracy
   const videoKey = (id: string) => `kidodo-video-pos:${childId}:${id}`
   const [videoFrac, setVideoFrac] = useState(0)
   function stageBar(s: number): number {
     if (s === 1) return done.includes(1) ? 1 : videoFrac
     if (s === TEST) return state.mastered.includes(lesson.id) ? 1 : Math.min(1, (state.testScore[lesson.id] ?? 0) / (goal * 100))
+    if (s === 3) return state.mastered.includes(lesson.id) ? 1 : gamesProgress(course, lesson, map)
+    if (s === 2 && done.includes(2) && !panelDone.includes(2)) return 0   // ההתנסות חוזרת: מתחילים אותה מחדש
     const acc = state.stageAccuracy?.[lesson.id]?.[s]
     return acc != null ? Math.min(1, acc / goal) : done.includes(s) ? 1 : 0
   }
   const progress = stageBar(arrow)
   // המבנה של התחנה: מה שהילד עומד להתחיל (חזרה/בדיקה = מקדש, חיזוק = משטרה, סרטון = קולנוע, משחק לפי סוגו, מבחן = בית הכדורגל)
-  const gameNow = useMemo(() => (arrow === 3 ? pickGame(course, lesson, map) : null),
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- המשחק משתנה רק עם השיעור / היום (map.games)
-  [arrow, course, lesson, map?.games])
+  const gameNow = useMemo(() => (arrow === 3 ? pickGame(course, lesson, map) : null), [arrow, course, lesson, map])
   const curKind: Building = warm ? (warm.weak?.length ? BOOST_BUILDING : WARM_BUILDING) : buildingOf(arrow, gameNow?.page)
   const enterRef = useRef<((kind?: Building) => Promise<void>) | null>(null)
   const entering = useRef(false)
@@ -285,6 +288,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const [act, setAct] = useState<Activity | null>(null)
   const ok = useRef(false)
   const testRes = useRef<boolean | undefined>(undefined)   // a test that is a game (the penalties): passed or not, from its complete()
+  const result = useRef<PracticeResult>({})   // מה שההתנסות / המבחן סיפרו בסיום, להחלטה מה הלאה (lib/course/track.ts)
   const [cheer, setCheer] = useState(false)
   const [worldDone, setWorldDone] = useState<string | null>(null)
   // זמן בתוך כל פעילות (לדוח ההורה). בעמוד הבדיקה — רק נרשם בדף
@@ -306,7 +310,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     const s = srcOf(arrow)
     if (s?.startsWith('/practices/')) prefetch([s, ...PRACTICE_ASSETS])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [arrow, lesson.id, map?.games])
+  }, [arrow, lesson.id, gameNow?.page])
 
   // ---- האצבע על התחנה: עד הלחיצה הראשונה (פעם אחת לכל ילד), אחר כך רק אחרי 15 שניות בלי לחיצה ----
   const learnedKey = `kidodo-map-learned:${childId}`
@@ -334,6 +338,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   function launch(stage: number) {
     ok.current = false
     testRes.current = undefined
+    result.current = {}
     if (warm?.weak?.length) {   // החיזוק: ההתנסות של השיעור הראשון שצריך חיזוק
       setAct({ lessonId: warm.weak[0].id, stage: warm.weak[0].stage, started: performance.now() })
       return
@@ -472,13 +477,19 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     const away = lessonPick != null && lessonPick !== currentLessonIndex(course, state)
     const awayIdx = success && act.stage === TEST ? Math.min(lessonIdx + 1, course.lessons.length - 1) : lessonIdx
     const nextLesson = course.lessons[away ? awayIdx : currentLessonIndex(course, { ...state, mastered })]
+    const { correct = 0, wrong = 0, lastOk = true } = result.current   // לפני setMap: הפעילות הבאה מאפסת אותו
+    const score = { correct, wrong }
     setMap(m => {
       if (!m) return m
       const steps = m.steps + (engaged ? 1 : 0)
       const worlds = [...m.worlds.slice(0, steps), nextLesson.id]
-      const next = { ...m, steps, worlds, ...(engaged ? { kinds: kindsAt(m, buildingOf(act.stage, act.game?.page)) } : {}), last: { lessonId: act.lessonId, stage: act.stage, ok: success } }
+      let next: MapSave = { ...m, steps, worlds, ...(engaged ? { kinds: kindsAt(m, buildingOf(act.stage, act.game?.page)) } : {}), last: { lessonId: act.lessonId, stage: act.stage, ok: success } }
       const of = course.lessons.find(l => l.id === act.lessonId)
-      return success && act.game && of ? gamePlayed(next, of, act.game.page, course) : next
+      if (!of || !engaged) return next
+      if (act.stage === TEST) return testDone(next, of, success, score)
+      if (act.stage === 2) return practiceDone(next, course, of, lastOk)
+      if (act.game) next = gamePlayed(gameDone(next, of, act.game.page), act.game.page)
+      return next
     })
     setAct(null)
     if (success) guide.noteDone(act.stage)
@@ -486,8 +497,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     if (act.stage !== TEST || gameTest) refresh()
     if (success && act.stage >= 2 && act.stage <= 4) countPractice()   // סיום התנסות / משחק ← נספר; השלישי ← הדמות מזמינה לחנות
     if (success && act.stage === TEST) { setPick(null); setLessonPick(away ? awayIdx : null) }   // השיעור הבא, מההתחלה
-    else if (success) setPick(stages.find(s => s > act.stage) ?? null)
-    else if (!(act.stage === TEST && engaged)) setPick(act.stage)   // מבחן שלא עבר: כמו קודם (מה שנבחר, או ההמלצה)
+    else if (success && state.mastered.includes(act.lessonId)) setPick(stages.find(s => s > act.stage) ?? null)   // חוזרים על שיעור שכבר הסתיים: פשוט לפי הסדר
+    else setPick(engaged ? null : act.stage)   // נגמר ← המסלול מחליט (lib/course/track.ts); יצא באמצע ← נשארים בו
     if (success && act.stage === TEST) {
       setWorldDone(act.lessonId); setCheer(true)
       setTimeout(() => { setWorldDone(null); setCheer(false) }, 3200)
@@ -528,7 +539,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     })
     if (stage === 1 && !on) try { localStorage.removeItem(videoKey(lesson.id)) } catch { /* */ }
     if (!on) answers.current[lesson.id + ':' + stage] = []
-    setMap(m => m && { ...m, last: null })
+    setMap(m => m && { ...(stage === 1 ? m : markGames(m, course, lesson, stage === 3 && on)), last: null })
   }
 
   function resetTest() {
@@ -550,7 +561,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   // בועת ההדרכה (כמו בעמוד השיעור): שלום, באיזה שיעור, מה עושים עכשיו, שבח על שלב שנגמר, תזכורת.
   // ״השלב״ במפה = מה שהחץ מצביע עליו. שותקת כשפעילות / החנות / ההזמנה לחנות / סיום עולם / החזרה הקצרה על המסך
   const guide = useGuide({ enabled: !!shop, course, childId, state, lessonIdx, stage: arrow, name: childName,
-    covered: shopOpen || !!act || !!warm || !!worldDone || !!nudge || nudgeWait || !!swap, busy: !!act, pending, skipTips: MAP_SKIP_TIPS })
+    covered: shopOpen || !!act || !!warm || !!worldDone || !!nudge || nudgeWait || !!swap, busy: !!act, pending, skipTips: MAP_SKIP_TIPS, onMap: true })
   // בדיקת הידע: כשהמפה פנויה (אחרי החנות של הכניסה הראשונה) הדמות מזמינה למגרש — בועה + הקראה, פעם אחת
   const [checkLine, setCheckLine] = useState<string | null>(null)
   const [checkTalk, setCheckTalk] = useState(false)
@@ -645,8 +656,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
             )) : lpui ? (
               <LessonPathLP key="lesson" title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })} icon={panelLesson.icon}
                 stages={pathStages(panelLesson)} labels={mui.stages}
-                done={panelLesson.id === lesson.id ? done : [...(state.done[panelLesson.id] ?? []), ...(state.mastered.includes(panelLesson.id) ? [TEST] : [])]}
-                arrow={panelLesson.id === lesson.id ? arrow : state.mastered.includes(panelLesson.id) ? TEST : recommend(panelLesson, state.done[panelLesson.id] ?? [], null)}
+                done={panelLesson.id === lesson.id ? panelDone : [...(state.done[panelLesson.id] ?? []), ...(state.mastered.includes(panelLesson.id) ? [TEST] : [])]}
+                arrow={panelLesson.id === lesson.id ? arrow : state.mastered.includes(panelLesson.id) ? TEST : recommend(course, panelLesson, state.done[panelLesson.id] ?? [], map)}
                 progress={panelLesson.id === lesson.id ? progress : state.mastered.includes(panelLesson.id) ? 1 : 0} progressLabel={mui.progress}
                 onPick={s => { if (!warm && panelLesson.id === lesson.id) pickAndStart(s) }}
                 onToggle={panelLesson.id === lesson.id ? (s => !act && !swap && toggleDone(s)) : undefined}
@@ -655,13 +666,13 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                 stageSwipe={panelLesson.id === lesson.id ? stageNav : undefined} />
             ) : panelLesson.id === lesson.id ? (
               <LessonPath key="lesson" title={fill(mui.key, { key: lesson.key })} number={fill(mui.lesson, { n: lessonNo })} stages={stages}
-                labels={mui.stages} done={done} arrow={arrow} progress={progress} progressLabel={mui.progress}
+                labels={mui.stages} done={panelDone} arrow={arrow} progress={progress} progressLabel={mui.progress}
                 tint={lesson.tint} deep={lesson.deep} onPick={s => { if (!warm) pickAndStart(s) }}
                 nav={{ prevLabel: mui.prevLesson, nextLabel: mui.nextLesson, ...lessonNav }} stageSwipe={stageNav} />
             ) : (   // השיעור שהסתיים, עד שהדמות מגיעה לעולם החדש
               <LessonPath key={panelLesson.id} title={fill(mui.key, { key: panelLesson.key })} number={fill(mui.lesson, { n: course.lessons.indexOf(panelLesson) + 1 })}
                 stages={pathStages(panelLesson)} labels={mui.stages} done={[...(state.done[panelLesson.id] ?? []), ...(state.mastered.includes(panelLesson.id) ? [TEST] : [])]}
-                arrow={state.mastered.includes(panelLesson.id) ? TEST : recommend(panelLesson, state.done[panelLesson.id] ?? [], null)} progress={state.mastered.includes(panelLesson.id) ? 1 : 0}
+                arrow={state.mastered.includes(panelLesson.id) ? TEST : recommend(course, panelLesson, state.done[panelLesson.id] ?? [], map)} progress={state.mastered.includes(panelLesson.id) ? 1 : 0}
                 progressLabel={mui.progress} tint={panelLesson.tint} deep={panelLesson.deep} onPick={() => {}} />
             )}
             {swap === 'in' && (
@@ -678,7 +689,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
               tint="#F7F3EC" deep="#FF9E42" lesson={{}} stage={{}} skip={!act && !swap ? { label: warmSkip, onSkip: skipWarm } : undefined} />
           ) : (
             <LessonMini number={fill(mui.lesson, { n: lessonNo })} title={fill(mui.key, { key: lesson.key })} stageLabel={(mui.stages as Record<string, string>)[arrow]}
-              done={done.includes(arrow)} progress={progress} progressLabel={mui.progress} tint={lesson.tint} deep={lesson.deep}
+              done={panelDone.includes(arrow)} progress={progress} progressLabel={mui.progress} tint={lesson.tint} deep={lesson.deep}
               lesson={lessonNav} stage={stageNav} onStart={() => pickAndStart(arrow)}
               skip={!act && !swap ? { label: wui.button, onSkip: openWarm } : undefined} />
           )}
@@ -702,7 +713,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                 )}
                 {(act.stage === 2 || act.stage === 3) && srcOf(act.stage, actLesson, act.game) && (
                   <PracticeStage key={act.lessonId + act.stage} src={srcOf(act.stage, actLesson, act.game)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
-                    tint={actLesson.tint} paused={shopOpen} autoPlay onAnswer={c => onAnswer(act.lessonId, act.stage, c)} onComplete={() => act.lessonId === lesson.id ? succeed(act.stage) : void (ok.current = true)}
+                    tint={actLesson.tint} paused={shopOpen} autoPlay onAnswer={c => onAnswer(act.lessonId, act.stage, c)} onComplete={(_, r) => { result.current = r ?? {}; if (act.lessonId === lesson.id) succeed(act.stage); else ok.current = true }}
                     onNext={() => { if (act.lessonId === lesson.id) succeed(act.stage); else ok.current = true; finish() }} />
                 )}
                 {act.stage === WARM && (
@@ -712,7 +723,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                 )}
                 {act.stage === TEST && srcOf(TEST) && (
                   <PracticeStage key={act.lessonId + act.stage} src={srcOf(TEST)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
-                    tint={actLesson.tint} paused={shopOpen} autoPlay onComplete={p => { testRes.current = !!p }} onNext={() => finish()} />
+                    tint={actLesson.tint} paused={shopOpen} autoPlay onComplete={(p, r) => { testRes.current = !!p; result.current = r ?? {} }} onNext={() => finish()} />
                 )}
                 {act.stage === TEST && !srcOf(TEST) && (
                   <div className="box m-test" style={{ background: actLesson.tint }}>
@@ -744,8 +755,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
 }
 
 const CLASSIC_KEY = 'kidodo-ui-classic'
-/** הסברים מעמוד השיעור שלא נכונים במפה: ״לוחצים על המשולש הכחול״ (במפה — ״התחל״ על התחנה) */
-const MAP_SKIP_TIPS = ['play'] as const
+/** הסברים מעמוד השיעור שלא נכונים במפה: ״לוחצים על המשולש הכחול״ (במפה — ״התחל״ על התחנה), ו״מספיק תרגול מסיים את השיעור״ (רק המבחן) */
+const MAP_SKIP_TIPS = ['play', 'goal'] as const
 
 /** צלילים: לחיצה על תחנה (שני צלילים עולים) ועל שלב / שיעור (נקישה רכה) */
 function tapStation() { tone(660, .1, 'triangle', .06); tone(990, .14, 'triangle', .05, .07) }

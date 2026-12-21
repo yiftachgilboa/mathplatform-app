@@ -756,7 +756,7 @@ function App(){
     const lst=g.list, fpl=g.fps;
     for(let i=0;i<lst.length;i++){
       const e=lst[i], last=i===lst.length-1, early=i<2;
-      setCi(i);resetEx(e);setStage('show');setShown(false);await nap(250);
+      KP.exercise&&KP.exercise();setCi(i);resetEx(e);setStage('show');setShown(false);await nap(250);
       await say(last?'תרגיל אחרון.':i===0&&withIntro?'עכשיו תורכם. תרגיל ראשון.':'תרגיל הבא.');ck();
       setShown(true);sfx.tap();await nap(350);
       // 1. who is the thief (the big number)? Then the light is on it, and the cubes come down beside the tower

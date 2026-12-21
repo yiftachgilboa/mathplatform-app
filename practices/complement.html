@@ -620,7 +620,7 @@ function App(){
     }else{if(!REDUCE)for(let f=1;f<=10;f++){setBuilt(f);sfx.build();await nap(90)}setBuilt(10);setHeroOn(true);popIn()}
     for(let i=0;i<list.length;i++){
       const c=list[i], long=withIntro&&i===0, side=c.side, miss=other(side);
-      setCi(i);resetCase();setStage('intro');await nap(250);
+      KP.exercise&&KP.exercise();setCi(i);resetCase();setStage('intro');await nap(250);
       // the riddle
       setWho(true);setQm(true);
       const head=long?'איך נתאמן? לפנינו חידה.':i===list.length-1?'חידה אחרונה.':'חידה הבאה.';

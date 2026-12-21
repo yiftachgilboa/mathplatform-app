@@ -14,24 +14,12 @@ export function pathStages(lesson: Lesson): number[] {
 /** הפעילות האחרונה שנגמרה: באיזה שיעור, איזה שלב, והאם הצליחה */
 export type Last = { lessonId: string; stage: number; ok: boolean }
 
-/**
- * השלב שהמערכת בוחרת (החץ):
- * - בלי פעילות קודמת בשיעור — השלב הראשון שעוד לא נעשה.
- * - הצלחה — ממשיכים קדימה מהשלב שהצליח, גם אם דילגו על משהו לפניו (ילד גדול / הורה שקפץ).
- * - כישלון (מבחן שלא עבר, משחק שלא נגמר, סרטון שנסגר) — חוזרים לשלב הראשון שדילגו עליו לפני כן;
- *   אם לא דילגו על כלום: מבחן ← תרגול, וכל השאר ← אותו שלב שוב.
- * המבחן אף פעם לא ״נעשה״ — כשעוברים אותו השיעור הושג ועוברים לעולם הבא.
- */
-export function recommend(lesson: Lesson, done: number[], last: Last | null): number {
-  const order = pathStages(lesson)
-  const open = (s: number) => s === TEST || !done.includes(s)
-  const first = order.find(open)!
-  if (!last || last.lessonId !== lesson.id) return first
-  if (last.ok) return order.find(s => s > last.stage && open(s)) ?? first
-  const skipped = order.find(s => s < last.stage && open(s))
-  if (skipped != null) return skipped
-  if (last.stage === TEST) return order.includes(3) ? 3 : order.filter(s => s < TEST).pop() ?? TEST
-  return last.stage
+/** המסלול של שיעור אחד (הכללים: lib/course/track.ts) */
+export type Track = {
+  /** המשחקים שנגמרו בסבב הנוכחי (מתאפס אחרי מבחן שלא עבר) */
+  games?: string[]
+  /** ההתנסות צריכה לחזור: later = אחרי משחק אחד, now = עכשיו */
+  learn?: 'later' | 'now'
 }
 
 // ---------- העולמות: עולם לכל שיעור, מהארט שכבר יש לנו (ערכת צבע + ביומה + מבנה) ----------
@@ -80,8 +68,10 @@ export type MapSave = {
   warm?: { day?: string; at?: Record<string, number> }
   /** בדיקת הידע (שיעור 0): נעשתה / דילגו עליה — לא מוצעת שוב. level = השיעור שהרמה מתאימה לו */
   check?: { at: number; level?: number; known?: string[]; stopped?: boolean; skipped?: boolean }
-  /** שלב 3 (lib/course/games.ts): day + main = השיעורים שהמשחק הראשי שלהם נגמר היום; at = מתי כל עמוד משחק נגמר (לסבב) */
-  games?: { day?: string; main?: string[]; lead?: string[]; at?: Record<string, number> }
+  /** מתי כל עמוד משחק נגמר (lib/course/games.ts) */
+  games?: { at?: Record<string, number> }
+  /** לכל שיעור שעוד לא הסתיים: איפה הילד במסלול */
+  track?: Record<string, Track>
   /** סימון ההורה בדוח (עד 2, הישן ראשון): שיעורים שנכנסים לחזרה הקצרה והחיזוק של הילד (lib/course/warmup.ts) */
   pick?: { id: string; stage: number }[]
 }

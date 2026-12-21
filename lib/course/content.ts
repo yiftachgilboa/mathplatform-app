@@ -35,7 +35,7 @@ export type RotationGame = { href: string; keys: string[] | 'all'; same?: string
 export type Avatar = { id: string; img: string; name: string }
 
 export type Mastery = {
-  practice: { accuracy: number; minAnswers: number; window: number }
+  practice: { accuracy: number; window: number }
   test: { passScore: number; questions: number }
 }
 

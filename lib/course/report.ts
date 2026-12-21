@@ -1,5 +1,7 @@
 // דוח הורה: חישוב טהור מהתשובות וההתקדמות (משמש את השרת ואת עמוד הבדיקה).
 import { availableStages, type Course } from './content'
+import { recommend } from './track'
+import type { MapSave } from './path'
 import { isAchieved, currentLessonIndex, meterValue, PRACTICE_STAGE, type CourseState } from './progress'
 
 export type AnswerRow = { lesson_id: string; stage: number; correct: boolean; created_at: string }
@@ -64,7 +66,7 @@ export function dayKey(d: Date): string {
   return d.toLocaleDateString('en-CA', { timeZone: TZ })
 }
 
-export function buildReport(course: Course, state: CourseState, answers: AnswerRow[], progress: ProgressRow[], times: TimeRow[] = [], now = new Date()): ParentReport {
+export function buildReport(course: Course, state: CourseState, answers: AnswerRow[], progress: ProgressRow[], times: TimeRow[] = [], map: MapSave | null = null, now = new Date()): ParentReport {
   const secs: Record<string, number> = {}
   for (const t of times) secs[t.lesson_id + ':' + t.stage] = (secs[t.lesson_id + ':' + t.stage] ?? 0) + t.seconds
   // 14 ימים, הישן ראשון
@@ -91,7 +93,7 @@ export function buildReport(course: Course, state: CourseState, answers: AnswerR
 
   const lessons: LessonReport[] = course.lessons.map(l => {
     const done = state.done[l.id] ?? []
-    const achieved = isAchieved(course, state, l.id)
+    const achieved = isAchieved(state, l.id)
     const mine = answers.filter(a => a.lesson_id === l.id)
     const p3 = mine.filter(a => a.stage === PRACTICE_STAGE)
     return {
@@ -109,8 +111,7 @@ export function buildReport(course: Course, state: CourseState, answers: AnswerR
   const achievedCount = lessons.filter(l => l.status === 'done').length
   const allDone = achievedCount === lessons.length
   const cur = allDone ? null : course.lessons[currentLessonIndex(course, state)]
-  const curRep = cur ? lessons.find(l => l.id === cur.id)! : null
-  const nextStage = curRep?.stages.find(s => !s.done && s.stage !== 4)?.stage ?? null // העשרה לא במסלול
+  const nextStage = cur ? recommend(course, cur, state.done[cur.id] ?? [], map) : null   // אותה החלטה כמו במפה של הילד
 
   const recent = days.slice(-7)
   const total14 = days.reduce((s, d) => s + d.total, 0)
