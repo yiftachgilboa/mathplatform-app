@@ -49,6 +49,9 @@ export function cleanMap(v: unknown): MapSave | null {
       const t = v as Record<string, unknown>, one: Track = {}
       if (Array.isArray(t.games)) one.games = t.games.filter((p): p is string => typeof p === 'string' && p.length < 80).slice(0, 20)
       if (t.learn === 'later' || t.learn === 'now') one.learn = t.learn
+      if (Array.isArray(t.closed)) one.closed = t.closed.filter((p): p is string => typeof p === 'string' && p.length < 80).slice(0, 20)
+      if (Number.isInteger(t.video) && (t.video as number) > 0) one.video = Math.min(t.video as number, 99)
+      if (Number.isInteger(t.practice) && (t.practice as number) > 0) one.practice = Math.min(t.practice as number, 99)
       track[id] = one
     }
   }

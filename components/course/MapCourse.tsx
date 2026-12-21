@@ -5,7 +5,7 @@ import { currentLessonIndex, windowAccuracy, type CourseState } from '@/lib/cour
 import { useActivityTime } from './useActivityTime'
 import { gamePlayed, pickGame } from '@/lib/course/games'
 import { clearMap, loadMap, pathStages, saveMap, TEST, type MapSave } from '@/lib/course/path'
-import { gameDone, gamesProgress, markGames, practiceDone, recommend, shownDone, testDone } from '@/lib/course/track'
+import { gameDone, gamesProgress, leftMidway, markGames, practiceDone, recommend, shownDone, testDone } from '@/lib/course/track'
 import { practiceUrl, prefetch, PRACTICE_ASSETS, warmSpeech } from '@/lib/course/practice'
 import { SHOP, SHOP_UI, mockShop, type ShopState } from '@/lib/shop/config'
 import { speak } from '@/lib/course/speak'
@@ -485,7 +485,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       const worlds = [...m.worlds.slice(0, steps), nextLesson.id]
       let next: MapSave = { ...m, steps, worlds, ...(engaged ? { kinds: kindsAt(m, buildingOf(act.stage, act.game?.page)) } : {}), last: { lessonId: act.lessonId, stage: act.stage, ok: success } }
       const of = course.lessons.find(l => l.id === act.lessonId)
-      if (!of || !engaged) return next
+      if (!of) return next
+      if (!engaged) return leftMidway(next, course, of, done, act.stage, act.game?.page).map
       if (act.stage === TEST) return testDone(next, of, success, score)
       if (act.stage === 2) return practiceDone(next, course, of, lastOk)
       if (act.game) next = gamePlayed(gameDone(next, of, act.game.page), act.game.page)
@@ -498,7 +499,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     if (success && act.stage >= 2 && act.stage <= 4) countPractice()   // סיום התנסות / משחק ← נספר; השלישי ← הדמות מזמינה לחנות
     if (success && act.stage === TEST) { setPick(null); setLessonPick(away ? awayIdx : null) }   // השיעור הבא, מההתחלה
     else if (success && state.mastered.includes(act.lessonId)) setPick(stages.find(s => s > act.stage) ?? null)   // חוזרים על שיעור שכבר הסתיים: פשוט לפי הסדר
-    else setPick(engaged ? null : act.stage)   // נגמר ← המסלול מחליט (lib/course/track.ts); יצא באמצע ← נשארים בו
+    else setPick(engaged || !map ? null : leftMidway(map, course, lesson, done, act.stage, act.game?.page).stage)   // המסלול מחליט (lib/course/track.ts)
     if (success && act.stage === TEST) {
       setWorldDone(act.lessonId); setCheer(true)
       setTimeout(() => { setWorldDone(null); setCheer(false) }, 3200)
