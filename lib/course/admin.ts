@@ -78,18 +78,6 @@ export async function authorizeChild(childId: string, courseId: string) {
   return (await purchasedCourses(user.id)).includes(courseId) ? { user, course } : null
 }
 
-/** תשובות משחק התרגול לשיעור, החדשה ראשונה */
-export async function practiceAnswers(childId: string, courseId: string, lessonId: string, limit: number) {
-  const { data } = await adminClient()
-    .from('course_answers')
-    .select('correct')
-    .eq('child_id', childId).eq('course_id', courseId).eq('lesson_id', lessonId)
-    .eq('stage', PRACTICE_STAGE)
-    .order('created_at', { ascending: false })
-    .limit(limit)
-  return (data ?? []).map(r => r.correct as boolean)
-}
-
 export async function loadCourseState(childId: string, courseId: string, course: Course): Promise<CourseState> {
   const db = adminClient()
   const win = course.mastery.practice.window

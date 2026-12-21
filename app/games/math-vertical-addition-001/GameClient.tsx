@@ -77,7 +77,7 @@ function genExercise(level: number) {
   const maxDigits = level + 1
   const max = Math.pow(10, maxDigits) - 1
   const min = Math.pow(10, maxDigits - 1)
-  let a = Math.floor(Math.random() * (max - min) + min)
+  const a = Math.floor(Math.random() * (max - min) + min)
   let b = Math.floor(Math.random() * (max - min) + min)
   if (a + b > 9999) b = Math.floor(b / 2)
   return { a, b, op: '+' as const, answer: a + b }

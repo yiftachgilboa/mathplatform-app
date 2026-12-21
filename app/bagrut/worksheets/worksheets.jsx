@@ -270,7 +270,7 @@ export default function Worksheets() {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     }
   }
-  function useHelp() {
+  function markHelpUsed() {
     if (exercise && !result.done) updateSection(current => ({ ...current, helped: true }));
   }
   function retry() {
@@ -300,7 +300,7 @@ export default function Worksheets() {
         <h1>{sheet ? sheet.topic : 'דפי עבודה'}</h1>
         {sheet && <div className="row hero-actions">
           <a className="press c-light" href={routeFor()}>כל דפי העבודה</a>
-          <button className="press c-light" onClick={() => { useHelp(); setOpenHighlightsFor(sheet.id); }}>דגשים</button>
+          <button className="press c-light" onClick={() => { markHelpUsed(); setOpenHighlightsFor(sheet.id); }}>דגשים</button>
           <button className="press c-light" onClick={randomExercise} aria-label="תרגיל אקראי" title="תרגיל אקראי">⚄</button>
         </div>}
       </div>
@@ -339,7 +339,7 @@ export default function Worksheets() {
       </div>
       <Exercise key={sheet.id + '/' + exercise.number + '/' + part + '/' + retryVersion}
         sheet={sheet} exercise={exercise} section={sections[part]} part={part} result={result} status={status}
-        onAnswer={answer} onHelp={useHelp} onRetry={retry} onNext={advance}
+        onAnswer={answer} onHelp={markHelpUsed} onRetry={retry} onNext={advance}
         nextLabel={sections.some((_, index) => !attempt[index]?.done) ? 'לסעיף הבא ←' : next ? 'לתרגיל הבא ←' : 'לסיכום הדף'} />
     </>}
     {sheet && openHighlightsFor === sheet.id && <Rules sheet={sheet} current="highlights"

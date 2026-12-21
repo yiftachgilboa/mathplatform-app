@@ -97,15 +97,6 @@ const NODE_POSITIONS = (() => {
   return pts;
 })();
 
-const DECO_ITEMS = [
-  {emoji:'🌴',x:20,y:120},{emoji:'🌸',x:340,y:220},{emoji:'⭐',x:60,y:350},
-  {emoji:'🦋',x:320,y:450},{emoji:'🌺',x:30,y:580},{emoji:'🎯',x:355,y:680},
-  {emoji:'🌺',x:50,y:800},{emoji:'🦜',x:330,y:900},{emoji:'🌪',x:20,y:1050},
-  {emoji:'🌈',x:360,y:1150},{emoji:'🏠',x:40,y:1300},{emoji:'🦁',x:340,y:1400},
-  {emoji:'🐰',x:25,y:1550},{emoji:'🌙',x:355,y:1650},{emoji:'🐭',x:45,y:1800},
-  {emoji:'🌟',x:330,y:1950},{emoji:'🌍',x:30,y:2100},{emoji:'🫧',x:360,y:2200},
-  {emoji:'🌊',x:50,y:2400},{emoji:'🌅',x:340,y:2500},
-];
 
 const NODE_COLOR_STYLES = [
   'linear-gradient(135deg,#f72585,#b5179e)',
@@ -422,14 +413,6 @@ export default function GameClient() {
   };
 
   /* ─── MAP ─── */
-  const totalStars = () => gameState.levels.reduce((a, l) => a + l.stars, 0);
-
-  const scrollToCurrentLevel = () => {
-    if (!mapScreenRef.current) return;
-    const pos = NODE_POSITIONS[gameState.currentLevel];
-    mapScreenRef.current.scrollTop = Math.max(0, pos.y - 200);
-  };
-
   const buildMapRobot = useCallback((levelIdx: number, animate = false, fromIdx: number | null = null) => {
     if (!mapSceneRef.current) return;
     if (mapRobotRef.current) { mapRobotRef.current.remove(); mapRobotRef.current = null; }

@@ -45,3 +45,6 @@ next-env.d.ts
 
 # ElevenLabs recordings kept locally (scripts/voice.mjs)
 /.voice-cache
+
+# Supabase CLI (local state)
+/supabase/.temp

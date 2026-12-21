@@ -43,14 +43,6 @@ function buildStations(games: Game[]): Station[] {
 }
 
 
-function getBgForTheme(theme: string | null): string {
-  switch (theme) {
-    case 'magical-forest': return '/art/backgrounds/bg-magical-forest.jpg';
-    case 'monsters': return '/art/backgrounds/bg_monsters.jpg';
-    default: return '';
-  }
-}
-
 const GRADIENTS = [
   'linear-gradient(135deg, #43e97b, #38f9d7)',
   'linear-gradient(135deg, #f7971e, #ffd200)',
@@ -93,11 +85,6 @@ const PILL: React.CSSProperties = {
 function splitTitle(label: string): [string, string] {
   const i = label.indexOf(' ')
   return i === -1 ? [label, ''] : [label.slice(0, i), label.slice(i + 1)]
-}
-
-const GRADE_LABELS: Record<number, string> = {
-  1: 'כיתה א׳', 2: 'כיתה ב׳', 3: 'כיתה ג׳',
-  4: 'כיתה ד׳', 5: 'כיתה ה׳', 6: 'כיתה ו׳',
 }
 
 type ProgressEntry = { game_id: string; stars: number }
@@ -327,7 +314,6 @@ export default function ChildDashboardClient({ child, games, progress, courseHre
 
   const selected = stations[selectedIdx]
   const activeGradient = GRADIENTS[selectedIdx % GRADIENTS.length]
-  const fillPct   = isDone ? 100 : 62
   const [titleLine1, titleLine2] = selected ? splitTitle(selected.title) : ['', '']
 
   return (

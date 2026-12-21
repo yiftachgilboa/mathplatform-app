@@ -1,6 +1,5 @@
 'use client'
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
 import { fetchStoryWithPages } from '@/lib/storybook/storyLoader'
 import { StoryWithPages } from '@/lib/storybook/types'
 import GameBackButton from '@/components/GameBackButton'

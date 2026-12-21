@@ -639,7 +639,6 @@ export default function GameClient() {
       endY:   isHeroFiring ? villainCY : heroCY,
     });
     later(() => setProj(null), 1150);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const startGame = useCallback((s: Settings, mem: Record<string, number>) => {
@@ -655,7 +654,6 @@ export default function GameClient() {
     setHeroHp(1); setVillainHp(1);
     setHeroRedFlash(false); setVillainHit(false); setVillainFalling(false);
     setProj(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -679,7 +677,6 @@ export default function GameClient() {
       })
       .catch(() => startGame(safe, memory));
     return cl;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

@@ -6,8 +6,6 @@ import GameBackButton from '@/components/GameBackButton'
 
 const GAME_ID = 'math-fractions-003'
 
-const FRACTION_NAMES = ['','מלא','חצי','שליש','רבע','חמישית','שישית','שביעית','שמינית','תשיעית','עשירית']
-
 const CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
   :root {

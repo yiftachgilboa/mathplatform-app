@@ -30,9 +30,9 @@ const TEXT = (f) => /\.(json|tsx|html)$/.test(f);
 // חשוב בקבצים מכווצים, שבהם שינוי של ערך אחד מחליף שורה ארוכה שלמה)
 const added = []; // {file, line, text}
 const removed = {}; // file -> [text]
-let file = null, oldFile = null, ln = 0;
+let file = null, ln = 0;
 for (const row of sh(`git diff -U0 --no-color ${ref} --`).split('\n')) {
-  if (row.startsWith('--- ')) { oldFile = row.slice(4).replace(/^a\//, ''); continue; }
+  if (row.startsWith('--- ')) continue;
   if (row.startsWith('+++ ')) { file = row.slice(4).replace(/^b\//, ''); continue; }
   const h = row.match(/^@@ -\S+ \+(\d+)/);
   if (h) { ln = +h[1]; continue; }

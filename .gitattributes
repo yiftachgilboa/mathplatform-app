@@ -1,0 +1,6 @@
+# סופי שורות אחידים (LF) בכל מחשב — בלי ״שינויים״ מדומים אחרי build-practices
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.webp binary
+*.mp3 binary
