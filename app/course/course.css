@@ -333,7 +333,7 @@
 .m-stage{position:relative;padding:0;min-height:420px;display:flex;flex-direction:column}
 .m-map{position:absolute;inset:0;overflow:hidden;background:#FFFEFA}
 .m-layers{position:absolute;left:0;top:0;width:100%;will-change:transform}
-.m-layers>svg{position:absolute;inset:0;display:block;width:100%;height:100%;will-change:transform}
+.m-layers>svg{position:absolute;inset:0;overflow:visible;display:block;width:100%;height:100%;will-change:transform}
 .m-static{position:absolute;left:0;width:100%;display:block}
 .m-spin{animation:mSpin .9s linear infinite;will-change:transform}
 @keyframes mSpin{to{transform:rotate(360deg)}}
@@ -484,7 +484,7 @@
   .m-mini-stage .m-bar{flex:1;max-width:140px;margin:0 6px}
   /* מסך קטן: למעלה רק שם השיעור, בלי הקטגוריה (השלב מתחיל מהתחנה במפה) */
   .m-mini-stage{display:none}
-  .m-bubble-slot .c-bubble{top:56%;right:12px;left:12px;transform-origin:50% 0}
+  .m-bubble-slot .c-bubble{top:71%;right:12px;left:12px;transform-origin:50% 0}
   .m-bubble-slot .c-bubble::after{right:calc(50% - 11px)}
 }
 @media (min-width:700px){.m-bubble-slot{display:none}}

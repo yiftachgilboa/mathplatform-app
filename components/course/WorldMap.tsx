@@ -11,6 +11,7 @@ import { buildingSpec, doorOf, placeBuilding, TILT, type BSpec, type Mover } fro
 
 // ---------- הגאומטריה של המפה: שביל מתפתל שיורד למטה (הדמות הולכת אלינו, הפנים שלה תמיד מולנו) ----------
 const W = 600          // רוחב המפה ביחידות svg
+const SIDE = 170       // נוף נוסף מכל צד (לא בטלפון): כדי שהמצלמה תוכל למרכז גם תחנה שבקצה המפה
 const GAP = 150        // המרחק בין תחנות
 const TOP = 110
 /** כמה תחנות קדימה ״בנויות״ (מעבר להן — ערפל) */
@@ -18,7 +19,8 @@ export const AHEAD = 2   // השחקן לא עובר מהר בין תחנות: �
 const px = (u: number) => W / 2 + 140 * Math.sin(u * .9 + .6)
 const py = (u: number) => TOP + u * GAP
 const roadX = (y: number) => px((y - TOP) / GAP)
-const PHONE_SPAN = 2.3  // בטלפון: כמה מרווחי תחנות נכנסים לגובה החלון
+const PHONE_SPAN = 2.3  // בטלפון: כמה מרווחי תחנות נכנסים לגובה החלון (לפחות)
+const PHONE_W = 276     // בטלפון: רוחב החלון ביחידות המפה — תחנה וכל מבנה זה לצד זה (חוץ מהמקדש)
 const HERO_H = 46      // גובה הדמות במפה (עץ ≈ פי 2–3 ממנה); בטלפון פי 2 (heroH)
 const WALK_MS = 3900   // הליכה לתחנה — לאט, שהילד ייהנה ממנה
 const LEG_HZ = 1.1     // מחזורי צעדים בשנייה (שני צעדים בכל מחזור)
@@ -37,10 +39,11 @@ function footstep(n: number) {
  * מה בונים סביב תחנה st (ביחידות svg): מלמעלה — מה שהמצלמה רואה כשהדמות עוד בתחנה הקודמת (תחילת ההליכה),
  * ולמטה — עד שהערפל מלא. H = גובה החלון.
  */
+const LOW = -3   // הנוף ממשיך גם מעל התחנה הראשונה (היא במרכז החלון)
 function geom(st: number, H: number) {
   const hi = st + AHEAD, fogY = py(hi) + GAP * .15
-  const Y0 = py(st) - GAP - H * .34 - 40, Y1 = fogY + GAP * 2.2
-  const lo = Math.max(0, Math.floor((Y0 - TOP) / GAP - .5))   // גם קטע שרק העצים שלו נכנסים מלמטה
+  const Y0 = py(st) - GAP - H / 2 - 130, Y1 = fogY + GAP * 2.2
+  const lo = Math.max(LOW, Math.floor((Y0 - TOP) / GAP - .5))   // גם קטע שרק העצים שלו נכנסים מלמטה
   return { lo, hi, fogY, Y0, Y1, LH: Y1 - Y0 }
 }
 
@@ -117,7 +120,7 @@ function unitOf(LP: any, key: string, mk: () => any) {
  * כל פריט נפרד (עם ה-y וה-box שלו): הסדר לפי עומק, ומה שעומד לפני הדמות/חיה מצויר שוב מעליה.
  */
 const SP = 34
-function segmentOf(LP: any, i: number, lessonId: string): Seg {
+function segmentOf(LP: any, i: number, lessonId: string, side: number): Seg {
   const w = worldOf(lessonId), rand = LP.rng(i * 31 + 7)
   theme(LP, w.theme)
   // גזעים כרותים שייכים ליער ולגבעות, לא למדבר
@@ -166,9 +169,9 @@ function segmentOf(LP: any, i: number, lessonId: string): Seg {
   const rockTh = w.biome === 'desert' || w.biome === 'rocky' || w.biome === 'crystal' ? .64 : .7
 
   // פיזור: כל נקודת רשת שייכת לקטע שה-y שלה נופל בו
-  for (let gy = Math.floor((y0 - SP) / SP); gy <= Math.ceil((y1 + SP) / SP); gy++) for (let gx = -1; gx <= Math.ceil(W / SP) + 1; gx++) {
+  for (let gy = Math.floor((y0 - SP) / SP); gy <= Math.ceil((y1 + SP) / SP); gy++) for (let gx = -1 - Math.ceil(side / SP); gx <= Math.ceil((W + side) / SP) + 1; gx++) {
     const x = gx * SP + (hash(gx, gy * 3 + 1) - .5) * SP * .95, y = gy * SP + (hash(gx * 5 + 2, gy) - .5) * SP * .95
-    if (y < y0 || y >= y1 || x < -24 || x > W + 24) continue
+    if (y < y0 || y >= y1 || x < -24 - side || x > W + 24 + side) continue
     const d = Math.abs(x - roadX(y)), r = hash(gx * 7, gy * 11 + 3)
     // קרחת סביב כל תחנה: היער מתרחק, והתחנה עומדת בשטח פתוח
     const j = Math.round((y - TOP) / GAP), sd = Math.hypot(x - px(j), (y - py(j)) * 1.5)
@@ -220,7 +223,7 @@ function patches(i: number, c: Colors): string {
   let out = ''
   for (let k = 0; k < 2; k++) {
     const r = (n: number) => hash(i * 2 + k, 400 + n)
-    const cx = r(0) * W, cy = py(i) + (r(1) - .5) * GAP, rx = 110 + r(2) * 110, ry = 34 + r(3) * 26, n = 7
+    const cx = r(0) * (W + SIDE * 2) - SIDE, cy = py(i) + (r(1) - .5) * GAP, rx = 110 + r(2) * 110, ry = 34 + r(3) * 26, n = 7
     const p = Array.from({ length: n }, (_, j) => { const t = j / n * 6.283, q = .78 + r(10 + j) * .4; return [cx + Math.cos(t) * rx * q, cy + Math.sin(t) * ry * q] })
     const mid = (a: number[], b: number[]) => `${((a[0] + b[0]) / 2).toFixed(0)} ${((a[1] + b[1]) / 2).toFixed(0)}`
     const d = p.map((a, j) => `Q${a[0].toFixed(0)} ${a[1].toFixed(0)} ${mid(a, p[(j + 1) % n])}`).join('')
@@ -267,6 +270,9 @@ const walkRot = (u: number) => {
   const a = Math.atan2(px(u + .02) - px(u), GAP * .02)
   return Math.round(Math.max(-1, Math.min(1, a * 1.6 + Math.sign(a) * .35)) / .25) * .25
 }
+
+/** הזווית של הדמות אל נקודה (dx,dy על המסך; הקרקע מוטה, אז העומק מתארך). עד 1.2: מעבר לזה הפנים נעלמות מהמצלמה */
+const faceTo = (dx: number, dy: number) => Math.max(-1.2, Math.min(1.2, Math.atan2(dx, dy / Math.sin(TILT))))
 
 /** הסדר בשכבה החיה: עצם עם y (רגליים) ואלמנט */
 type Actor = { key: number; el: HTMLElement }
@@ -444,14 +450,33 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   }, [])
   // טלפון (חלון צר): זום פנימה — רואים את התחנה של הדמות, את הבאה וקצת מעל ומתחת; המצלמה עוקבת גם לרוחב
   const phone = size.w < 560
-  const scale = phone ? Math.max(size.w / W, size.h / (GAP * PHONE_SPAN)) : size.w / W
+  const scale = phone ? Math.max(size.w / W, Math.min(size.w / PHONE_W, size.h / (GAP * PHONE_SPAN))) : size.w / W
   const H = size.h / scale        // גובה החלון ביחידות svg
   const VW = Math.min(W, size.w / scale)   // רוחב החלון ביחידות svg
-  /** מרכז המצלמה לרוחב כשהדמות ב-u */
-  // בטלפון המצלמה זזה קצת אל צד המבנה של התחנה, כדי שהמבנה ייכנס לחלון יחד עם הדמות
-  const camXOf = (u: number) => Math.max(VW / 2, Math.min(W - VW / 2, px(u) + (phone ? buildSide(Math.round(u)) * 58 : 0)))
+  const side = phone ? 0 : SIDE
+  const clampX = (x: number) => Math.max(VW / 2 - side, Math.min(W - VW / 2 + side, x))
+  /** כמה המצלמה יכולה לזוז מהתחנה אל המבנה: הדמות תמיד נשארת בחלון, גם כשהמבנה רחב ממנו (מקדש בטלפון) */
+  const maxOff = Math.min(VW / 2 - 42, 160)
 
-  const worldFor = (st: number) => (i: number) => (i < worlds.length && i <= st ? worlds[i] : lessonId)
+  // ---- המבנה של התחנה הנוכחית, ומרכז הקבוצה: תחנה + דמות + מבנה יושבים במרכז החלון ----
+  const curSpec = useMemo(() => (LP && kind ? buildingSpec(LP, kind) : null), [LP, kind])
+  const curPlace = curSpec ? placeBuilding(curSpec, px(steps), py(steps), W) : null
+  const focus = (() => {
+    const x = px(steps), y = py(steps)
+    if (!curSpec || !curPlace) return { x: clampX(x), y: y - HERO_H / 2, rot: 0 }
+    const b = curSpec.box, pad = 16   // השוליים שב-box
+    const x0 = Math.min(x - 34, curPlace.x + b.x0 + pad), x1 = Math.max(x + 34, curPlace.x + b.x1 - pad)
+    const y0 = curPlace.y + b.y0 + pad, y1 = Math.max(y + 19, curPlace.y + b.y1 - pad)
+    const dx = Math.max(-maxOff, Math.min(maxOff, (x0 + x1) / 2 - x))
+    // בטלפון הדמות לא יורדת מתחת ל-64% מהגובה: מתחתיה הבועה
+    const up = phone ? Math.min(y - (y0 + y1) / 2, H * .14) : y - (y0 + y1) / 2
+    const d = doorOf(curSpec, curPlace.side)
+    return { x: clampX(x + dx), y: y - up, rot: faceTo(curPlace.x + d[0] - x, curPlace.y + d[1] - y) }
+  })()
+  const focusRef = useRef(focus)
+  useLayoutEffect(() => { focusRef.current = focus })
+
+  const worldFor = (st: number) => (i: number) => (i < worlds.length && i <= st ? worlds[Math.max(0, i)] : lessonId)
   const worldAt = worldFor(steps)
   const { hi, fogY, Y0, Y1, LH } = geom(steps, H)
   const vb = `0 ${Y0} ${W} ${LH}`
@@ -467,10 +492,10 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   }
   const segOf = (i: number, id: string): Seg => {
     if (!LP) return { flat: '', items: [] }
-    const k = i + ':' + id
+    const k = i + ':' + id + ':' + side
     let s = cache.current.get(k)
     if (s == null) {
-      s = segmentOf(LP, i, id); cache.current.set(k, s)
+      s = segmentOf(LP, i, id, side); cache.current.set(k, s)
       // זיכרון: שומרים רק את הקטעים האחרונים (אחרי הרבה תחנות האתר קרס)
       if (cache.current.size > 24) cache.current.delete(cache.current.keys().next().value!)
     }
@@ -485,7 +510,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   const worldsKey = worlds.join(',')
   const items = useMemo(() => itemsOf(steps),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- itemsOf נגזר מאלה
-  [LP, steps, lessonId, worldsKey, H])
+  [LP, steps, lessonId, worldsKey, H, side])
 
 
   // ---- המצלמה: transform על השכבות ----
@@ -503,8 +528,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   }
   useLayoutEffect(() => {
     geo.current = { Y0, scale, VW }
-    if (cam.current == null) cam.current = py(steps) - H * .34
-    camX.current = camX.current == null ? camXOf(pos.current) : Math.max(VW / 2, Math.min(W - VW / 2, camX.current))
+    if (cam.current == null) cam.current = focus.y - H / 2
+    camX.current = camX.current == null ? focus.x : clampX(camX.current)
     applyCam()
   })
 
@@ -551,7 +576,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
 
 
     // ---- כניסה למבנה: הדמות הולכת לדלת, הדלת נפתחת, הדמות נכנסת (ואז הפעילות מתחילה) ----
-    type En = { phase: 'walk' | 'open' | 'in'; t0: number; from: [number, number]; to: [number, number]; ms: number; b: any; resolve: () => void; dir: number }
+    type En = { phase: 'walk' | 'open' | 'in'; t0: number; from: [number, number]; to: [number, number]; ms: number; b: any; resolve: () => void; rot: number; doorRot: number }
     let en: En | null = null
     for (const b of blds.current.values()) b.closeDoor()    // חזרנו למפה: הדלתות סגורות
     // want: המבנה שהילד בחר הרגע (קטגוריה אחרת) — מחכים שיבנה, וההליכה אל הדלת שלו
@@ -562,13 +587,17 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
         if (want && b?.kind !== want && performance.now() - t < 1200) { requestAnimationFrame(go); return }
         if (!b || pos.current < steps - .01 || en) { resolve(); return }
         const d0 = doorOf(b.spec, b.side), door: [number, number] = [b.ox + d0[0], b.oy + d0[1] + 10], from: [number, number] = [px(steps), py(steps)]
-        en = { phase: 'walk', t0: performance.now() + (want && performance.now() - t > 30 ? 350 : 0), from, to: door, ms: Math.max(700, Math.min(1700, Math.hypot(door[0] - from[0], door[1] - from[1]) * 15)), b, resolve, dir: door[0] >= from[0] ? 1 : -1 }
+        en = { phase: 'walk', t0: performance.now() + (want && performance.now() - t > 30 ? 350 : 0), from, to: door, ms: Math.max(700, Math.min(1700, Math.hypot(door[0] - from[0], door[1] - from[1]) * 15)), b, resolve,
+          // בדרך — אל הדלת; ליד הדלת — אל המבנה עצמו: במקדש הכניסה מהצד, ובשאר הדלת מאחור (הדמות עם הגב אלינו)
+          rot: faceTo(door[0] - from[0], door[1] - from[1]), doorRot: b.spec.sideDoor ? b.side * 1.2 : (door[0] >= from[0] ? 1 : -1) * Math.PI }
       }
       go()
     })
 
     const t0 = performance.now()
     let raf = 0, last = 0, from = pos.current, walkStart = 0, wave = 0
+    const camFrom = { x: camX.current ?? focusRef.current.x, y: (cam.current ?? focusRef.current.y - H / 2) + H / 2 }   // מאיפה המצלמה יוצאת
+    let yaw: number | null = null
     const target = steps
     if (still && from < target) setTimeout(() => arriveRef.current?.(), 0)
     if (from > target || still) from = target          // איפוס / בלי תנועה: קפיצה
@@ -599,12 +628,12 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
 
     const frame = (now: number) => {
       const t = (now - t0) / 1000
-      let u = from, pose = 'stand', expression: string | undefined = 'happy'
+      let u = from, trip = from < target ? 0 : 1, pose = 'stand', expression: string | undefined = 'happy'
       if (from < target && !walkStart && (shown.current?.key === landKey || now - t0 > 4000)) walkStart = now + 40
       if (from < target && walkStart) {
         const k = Math.max(0, Math.min(1, (now - walkStart) / dur))
         const e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
-        u = from + (target - from) * e
+        u = from + (target - from) * e; trip = e
         if (k > 0 && k < 1) pose = 'walk'
         if (k >= 1) { from = target; wave = now; arriveRef.current?.() }
       }
@@ -618,17 +647,17 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
         if (e.phase === 'walk') {
           const k = Math.max(0, Math.min(1, dt / e.ms)), ez = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
           x = e.from[0] + (e.to[0] - e.from[0]) * ez; y = e.from[1] + (e.to[1] - e.from[1]) * ez
-          if (k > 0) { pose = 'walk'; rotOv = e.dir * .75 }
+          if (k > 0) { pose = 'walk'; rotOv = e.rot }
           if (k >= 1) { e.phase = 'open'; e.t0 = now }
         } else if (e.phase === 'open') {
-          x = e.to[0]; y = e.to[1]; pose = 'stand'
+          x = e.to[0]; y = e.to[1]; pose = 'stand'; rotOv = e.doorRot
           if (dt > 380) { e.phase = 'in'; e.t0 = now }
         } else if (e.b.kind === 'islands') {   // קופצת אל הפורטל
           const k = Math.min(1, dt / 520)
-          x = e.to[0]; y = e.to[1] - Math.sin(k * Math.PI) * 30 - k * 26; pose = 'jump'
+          x = e.to[0]; y = e.to[1] - Math.sin(k * Math.PI) * 30 - k * 26; pose = 'jump'; rotOv = e.doorRot
           if (k >= 1) { en = null; e.resolve() }
         } else {
-          x = e.to[0]; y = e.to[1]; pose = 'stand'
+          x = e.to[0]; y = e.to[1]; pose = 'stand'; rotOv = e.doorRot
           if (dt > 120) { en = null; e.resolve() }
         }
       }
@@ -641,10 +670,11 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
         if (n !== stepN) { if (stepN >= 0) footstep(n); stepN = n }
       } else stepN = -1
       actors[0].key = y + 4 + (en ? 40 : 0)
-      // המצלמה: הדמות בשליש העליון (השביל שלפניה — למטה)
-      const goal = y - H * .34
+      // המצלמה: מרכז הקבוצה (תחנה + דמות + מבנה) במרכז החלון; בהליכה עוברת אליו יחד עם הדמות
+      const fc = focusRef.current
+      const goal = camFrom.y + (fc.y - camFrom.y) * trip - H / 2
       cam.current = cam.current == null || still ? goal : Math.abs(goal - cam.current) < .05 ? goal : cam.current + (goal - cam.current) * .12
-      const gx = camXOf(u)
+      const gx = camFrom.x + (fc.x - camFrom.x) * trip
       camX.current = camX.current == null || still ? gx : Math.abs(gx - camX.current) < .05 ? gx : camX.current + (gx - camX.current) * .12
       applyCam()
       if (now - last > 45) {
@@ -654,7 +684,10 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
         const live = pose !== 'walk' && pose !== 'stand'
         const fk = pose === 'walk' ? Math.floor(((t * LEG_HZ) % 1) * STEP_FRAMES) : pose === 'stand' ? Math.floor(((t * 2.2 / 6.283) % 1) * 6) : t.toFixed(2)
         // בהליכה הדמות פונה לכיוון השביל (שלושה רבעים): מלפנים תנועת הרגליים כמעט לא נראית, והיא נראית מחליקה
-        const rot = rotOv ?? (pose === 'walk' ? walkRot(u) : 0)
+        // בתחנה היא פונה אל דלת המבנה; בחגיגה — אלינו. הסיבוב הדרגתי, ומעוגל כדי שהפריימים יישמרו במטמון
+        const want = rotOv ?? (pose === 'walk' ? walkRot(u) : pose === 'cheer' || from < target ? 0 : fc.rot)
+        yaw = yaw == null || still || Math.abs(want - yaw) < .06 ? want : yaw + (want - yaw) * .35
+        const q = pose === 'walk' ? .25 : .125, rot = Math.round(yaw / q) * q
         paint(live ? 'x' + now : lk + pose + fk + expression + rot, () => LP.hero(lookRef.current, { size: 100, pose, t: pose === 'walk' ? +fk / STEP_FRAMES / 1.5 : pose === 'stand' ? +fk / 6 * 6.283 / 2.2 : t, rot, expression }))
         sort()
       }
@@ -693,7 +726,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   const layerOf = (st: number) => {
     const g = geom(st, H), wAt = worldFor(st), q = (n: number) => +n.toFixed(1)
     const back = (st - 1 - startOf(st)) * GAP      // התמונה מכסה את כל הדרך של ההליכה
-    if (back > 0) { g.Y0 -= back; g.LH += back; g.lo = Math.max(0, Math.floor((g.Y0 - TOP) / GAP - .5)) }
+    if (back > 0) { g.Y0 -= back; g.LH += back; g.lo = Math.max(LOW, Math.floor((g.Y0 - TOP) / GAP - .5)) }
     const bands: { y: number; h: number; fill: string; i: number; id: string }[] = []
     for (let i = Math.max(0, g.lo - 1); i <= g.hi + 3; i++) {
       const id = wAt(i)
@@ -702,11 +735,11 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     let ground = '<defs>'
     bands.forEach((b, k) => { if (k > 0 && bands[k - 1].id !== b.id) ground += `<linearGradient id="m-join${b.i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bands[k - 1].fill}"/><stop offset="1" stop-color="${b.fill}"/></linearGradient>` })
     ground += '</defs>'
-    for (const b of bands) ground += `<rect x="-10" y="${q(b.y)}" width="${W + 20}" height="${q(b.h)}" fill="${b.fill}"/>`
-    bands.forEach((b, k) => { if (k > 0 && bands[k - 1].id !== b.id) ground += `<rect x="-10" y="${q(b.y - GAP * .6)}" width="${W + 20}" height="${GAP * 1.2}" fill="url(#m-join${b.i})"/>` })
+    for (const b of bands) ground += `<rect x="${-SIDE - 10}" y="${q(b.y)}" width="${W + SIDE * 2 + 20}" height="${q(b.h)}" fill="${b.fill}"/>`
+    bands.forEach((b, k) => { if (k > 0 && bands[k - 1].id !== b.id) ground += `<rect x="${-SIDE - 10}" y="${q(b.y - GAP * .6)}" width="${W + SIDE * 2 + 20}" height="${GAP * 1.2}" fill="url(#m-join${b.i})"/>` })
     for (const b of bands) ground += patches(b.i, colorOf(b.id))
     for (let i = g.lo; i <= g.hi; i++) ground += segOf(i, wAt(i)).flat
-    for (let i = g.lo; i <= g.hi; i++) ground += hexSvg(i, i < st ? 'done' : i === st ? 'cur' : 'next')
+    for (let i = Math.max(0, g.lo); i <= g.hi; i++) ground += hexSvg(i, i < st ? 'done' : i === st ? 'cur' : 'next')
     const its = itemsOf(st, g.lo)
     return { ...g, ground, shadows: its.map(it => it.shadow).join(''), items: its }
   }
@@ -754,9 +787,12 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   const paintLayer = async (st: number, dead: () => boolean, calm: boolean): Promise<Pic | null> => {
     const L = layerOf(st)
     // לרוחב: רק מה שהמצלמה יכולה לראות בהליכה אל התחנה (בטלפון — רצועה צרה; במחשב — הכול)
+    // המצלמה בין התחנה לצד המבנה שלה; ואם היא כבר במקום אחר — גם משם
     let lx = W, rx = 0
-    for (let u = startOf(st); u <= st + .001; u += .1) { const c = camXOf(u); lx = Math.min(lx, c); rx = Math.max(rx, c) }
-    const X0 = Math.max(-10, lx - VW / 2 - 60), X1 = Math.min(W + 10, rx + VW / 2 + 60)
+    const see = (c: number) => { lx = Math.min(lx, clampX(c)); rx = Math.max(rx, clampX(c)) }
+    if (st === steps && camX.current != null) see(camX.current)
+    for (let u = startOf(st); u <= st + .001; u += .1) { see(px(u)); see(px(u) + buildSide(Math.round(u)) * maxOff) }
+    const X0 = Math.max(-SIDE - 10, lx - VW / 2 - 60), X1 = Math.min(W + SIDE + 10, rx + VW / 2 + 60)
     // בטלפון תמונה קלה יותר
     let dpr = Math.min(phone ? 1.5 : 2, window.devicePixelRatio || 1)
     const cssW = (X1 - X0) * scale, cssH = L.LH * scale, budget = phone ? 3e6 : 6e6
@@ -771,7 +807,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     // עצמים: קבוצות לפי מספר פוליגונים, בסדר העומק (הקבוצה הבאה מצוירת מעל הקודמת — כמו בשכבה אחת)
     let cur: { m: string; b: Box } | null = null, n = 0
     for (const it of L.items) {
-      if (it.box.y1 < L.Y0 || it.box.y0 > L.Y1) continue
+      if (it.box.y1 < L.Y0 || it.box.y0 > L.Y1 || it.box.x1 < X0 || it.box.x0 > X1) continue
       if (!cur || n > 700) { cur = { m: '', b: { ...it.box } }; chunks.push(cur); n = 0 }
       cur.m += it.svg; n += it.svg.length / 60
       cur.b = { x0: Math.min(cur.b.x0, it.box.x0), y0: Math.min(cur.b.y0, it.box.y0), x1: Math.max(cur.b.x1, it.box.x1), y1: Math.max(cur.b.y1, it.box.y1) }
@@ -839,8 +875,6 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   const bldRef = useRef<HTMLDivElement>(null)
   const loadedRef = useRef(false)
   useEffect(() => { loadedRef.current = loaded })
-  const curSpec = useMemo(() => (LP && kind ? buildingSpec(LP, kind) : null), [LP, kind])
-  const curPlace = curSpec ? placeBuilding(curSpec, px(steps), py(steps), W) : null
   const kindsKey = (kinds ?? []).join(',')
   useLayoutEffect(() => {
     const host = bldRef.current
@@ -911,8 +945,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
               <stop offset="1" stopColor="#FFFEFA" stopOpacity="1" />
             </linearGradient>
           </defs>
-          <rect x={-10} y={fogY} width={W + 20} height={GAP * 2.2} fill="url(#m-fog)" />
-          <rect x={-10} y={fogY + GAP * 2.2 - 1} width={W + 20} height={Y1 - fogY} fill="#FFFEFA" />
+          <rect x={-SIDE - 10} y={fogY} width={W + SIDE * 2 + 20} height={GAP * 2.2} fill="url(#m-fog)" />
+          <rect x={-SIDE - 10} y={fogY + GAP * 2.2 - 1} width={W + SIDE * 2 + 20} height={Y1 - fogY} fill="#FFFEFA" />
           {onStart && (
             <g className="m-hit" role="button" tabIndex={0} aria-label={startLabel} onClick={onStart}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onStart() } }}>

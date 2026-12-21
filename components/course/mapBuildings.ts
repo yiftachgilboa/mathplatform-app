@@ -146,8 +146,7 @@ export function buildingSpec(LP: any, kind: Building): BSpec {
 /** איפה המבנה של תחנה עומד: מצד התחנה שיש בו יותר מקום, צמוד לאריח (ביחידות המפה) */
 export function placeBuilding(spec: BSpec, stationX: number, stationY: number, mapW: number): { x: number; y: number; side: number } {
   const side = stationX < mapW / 2 ? 1 : -1, near = 40
-  let x = side > 0 ? stationX + near - spec.box.x0 : stationX - near - spec.box.x1
-  x = Math.max(6 - spec.box.x0, Math.min(mapW - 6 - spec.box.x1, x))
+  const x = side > 0 ? stationX + near - spec.box.x0 : stationX - near - spec.box.x1
   return { x, y: stationY + 2, side }
 }
 
