@@ -423,7 +423,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     }
   }
 
-  /** סוף פעילות: הדמות צועדת. הצליח ← השלב שאחרי זה שנעשה (גם אם דילגו על קודמים); נסגר באמצע ← נשארים בו. עבר מבחן ← העולם הושלם, וממשיכים לשיעור הבא (יפתח, 16.12.2026) */
+  /** סוף פעילות: הדמות צועדת. הצליח ← השלב שאחרי זה שנעשה (גם אם דילגו על קודמים); נסגר באמצע ← גם אז תחנה קדימה, ושם מה שהמסלול מציע (leftMidway). עבר מבחן ← העולם הושלם, וממשיכים לשיעור הבא (יפתח, 16.12.2026) */
   function finish(passedTest?: boolean) {
     if (!act) return
     if (act.stage === WARM && warm?.check) {   // בדיקת הידע נגמרה: צעד במפה, והתוצאה נשמרת (לא מוצעת שוב). יצא באמצע = נשארת
@@ -460,7 +460,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     const gameTest = act.stage === TEST && !!course.lessons.find(l => l.id === act.lessonId)?.stages.test?.page
     if (gameTest) passedTest = testRes.current
     const success = act.stage === TEST ? !!passedTest : ok.current
-    // יצא באמצע ← נשארים באותה תחנה, כדי שיבין שצריך לסיים. מבחן (עבר או לא) = צעד; מבחן־משחק — רק אם הגיע לסוף
+    // הגיע לסוף: הצליח, או מבחן (עבר או לא; מבחן־משחק — רק אם נגמר). הצעד במפה הוא בכל מקרה, גם ביציאה באמצע (יפתח, 21.12.2026)
     const engaged = success || (act.stage === TEST && (!gameTest || testRes.current !== undefined))
     let mastered = state.mastered
     if (act.stage === TEST && success) swapPending.current = true
@@ -481,9 +481,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     const score = { correct, wrong }
     setMap(m => {
       if (!m) return m
-      const steps = m.steps + (engaged ? 1 : 0)
+      const steps = m.steps + 1
       const worlds = [...m.worlds.slice(0, steps), nextLesson.id]
-      let next: MapSave = { ...m, steps, worlds, ...(engaged ? { kinds: kindsAt(m, buildingOf(act.stage, act.game?.page)) } : {}), last: { lessonId: act.lessonId, stage: act.stage, ok: success } }
+      let next: MapSave = { ...m, steps, worlds, kinds: kindsAt(m, buildingOf(act.stage, act.game?.page)), last: { lessonId: act.lessonId, stage: act.stage, ok: success } }
       const of = course.lessons.find(l => l.id === act.lessonId)
       if (!of) return next
       if (!engaged) return leftMidway(next, course, of, done, act.stage, act.game?.page).map
