@@ -19,6 +19,7 @@ body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);background:#FCF6EA;
 button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;height:100dvh;user-select:none;-webkit-user-select:none}
 .side{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center}
+.exit{position:absolute;right:10px;top:10px;z-index:90}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kblue);background:#F4F8FF;box-shadow:0 4px 0 rgba(23,111,190,.22)}
 header{position:absolute;left:max(66px,calc(50% - 414px));top:10px;display:flex;align-items:center;z-index:8}
 .treasure{display:flex;align-items:center;gap:6px;padding:4px 0}
@@ -345,7 +346,7 @@ const WallBG=React.memo(function WallBG({W,H,top,cx,cw,end}){
         out.push(`<g transform="translate(${f(cxI-(b.x+b.w/2)*sc)},${f(y-(b.y+b.h)*sc)}) scale(${f(sc)})">${PRODUCTS[k]}</g>`)}};
     const pool=[...PROD_KEYS].sort(()=>Math.random()-.5);
     const gap=cw*.85, l1=Math.max(0,cx-gap), r0=Math.min(W,cx+gap);
-    if(top*.36>=70)shelf(r0,Math.min(W-8,end),top*.36);   // wide: it ends before the register   // one shelf, top right (Yiftach 20.12: a clean wall, the numbers read better)
+    if(W>=560&&top*.36>=70)shelf(r0,Math.min(W-8,end),top*.36);   // wide: it ends before the register   // one shelf, top right (Yiftach 20.12: a clean wall, the numbers read better)
     return out.join('');
   },[W,H,top,cx,cw,end]);
   return <svg className="wall" width={W} height={H} viewBox={`0 0 ${W} ${H}`} dangerouslySetInnerHTML={{__html:html}}/>;
@@ -374,6 +375,8 @@ function App(){
   const coinsRef=useRef(0);
   const G=useRef({phase:'intro',run:0,stats:null,wrongQ:0,typed:'',talkWho:null,heroPose:'walk',heroRot:-Math.PI/2,custPose:'walk',custRot:0,custLook:null,custMood:null,typeUntil:0,resolve:null});
   const setPhase=p=>{G.current.phase=p;setPhaseS(p)};
+  // inside the course the top-left slot holds its enlarge button; a phone on the map shows the game full screen without it
+  const [cornerSlot]=useState(()=>KP.embedded&&!(window.frameElement&&window.frameElement.closest('[data-portal]')));
   const tut=useRef(!(KP.learned&&KP.learned('shop'))||/[?&]tutorial=1/.test(location.search));
 
   useEffect(()=>{const el=boardRef.current;if(!el)return;const m=()=>{const b=botRef.current;setSize({w:el.clientWidth,h:el.clientHeight,bot:b?b.offsetHeight:140})};m();
@@ -677,12 +680,13 @@ function App(){
   const scrTxt=(CFG.SHOW_EX?scr.ex:'')+(scr.typed||'0'), scrEm=scrTxt.replace(/ /g,'').length*.62+(scrTxt.split(' ').length)*.3, scrF=Math.round(Math.min(regW*.17,regW*.62/scrEm));
   return(<>
     <div className="app" onPointerDownCapture={()=>audio()}>
-      <div className="side">
-        {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button data-hop="self" className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
+      {!KP.embedded&&endStage!=='done'&&<button data-hop="self" className="iconbtn exit" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
+      {endStage!=='done'&&<div className="side">
+        {cornerSlot&&<span style={{width:44,height:44}} aria-hidden="true"/>}
         <button data-hop="self" className="iconbtn" title="צלילים" aria-label="צלילים" onClick={toggleSound}><SpeakerIcon on={sound}/></button>
         <button data-hop="self" className="iconbtn" title="מוזיקה" aria-label="מוזיקה" aria-pressed={musicV} onClick={toggleMusic}><MusicIcon on={musicV}/></button>
-      </div>
+      </div>}
       <header><div className="treasure" style={endStage==='done'?{visibility:'hidden'}:null}>
         <div className="pwrap"><div className="pbar" aria-label={`לקוחות: ${served} מתוך ${CFG.CUSTOMERS}`}><div className="pfill" style={{width:`${served/CFG.CUSTOMERS*100}%`}}/></div>
           <span ref={countRef} className={'pcount'+(bumpN?' bump':'')} key={'k'+bumpN} dir="ltr">{coins}</span></div>

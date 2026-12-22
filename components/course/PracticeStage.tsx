@@ -187,7 +187,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
       }
 
   const node = (
-    <div ref={boxRef} className="box panel-in c-practice" data-big={big || undefined}
+    <div ref={boxRef} className="box panel-in c-practice" data-big={big || undefined} data-portal={portal || undefined}
       style={big ? { position: 'fixed', inset: 0, zIndex: 60, minHeight: 0, maxHeight: 'none', aspectRatio: 'auto', background: '#fff' } : { background: '#fff', overflow: 'hidden' }}>
       {(ownsPause || started) && <iframe ref={frameRef} src={src} title={enlargeLabel} style={frameStyle} allow="fullscreen; autoplay" onLoad={onLoad} />}
       {!running && (
