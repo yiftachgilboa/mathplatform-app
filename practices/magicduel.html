@@ -109,8 +109,15 @@ const CFG={
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const EX_KEY=window.KidodoExercises.key||'inversion';   // ?key= of the lesson; alone: the pirates' exercises
-const makeQ=i=>({...window.KidodoExercises.ask(i,EX_KEY),id:Math.random()});
+/* the exercises: ?key=<key> = the lesson's; alone (the trial with a child): addition up to 10, the sum grows from rival to rival */
+const EX_KEY=window.KidodoExercises.key, SUMS=[[3,6],[5,8],[7,10]];
+let lastEx='';
+function addQ(duel){
+  let a,b,ex;
+  do{const s=rand(...SUMS[duel]);a=rand(1,s-1);b=s-a;ex=a+'+'+b}while(ex===lastEx);
+  lastEx=ex;return {toks:[a,'+',b],ans:a+b,opts:window.KidodoExercises.row(a+b,1,1,10)};
+}
+const makeQ=duel=>({...(EX_KEY?window.KidodoExercises.ask(Math.min(4,duel*2+rand(0,1)),EX_KEY):addQ(duel)),id:Math.random()});
 const BTN=[['#EF5C55','#A8322C'],['#F2B705','#A87C00'],['#2EB6EA','#1478A8']];
 
 /* ---------- casting poses (added to the library's) ---------- */
@@ -317,7 +324,7 @@ function App(){
     if(!await attack('foe',Math.max(0,d2),d2<=0?pick(SHIELDS):s2,run))return;
     next();
   }
-  function next(){setChosen(null);setQ(makeQ(Math.min(4,duel*2+(Math.random()<.5?0:1))));setBusy(false)}
+  function next(){setChosen(null);setQ(makeQ(duel));setBusy(false)}
   /* the rival is out of power: bursts into pieces in its colours, the child cheers */
   async function ko(run){
     const b=body('foe'),look=LP.cast[foe].look;setQ(null);setCall('ניצחון');
@@ -332,7 +339,7 @@ function App(){
     const id=G.current.foes[n];G.current.used={};
     setDuel(n);setActs({});setGone(false);setFoe(id);setHp({hero:100,foe:100});setChosen(null);setBusy(true);setQ(null);
     setCall(`נגד ${FOES[id].name}`);sfx.horn();
-    await wait(1300);if(G.current.run!==run)return;setCall('');setQ(makeQ(n*2));setBusy(false);
+    await wait(1300);if(G.current.run!==run)return;setCall('');setQ(makeQ(n));setBusy(false);
     if(n===0&&!(KP.learned&&KP.learned('magicduel'))){say('עונים, ואז מטילים קסם. תשובה נכונה נותנת קסם חזק יותר.');KP.learn&&KP.learn('magicduel')}
   }
   function start(){
