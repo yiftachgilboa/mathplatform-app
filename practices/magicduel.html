@@ -57,15 +57,15 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .dmg{position:absolute;z-index:33;font-size:34px;font-weight:500;color:#fff;text-shadow:0 3px 0 rgba(120,20,60,.6);pointer-events:none;direction:ltr;transform:translateX(-50%);animation:dmg 1.3s ease-out both}
 @keyframes dmg{15%{translate:0 -18px;scale:1.3}75%{opacity:1}to{translate:0 -60px;opacity:0}}
 .answers{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;direction:ltr;z-index:40}
-.ans{min-width:96px;height:68px;padding:0 14px;border-radius:18px;font-size:36px;font-weight:500;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.22);background:var(--c);box-shadow:0 6px 0 var(--d);transition:transform .1s,opacity .3s}
+.ans{min-width:96px;height:68px;padding:0 14px;border-radius:18px;font-size:36px;font-weight:500;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.22);background:var(--c);box-shadow:0 6px 0 var(--d);transition:transform .1s}
 .ans:active{transform:translateY(4px);box-shadow:0 2px 0 var(--d)}
-.ans:disabled{opacity:.45;cursor:default}
+.ans:disabled{cursor:default}
 .ans.in{animation:ansIn .4s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--i)}
 @keyframes ansIn{from{transform:translateY(110px)}}
 .answers.bye{transform:translateY(130px);transition:transform .35s ease-in}
-.ans.good{opacity:1;transform:scale(1.1);filter:brightness(1.12)}
+.ans.good{transform:scale(1.1);filter:brightness(1.12)}
 .ans.early{transform:translateY(4px);box-shadow:0 2px 0 var(--d)}
-.ans.fell:disabled{opacity:1;animation:fell .8s cubic-bezier(.5,0,.9,.6) both}
+.ans.fell:disabled{animation:fell .8s cubic-bezier(.5,0,.9,.6) both}
 @keyframes fell{25%{transform:translateY(-14px) rotate(-7deg)}to{transform:translateY(190px) rotate(38deg);visibility:hidden}}
 @media(min-width:700px){.ans{min-width:120px;height:78px;font-size:42px}.exer{font-size:46px}.say{top:178px}.talk{font-size:24px}.hpbar{height:20px;border-radius:9px}}
 @media(max-height:500px){.exer{font-size:26px;padding:3px 14px;min-width:150px;border-width:4px}.say{top:92px;font-size:16px}.talk{font-size:16px;padding:7px 12px}.hpbar{height:12px}.answers{bottom:8px}.ans{height:52px;font-size:28px}}
@@ -361,7 +361,7 @@ const ENG={
       for(let i=0;i<z.length-1;i++){const [a,b]=[z[i],z[i+1]],w1=w*(1-i*.17),w2=w*(1-(i+1)*.17);face(g,c[3],[[a[0]-w1,a[1]],[a[0],a[1]],[b[0],b[1]],[b[0]-w2,b[1]]]);face(g,c[2],[[a[0],a[1]],[a[0]+w1,a[1]],[b[0]+w2,b[1]],[b[0],b[1]]])}});
     [[-.4,.02,.4],[.42,.05,.36],[-.16,-.1,.52],[.2,-.06,.48],[.02,.07,.5]].forEach(([dx,dy,d],i)=>put(g,['puff',o.cloud],x+dx*k.s*q,y+dy*k.s+Math.sin(p*9+i)*2,d*k.s*q,i*1.3))}},
 
-  bubble:{dur:1900,hit:1400,hitShield:690,pre:'windup',cast:'push',start(k){sfx.bubbles();setTimeout(()=>k.move('float'),600);setTimeout(sfx.popb,k.shield?690:1400)},draw(g,p,k,o,sd){const sh=k.shield,[x0,y0]=k.hand,y1=k.mid[1],x1=sh?stop(k,k.s*.5,y1):k.mid[0],fly=ease(clamp(p/.35)),up=sh?0:ease(clamp((p-.33)/.4)),pop=sh?.363:.74;
+  bubble:{dur:1900,hit:1400,hitShield:690,pre:'windup',cast:'push',start(k){sfx.bubbles();setTimeout(()=>k.move('float'),600)},draw(g,p,k,o,sd){const sh=k.shield,[x0,y0]=k.hand,y1=k.mid[1],x1=sh?stop(k,k.s*.5,y1):k.mid[0],fly=ease(clamp(p/.35)),up=sh?0:ease(clamp((p-.33)/.4)),pop=sh?.363:.74;
     const x=lerp(x0,x1,fly),y=lerp(y0,y1,fly)-up*k.s*.45,r=lerp(k.s*.1,k.s*(sh?.5:.74),fly);
     if(p<pop){for(let i=0;i<4;i++){const a=p*7+i*TAU/4;put(g,o.items[0],x+Math.cos(a)*r*.72,y+Math.sin(a)*r*.72,k.s*.13*fly,Math.sin(a)*.4)}g.globalAlpha=.5;put(g,['dome',o.color],x,y,r*2)}
     else{const u=clamp((p-pop)/.26);if(u<1)for(let i=0;i<16;i++){const a=i*TAU/16,d=r*(1+u*.8);put(g,i%3?['chip',o.color]:o.items[0],x+Math.cos(a)*d,y+Math.sin(a)*d+u*u*k.s*.3,k.s*.13*(1-u),a+u*4)}}}},
@@ -611,7 +611,7 @@ function App(){
     if(shieldKind){const t=Math.max(0,first-450);await wait(t);if(g.run!==run)return false;setAct(tgt,{pose:'push',expression:'happy'});shield(shieldKind,b,hit-t+850);await wait(hit-t)}
     else await wait(hit);
     if(g.run!==run)return false;
-    const c=colorsOf(o);sfx.ouch();burst(E.sky?b.mid[0]:b.mid[0]+b.dir*edge,o.eng==='tornado'&&!shieldKind?b.mid[1]-LIFT*b.s:E.sky?b.mid[1]-(shieldKind?edge:b.s*.4):b.mid[1],shieldKind?['#7fd0ea','#fff',...c]:[...c,'#fff'],shieldKind?14:26,1.5);
+    const c=colorsOf(o);hitSound(o,shieldKind);burst(E.sky?b.mid[0]:b.mid[0]+b.dir*edge,o.eng==='tornado'&&!shieldKind?b.mid[1]-LIFT*b.s:E.sky?b.mid[1]-(shieldKind?edge:b.s*.4):b.mid[1],shieldKind?['#7fd0ea','#fff',...c]:[...c,'#fff'],shieldKind?14:26,1.5);
     setHp({...g.hp,[tgt]:Math.max(tgt==='hero'?CFG.HERO_MIN:0,g.hp[tgt]-dmgN)});
     if(dmgN>0){const n=Math.random();setDmg(d=>[...d,{id:n,x:b.x,y:Math.max(60,geo.current.bar(tgt==='hero'?'hero':geo.current.foe).y-44),n:dmgN}]);setTimeout(()=>setDmg(d=>d.filter(x=>x.id!==n)),1400)}
     let back=null;
@@ -735,7 +735,7 @@ function App(){
   useEffect(()=>{if(KP.claimCorner)KP.claimCorner();if(KP.onLook)KP.onLook(l=>{LOOK=l;setLookV(n=>n+1)});start();return()=>{G.current.run++;hush()}},[]);
   useEffect(()=>{const onKey=e=>{if(q&&q.opts.includes(+e.key))choose(+e.key)};addEventListener('keydown',onKey);return()=>removeEventListener('keydown',onKey)});
   useEffect(()=>{if(!end)return;const n=stars();for(let i=0;i<3;i++)setTimeout(()=>i<n?tone(784+i*196,.3,'sine',.12):tone(260,.15,'triangle',.05),150+i*350)},[end]);
-  if(/[?&]debug=1/.test(location.search))window.__duel={measure:()=>Object.fromEntries(Object.keys(FOES).map(id=>[id,measureBox(id).map(v=>+v.toFixed(2))])),g:G.current,setAct,tipOf,choose,end:()=>endStage,tapChest,SHIELDS,eyesOf,game:()=>game,FX,ENG,FOES,heroSpells,body,cast,move,WORLDS,setGame,put,attack:(who,id,sh)=>{G.current.force=id;return attack(who,5,sh||null,G.current.run)}};
+  if(/[?&]debug=1/.test(location.search))window.__duel={hear:(ctx,o,sh)=>{const old=actx;actx=ctx;hitSound(o,sh);actx=old},hitKind,heroSpells,measure:()=>Object.fromEntries(Object.keys(FOES).map(id=>[id,measureBox(id).map(v=>+v.toFixed(2))])),g:G.current,setAct,tipOf,choose,end:()=>endStage,tapChest,SHIELDS,eyesOf,game:()=>game,FX,ENG,FOES,heroSpells,body,cast,move,WORLDS,setGame,put,attack:(who,id,sh)=>{G.current.force=id;return attack(who,5,sh||null,G.current.run)}};
 
   const sh=spot('hero'),sf=foe&&spot(foe);
   const exLast=useRef(null);if(q)exLast.current=q;const eq=exLast.current;   // the bird leaves with the last exercise
@@ -813,11 +813,11 @@ function tone(f,d=.15,type='triangle',vol=.12,slideTo,delay=0){
     g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
     o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d)}catch(e){}
 }
-function noise(d,{type='bandpass',f=800,f2,q=1,vol=.25}={}){
+function noise(d,{type='bandpass',f=800,f2,q=1,vol=.25,delay=0}={}){
   if(!actx||!soundOn)return;
   try{
     if(!noiseBuf){noiseBuf=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}
-    const t=actx.currentTime,s=actx.createBufferSource(),fl=actx.createBiquadFilter(),g=actx.createGain();
+    const t=actx.currentTime+delay,s=actx.createBufferSource(),fl=actx.createBiquadFilter(),g=actx.createGain();
     s.buffer=noiseBuf;fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);
     g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
     s.connect(fl).connect(g).connect(actx.destination);s.start(t);s.stop(t+d)}catch(e){}
@@ -913,6 +913,38 @@ Object.assign(sfx,{
   wind(){noise(1.5,{f:300,f2:1600,q:3,vol:.3})},
   shield(){[523,784,1047].forEach((f,i)=>tone(f,.5,'sine',.07,f*1.02,i*.04))},
 });
+/* ---------- the sound of a hit: by what hits. v = volume, d = delay in seconds ---------- */
+const HITS={
+  arrow(v,d){noise(.05,{type:'highpass',f:2200,vol:.3*v,delay:d});tone(260,.1,'triangle',.2*v,130,d);[0,.05,.1].forEach((e,i)=>tone(185,.05,'square',.03*v*(1-i*.25),170,d+.05+e))},   // a knock on wood and the shaft trembles
+  ball(v,d){tone(230,.16,'sine',.3*v,90,d);noise(.06,{type:'lowpass',f:900,vol:.3*v,delay:d});tone(300,.1,'sine',.12*v,150,d+.2)},                                                // a kick, and one bounce
+  fire(v,d){noise(.55,{type:'lowpass',f:1600,f2:160,vol:.5*v,delay:d});tone(130,.4,'sine',.22*v,42,d);[.12,.2,.31].forEach(e=>noise(.04,{type:'highpass',f:3000,vol:.12*v,delay:d+e}))},
+  rock(v,d){tone(95,.28,'sine',.32*v,40,d);noise(.2,{type:'lowpass',f:480,vol:.5*v,delay:d});[.13,.2,.3,.37].forEach(e=>noise(.04,{f:900+e*900,q:4,vol:.3*v,delay:d+e}))},                 // heavy, then gravel
+  orb(v,d){tone(620,.32,'sine',.16*v,150,d);tone(930,.24,'triangle',.07*v,230,d);noise(.22,{f:1600,f2:400,q:1.5,vol:.25*v,delay:d})},                                                    // a ball of magic bursts
+  star(v,d){[1319,1760,2217].forEach((f,i)=>tone(f,.22,'triangle',.09*v,undefined,d+i*.045));noise(.05,{type:'highpass',f:4500,vol:.12*v,delay:d})},
+  glass(v,d){noise(.09,{type:'highpass',f:4200,vol:.22*v,delay:d});[2489,3322,2960,3951].forEach((f,i)=>tone(f,.13,'sine',.06*v,undefined,d+.02+i*.035))},                                // crystals and diamonds
+  heart(v,d){tone(440,.13,'sine',.18*v,520,d);tone(587,.2,'sine',.14*v,660,d+.1)},
+  leaf(v,d){noise(.22,{f:2600,f2:1100,q:.8,vol:.26*v,delay:d});tone(392,.14,'sine',.09*v,330,d)},                                                                                         // leaves, flowers, grass
+  cube(v,d){[0,.07,.13].forEach((e,i)=>{tone([520,410,600][i],.06,'square',.11*v,[470,370,540][i],d+e);noise(.03,{f:1900,q:3,vol:.5*v,delay:d+e})})},                                    // toy blocks
+  splat(v,d){noise(.2,{type:'lowpass',f:1300,f2:260,vol:.5*v,delay:d});tone(300,.18,'sine',.18*v,75,d);[.14,.24].forEach((e,i)=>tone(360+i*130,.08,'sine',.09*v,640,d+e))},
+  ray(v,d){[0,.06,.12,.18,.24].forEach((e,i)=>tone(880-i*70,.05,'sawtooth',.13*v,420,d+e));noise(.34,{f:3200,f2:1500,q:2,vol:.42*v,delay:d})},                                            // light that sizzles
+  thunder(v,d){noise(.07,{type:'highpass',f:2600,vol:.4*v,delay:d});noise(.85,{type:'lowpass',f:700,f2:90,vol:.5*v,delay:d+.03});tone(75,.6,'sine',.2*v,38,d+.03)},
+  bubble(v,d){noise(.05,{type:'highpass',f:1800,vol:.25*v,delay:d});tone(900,.11,'sine',.16*v,200,d);[.1,.17,.26].forEach((e,i)=>tone(700+i*220,.07,'sine',.08*v,1050+i*240,d+e))},      // pops into drops
+  gust(v,d){noise(.5,{f:1700,f2:260,q:1.6,vol:.42*v,delay:d});tone(210,.35,'sine',.15*v,70,d+.04)},                                                                                       // the wind lets go
+  chord(v,d){[523,659,784,1047].forEach((f,i)=>tone(f,.42,'triangle',.08*v,undefined,d+i*.05))},                                                                                          // a rainbow
+};
+const HIT_OF={arrow:'arrow',ball:'ball',boulder:'rock',rock:'rock',orb:'orb',star:'star',shard:'glass',spike:'glass',heart:'heart',flower:'leaf',leaf:'leaf',tuft:'leaf',cube:'cube',shield:'ring'};
+HITS.ring=(v,d)=>{[660,997,1483].forEach((f,i)=>tone(f,.5-i*.1,'triangle',.1*v,undefined,d));noise(.05,{f:2400,q:2,vol:.3*v,delay:d})};   // the hero's shield, metal
+const ENG_HIT={beam:'ray',goo:'splat',storm:'thunder',bubble:'bubble',tornado:'gust',rainbow:'chord'};
+const hitKind=o=>o.trail&&o.trail[0]==='flame'?'fire':ENG_HIT[o.eng]||HIT_OF[(o.item||o.items[0])[0]]||'orb';
+/* many things → a few knocks one after the other; the ground → its stones under it; a shield → softer, and the shield answers in its own sound */
+function hitSound(o,shieldKind){const h=HITS[hitKind(o)],v=shieldKind?.6:1;
+  if(o.eng==='volley'||o.eng==='rain')[0,.11,.2,.33].forEach((d,i)=>h(v*[.9,.6,.7,.45][i],d+Math.random()*.02));
+  else if(o.eng==='quake'){h(v*.8,.04);if(hitKind(o)!=='rock')HITS.rock(v*.6,0)}
+  else h(v,0);
+  if(shieldKind==='dome')[784,1175].forEach((f,i)=>tone(f,.45,'sine',.09,f*.97,.03+i*.03));
+  else if(shieldKind==='flowers')HITS.leaf(.7,.05);
+  else if(shieldKind)[1568,2093,2637].forEach((f,i)=>tone(f,.3,'triangle',.05,undefined,.03+i*.05));
+}
 ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
 </script>
 </body>

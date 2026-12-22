@@ -367,20 +367,27 @@ async function recordCut(id, marked, local) {
 const want = new Map()   // key v/hash → { v, text, from, missing? }
 for (const s of [...gameSentences(), ...templateSentences(), ...lineSetSentences(), ...pieceSentences(), ...numberWords(), ...guideSentences()]) want.set(`${s.v}/${sha1(s.text)}`, s)
 const notes = {}
+// noted by the server but not worth a recording: a sum of coins said once, a line that is no longer in a game, and pieces of
+// ״אף אחד…״ (that sentence is recorded whole)
+const STALE = /מטבעות (אצלכם|!)|^צברתם .* מטבעות|^יש לכם .* מטבעות|^עונים, ואז מטילים|^\[אף\]|\[מעולם לא ניצח/
 for (const v of Object.keys(VOICE_NAMES)) {
   notes[v] = (await list(`tts/missing/${v}`)).filter(n => n.endsWith('.txt'))
   for (const n of notes[v]) {
     const { data, error } = await db.storage.from(BUCKET).download(`tts/missing/${v}/${n}`)
     if (error) { console.warn('  missing note', n, error.message); continue }
     const text = cleanText(await data.text())
-    want.set(`${v}/${sha1(text)}`, { v, text, from: 'said in a game', note: n })
+    const k = `${v}/${sha1(text)}`
+    if (!want.has(k) && STALE.test(text)) continue
+    want.set(k, { ...(want.get(k) || { v, text, from: 'said in a game' }), note: n })
   }
 }
 const have = new Set()
 for (const v of Object.keys(VOICE_NAMES)) for (const n of await list(`tts/el/${v}`)) have.add(`${v}/${n.replace(/\.mp3$/, '')}`)
 
 // the numbers first: every sentence with numbers is put together from them, so they are worth the most when the month's credits run short
-const todo = [...want.entries()].filter(([k]) => !have.has(k)).sort(([, a], [, b]) => / \(number\)$/.test(b.from) - / \(number\)$/.test(a.from))
+// then whole sentences, and the cut pieces of the games last
+const rank = s => / \(number\)$/.test(s.from) ? 0 : /^magicduel/.test(s.from) ? 1 : !s.text.includes('[') ? 2 : s.note ? 3 : 4
+const todo = [...want.entries()].filter(([k]) => !have.has(k)).sort(([, a], [, b]) => rank(a) - rank(b))
 const chars = todo.reduce((a, [, s]) => a + s.text.length, 0)
 console.log(`sentences: ${want.size} (recorded ${want.size - todo.length}, to record ${todo.length}, ~${chars} credits)`)
 if (DRY) {
@@ -403,29 +410,31 @@ console.log(`plan: ${sub.tier}, used ${sub.character_count} of ${sub.character_l
 const CAP = Math.min(MAX, LEFT)
 if (CAP <= 0) { console.log('no plan credits left this month (keeping 1000 aside) — nothing recorded'); process.exit(0) }
 let used = 0, made = 0, skipped = 0
-for (const [k, s] of todo) {
+let stop = false
+const queue = [...todo]
+const work = async () => { while (queue.length && !stop) {
+  const [k, s] = queue.shift()
   try {
     // every recording is kept on this computer first: a failed upload never pays for the same sentence twice
     const local = path.join(CACHE, `${k}.mp3`)
-    let fresh = false
     if (!existsSync(local)) {
       if (used + s.text.length > CAP) { skipped++; continue }   // over the cap: shorter ones after it may still fit
+      used += s.text.length   // counted before the request, so parallel ones never pass the cap together
       mkdirSync(path.dirname(local), { recursive: true })
       if (s.text.includes('[')) await recordCut(ids[s.v], s.text, local)
       else writeFileSync(local, await record(ids[s.v], s.text))
-      fresh = true
     }
     const audio = readFileSync(local)
     const { error } = await db.storage.from(BUCKET).upload(`tts/el/${k}.mp3`, audio, { contentType: 'audio/mpeg', cacheControl: '31536000', upsert: false })
     if (error && !/exist|duplicate/i.test(error.message)) throw new Error('upload: ' + error.message)
     if (s.note) await db.storage.from(BUCKET).remove([`tts/missing/${s.v}/${s.note}`])
-    if (fresh) used += s.text.length
     made++
     console.log(`  ✓ [${s.v}] ${s.text.slice(0, 70)}`)
   } catch (e) {
     console.error(`  ✗ [${s.v}] ${s.text.slice(0, 50)} — ${e.message}`)
-    if (/quota|401|403/.test(e.message)) break
+    if (/quota|401|403/.test(e.message)) stop = true
   }
-}
+} }
+await Promise.all([work(), work(), work()])   // three at a time
 console.log(`recorded ${made}, ~${used} credits`)
 if (skipped) console.log(`${skipped} not recorded: over the credit cap (${CAP}${CAP < MAX ? ', what the plan has left' : ''}); run again next month to go on`)
