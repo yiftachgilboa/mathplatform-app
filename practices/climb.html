@@ -183,7 +183,7 @@ function wrongTxt(q,v){
 }
 
 /* ---------- sound: everything made in code (Web Audio), no files ---------- */
-let heVoice=null, actx=null, soundOn=true, voiceOn=true, noiseBuf=null;
+let heVoice=null, actx=null, soundOn=true, noiseBuf=null;
 const hasTTS=typeof window!=='undefined'&&'speechSynthesis' in window;
 function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/hila|carmit|female|woman/i.test(v.name))||hv.find(v=>!/avri|asaf|male/i.test(v.name))||hv[0]||null}catch(e){}}
 if(hasTTS){loadVoice();try{speechSynthesis.onvoiceschanged=loadVoice}catch(e){}}
@@ -364,8 +364,6 @@ const StarIcon=({on})=>(<svg width="100%" height="100%" viewBox="0 0 100 96">
   <polygon points="50,52 29,58 20,94 50,74" fill={on?'#F2B21B':'#CDD3DC'}/></svg>);
 const SpeakerIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
   <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>{on?<><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></>:<><path d="M16 9l5 6"/><path d="M21 9l-5 6"/></>}</svg>);
-const VoiceIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-  <path d="M4 5h16v10H10l-4 4v-4H4z"/>{on?<><path d="M8 9h8"/><path d="M8 12h5"/></>:<path d="M3 3l18 18"/>}</svg>);
 const HandIcon=()=>(<svg width="44" height="62" viewBox="0 0 44 62" style={{display:'block'}}>
   <polygon points="10,4 14,0 18,4 18,28 10,28" fill="#FFDDB8"/><polygon points="14,0 18,4 18,28 14,28" fill="#F6C99A"/>
   <polygon points="18,16 25,15 26,28 18,28" fill="#F6C99A"/><polygon points="26,18 32,18 33,30 26,30" fill="#EBB585"/>
@@ -407,7 +405,7 @@ function App(){
   const [tried,setTried]=useState([]);             // answers already tried in this question
   const [chosen,setChosen]=useState(null);         // {v, ok} the button pressed
   const [caption,setCaption]=useState(''),[capN,setCapN]=useState(0),[talking,setTalking]=useState(false);
-  const [sound,setSound]=useState(true),[voice,setVoice]=useState(false);
+  const [sound,setSound]=useState(true);
   const [heroVis,setHeroVis]=useState(false),[heroNear,setHeroNear]=useState(false);
   const [quake,setQuake]=useState(false),[worldFade,setWorldFade]=useState('');
   const [gems,setGems]=useState(0),[gemTaken,setGemTaken]=useState(false);
@@ -483,7 +481,7 @@ function App(){
     let done=false,tm;const fin=()=>{if(done)return;done=true;clearTimeout(tm);if(finRef.current===fin){finRef.current=null;setTalking(false)}
       closeT.current=setTimeout(()=>{if(sayId.current===id)setCaption('')},CFG.BUBBLE_HOLD_MS)};   // 2 s after the reading, the bubble closes
     finRef.current=fin;
-    if(!(voice&&soundOn&&voiceOn&&hasTTS&&(heVoice||window.KidodoVoice))){setTalking(false);tm=setTimeout(fin,900+text.length*55);return}   // not read aloud: the time to read it
+    if(!(voice&&soundOn&&hasTTS&&(heVoice||window.KidodoVoice))){setTalking(false);tm=setTimeout(fin,900+text.length*55);return}   // not read aloud: the time to read it
     setTalking(true);
     try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(toSpeech(text));u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);tm=setTimeout(fin,9000)}catch(e){fin()}
   }
@@ -635,7 +633,6 @@ function App(){
     KP.next();
   }
   function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v)hush()}
-  function toggleVoice(){const v=!voice;setVoice(v);voiceOn=v;audio();if(!v)hush();else if(G.current.phase==='ask'&&qRef.current&&G.current.learned<CFG.LEARN)say(instruction(qRef.current))}
 
   // keyboard: type the number (one or two digits)
   const keyBuf=useRef({s:'',t:0});
@@ -647,7 +644,7 @@ function App(){
     window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)});
 
   useEffect(()=>{if(KP.claimCorner)KP.claimCorner()},[]);
-  // back after a pause: the instruction is said again (when the voice is on)
+  // back after a pause: the instruction is said again
   useEffect(()=>{if(KP.onResume)KP.onResume(()=>{const g=G.current;if(g.phase==='ask'&&qRef.current&&g.learned<CFG.LEARN)say(instruction(qRef.current))})},[]);
   useEffect(()=>{start();return hush},[]);
   useEffect(()=>{if(phase!=='win')doneReq.current=null},[phase]);
@@ -684,7 +681,6 @@ function App(){
         {KP.embedded?<span style={{width:44,height:44}} aria-hidden="true"/>:<button data-hop="self" className="iconbtn" title="יציאה" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
         <button data-hop="self" className="iconbtn" title="צלילים" aria-label="צלילים" onClick={toggleSound}><SpeakerIcon on={sound}/></button>
-        <button data-hop="self" className="iconbtn" title="הקראה" aria-label="הקראה" aria-pressed={voice} onClick={toggleVoice}><VoiceIcon on={voice}/></button>
       </div>
       <div className="top">
         <div className={'talk'+(caption?'':' hide')}>
