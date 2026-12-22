@@ -1264,7 +1264,7 @@
     },
   });
 
-  // ---------- what the hero can wear beyond a plain colour (the shop, 22.12.2026 — new, waiting for approval) ----------
+  // ---------- what the hero can wear beyond a plain colour (the shop, approved 22.12.2026) ----------
   // The characters at the bottom (LP.cast) are made only of these pieces, so every piece of theirs is an item in the shop.
   // K = the body: { H, rx, ry, rz, zc, sd, put(mesh, bias, group, order), bigHat, hatKind }. The face looks to -y, the left hand is at -x.
   // A piece that goes around the body is cut into sectors, each sorted by its own depth: its back is behind the body, its front before it.
@@ -2770,7 +2770,7 @@
   // one item alone, as it is worn (the shop's picture of it). Glasses are a flat layer on the face: they have no body here
   const item = (slot, worn, o) => hero({ [slot]: worn }, Object.assign({ pose: 'stand', t: 0, rot: -.35, only: slot }, o, { only: slot }));
 
-  // the characters (22.12.2026 — new, waiting for approval): each one is a look, so all of its pieces can come out of a box.
+  // the characters (approved 22.12.2026): each one is a look, so all of its pieces can come out of a box.
   // LP.character(id, { pose, t, rot, … }) — like hero(), with the character's own skin, lashes and size
   const cast = {
     wizard: { name: 'קוסם', look: { shirt: { kind: 'robe', color: '#6a44b0' }, hat: { kind: 'wizard', color: '#6a44b0' }, beard: { kind: 'long', color: '#e9edf0' }, hair: { color: '#e9edf0' }, held: { kind: 'staff', color: '#5aa2f0' }, shoes: { kind: 'curl', color: '#8a5fc4' } } },
