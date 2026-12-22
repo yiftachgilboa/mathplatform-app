@@ -20,12 +20,13 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .app{position:fixed;inset:0;user-select:none;-webkit-user-select:none}
 .bg,.fxc{position:absolute;left:0;top:0;display:block;pointer-events:none}
 .fxc{z-index:20}
+.fxb{z-index:auto}
 .stage{position:absolute;inset:0}
 .exit{position:absolute;right:10px;top:10px;z-index:90}
 .side{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:90}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kblue);background:#F4F8FF;box-shadow:0 4px 0 rgba(23,111,190,.22)}
-.hpw{position:absolute;z-index:30;pointer-events:none;will-change:transform}
-.hpbar{position:relative;height:18px;border-radius:9px;background:rgba(20,10,50,.5);overflow:hidden;box-shadow:0 0 0 3px #fff,0 6px 0 rgba(20,10,50,.3)}
+.hpw{position:absolute;pointer-events:none;will-change:transform}
+.hpbar{position:relative;height:18px;border-radius:9px;background:rgba(20,10,50,.5);overflow:hidden;box-shadow:0 0 0 3px #3a3350}
 .hpbar i{position:absolute;top:0;bottom:0;left:0;border-radius:9px;transition:width .7s cubic-bezier(.4,0,.2,1)}
 .hpbar i.lag{background:#fff;opacity:.75;transition:width 1.1s .5s ease-in}
 .light .call{color:var(--ink);text-shadow:0 2px 0 rgba(255,255,255,.6)}
@@ -269,14 +270,16 @@ function warm(list){const jobs=[];list.forEach(o=>[o.item,o.orbit,o.trail,...(o.
   .forEach(([k,c])=>{for(let i=0;i<(ROLLS.has(k)?TURNS:1);i++)jobs.push(()=>pic(k,c,i))}));
   const step=()=>{const t=performance.now();while(jobs.length&&performance.now()-t<5)jobs.pop()();if(jobs.length)setTimeout(step,16)};step()}
 
-const LIFT=.72;   // how high a whirl takes its target (× the size of a fighter)
+const LIFT=.26;   // how high a whirl lifts its target, inside it (× the size of a fighter)
 /* ---------- effects: one canvas over the stage, every spell is a function of its own time ---------- */
-const FX={list:[],g:null,raf:0,
+const FX={list:[],g:null,back:null,raf:0,   // back: a second canvas behind the fighters, for the far side of what goes around them
   add(dur,draw){return new Promise(res=>{this.list.push({t0:performance.now(),dur,draw,res})})},
-  mount(cv){this.g=cv.getContext('2d');const loop=now=>{this.raf=requestAnimationFrame(loop);const g=this.g;if(!g)return;
-      const d=Math.min(2,devicePixelRatio||1),w=innerWidth,h=innerHeight;if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.width=w+'px';cv.style.height=h+'px'}
-      g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
-      this.list=this.list.filter(e=>{const ms=Math.max(0,now-e.t0);if(ms>=e.dur){e.res();return false}g.save();e.draw(g,ms/e.dur,ms);g.restore();return true})};
+  mount(cv,cb){this.g=cv.getContext('2d');this.back=cb.getContext('2d');const loop=now=>{this.raf=requestAnimationFrame(loop);
+      const d=Math.min(2,devicePixelRatio||1),w=innerWidth,h=innerHeight;
+      [this.g,this.back].forEach(g=>{const c=g.canvas;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.width=w+'px';c.style.height=h+'px'}
+        g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h)});
+      const g=this.g,b=this.back;
+      this.list=this.list.filter(e=>{const ms=Math.max(0,now-e.t0);if(ms>=e.dur){e.res();return false}g.save();b.save();e.draw(g,ms/e.dur,ms);g.restore();b.restore();return true})};
     this.raf=requestAnimationFrame(loop);return()=>cancelAnimationFrame(this.raf)}};
 const clamp=v=>Math.max(0,Math.min(1,v)), lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
 const fade=p=>Math.min(1,p*6,(1-p)*5);
@@ -285,7 +288,7 @@ const seeds=n=>Array.from({length:n},()=>[Math.random(),Math.random(),Math.rando
 const tones={}, pal=c=>tones[c]||(tones[c]=LP.dye(c).stops.map(LP.rgb2hex));
 function face(g,c,pts){g.fillStyle=c;g.beginPath();pts.forEach(q=>g.lineTo(q[0],q[1]));g.closePath();g.fill()}
 
-/* k = {hand, eyes() (where the caster's eyes are now), over (above the caster), foot, mid (the target's chest), top, feet, floor, s (size), dir (+1 → right), move(kind), shake,
+/* k = {hand and over = the head of the staff, for whoever holds one (wand), eyes() (where the caster's eyes are now), over (above the caster), foot, mid (the target's chest), top, feet, floor, s (size), dir (+1 → right), move(kind), shake,
         edge (from the chest to the surface that stops the spell: the body, or the shield), shield (its kind, or null)}
    dur = the whole effect, first = when the first piece touches (the target flinches, a shield is already up), hit = when the target flies back (ms; hitShield: when it is a shield that stops it)
    A thing (arrow, ball, stone) stops with its own edge on that surface — stop(k, half its size, y) is where its middle stops — and bounces off. Wind, quake and light are not things. */
@@ -355,17 +358,15 @@ const ENG={
     if(p<pop){for(let i=0;i<4;i++){const a=p*7+i*TAU/4;put(g,o.items[0],x+Math.cos(a)*r*.72,y+Math.sin(a)*r*.72,k.s*.13*fly,Math.sin(a)*.4)}g.globalAlpha=.5;put(g,['dome',o.color],x,y,r*2)}
     else{const u=clamp((p-pop)/.26);if(u<1)for(let i=0;i<16;i++){const a=i*TAU/16,d=r*(1+u*.8);put(g,i%3?['chip',o.color]:o.items[0],x+Math.cos(a)*d,y+Math.sin(a)*d+u*u*k.s*.3,k.s*.13*(1-u),a+u*4)}}}},
 
-  tornado:{dur:2700,hit:2250,hitShield:950,pre:'windup',cast:'push',start(k){sfx.wind();if(!k.shield)setTimeout(sfx.wind,1200);setTimeout(()=>k.move('spin'),820)},draw(g,p,k,o,sd){// it takes the target up on its top and turns it there, then throws it; a shield stops it at its line
-    const cx=lerp(k.foot[0],k.shield?stop(k,k.s*.46,k.mid[1]):k.feet[0],ease(clamp(p/.35))),y0=k.floor+4,H=k.s*LIFT*1.08*ease(clamp(p*4)),fi=p*36,A=clamp(((k.shield?.62:1)-p)*6);if(!A)return;
-    const at=h=>({x:cx+Math.sin(p*12+h*3.4)*k.s*.09*h,y:y0-h*H,w:k.s*(.08+h*.36)}),N=8,D=Math.PI/4;
-    if(o.ribbon){const n=64,q=[];for(let i=0;i<=n;i++){const h=i/n,c=at(h),a=h*17+fi;q.push([c.x+Math.cos(a)*c.w,c.y+Math.sin(a)*c.w*.24,Math.sin(a)])}
-      for(const back of [1,0])for(let i=0;i<n;i++){const a=q[i],b=q[i+1],f=a[2]>=0;if(f===!!back)continue;const c=pal(o.colors[f?0:1]),w=k.s*.075;g.globalAlpha=A;face(g,c[f?(i>>1)%2+2:1],[[a[0],a[1]-w],[b[0],b[1]-w],[b[0],b[1]+w*.2],[a[0],a[1]+w*.2]])}}
-    else{const t=at((N-.14)/N),c=pal(o.colors[(N-1)%o.colors.length]);g.globalAlpha=A;for(let j=0;j<10;j++){const a=TAU*j/10,b=TAU*(j+1)/10;face(g,c[j%2],[[t.x,t.y],[t.x+Math.cos(a)*t.w,t.y+Math.sin(a)*t.w*.24],[t.x+Math.cos(b)*t.w,t.y+Math.sin(b)*t.w*.24]])}
-    for(let i=0;i<N;i++){const lo=at(i/N),hi=at((i+.86)/N),turn=fi+i*.7,off=turn%D,id=Math.floor(turn/D),c=pal(o.colors[i%o.colors.length]);g.globalAlpha=A*.9;
-      for(let j=-1;j<4;j++){const a=Math.max(0,j*D+off),b=Math.min(Math.PI,(j+1)*D+off);if(b<=a)continue;const P=(l,t)=>[l.x+Math.cos(t)*l.w,l.y+Math.sin(t)*l.w*.24];face(g,c[1+(((j-id)%3)+3)%3],[P(lo,a),P(lo,b),P(hi,b),P(hi,a)])}}}
-    for(let i=0;i<10;i++){const r=sd[i],h=.15+.85*r[0],c=at(h),a=fi*.8+r[1]*TAU,front=Math.sin(a)>0;g.globalAlpha=A*(front?1:.35);put(g,o.items[i%o.items.length],c.x+Math.cos(a)*c.w*1.15,c.y+Math.sin(a)*c.w*.28,k.s*(.1+.06*r[2]),a+i)}}},
+  tornado:{dur:2700,hit:2250,hitShield:950,pre:'windup',cast:'push',start(k){sfx.wind();if(!k.shield)setTimeout(sfx.wind,1200);setTimeout(()=>k.move('spin'),820)},draw(g,p,k,o,sd){
+    // open ribbons of wind around the target, which turns inside: the far side is drawn behind it, the near side in front and see-through. A shield stops it at its line
+    const R=k.shield?Math.max(k.s*.13,Math.min(k.s*.27,Math.abs(stop(k,0,k.mid[1])-k.foot[0])*.24)):k.edge,cx=lerp(k.foot[0],k.shield?stop(k,R*1.5,k.mid[1]):k.feet[0],ease(clamp(p/.35))),y0=k.floor+4,H=k.s*1.3*ease(clamp(p*4)),fi=p*36,A=clamp(((k.shield?.62:1)-p)*6);if(!A)return;
+    const at=h=>({x:cx+Math.sin(p*12+h*3.4)*k.s*.05*h,y:y0-h*H,w:R*(.5+h*1.6)}),far=FX.back,n=72,two=!o.ribbon,turns=two?2.4:3.2;
+    for(let s=0;s<(two?2:1);s++){const q=[];for(let i=0;i<=n;i++){const h=i/n,c=at(h),a=h*TAU*turns+fi+s*Math.PI;q.push([c.x+Math.cos(a)*c.w,c.y+Math.sin(a)*c.w*.26,Math.sin(a),k.s*(two?.1:.13)*Math.min(1,h*5,(1-h)*5)])}
+      for(let i=0;i<n;i++){const a=q[i],b=q[i+1],near=a[2]+b[2]>=0,l=near?g:far,c=pal(o.colors[two?s%o.colors.length:near?0:1]);l.globalAlpha=A*(near?.62:.8);face(l,near?c[2+(i>>1)%2]:c[(i>>1)%2],[[a[0],a[1]-a[3]*.5],[b[0],b[1]-b[3]*.5],[b[0],b[1]+b[3]*.5],[a[0],a[1]+a[3]*.5]])}}
+    for(let i=0;i<10;i++){const r=sd[i],h=.12+.85*r[0],c=at(h),a=fi*.8+r[1]*TAU,near=Math.sin(a)>0,l=near?g:far;l.globalAlpha=A*(near?1:.7);put(l,o.items[i%o.items.length],c.x+Math.cos(a)*c.w*1.12,c.y+Math.sin(a)*c.w*.28,k.s*(.1+.06*r[2]),a+i)}}},
 
-  rainbow:{dur:1600,hit:800,pre:'raise',cast:'push',up:true,sound:'sparkle',draw(g,p,k,o){const y1=k.mid[1],x1=stop(k,k.s*.12,y1),near=Math.abs(x1-k.hand[0])<k.s*.8,[x0,y0]=near?[k.over[0],k.over[1]+k.s*.15]:k.hand,front=ease(clamp(p*2)),tail=ease(clamp((p-.62)*2.8)),B=k.s*.055,n=22,cx=(x0+x1)/2,rx=Math.abs(x1-x0)/2,ry=Math.min(k.s*.85,rx*1.3),nb=o.colors.length;
+  rainbow:{dur:1600,hit:800,pre:'raise',cast:'push',up:true,sound:'sparkle',draw(g,p,k,o){const y1=k.mid[1],x1=stop(k,k.s*.12,y1),near=!k.wand&&Math.abs(x1-k.hand[0])<k.s*.8,[x0,y0]=near?[k.over[0],k.over[1]+k.s*.15]:k.hand,front=ease(clamp(p*2)),tail=ease(clamp((p-.62)*2.8)),B=k.s*.055,n=22,cx=(x0+x1)/2,rx=Math.abs(x1-x0)/2,ry=Math.min(k.s*.85,rx*1.3),nb=o.colors.length;
     const P=(t,j)=>{const a=Math.PI*(1-t),d=(nb/2-j)*B;return [cx+k.dir*Math.cos(a)*(rx+d),lerp(y0,y1,t)-Math.sin(a)*(ry+d)]};
     for(let i=0;i<n;i++){const a=Math.max(tail,i/n),b=Math.min(front,(i+1)/n+.004);if(b<=a)continue;for(let j=0;j<nb;j++)face(g,pal(o.colors[j])[i%2?2:3],[P(a,j),P(b,j),P(b,j+1),P(a,j+1)])}
     if(front<1||p<.62){const [x,y]=P(front,nb/2);put(g,o.tip||['star',GOLD],x,y,k.s*.26,p*10)}}},
@@ -375,16 +376,16 @@ const hitOf=(o,shield)=>{const e=ENG[o.eng];return shield&&e.hitShield||val(e.hi
 function cast(o,k){const e=ENG[o.eng],sd=seeds(20),s=o.sound||e.sound;if(s)sfx[s]();if(e.start)e.start(k,o);
   if(e.first)setTimeout(()=>k.move('flinch'),e.first);return FX.add(o.eng==='orb'?val(e.dur,o):e.dur,(g,p,ms)=>e.draw(g,p,k,o,sd,ms))}
 /* the magic gathers in the caster's hands before the spell: pieces in its colours fly in and a stone grows from them */
-function gather(o,b,eyes){const c=colorsOf(o),sd=seeds(14),up=ENG[o.eng].up&&!o.from;return FX.add(620,(g,p)=>{const e=o.from==='face'&&eyes(),[x,y]=e&&e[0]?[e.reduce((s,q)=>s+q[0],0)/e.length,e[0][1]]:o.from==='foot'?[b.foot[0],b.floor-b.s*.2]:up?b.over:[b.x+b.dir*b.s*.34,b.hand[1]];
+function gather(o,b,eyes,tip){const c=colorsOf(o),sd=seeds(14),up=ENG[o.eng].up&&!o.from;return FX.add(620,(g,p)=>{const e=o.from==='face'&&eyes(),[x,y]=e&&e[0]?[e.reduce((s,q)=>s+q[0],0)/e.length,e[0][1]]:o.from==='foot'?[b.foot[0],b.floor-b.s*.2]:tip()||(up?b.over:[b.x+b.dir*b.s*.34,b.hand[1]]);
   sd.forEach((r,i)=>{const q=(p*1.5+r[0])%1,a=r[1]*TAU+p*4,d=(1-q)*b.s*.55;put(g,['chip',c[i%c.length]],x+Math.cos(a)*d,y+Math.sin(a)*d,b.s*.09*(.4+q)*(p>.85?(1-p)/.15:1),a*2)});
   if(!o.from)put(g,['chip',c[0]],x,y,b.s*.2*ease(p),p*7)})}
 /* shields: a dome, a wall of flowers, a ring of crystals */
 const SHIELDS=['dome','flowers','ring'], SHIELD_R={dome:.75,flowers:.68,ring:.74};   // how far from the chest each one stops a spell (× the size of a fighter)
-const SHIELD_NAME={dome:'מגן קסם',flowers:'חומת פרחים',ring:'טבעת אור'};
+
 function shield(kind,b,dur){const [x,y]=b.mid,s=b.s;sfx.shield();return FX.add(dur,(g,p,ms)=>{const q=ease(clamp(ms/250)),A=clamp((dur-ms)/210);p=ms/1500;
   if(kind==='dome'){g.globalAlpha=A*.5;put(g,['dome','#7fd0ea'],x,y,s*1.5*q)}
   else if(kind==='flowers'){g.globalAlpha=A;const bx=x+b.dir*s*.55;for(let i=0;i<12;i++){const u=clamp(p*9-i*.35);put(g,['flower',['#ee77ab',GOLD,'#a984dd'][i%3]],bx+(i%2?1:-1)*s*.09,b.floor-s*.08-i*s*.1,s*.25*ease(u),p*2*(i%2?1:-1)+i)}}
-  else for(let i=0;i<12;i++){const a=p*8+i*TAU/12,front=Math.sin(a)>0;g.globalAlpha=A*(front?1:.4);put(g,['shard',i%3?GOLD:'#f7e08a'],x+Math.cos(a)*s*.66*q,y+Math.sin(a)*s*.2*q+Math.sin(p*8+i)*4,s*.24*q)}})}
+  else for(let i=0;i<12;i++){const a=p*8+i*TAU/12,front=Math.sin(a)>0;const l=front?g:FX.back;l.globalAlpha=A*(front?1:.7);put(l,['shard',i%3?GOLD:'#f7e08a'],x+Math.cos(a)*s*.66*q,y+Math.sin(a)*s*.2*q+Math.sin(p*8+i)*4,s*.24*q)}})}
 
 /* ---------- the place of the fight: another one every game. Evening skies with a small moon, and the backdrops of the library ---------- */
 const WORLDS={
@@ -434,7 +435,11 @@ const boxOf=id=>boxes[id]||(boxes[id]=lpBox(POSES.flatMap(p=>[0,.25,.5].map(t=>b
 const stands={}, standOf=id=>stands[id]||(stands[id]=lpBox([builder(id)({pose:'stand',t:0,rot:id==='hero'?-TURN:TURN})],A_OBJ,0,0));
 const RAD={hero:.27,giantess:.36,wizard:.32,warlock:.3,dancer:.33,unicorn:.33}, radOf=id=>RAD[id]||.27;
 /* where the eyes are in the drawing now (the same points as in LP.face): one eye in the middle, or two */
-const FACES={};
+const FACES={}, TIPS={}, WANDS=['staff','orb','wand'];
+/* the head of the staff or the wand in the drawing now (the middle of its highest part): the magic comes out of it */
+function tipPt(id){const v=TIPS[id];if(!v||!v.length)return null;const top=Math.max(...v.map(q=>q[2])),q=v.filter(x=>x[2]>top-14);
+  return LP.project([0,1,2].map(i=>(Math.min(...q.map(x=>x[i]))+Math.max(...q.map(x=>x[i])))/2),LP.camera({a:A_OBJ}))}
+const holds=id=>{const h=(id==='hero'?LOOK:LP.cast[id].look).held;return !!h&&WANDS.includes(h.kind)};
 function eyePts(id){const F=FACES[id],cam=LP.camera({a:A_OBJ});if(!F)return [];const K=F.k,cy=Math.sin(cam.a);
   return (F.glasses&&F.glasses.kind==='eye'?[[.95,0,.2]]:[[.92,-.33,.2],[.92,.33,.2]]).map(n=>{const L=Math.hypot(...n),k=n.map((v,i)=>v/L*K[i]),v=[F.f[0]*n[0]/K[0]+F.u[0]*n[1],F.f[1]*n[0]/K[0]+F.u[1]*n[1],n[2]/K[2]];
     if((-v[1]*Math.cos(cam.a)+v[2]*cy)/Math.hypot(...v)<=.2)return null;
@@ -447,20 +452,22 @@ function LPLive({build,a=A_OBJ,vb,fps=20,run=true,until,dep,className,style,widt
 function Fighter({id,w,h,act,dir,redraw}){
   const ref=useRef(null), live=useRef({});live.current={act,dir,redraw};
   useEffect(()=>{const make=builder(id);return LP.perform(ref.current,{a:A_OBJ,vb:boxOf(id),fps:24,mind:LP.mind({acts:[{expression:'joy',ms:1400},{pose:'wave',expression:'happy',ms:1600}],turn:.2}),
-    make:p=>{const o=make({pose:p.pose,t:p.t,rot:p.rot,expression:p.expression,gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows,empty:id!=='hero'&&!!(live.current.act&&live.current.act.empty)});FACES[id]=o.face;return o},
+    make:p=>{const o=make({pose:p.pose,t:p.t,rot:p.rot,expression:p.expression,gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows,empty:id!=='hero'&&!!(live.current.act&&live.current.act.empty)});FACES[id]=o.face;if(holds(id))TIPS[id]=o.meshes.filter(m=>m.item==='held').flatMap(m=>m.v);return o},
     input:()=>{const L=live.current,a=L.act||{};return {pose:a.pose||'stand',expression:a.expression||'happy',rot:L.dir*TURN+(a.spin?performance.now()/70%6.283:0),look:[L.dir*.7,0],idle:!a.pose,snap:!!a.pose,redraw:L.redraw}}})},[id]);
   return <div ref={ref} data-lp="" style={LP.frame(boxOf(id),w,h)}/>;
 }
 
 /* the bird that carries the exercise (the library's bird, flying): slow wings while the sign pulls it down, quicker ones when it climbs back */
+const BIRDS={wizard:'#8a5fc4',warlock:'#5c6172',huntress:'#4fae55',dancer:'#ee77ab',giantess:'#d63a45',unicorn:'#b79be0',footballer:'#4776c0',superhero:'#ef5c55'};   // in the colours of the rival
+const birdLook=c=>{const st=LP.dye(c).stops,mix=(a,b,t)=>LP.rgb2hex(a.map((v,i)=>v+(b[i]-v)*t));return {mat:LP.dye(c),belly:LP.dye(mix(st[0],st[1],.55)),browColor:mix(st[0],[20,16,40],.55)}};   // the chest: the same feathers, a little darker, so the beak stands out
 const birdObj=p=>LP.make.bird({size:100,rot:0,fly:true,...p});
 const BIRD_VB=lpBox([-1.57,0,1.57].map(flap=>birdObj({flap})),A_OBJ,.02,0);
-function Bird({h}){
-  const ref=useRef(null);
+function Bird({h,c}){
+  const ref=useRef(null), look=useMemo(()=>birdLook(c),[c]);
   useEffect(()=>{let flap=0,last=0;return LP.perform(ref.current,{a:A_OBJ,vb:BIRD_VB,fps:20,mind:LP.mind({acts:[{expression:'joy',ms:1300}],turn:0}),
     make:p=>{const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;const an=ref.current.parentNode.getAnimations()[0],c=an?(an.currentTime%5200)/5200:.9,sink=c<.38;
-      flap+=dt*(sink?6.5:c<.62?14:9);return birdObj({flap,expression:p.expression,gaze:p.gaze,blink:p.blink,brows:sink?[.05,.02]:p.brows})},
-    input:()=>({pose:'stand',expression:'happy',rot:0,look:null,idle:true,redraw:Math.floor(performance.now()/50)})})},[]);
+      flap+=dt*(sink?6.5:c<.62?14:9);return birdObj({...look,flap,expression:p.expression,gaze:p.gaze,blink:p.blink,brows:sink?[.05,.02]:p.brows})},
+    input:()=>({pose:'stand',expression:'happy',rot:0,look:null,idle:true,redraw:Math.floor(performance.now()/50)})})},[look]);
   return <div ref={ref} data-lp="" style={LP.frame(BIRD_VB,h*BIRD_VB[2]/BIRD_VB[3],h)}/>;
 }
 /* treasure chest (library chest) */
@@ -494,7 +501,7 @@ function App(){
   const [lidOpen,setLidOpen]=useState(false),[chestHand,setChestHand]=useState(false),chestRef=useRef(null);
   const [caption,setCaption]=useState(''),[leaving,setLeaving]=useState(false),[lookV,setLookV]=useState(0);
   const [sound,setSound]=useState(true),[musicV,setMusicV]=useState(true);
-  const G=useRef({run:0,used:{}}), canvas=useRef(null), heroRef=useRef(null), foeRef=useRef(null), heroSh=useRef(null), foeSh=useRef(null), heroBar=useRef(null), foeBar=useRef(null), doneReq=useRef(null);
+  const G=useRef({run:0,used:{}}), canvas=useRef(null), backCanvas=useRef(null), heroRef=useRef(null), foeRef=useRef(null), heroSh=useRef(null), foeSh=useRef(null), heroBar=useRef(null), foeBar=useRef(null), doneReq=useRef(null);
   const setAct=(who,a)=>setActs(x=>({...x,[who]:a}));
   const foe=game&&game.foe;
   const W=size.w,H=size.h, short=H<500;
@@ -513,7 +520,9 @@ function App(){
   const ref=who=>who==='hero'?heroRef:foeRef;
   /* how far a fighter is from its place right now (it flies, jumps, walks back) */
   const shift=who=>{const el=ref(who).current,v=el?getComputedStyle(el).translate:'none';if(!v||v==='none')return [0,0];const q=v.split(' ').map(parseFloat);return [q[0]||0,q[1]||0]};
-  const eyesOf=who=>{const g=geo.current,id=who==='hero'?'hero':g.foe,sp=g.spot(id),vb=boxOf(id),u=sp.w/vb[2],[dx,dy]=shift(who),q=eyePts(id).map(v=>[sp.left+dx+(v[0]-vb[0])*u,sp.top+dy+(v[1]-vb[1])*u]);return q.length?q:[body(who).hand]};
+  const eyesOf=who=>{const q=eyePts(who==='hero'?'hero':geo.current.foe).map(v=>toScreen(who,v));return q.length?q:[body(who).hand]};
+  const toScreen=(who,v)=>{const g=geo.current,id=who==='hero'?'hero':g.foe,sp=g.spot(id),vb=boxOf(id),u=sp.w/vb[2],[dx,dy]=shift(who);return [sp.left+dx+(v[0]-vb[0])*u,sp.top+dy+(v[1]-vb[1])*u]};
+  const tipOf=who=>{const id=who==='hero'?'hero':geo.current.foe,v=holds(id)&&tipPt(id);return v?toScreen(who,v):null};
   /* the power bars go with the fighters, each on its own half of the screen */
   useEffect(()=>{let raf;const loop=()=>{raf=requestAnimationFrame(loop);const g=geo.current;[['hero',heroBar],['foe',foeBar]].forEach(([who,r])=>{const el=r.current;if(!el||(who==='foe'&&!g.foe))return;
       const b=g.bar(who==='hero'?'hero':g.foe),[dx,dy]=shift(who),lo=who==='hero'?g.W/2+4:6,hi=who==='hero'?g.W-6:g.W/2-4,x=Math.max(lo,Math.min(hi-b.w,b.cx-b.w/2+dx)),y=Math.max(8,b.y+dy);el.style.transform=`translate(${(x-b.left).toFixed(1)}px,${(y-b.y).toFixed(1)}px)`})};
@@ -554,15 +563,15 @@ function App(){
     // the three spells in turn, in a new order every game
     const bag=g.bags[who];if(!bag.length)bag.push(...ids.slice().sort(()=>Math.random()-.5));
     const id=ids.includes(g.force)?g.force:bag.shift(),o=list[id],E=ENG[o.eng];
-    setCall(o.name);setAct(who,{pose:E.pre,expression:'happy'});setAct(tgt,{pose:'stand',expression:'surprised'});sfx.hop(1);
-    move(who,'windup');gather(o,body(who),()=>eyesOf(who));
+    setAct(who,{pose:E.pre,expression:'happy'});setAct(tgt,{pose:'stand',expression:'surprised'});sfx.hop(1);
+    move(who,'windup');gather(o,body(who),()=>eyesOf(who),()=>tipOf(who));
     await wait(550);if(g.run!==run)return false;
     if(shieldKind&&E.sky)shieldKind='dome';   // what comes from the sky is stopped only from above
     const pose=o.cast||val(E.cast,o);setAct(who,{pose,expression:o.from==='face'?'happy':'joy',empty:o.empty});if(pose!=='kick'&&o.from!=='face')move(who,pose==='jump'?'jump':E.up&&!o.from?'raise':'lunge');
     if(pose==='jump')await wait(300);
     const a=body(who),b=body(tgt),hit=hitOf(o,shieldKind),first=firstOf(o,shieldKind),edge=shieldKind?SHIELD_R[shieldKind]*b.s:b.edge;
-    const fx=cast(o,{hand:a.hand,eyes:()=>eyesOf(who),edge,shield:shieldKind,over:a.over,foot:a.foot,mid:b.mid,top:b.top,feet:[b.x,b.floor],floor:a.floor,s:a.s,dir:a.dir,move:m=>{if(!shieldKind&&g.run===run)move(tgt,m)},shake});
-    if(shieldKind){const t=Math.max(0,first-450);await wait(t);if(g.run!==run)return false;setAct(tgt,{pose:'push',expression:'happy'});shield(shieldKind,b,hit-t+850);setCall(SHIELD_NAME[shieldKind]);await wait(hit-t)}
+    const fx=cast(o,{get hand(){return tipOf(who)||a.hand},get over(){return tipOf(who)||a.over},wand:!!tipOf(who),eyes:()=>eyesOf(who),edge,shield:shieldKind,foot:a.foot,mid:b.mid,top:b.top,feet:[b.x,b.floor],floor:a.floor,s:a.s,dir:a.dir,move:m=>{if(!shieldKind&&g.run===run)move(tgt,m)},shake});
+    if(shieldKind){const t=Math.max(0,first-450);await wait(t);if(g.run!==run)return false;setAct(tgt,{pose:'push',expression:'happy'});shield(shieldKind,b,hit-t+850);await wait(hit-t)}
     else await wait(hit);
     if(g.run!==run)return false;
     const c=colorsOf(o);sfx.ouch();burst(E.sky?b.mid[0]:b.mid[0]+b.dir*edge,o.eng==='tornado'&&!shieldKind?b.mid[1]-LIFT*b.s:E.sky?b.mid[1]-(shieldKind?edge:b.s*.4):b.mid[1],shieldKind?['#7fd0ea','#fff',...c]:[...c,'#fff'],shieldKind?14:26,1.5);
@@ -572,7 +581,7 @@ function App(){
     if(shieldKind)move(tgt,'block');else if(last){g.up=o.eng==='tornado';if(!g.up){move(tgt,'hit');setAct(tgt,{pose:'scared',expression:'surprised'})}}else back=knock(tgt,run,o.eng==='bubble'?.45:o.eng==='tornado'?LIFT:0);
     if(last){await wait(350);return g.run===run}
     await wait(500);if(g.run!==run)return false;setAct(who,null);
-    await Promise.all([fx,back]);if(g.run!==run)return false;setAct(tgt,null);setCall('');
+    await Promise.all([fx,back]);if(g.run!==run)return false;setAct(tgt,null);
     return true;
   }
 
@@ -609,13 +618,13 @@ function App(){
   function ask(i){const g=G.current;g.round=i;g.q=makeQ(i);g.tried=[];g.early=null;g.hot=false;g.busy=false;setQ(g.q);setTried([]);setEarly(null);setHot(false);setSolved(false);setBusy(false)}
   /* the rival is out of power: bursts into pieces in its colours, the child cheers */
   async function ko(run){
-    const b=body('foe'),look=LP.cast[foe].look;G.current.q=null;setQ(null);setCall('ניצחון');
+    const b=body('foe'),look=LP.cast[foe].look;G.current.q=null;setQ(null);
     if(G.current.up)setAct('foe',{pose:'scared',expression:'surprised',spin:true});else move('foe','spin');sfx.charge();await wait(900);if(G.current.run!==run)return;
     setGone(true);sfx.pop();const cols=LP.heroColors(look);burst(b.mid[0],b.mid[1]-b.s*LIFT,cols,40,2);burst(b.mid[0],b.top[1]-b.s*LIFT*.8,cols,24,2);
     setAct('hero',{pose:'cheer',expression:'joy'});[523,659,784,1047].forEach((f,j)=>tone(f,.25,'triangle',.12,undefined,j*.12));
     await wait(1100);if(G.current.run!==run)return;
     // the treasure chest lands where the rival stood, as at the end of the other games
-    setCall('');setEndStage('chest');setTimeout(sfx.thud,330);
+    setEndStage('chest');setTimeout(sfx.thud,330);
     await wait(700);if(G.current.run!==run)return;setAct('hero',null);
     let learned=null;try{learned=localStorage.getItem('kidodo-chest-learned-'+((KP.ctx&&KP.ctx.childId)||'anon'))}catch(e){}
     await wait(learned?3000:700);if(G.current.run===run&&endStageRef.current==='chest')setChestHand(true);
@@ -651,11 +660,11 @@ function App(){
   function toggleMusic(){const v=!musicV;setMusicV(v);window.KidodoMusic&&KidodoMusic.set(v);audio()}
   function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v)hush()}
 
-  useEffect(()=>FX.mount(canvas.current),[]);
+  useEffect(()=>FX.mount(canvas.current,backCanvas.current),[]);
   useEffect(()=>{if(KP.claimCorner)KP.claimCorner();if(KP.onLook)KP.onLook(l=>{LOOK=l;setLookV(n=>n+1)});start();return()=>{G.current.run++;hush()}},[]);
   useEffect(()=>{const onKey=e=>{if(q&&q.opts.includes(+e.key))choose(+e.key)};addEventListener('keydown',onKey);return()=>removeEventListener('keydown',onKey)});
   useEffect(()=>{if(!end)return;const n=stars();for(let i=0;i<3;i++)setTimeout(()=>i<n?tone(784+i*196,.3,'sine',.12):tone(260,.15,'triangle',.05),150+i*350)},[end]);
-  if(/[?&]debug=1/.test(location.search))window.__duel={g:G.current,choose,end:()=>endStage,tapChest,SHIELDS,eyesOf,game:()=>game,FX,ENG,FOES,heroSpells,body,cast,move,WORLDS,setGame,put,attack:(who,id,sh)=>{G.current.force=id;return attack(who,5,sh||null,G.current.run)}};
+  if(/[?&]debug=1/.test(location.search))window.__duel={g:G.current,tipOf,choose,end:()=>endStage,tapChest,SHIELDS,eyesOf,game:()=>game,FX,ENG,FOES,heroSpells,body,cast,move,WORLDS,setGame,put,attack:(who,id,sh)=>{G.current.force=id;return attack(who,5,sh||null,G.current.run)}};
 
   const sh=spot('hero'),sf=foe&&spot(foe);
   const exLast=useRef(null);if(q)exLast.current=q;const eq=exLast.current;   // the bird leaves with the last exercise
@@ -664,12 +673,14 @@ function App(){
   return(<div className={'app'+(game&&WORLDS[game.bg].light?' light':'')} onPointerDownCapture={()=>audio()}>
     <div className={'stage'+(quake?' quake':'')}>
       {game&&<Arena id={game.bg} W={W} H={H} floor={floor}/>}
+      {/* the power bars are behind everything that happens; then what passes behind the fighters (the far side of a whirl) */}
+      {foe&&!end&&<>{!gone&&power('foe',FOES[foe].name,hp.foe,'linear-gradient(180deg,#c58bf2 50%,#9b5bd6 50%)')}
+        {power('hero','הכוח שלי',hp.hero,hp.hero<30?'linear-gradient(180deg,#ff8c7e 50%,#EF5C55 50%)':'linear-gradient(180deg,#5fd39a 50%,#1FA36A 50%)')}</>}
+      <canvas ref={backCanvas} className="fxc fxb"/>
       <div ref={heroSh} className="shadow" style={{left:sh.cx-hs*.3,top:floor,width:hs*.6}}/>
       <div ref={heroRef} className="who" style={{left:sh.left,top:sh.top}}><Fighter id="hero" w={sh.w} h={sh.h} dir={-1} act={acts.hero} redraw={lookV}/></div>
       {sf&&<><div ref={foeSh} className="shadow" style={{left:sf.cx-hs*.3,top:floor,width:hs*.6,opacity:gone?0:1}}/>
         <div ref={foeRef} key={game.n+foe} className={'who in'+(gone?' gone':'')} style={{left:sf.left,top:sf.top}}><Fighter id={foe} w={sf.w} h={sf.h} dir={1} act={acts.foe}/></div></>}
-      {foe&&!end&&<>{!gone&&power('foe',FOES[foe].name,hp.foe,'linear-gradient(180deg,#c58bf2 50%,#9b5bd6 50%)')}
-        {power('hero','הכוח שלי',hp.hero,hp.hero<30?'linear-gradient(180deg,#ff8c7e 50%,#EF5C55 50%)':'linear-gradient(180deg,#5fd39a 50%,#1FA36A 50%)')}</>}
       {endStage&&sf&&(()=>{const cs=Math.round(Math.max(74,Math.min(150,hs*.62)));return <button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
         style={{position:'absolute',left:Math.round(sf.cx-cs/2),top:floor+8-cs*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={cs}/></button>})()}
     </div>
@@ -680,7 +691,7 @@ function App(){
       <button data-hop="self" className="iconbtn" aria-label="מוזיקה" aria-pressed={musicV} onClick={toggleMusic}><MusicIcon on={musicV}/></button></>}
     </div>
     {!KP.embedded&&<button data-hop="self" className="iconbtn exit" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
-    <div className={'flyer'+(q&&!end?'':' off')}><div className="bob"><Bird h={short?48:W<700?78:100}/>
+    <div className={'flyer'+(q&&!end?'':' off')}><div className="bob">{foe&&<Bird c={BIRDS[foe]} h={short?48:W<700?78:100}/>}
       <div className="exer" style={{marginTop:short?-5:-9}}>{eq&&<span key={eq.id}>{eq.toks.includes('?')?eq.toks.map((t,i)=>t!=='?'?<span key={i}>{t}</span>:<span key={i} className={solved?'a':'q'}>{solved?eq.ans:'?'}</span>)
       :<>{eq.toks.map((t,i)=><span key={i}>{t}</span>)}<span>=</span><span className={solved?'a':'q'}>{solved?eq.ans:'?'}</span></>}</span>}</div></div></div>
     {call&&<div className="call" key={call}>{call}</div>}

@@ -849,7 +849,8 @@
       // an open wing: two flat pieces from the shoulder, the outer one follows a little later
       const sh = [sx * S * .13, S * .05, zc + S * .05], a = .12 + flap * .5, L = S * .27, el = [sh[0] + sx * Math.cos(a) * L, sh[1] + S * .02, sh[2] + Math.sin(a) * L];
       const wing = (at, ang, rx, ry, k) => { const w = icosphere(1, fur, seed * 83 + k + i).scale(rx, ry, S * .05).move(rx * .8, 0, 0).rotY(ang); if (sx < 0) { w.v = w.v.map(q => [-q[0], q[1], q[2]]); w.f.forEach(f => { const x = f[1]; f[1] = f[2]; f[2] = x; }); } return w.move(at[0], at[1], at[2]); };
-      meshes.push(wing(sh, a, S * .18, S * .13, 4), wing(el, a * .5 - .15 + flap * .15, S * .13, S * .09, 14));
+      // both wings grow from behind the body (at the same depth one of them was drawn over the chest)
+      [wing(sh, a, S * .18, S * .13, 4), wing(el, a * .5 - .15 + flap * .15, S * .13, S * .09, 14)].forEach((w, j) => { w.bias = -S * (.3 + j * .02); meshes.push(w); });
       const hip = [sx * S * .09, 0, zc - S * .15], ft = [sx * S * .12, -S * .03, zc - S * .37];
       meshes.push(limb(hip, ft, S * .022, S * .018, mat.beak, seed * 83 + 6 + i, 4));
       [-1, 0, 1].forEach((k, j) => meshes.push(limb(ft, [ft[0] + k * S * .045, ft[1] - S * .06, ft[2] - S * .055], S * .017, S * .01, mat.beak, seed * 83 + 20 + i * 3 + j, 4)));
@@ -867,7 +868,7 @@
     const r = o.rot || 0, C = Math.cos(r), Sn = Math.sin(r);
     obj.face = big
       ? { c: [obj.x + hc[0] * C - hc[1] * Sn, obj.y + hc[0] * Sn + hc[1] * C, obj.z + hc[2]], r: S * B.hr[0], k: [B.hr[1] / B.hr[0], 1, B.hr[2] / B.hr[0]], f: [Sn, -C, 0], u: [C, Sn, 0],
-          style: 'buddy', eye: [.88, .42, .24], eyeK: 1.2, noMouth: true, noCheeks: true, browColor: '#0f2a52', expr: o.expression || 'happy', patch: o.pirate && o.pirate.patch,
+          style: 'buddy', eye: [.88, .42, .24], eyeK: 1.2, noMouth: true, noCheeks: true, browColor: o.browColor || '#0f2a52', expr: o.expression || 'happy', patch: o.pirate && o.pirate.patch,
           gaze: o.gaze, blink: o.blink, brows: o.brows } // the beak is the mouth
       : { c: [obj.x + hc[0] * C - hc[1] * Sn, obj.y + hc[0] * Sn + hc[1] * C, obj.z + hc[2]], r: S * .15, k: [1, 1, .93], f: [Sn, -C, 0], u: [C, Sn, 0], style: 'animal' };
     return obj;
