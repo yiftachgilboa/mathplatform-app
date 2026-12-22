@@ -1645,8 +1645,8 @@
     // arms: short, from the sides at mid height; sleeve + forearm + hand
     [[-1, 'L'], [1, 'R']].forEach(([s, k]) => {
       const sh = [s * rx * .9, 0, zc - rz * .2];
-      const el = limbEnd(sh, P['arm' + k], P['side' + k] + .35, s, .1 * H);
-      const wr = limbEnd(el, P['arm' + k] + P['elbow' + k], P['side' + k] + .35 + (P['elbowSide' + k] || 0), s, .09 * H);
+      const el = limbEnd(sh, P['arm' + k], P['side' + k] + .35, s, .1 * H * (P.armLen || 1)); // armLen: arms stretched to cast a spell (magicduel)
+      const wr = limbEnd(el, P['arm' + k] + P['elbow' + k], P['side' + k] + .35 + (P['elbowSide' + k] || 0), s, .09 * H * (P.armLen || 1));
       const hd = norm(sub(wr, el)), hand = icosphere(0, handM, seed * 37 + 14 + s).scale((o.gloves ? .074 : .055) * H).move(wr[0] + hd[0] * .02 * H, wr[1] + hd[1] * .02 * H, wr[2] + hd[2] * .02 * H);
       handAt[k] = [wr[0] + hd[0] * .02 * H, wr[1] + hd[1] * .02 * H, wr[2] + hd[2] * .02 * H];
       // sleeve, forearm, covers; then a held object over the elbow (it folds forward); the hand last, gripping it
