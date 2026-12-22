@@ -214,6 +214,8 @@ function pieceSentences() {
 const LINE_SETS = [
   // הקופה: the hero (the cashier) a woman, every customer a man (Yiftach, 19.12.2026); m = the money in the change lessons
   { file: 'shop.html', voice: k => (k === 'next' || k === 'give' ? 'jessica' : 'george'), g: (f, m) => m, ms: range(5, 10) },
+  // קרב קסמים: the rival's boast (a man / a woman) and the child's answer
+  { file: 'magicduel.html', voice: k => (k === 'man' ? 'george' : 'jessica'), g: (f, m) => m, ms: [] },
 ]
 function lineSetSentences() {
   const out = []

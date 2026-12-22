@@ -1509,7 +1509,6 @@
         K.put(limb(a, b, .1 * H, .12 * H, m, sd + 750, 8, mat.dark), 0, 'quiver', 1); K.put(limb([b[0] - d[0] * .05 * H, b[1], b[2] - d[2] * .05 * H], b, .13 * H, .132 * H, mat.gold, sd + 751, 8, mat.dark), 0, 'quiver', 2);
         [[-.05, 0], [.03, .04], [.07, -.03]].forEach(([q, e], i) => { const p = [b[0] + q * H, b[1] + e * H, b[2] - q * .5 * H], t = [p[0] + d[0] * .17 * H, p[1], p[2] + d[2] * .17 * H], u = [t[0] + d[0] * .11 * H, t[1], t[2] + d[2] * .11 * H];
           K.put(limb(p, t, .012 * H, .012 * H, mat.wood, sd + 752 + i, 4), 0, 'quiver', 0); K.put(limb(t, u, .045 * H, .02 * H, i % 2 ? mat.white : lt, sd + 756 + i, 4), 0, 'quiver', .5); });
-        stamp(K, [[[-.3, -.27], [-.25, -.29], [.33, -.1], [.33, -.06]]], mat.wood, 5);
       }
       if (kind === 'tail') { // four locks side by side, each in its own colour, rising from the back and falling to the side
         [m, turned(m, 45), lighter(m, .35), turned(m, -45)].forEach((c, i) => {
@@ -1532,7 +1531,8 @@
       if (kind === 'wand') { const t = p(.1, -.03, .3), cx = t[0], cz = t[2] + .07 * H; return [limb(p(-.03, 0, -.1), t, .018 * H, .016 * H, mat.white, sd, 5), limb([cx, t[1] + .03 * H, cz], [cx, t[1] - .01 * H, cz], .05 * H, .05 * H, dk, sd + 1, 6), ...starFan(cx, cz, .15 * H, .068 * H).map((tri, i) => { const e = new Mesh(i % 2 ? lt : m, sd + 2 + i), y = t[1] - .05 * H; e.tri(e.add([tri[0][0], y - .04 * H, tri[0][1]]), e.add([tri[1][0], y, tri[1][1]]), e.add([tri[2][0], y, tri[2][1]])); e.tri(e.add([tri[0][0], y + .05 * H, tri[0][1]]), 1, 2); e.center = [cx, y, cz]; return e; })]; }
       if (kind === 'ribbon') { const t = p(.16, -.06, .24), pts = Array.from({ length: 17 }, (_, i) => { const a = i * .95, r = .035 + i * .007; return [t[0] + s * (.03 + i * .008 + Math.sin(a) * r) * H, t[1] - Math.cos(a) * .05 * H, t[2] + (.05 - i * .036 + Math.cos(a) * .02) * H]; });
         return [limb(p(-.02, 0, -.05), t, .014 * H, .012 * H, mat.white, sd, 5)].concat(tube([t].concat(pts), Array(18).fill(.03 * H), [m, m, lt], sd + 1, 4)); }
-      if (kind === 'bow') { const q = [[-.03, -.42], [.1, -.33], [.15, -.16], [.1, 0], [.15, .16], [.1, .33], [-.03, .42]].map(([a, b]) => p(a - .1, -.02, b + .02));
+      if (kind === 'bow') { // the wood curves away from the body, to the side the character faces (K.turn = its rot); the string is on the body's side
+        const e = (K.turn || 0) < -.35 ? -1 : 1, q = [[-.03, -.42], [.1, -.33], [.15, -.16], [.1, 0], [.15, .16], [.1, .33], [-.03, .42]].map(([a, b]) => [h[0] + e * (a - .1) * .75 * H, h[1] - ((a - .1) * .66 + .02) * H, h[2] + (b + .02) * H]);
         return [limb(q[0], q[6], .007 * H, .007 * H, mat.white, sd, 4)].concat(tube(q, [.012, .026, .032, .034, .032, .026, .012].map(v => v * H), [m, m, dk, dk, m, m], sd + 1, 5), [blob(q[0][0], q[0][1], q[0][2], .024 * H, .024 * H, .024 * H, mat.gold, sd + 8), blob(q[6][0], q[6][1], q[6][2], .024 * H, .024 * H, .024 * H, mat.gold, sd + 9)]); }
       if (kind === 'ball') { const b = icosphere(2, mat.ballWhite, sd); b.f.forEach(f => { if (f[0] < 12 || f[1] < 12 || f[2] < 12) f[3] = m; }); b.center = [0, 0, 0]; return [b.rotZ(.35).rotY(.2).scale(.155 * H).move(h[0] + s * .1 * H, h[1] - .06 * H, h[2] - .06 * H)]; }
       if (kind === 'club') { const t = p(.16, -.03, .5), a = p(-.02, 0, -.12); return [limb(a, t, .035 * H, .125 * H, m, sd, 7), blob(t[0], t[1], t[2], .125 * H, .12 * H, .07 * H, m, sd + 1)]
@@ -1666,7 +1666,7 @@
         ball(el, .047 * H, sleeveM, seed * 37 + 94 + s), ball(sh, .065 * H, sleeveM, seed * 37 + 96 + s)];
       if (o.only === 'shirt') tag('shirt', [parts[0], parts[2], parts[3]]);
       if (W.shirt) parts.push.apply(parts, tag('shirt', WEAR.sleeve(body, W.shirt.kind, W.shirt.mat, el, wr, sh, seed * 37 + 1320 + s * 5)));
-      if (W.held && k === 'L' && !handBusy(o.pose)) parts.push.apply(parts, tag('held', WEAR.held(body, W.held.kind, W.held.mat, handAt.L, s, seed * 37 + 1340)));
+      if (W.held && k === 'L' && !handBusy(o.pose)) body.turn = o.rot, parts.push.apply(parts, tag('held', WEAR.held(body, W.held.kind, W.held.mat, handAt.L, s, seed * 37 + 1340)));
       if (outfit === 'wizard' && k === 'R') { // staff in the right hand, gem on top
         const top = [wr[0], wr[1] - .03 * H, Math.max(wr[2] + .5 * H, 1.1 * H)];
         parts.push(limb([wr[0], wr[1] - .03 * H, 0], top, .025 * H, .02 * H, mat.wood, seed * 37 + 40, 5));
