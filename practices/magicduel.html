@@ -27,13 +27,10 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kblue);background:#F4F8FF;box-shadow:0 4px 0 rgba(23,111,190,.22)}
 .hpw{position:absolute;pointer-events:none;will-change:transform}
 .hpbar{position:relative;height:18px;border-radius:9px;background:rgba(20,10,50,.5);overflow:hidden}
-.hpw.on{animation:barIn .5s ease-out both}
+.hpw.on{animation:barIn .5s ease-out}
 @keyframes barIn{from{opacity:0}}
 .hpbar i{position:absolute;top:0;bottom:0;left:0;border-radius:9px;transition:width .7s cubic-bezier(.4,0,.2,1)}
 .hpbar i.lag{background:#fff;opacity:.75;transition:width 1.1s .5s ease-in}
-.cloud{animation:cloudDrift linear infinite}
-@keyframes cloudDrift{from{transform:translateX(-220px)}to{transform:translateX(1300px)}}
-@media(prefers-reduced-motion:reduce){.cloud{animation:none}}
 @keyframes bump{30%{transform:scale(1.25,.85)}60%{transform:scale(.9,1.15)}}
 /* the bird holds the exercise in its feet: the sign is heavy, so it sinks a little, climbs back and hangs there for a while */
 .flyer{position:absolute;left:50%;top:4px;z-index:31;transform:translateX(-50%);transition:translate .8s cubic-bezier(.3,1.1,.5,1);pointer-events:none}
@@ -107,7 +104,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 <body>
 <div id="root"></div>
 <script type="text/babel" data-presets="react">
-const {useState,useEffect,useRef,useMemo} = React;
+const {useState,useEffect,useLayoutEffect,useRef,useMemo} = React;
 
 /* ---------- the game's numbers ---------- */
 const CFG={
@@ -276,17 +273,20 @@ function put(g,[kind,c],x,y,size,ang=0){
 /* the pictures of a fight are ready before the first spell */
 function warm(list){const jobs=[];list.forEach(o=>[o.item,o.orbit,o.trail,...(o.items||[]),o.cloud&&['puff',o.cloud],o.drop,o.tip,o.eng==='rainbow'&&!o.tip&&['star',GOLD],o.eng==='beam'&&['chip',o.color],o.eng==='bubble'&&['dome',o.color]].filter(Boolean)
   .forEach(([k,c])=>{for(let i=0;i<(ROLLS.has(k)?TURNS:1);i++)jobs.push(()=>pic(k,c,i))}));
-  const step=()=>{const t=performance.now();while(jobs.length&&performance.now()-t<5)jobs.pop()();if(jobs.length)setTimeout(step,16)};step()}
+  // a big part at once, while the place is still empty and nobody moves; the rest between the frames, and never while a spell flies
+  return new Promise(res=>{const t0=performance.now();let done=false;const step=()=>{const t=performance.now(),open=t-t0<1400;if(open||!FX.list.length)while(jobs.length&&performance.now()-t<(open?24:4))jobs.pop()();if(!done&&(!open||!jobs.length)){done=true;res()}if(jobs.length)setTimeout(step,open?0:32)};step()})}
 
 const LIFT=.26;   // how high a whirl lifts its target, inside it (× the size of a fighter)
 /* ---------- effects: one canvas over the stage, every spell is a function of its own time ---------- */
-const FX={list:[],g:null,back:null,raf:0,   // back: a second canvas behind the fighters, for the far side of what goes around them
+const FX={list:[],g:null,_b:null,used:false,raf:0,   // back: a second canvas behind the fighters, for the far side of what goes around them
+  get back(){this.used=true;return this._b},set back(v){this._b=v},
   add(dur,draw){return new Promise(res=>{this.list.push({t0:performance.now(),dur,draw,res})})},
-  mount(cv,cb){this.g=cv.getContext('2d');this.back=cb.getContext('2d');const loop=now=>{this.raf=requestAnimationFrame(loop);
-      const d=Math.min(2,devicePixelRatio||1),w=innerWidth,h=innerHeight;
-      [this.g,this.back].forEach(g=>{const c=g.canvas;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.width=w+'px';c.style.height=h+'px'}
-        g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h)});
-      const g=this.g,b=this.back;
+  mount(cv,cb){this.g=cv.getContext('2d');this._b=cb.getContext('2d');let dirty=false;const loop=now=>{this.raf=requestAnimationFrame(loop);
+      if(!this.list.length&&!dirty)return;   // nothing flies: the two canvases are clean and stay as they are
+      const d=Math.min(LP.slow()?1:1.5,devicePixelRatio||1),w=innerWidth,h=innerHeight,g=this.g,b=this._b;
+      [g,b].forEach((g,i)=>{const c=g.canvas,W=Math.round(w*d),H=Math.round(h*d);if(c.width!==W||c.height!==H){c.width=W;c.height=H;c.style.width=w+'px';c.style.height=h+'px'}
+        g.setTransform(d,0,0,d,0,0);if(!i||this.used)g.clearRect(0,0,w,h)});
+      this.used=false;dirty=this.list.length>0;
       this.list=this.list.filter(e=>{const ms=Math.max(0,now-e.t0);if(ms>=e.dur){e.res();return false}g.save();b.save();e.draw(g,ms/e.dur,ms);g.restore();b.restore();return true})};
     this.raf=requestAnimationFrame(loop);return()=>cancelAnimationFrame(this.raf)}};
 const clamp=v=>Math.max(0,Math.min(1,v)), lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
@@ -412,6 +412,8 @@ const WORLDS={
   meadow:{theme:'day',scene:'meadow',light:true,deco:'tuft'}, snow:{theme:'ice',scene:'meadow',light:true,deco:'lump'}, desert:{theme:'desert',scene:'desert',light:true,deco:'ripple'},
   sunset:{theme:'sunset',scene:'meadow',deco:'tuft'},
 };
+/* the places where each rival stands out best (its colours against the ground and the hills there, measured in LAB) */
+const AGAINST={wizard:['desert','lagoon','meadow'],warlock:['snow','meadow','desert'],huntress:['sunset','snow','evening'],dancer:['lagoon','snow','meadow'],giantess:['snow','lagoon','sunset'],unicorn:['lagoon','desert','snow'],footballer:['desert','snow','sunset'],superhero:['snow','lagoon','meadow']};
 /* the floor: a few wide flat faces in close tones of the place's own ground (they grow towards us), and a handful of small things that belong there */
 function ground(stops,W,H,hz,deco){
   const R=LP.rng(17),rgb=c=>typeof c==='string'?LP.hex2rgb(c):c,mix=(a,b,t)=>{a=rgb(a);b=rgb(b);return LP.rgb2hex(a.map((v,i)=>v+(b[i]-v)*t))},[,d,m,l]=stops.length>3?stops:[0,...stops],out=[],D=H-hz,N=Math.max(4,Math.round(W/190)),tone=(q,near)=>mix(mix(d,m,.62+.2*q),l,.1*q+.08*(1-near));
@@ -438,7 +440,15 @@ const Arena=React.memo(function Arena({id,W,H,floor}){
     }
     out.push(ground(land,W,H,hz,a.deco));
     return out.join('')},[id,W,H,floor]);
-  return <svg className="bg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} dangerouslySetInnerHTML={{__html:html}}/>;
+  /* a cloud that drifts inside the big drawing makes the browser paint all of it again on every frame: each cloud becomes a picture of its own that only slides */
+  const svg=useRef(null), sky=useRef(null);
+  useLayoutEffect(()=>{const box=sky.current;box.replaceChildren();if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    [...svg.current.querySelectorAll('.cloud')].forEach(c=>{const q=c.getBBox(),m=c.ownerSVGElement.getScreenCTM(),o=svg.current.getScreenCTM();if(!m||!o||!q.width)return;const k=m.a/o.a,x0=(m.e-o.e)/o.a,y0=(m.f-o.f)/o.a,cs=c.style,p=4;
+      const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox',[q.x-p,q.y-p,q.width+2*p,q.height+2*p].join(' '));s.setAttribute('width',(q.width+2*p)*k);s.setAttribute('height',(q.height+2*p)*k);
+      s.style.cssText=`position:absolute;left:${x0+(q.x-p)*k}px;top:${y0+(q.y-p)*k}px;will-change:transform;opacity:${c.getAttribute('opacity')||1}`;
+      const num=v=>parseFloat(v)*1000||0,dur=num(cs.animationDuration),del=num(cs.animationDelay);s.append(...c.childNodes);c.remove();box.append(s);
+      s.animate([{transform:`translateX(${-220*k}px)`},{transform:`translateX(${1300*k}px)`}],{duration:dur||60000,delay:del,iterations:Infinity})})},[html]);
+  return <><svg ref={svg} className="bg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} dangerouslySetInnerHTML={{__html:html}}/><div ref={sky} className="bg" style={{right:0,height:Math.round(floor-H*.07),overflow:'hidden'}}/></>;
 });
 
 /* ---------- the two fighters ---------- */
@@ -447,7 +457,15 @@ let LOOK=(window.KidodoPractice&&window.KidodoPractice.look&&window.KidodoPracti
 const builder=id=>id==='hero'?o=>LP.hero(LOOK,{size:100,...o}):({empty,...o})=>{const c=LP.cast[id],size=id==='giantess'?122:100;return empty?LP.hero({...c.look,held:undefined},{...c.o,...o,size}):LP.character(id,{...o,size})};
 const TURN=.6;   // how far a fighter is turned to the rival (more hides the arms behind the round body)
 const boxes={};
-const boxOf=id=>boxes[id]||(boxes[id]=lpBox([...POSES,...(id==='huntress'?['bow']:[])].flatMap(p=>[0,.25,.5].map(t=>builder(id)({pose:p,t,rot:(id==='hero'?-1:1)*(POSE_TURN[p]||TURN)}))),A_OBJ,.02,0));
+/* BOXES = measureBox of every rival, ready: measuring took seconds on a slow computer. After a change in LP.cast or in the poses: ?debug=1, __duel.measure().
+   The child's box depends on what the hero wears: measured once for a look and kept on the device */
+const BOXES={wizard:[-58.3,-172.7,133.2,191.4],warlock:[-58.8,-158.1,133.4,176.8],huntress:[-55.8,-161.2,119.5,182],dancer:[-78.2,-141.8,146.4,160.2],giantess:[-78.2,-163.8,157.8,185.7],unicorn:[-60.6,-149.3,123.9,165.2],footballer:[-61.4,-136.1,124.5,152],superhero:[-66.9,-136,129.9,149.9]};
+const measureBox=id=>lpBox([...POSES,...(id==='huntress'?['bow']:[])].flatMap(p=>[0,.25,.5].map(t=>builder(id)({pose:p,t,rot:(id==='hero'?-1:1)*(POSE_TURN[p]||TURN)}))),A_OBJ,.02,0);
+function boxOf(id){
+  if(boxes[id])return boxes[id];if(BOXES[id])return boxes[id]=BOXES[id];
+  const key='kidodo-duel-box',look=JSON.stringify(LOOK);try{const k=JSON.parse(localStorage.getItem(key));if(k&&k.v===1&&k.look===look)return boxes[id]=k.box}catch(e){}
+  boxes[id]=measureBox(id);try{localStorage.setItem(key,JSON.stringify({v:1,look,box:boxes[id]}))}catch(e){}
+  return boxes[id]}
 /* standing still: how high the power bar floats; RAD = from the chest to the side of the body (× the size of a fighter) */
 const stands={}, standOf=id=>stands[id]||(stands[id]=lpBox([builder(id)({pose:'stand',t:0,rot:id==='hero'?-TURN:TURN})],A_OBJ,0,0));
 const RAD={hero:.27,giantess:.36,wizard:.32,warlock:.3,dancer:.33,unicorn:.33}, radOf=id=>RAD[id]||.27;
@@ -468,9 +486,9 @@ function LPLive({build,a=A_OBJ,vb,fps=20,run=true,until,dep,className,style,widt
 }
 function Fighter({id,w,h,act,dir,redraw}){
   const ref=useRef(null), live=useRef({});live.current={act,dir,redraw};
-  useEffect(()=>{const make=builder(id);return LP.perform(ref.current,{a:A_OBJ,vb:boxOf(id),fps:24,mind:LP.mind({acts:[{expression:'joy',ms:1400},{pose:'wave',expression:'happy',ms:1600}],turn:.2}),
-    make:p=>{const o=make({pose:p.pose,t:p.t,rot:p.rot,expression:p.expression,gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows,empty:id!=='hero'&&!!(live.current.act&&live.current.act.empty)});FACES[id]=o.face;if(holds(id))TIPS[id]=o.meshes.filter(m=>m.item==='held').flatMap(m=>m.v);return o},
-    input:()=>{const L=live.current,a=L.act||{};return {pose:a.pose||'stand',expression:a.expression||'happy',rot:L.dir*(POSE_TURN[a.pose]||TURN)+(a.spin?performance.now()/70%6.283:0),look:[L.dir*.7,0],talking:!!a.talk,idle:!a.pose&&!a.talk,snap:!!a.pose,redraw:L.redraw}}})},[id]);
+  useEffect(()=>{const make=builder(id);return LP.perform(ref.current,{a:A_OBJ,vb:boxOf(id),fps:24,cache:120,onBody:o=>{FACES[id]=o.face;if(holds(id))TIPS[id]=o.meshes.filter(m=>m.item==='held').flatMap(m=>m.v)},mind:LP.mind({acts:[{expression:'joy',ms:1400},{pose:'wave',expression:'happy',ms:1600}],turn:.2}),
+    make:p=>make({pose:p.pose,t:p.t,rot:p.rot,expression:p.expression,gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows,empty:id!=='hero'&&!!(live.current.act&&live.current.act.empty)}),
+    input:()=>{const L=live.current,a=L.act||{};return {pose:a.pose||'stand',expression:a.expression||'happy',rot:L.dir*(POSE_TURN[a.pose]||TURN)+(a.spin?Math.round(performance.now()/70*24/TAU)%24*TAU/24:0),look:[L.dir*.7,0],talking:!!a.talk,idle:!a.pose&&!a.talk&&!a.mad,snap:!!a.pose,redraw:L.redraw+(a.empty?'e':'')}}})},[id]);
   return <div ref={ref} data-lp="" style={LP.frame(boxOf(id),w,h)}/>;
 }
 
@@ -481,10 +499,10 @@ const birdObj=p=>LP.make.bird({size:100,rot:0,fly:true,...p});
 const BIRD_VB=lpBox([-1.57,0,1.57].map(flap=>birdObj({flap})),A_OBJ,.02,0);
 function Bird({h,c}){
   const ref=useRef(null), look=useMemo(()=>birdLook(c),[c]);
-  useEffect(()=>{let flap=0,last=0;return LP.perform(ref.current,{a:A_OBJ,vb:BIRD_VB,fps:20,mind:LP.mind({acts:[{expression:'joy',ms:1300}],turn:0}),
-    make:p=>{const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;const an=ref.current.parentNode.getAnimations()[0],c=an?(an.currentTime%5200)/5200:.9,sink=c<.38;
-      flap+=dt*(sink?6.5:c<.62?14:9);return birdObj({...look,flap,expression:p.expression,gaze:p.gaze,blink:p.blink,brows:sink?[.05,.02]:p.brows})},
-    input:()=>({pose:'stand',expression:'happy',rot:0,look:null,idle:true,redraw:Math.floor(performance.now()/50)})})},[look]);
+  useEffect(()=>{let flap=0,last=0,an=null;const N=18;return LP.perform(ref.current,{a:A_OBJ,vb:BIRD_VB,fps:20,cache:3*N,mind:LP.mind({acts:[{expression:'joy',ms:1300}],turn:0}),
+    make:p=>birdObj({...look,flap:p.redraw/N*TAU,expression:p.expression,gaze:p.gaze,blink:p.blink,brows:p.brows}),
+    input:()=>{const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;an=an||ref.current&&ref.current.parentNode.getAnimations()[0];const c=an?(an.currentTime%5200)/5200:.9;
+      flap+=dt*(c<.38?6.5:c<.62?14:9);return {pose:'stand',expression:'happy',rot:0,look:null,idle:true,redraw:Math.floor(flap/TAU*N)%N}}})},[look]);
   return <div ref={ref} data-lp="" style={LP.frame(BIRD_VB,h*BIRD_VB[2]/BIRD_VB[3],h)}/>;
 }
 /* treasure chest (library chest) */
@@ -535,15 +553,16 @@ function App(){
     return {s,dir,floor:f,x,edge,hand:[x+dir*s*.58,f-tall*.44],over:[x,f-tall*1.12],mid:[x,f-tall*.45],top:[x,f-tall],foot:[x+dir*s*.3,f]};
   }
   const ref=who=>who==='hero'?heroRef:foeRef;
+  /* a fighter moves, and its power bar goes with it (only from place to place, without the turns and the squeezes), each bar on its own half of the screen */
+  function go(who,K,o){const el=ref(who).current,bar=(who==='hero'?heroBar:foeBar).current;if(!el)return null;const g=geo.current;
+    if(bar&&g.foe){const b=g.bar(who==='hero'?'hero':g.foe),lo=(who==='hero'?g.W/2+4:6)-b.left,hi=(who==='hero'?g.W-6:g.W/2-4)-b.w-b.left;
+      bar.animate(K.map(k=>{const q={};if(k.offset!=null)q.offset=k.offset;if(k.easing)q.easing=k.easing;if(k.translate){const [x,y]=k.translate.split(' ').map(parseFloat);q.translate=`${Math.max(lo,Math.min(hi,x||0))}px ${Math.max(8-b.y,y||0)}px`}return q}),o)}
+    return el.animate(K,o)}
   /* how far a fighter is from its place right now (it flies, jumps, walks back) */
   const shift=who=>{const el=ref(who).current,v=el?getComputedStyle(el).translate:'none';if(!v||v==='none')return [0,0];const q=v.split(' ').map(parseFloat);return [q[0]||0,q[1]||0]};
   const eyesOf=who=>{const q=eyePts(who==='hero'?'hero':geo.current.foe).map(v=>toScreen(who,v));return q.length?q:[body(who).hand]};
   const toScreen=(who,v)=>{const g=geo.current,id=who==='hero'?'hero':g.foe,sp=g.spot(id),vb=boxOf(id),u=sp.w/vb[2],[dx,dy]=shift(who);return [sp.left+dx+(v[0]-vb[0])*u,sp.top+dy+(v[1]-vb[1])*u]};
   const tipOf=who=>{const id=who==='hero'?'hero':geo.current.foe,v=holds(id)&&tipPt(id);return v?toScreen(who,v):null};
-  /* the power bars go with the fighters, each on its own half of the screen */
-  useEffect(()=>{let raf;const loop=()=>{raf=requestAnimationFrame(loop);const g=geo.current;[['hero',heroBar],['foe',foeBar]].forEach(([who,r])=>{const el=r.current;if(!el||(who==='foe'&&!g.foe))return;
-      const b=g.bar(who==='hero'?'hero':g.foe),[dx,dy]=shift(who),lo=who==='hero'?g.W/2+4:6,hi=who==='hero'?g.W-6:g.W/2-4,x=Math.max(lo,Math.min(hi-b.w,b.cx-b.w/2+dx)),y=Math.max(8,b.y+dy);el.style.transform=`translate(${(x-b.left).toFixed(1)}px,${(y-b.y).toFixed(1)}px)`})};
-    raf=requestAnimationFrame(loop);return()=>cancelAnimationFrame(raf)},[]);
   function move(who,kind){const el=ref(who).current;if(!el)return;const s=geo.current.hs;
     const out=who==='hero'?1:-1;const K={hit:[{translate:'0 0'},{translate:`${out*18}px 0`,rotate:`${out*9}deg`,filter:'brightness(1.6)'},{translate:'0 0',rotate:'0deg',filter:'none'}],
       float:[{translate:'0 0'},{translate:`0 ${-s*.45}px`,rotate:'-10deg'}],
@@ -553,8 +572,9 @@ function App(){
       lunge:[{translate:`${out*s*.12}px 0`,rotate:`${out*7}deg`,scale:'1.07 .9'},{translate:`${-out*s*.2}px ${-s*.1}px`,rotate:`${-out*9}deg`,scale:'.96 1.06',offset:.22},{translate:`${-out*s*.16}px 0`,rotate:`${-out*6}deg`,scale:'1 1',offset:.65},{translate:'0 0',rotate:'0deg',scale:'1 1'}],
       raise:[{translate:`${out*s*.12}px 0`,scale:'1.07 .9'},{translate:`0 ${-s*.24}px`,scale:'.94 1.1',offset:.25},{translate:`0 ${-s*.14}px`,scale:'1 1.03',offset:.7},{translate:'0 0',scale:'1 1'}],
       block:[{translate:'0 0'},{translate:`${out*s*.13}px 0`,offset:.3},{translate:'0 0'}],
+      stomp:[0,1,2].flatMap(()=>[{translate:'0 0'},{translate:`0 ${-s*.09}px`,rotate:`${-out*3}deg`}]).concat([{translate:'0 0'}]),
       jump:[{translate:'0 0'},{translate:`0 ${-s*.55}px`,offset:.5,easing:'ease-in'},{translate:'0 0'}]}[kind];
-    el.animate(K,{duration:{hit:520,float:800,spin:1450,flinch:380,jump:620,windup:550,lunge:1000,raise:1100,block:700}[kind],easing:'ease-out',fill:kind==='float'||kind==='spin'?'forwards':'none'});
+    go(who,K,{duration:{hit:520,float:800,spin:1450,flinch:380,jump:620,windup:550,lunge:1000,raise:1100,block:700,stomp:900}[kind],easing:'ease-out',fill:kind==='float'||kind==='spin'?'forwards':'none'});
     if(kind==='flinch')setAct(who,{pose:'scared',expression:'surprised'});
     if(kind==='spin')setAct(who,{pose:'scared',expression:'surprised',spin:true});
   }
@@ -563,8 +583,8 @@ function App(){
     const el=ref(who).current,sh=(who==='hero'?heroSh:foeSh).current,{hs:s,W:w,spot:sp,foe:f}=geo.current,out=who==='hero'?1:-1,cx=sp(who==='hero'?'hero':f).cx;
     const far=out*Math.max(s*.34,Math.min(s*.85,(who==='hero'?w-cx:cx)-s*.42)),T=1500,land=.3,walk=.46;
     setAct(who,{pose:'scared',expression:'surprised'});if(!el)return;
-    el.getAnimations().forEach(a=>{if(a.effect.getTiming().fill==='forwards')a.cancel()});
-    el.animate([{translate:`0 ${-up*s}px`,rotate:'0deg',filter:'brightness(1.6)',easing:'ease-out'},{translate:`${far*.55}px ${-Math.max(.3,up+.08)*s}px`,rotate:`${out*20}deg`,filter:'none',offset:land*.45,easing:'ease-in'},
+    [el,(who==='hero'?heroBar:foeBar).current].forEach(x=>x&&x.getAnimations().forEach(a=>{if(a.effect.getTiming().fill==='forwards')a.cancel()}));
+    go(who,[{translate:`0 ${-up*s}px`,rotate:'0deg',filter:'brightness(1.6)',easing:'ease-out'},{translate:`${far*.55}px ${-Math.max(.3,up+.08)*s}px`,rotate:`${out*20}deg`,filter:'none',offset:land*.45,easing:'ease-in'},
       {translate:`${far*.92}px 0`,rotate:`${out*13}deg`,offset:land,easing:'ease-out'},{translate:`${far}px 0`,rotate:'0deg',offset:land+.08},{translate:`${far}px 0`,offset:walk},{translate:'0 0',rotate:'0deg',filter:'none'}],{duration:T});
     if(sh)sh.animate([{translate:'0 0'},{translate:`${far*.92}px 0`,offset:land},{translate:`${far}px 0`,offset:land+.08},{translate:`${far}px 0`,offset:walk},{translate:'0 0'}],{duration:T});
     await wait(T*land);if(G.current.run!==run)return;sfx.thud();burst(cx+far,geo.current.floor,['#fff','#d9cfe4','#b9a9c9'],8,1.3);
@@ -597,7 +617,10 @@ function App(){
     let back=null;
     if(shieldKind)move(tgt,'block');else if(last){g.up=o.eng==='tornado';if(!g.up){move(tgt,'hit');setAct(tgt,{pose:'scared',expression:'surprised'})}}else back=knock(tgt,run,o.eng==='bubble'?.45:o.eng==='tornado'?LIFT:0);
     if(last){await wait(350);return g.run===run}
-    await wait(500);if(g.run!==run)return false;setAct(who,null);
+    await wait(500);if(g.run!==run)return false;
+    // the shield stopped the spell: the one who cast it is angry, and the one behind the shield is glad
+    if(shieldKind){setAct(who,{mad:true,expression:'angry'});setAct(tgt,{expression:'joy'});move(who,'stomp');sfx.grumble();await wait(1300);if(g.run!==run)return false}
+    setAct(who,null);
     await Promise.all([fx,back]);if(g.run!==run)return false;setAct(tgt,null);
     return true;
   }
@@ -679,11 +702,11 @@ function App(){
     audio();hush();const g=G.current,run=++g.run,id=fresh('foe',Object.keys(FOES));
     Object.assign(g,{force:URLQ.get('spell'),bags:{hero:[],foe:[]},stats:{answers:0,correct:0,wrong:0},q:null,tried:[],busy:true,hot:false,early:null,round:0,up:false,skip:null});setHere({});setFight(false);setSign(false);setAnsOn(false);setTalk(null);setCaption('');
     setEndStage(null);setLidOpen(false);setChestHand(false);doneReq.current=null;log('game_start');
-    setGame({n:run,foe:id,bg:fresh('bg',Object.keys(WORLDS))});setActs({});setGone(false);setHp({hero:100,foe:100});setTried([]);setBusy(true);setQ(null);
-    warm([...Object.values(FOES[id].spells),...Object.values(heroSpells())]);
+    setGame({n:run,foe:id,bg:WORLDS[URLQ.get('bg')]?URLQ.get('bg'):fresh('bg',AGAINST[id])});setActs({});setGone(false);setHp({hero:100,foe:100});setTried([]);setBusy(true);setQ(null);
+    const ready=warm([...Object.values(FOES[id].spells),...Object.values(heroSpells())]);
     // the place is empty; the rival comes in and boasts, the child answers, and then the bird brings the first exercise
     const man=MEN.includes(id),boast=LINES[man?'man':'woman'][+fresh('line',['0','1','2','3'])];
-    await wait(900);if(g.run!==run)return;await enter('foe',run);if(g.run!==run)return;
+    await Promise.all([wait(900),ready]);if(g.run!==run)return;await enter('foe',run);if(g.run!==run)return;
     await line('foe',boast,man,run);if(g.run!==run)return;
     await enter('hero',run);if(g.run!==run)return;
     await line('hero',LINES.hero[0],false,run);if(g.run!==run)return;
@@ -712,7 +735,7 @@ function App(){
   useEffect(()=>{if(KP.claimCorner)KP.claimCorner();if(KP.onLook)KP.onLook(l=>{LOOK=l;setLookV(n=>n+1)});start();return()=>{G.current.run++;hush()}},[]);
   useEffect(()=>{const onKey=e=>{if(q&&q.opts.includes(+e.key))choose(+e.key)};addEventListener('keydown',onKey);return()=>removeEventListener('keydown',onKey)});
   useEffect(()=>{if(!end)return;const n=stars();for(let i=0;i<3;i++)setTimeout(()=>i<n?tone(784+i*196,.3,'sine',.12):tone(260,.15,'triangle',.05),150+i*350)},[end]);
-  if(/[?&]debug=1/.test(location.search))window.__duel={g:G.current,setAct,tipOf,choose,end:()=>endStage,tapChest,SHIELDS,eyesOf,game:()=>game,FX,ENG,FOES,heroSpells,body,cast,move,WORLDS,setGame,put,attack:(who,id,sh)=>{G.current.force=id;return attack(who,5,sh||null,G.current.run)}};
+  if(/[?&]debug=1/.test(location.search))window.__duel={measure:()=>Object.fromEntries(Object.keys(FOES).map(id=>[id,measureBox(id).map(v=>+v.toFixed(2))])),g:G.current,setAct,tipOf,choose,end:()=>endStage,tapChest,SHIELDS,eyesOf,game:()=>game,FX,ENG,FOES,heroSpells,body,cast,move,WORLDS,setGame,put,attack:(who,id,sh)=>{G.current.force=id;return attack(who,5,sh||null,G.current.run)}};
 
   const sh=spot('hero'),sf=foe&&spot(foe);
   const exLast=useRef(null);if(q)exLast.current=q;const eq=exLast.current;   // the bird leaves with the last exercise
@@ -819,6 +842,7 @@ const sfx={
   heart(){tone(660,.1,'sine',.08);tone(880,.16,'sine',.08,undefined,.09)},
   ouch(){tone(420,.12,'triangle',.1,300);noise(.1,{f:1400,q:2,vol:.18})},
   thud(){noise(.14,{type:'lowpass',f:500,vol:.45});tone(110,.18,'sine',.18,60)},
+  grumble(){[0,.22,.44].forEach(d=>tone(150-d*60,.16,'triangle',.13,95,d))},
   growl(v=1){monsterVoice(.75,.55*v,1)},
   roar(){monsterVoice(1.25,1,1.25)},
   boom(){noise(.45,{type:'lowpass',f:2200,f2:200,vol:.4});tone(160,.3,'sine',.16,50)},
@@ -835,16 +859,11 @@ const log=(ev,data)=>console.log('[kidodo]',ev,data||'');
 const KP=window.KidodoPractice||{inCourse:false,answer(){},complete:()=>Promise.resolve(),next(){location.reload()},exit(){history.back()}};
 
 /* ---------- particles (same as the other games) ---------- */
+/* pieces that fly out of a hit: drawn on the effects canvas */
 function burst(x0,y0,colors,n=22,spread=1){
-  for(let i=0;i<n;i++){
-    const p=document.createElement('div');p.className='pt';const s=5+Math.random()*9;
-    p.style.cssText=`left:${x0}px;top:${y0}px;width:${s}px;height:${s}px;background:${colors[i%colors.length]};`+(i%3===0?'border-radius:50%;':i%3===1?'clip-path:polygon(50% 0,100% 100%,0 100%);':'border-radius:2px;');
-    document.body.appendChild(p);
-    const ang=-Math.PI/2+(Math.random()-.5)*2.4*spread, dist=50+Math.random()*110, dx=Math.cos(ang)*dist, dy=Math.sin(ang)*dist;
-    const a=p.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${dx*.7}px,${dy*.7}px) rotate(${Math.random()*360}deg)`,opacity:1,offset:.55},
-      {transform:`translate(${dx}px,${dy+90}px) rotate(${Math.random()*720}deg) scale(.4)`,opacity:0}],{duration:700+Math.random()*500,easing:'cubic-bezier(.15,.7,.4,1)'});
-    a.onfinish=()=>p.remove();
-  }
+  const ps=Array.from({length:n},(_,i)=>{const ang=-Math.PI/2+(Math.random()-.5)*2.4*spread,dist=50+Math.random()*110;return {c:colors[i%colors.length],k:i%3,s:5+Math.random()*9,dx:Math.cos(ang)*dist,dy:Math.sin(ang)*dist,r:Math.random()*9-4.5,T:700+Math.random()*500}});
+  FX.add(1200,(g,_,ms)=>ps.forEach(p=>{const u=ms/p.T;if(u>=1)return;const e=1-Math.pow(1-u,2.4),x=x0+p.dx*e,y=y0+p.dy*e+100*u*u*u,s=p.s*(u<.55?1:1-(u-.55)*1.3),a=p.r*u;g.globalAlpha=u<.55?1:(1-u)/.45;g.fillStyle=p.c;g.beginPath();
+    if(p.k===0)g.arc(x,y,s/2,0,7);else (p.k===1?[-1.57,.52,2.62]:[.79,2.36,3.93,5.5]).forEach(q=>g.lineTo(x+Math.cos(q+a)*s*.62,y+Math.sin(q+a)*s*.62));g.fill()}));
 }
 
 const COIN_OBJ=LP.make.coin({size:40,rot:.45}), COIN_VB=lpBox([COIN_OBJ],A_OBJ,.03);

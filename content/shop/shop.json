@@ -5,15 +5,14 @@
 
   "rewards": {
     "video":        { "first": 5,  "repeat": 0,  "repeatPerDay": 0 },
-    "interactive":  { "first": 5,  "repeat": 0,  "repeatPerDay": 0 },
-    "practice":     { "first": 10, "repeat": 10, "repeatPerDay": 3 },
-    "enrichment":   { "first": 10, "repeat": 10, "repeatPerDay": 3 },
-    "test":         { "first": 20, "repeat": 0,  "repeatPerDay": 0 },
-    "mastery":      { "first": 30, "repeat": 0,  "repeatPerDay": 0 },
-    "platformGame": { "first": 10, "repeat": 10, "repeatPerDay": 3 }
+    "interactive":  { "ofBox": [0.5, 0.5], "repeatPerDay": 0 },
+    "practice":     { "ofBox": [0.3, 0.4], "repeatPerDay": 3 },
+    "enrichment":   { "ofBox": [0.3, 0.4], "repeatPerDay": 3 },
+    "test":         { "ofBox": [0.6, 0.6], "repeatPerDay": 0 },
+    "mastery":      { "first": 0,  "repeat": 0,  "repeatPerDay": 0 },
+    "platformGame": { "ofBox": [0.3, 0.4], "repeatPerDay": 3 }
   },
   "surpriseGame": { "max": 60, "perDay": 3 },
-  "collectedGame": { "max": 100 },
   "giftBoxes": { "video": 0, "interactive": 0, "practice": 0, "enrichment": 0, "test": 0, "mastery": 0 },
 
   "boxes": [

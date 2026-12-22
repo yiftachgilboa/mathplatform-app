@@ -1,7 +1,7 @@
 // שרת בלבד — ארנק וחנות (טבלאות coin_ledger, child_shop; פונקציות ב-supabase/migrations/20261123_shop.sql).
 import { adminClient } from '@/lib/course/admin'
 import { randomUUID } from 'crypto'
-import { GIFT_BOX, SHOP, boxPrice, rollItem, type Look, type PendingItem, type RewardKind, type ShopState } from './config'
+import { GIFT_BOX, SHOP, boxPrice, repeatAmount, repeatsPerDay, rewardAmount, rollItem, type Look, type PendingItem, type RewardKind, type ShopState } from './config'
 
 /** מצב הארנק והחנות של ילד. null = הטבלאות עוד לא קיימות / שגיאה (הקורס עובד בלי חנות). */
 export async function loadShop(childId: string): Promise<ShopState | null> {
@@ -36,17 +36,19 @@ async function award(childId: string, amount: number, ref: string, boxes = 0): P
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })
 
 /**
- * תגמול על פעולה. base מזהה אותה (למשל "course:kidodo-g1:lesson-03:3"): פעם ראשונה → first (+ קופסאות מתנה אם הוגדרו),
- * אחר כך → repeat, עד repeatPerDay ביום. מחזיר כמה מטבעות נוספו, או null אם הארנק עוד לא מותקן.
+ * תגמול על פעולה. base מזהה אותה (למשל "course:kidodo-g1:lesson-03:3"): פעם ראשונה (+ קופסאות מתנה אם הוגדרו), ואחר כך
+ * עד repeatPerDay פעמים ביום. הסכום: rewardAmount (חלק ממחיר קופסה ממוצעת, או סכום קבוע).
+ * collected = משחק שבו הילד אוסף מטבעות: מה שנאסף, בתוך הטווח של אותו סוג.
+ * מחזיר כמה מטבעות נוספו, או null אם הארנק עוד לא מותקן.
  */
-export async function reward(childId: string, kind: RewardKind, base: string): Promise<number | null> {
-  const r = SHOP.rewards[kind]
+export async function reward(childId: string, kind: RewardKind, base: string, collected?: number): Promise<number | null> {
+  const first = rewardAmount(kind, collected), again = repeatAmount(kind, first)
   const boxes = (SHOP.giftBoxes as Record<string, number>)[kind] ?? 0
   try {
-    if (await award(childId, r.first, base, boxes)) return r.first
+    if (await award(childId, first, base, boxes)) return first
     const day = `${base}:${today()}`
-    for (let n = 1; n <= r.repeatPerDay; n++) {
-      if (await award(childId, r.repeat, `${day}:${n}`)) return r.repeat
+    for (let n = 1; n <= repeatsPerDay(kind); n++) {
+      if (await award(childId, again, `${day}:${n}`)) return again
     }
     return 0
   } catch (e) {
@@ -58,27 +60,6 @@ export async function reward(childId: string, kind: RewardKind, base: string): P
 /** קופסאות מתנה על יעד כלשהו (ref = היעד; פעם אחת לכל ref). לשימוש עתידי ביעדים. */
 export async function giftBox(childId: string, ref: string, boxes = 1) {
   try { return await award(childId, 0, `gift:${ref}`, boxes) } catch (e) { console.error('[shop] gift', e); return false }
-}
-
-/**
- * משחק שבו אוספים מטבעות (למשל ״תאומי עשר״): משלמים את מה שנאסף (עד collectedGame.max), באותו מזהה ובאותן פעמים ביום
- * כמו התגמול הקבוע של אותו סוג (first, ואחר כך עד repeatPerDay ביום). null = הארנק עוד לא מותקן.
- */
-export async function rewardCollected(childId: string, kind: RewardKind, base: string, collected: number): Promise<number | null> {
-  const r = SHOP.rewards[kind]
-  const amount = Math.max(0, Math.min(SHOP.collectedGame.max, Math.round(collected) || 0))
-  if (amount <= 0) return 0
-  try {
-    if (await award(childId, amount, base)) return amount
-    const day = `${base}:${today()}`
-    for (let n = 1; n <= r.repeatPerDay; n++) {
-      if (await award(childId, amount, `${day}:${n}`)) return amount
-    }
-    return 0
-  } catch (e) {
-    console.error('[shop] collected', e)
-    return null
-  }
 }
 
 /** משחק ״מטבעות הפתעה״: מה שנאסף, עם תקרה ומספר פעמים ביום. null = הארנק עוד לא מותקן */

@@ -17,10 +17,33 @@ export const GIFT_BOX = 'gift'
 /** מחיר הקופסה לפי הצבע (קופסת מתנה — 0) */
 export const boxPrice = (id: string) => (id === GIFT_BOX ? 0 : shop.boxes.find(b => b.id === id)?.price ?? 0)
 
-/** מטבעות לסיום תרגול (מוצג גם בתוך המשחקים) */
-export const practiceReward = shop.rewards.practice.first
+/** המחיר הממוצע של קופסה (קופסת המתנה לא נספרת) */
+export const averageBox = shop.boxes.reduce((s, b) => s + b.price, 0) / shop.boxes.length
+
+/** תגמול: סכום קבוע (first / repeat), או ofBox = חלק ממחיר קופסה ממוצעת, מ־עד (0.3–0.4 = בין 30% ל־40%) */
+type RewardDef = { first?: number; repeat?: number; ofBox?: number[]; repeatPerDay: number }
+const REWARDS: Record<RewardKind, RewardDef> = shop.rewards
+/** הסכום הכי קטן והכי גדול לתגמול מסוג כזה */
+export function rewardRange(kind: RewardKind): [number, number] {
+  const r = REWARDS[kind]
+  if (!r.ofBox) return [r.first ?? 0, r.first ?? 0]
+  return [Math.round(averageBox * r.ofBox[0]), Math.round(averageBox * r.ofBox[1])]
+}
+/** כמה מטבעות לתת עכשיו: סכום אקראי בטווח, או — במשחק שאוספים בו מטבעות — מה שנאסף, בתוך אותו טווח */
+export function rewardAmount(kind: RewardKind, collected?: number): number {
+  const [lo, hi] = rewardRange(kind)
+  if (collected != null) return Math.max(lo, Math.min(hi, Math.round(collected) || 0))
+  return lo + Math.floor(Math.random() * (hi - lo + 1))
+}
+/** על חזרה באותו יום: אותו סכום (ofBox) או repeat; ועד כמה פעמים */
+export const repeatAmount = (kind: RewardKind, amount: number) => (REWARDS[kind].ofBox ? amount : REWARDS[kind].repeat ?? 0)
+export const repeatsPerDay = (kind: RewardKind) => REWARDS[kind].repeatPerDay
+
+const middle = (kind: RewardKind) => Math.round((rewardRange(kind)[0] + rewardRange(kind)[1]) / 2)
+/** מטבעות לסיום תרגול — אמצע הטווח (מוצג במשחק רק כשהשרת לא ענה בזמן) */
+export const practiceReward = middle('practice')
 /** מטבעות לשלב, לפי מספרו (2 התנסות, 3 תרגול, 4 העשרה) */
-export const stageRewards = { 2: shop.rewards.interactive.first, 3: shop.rewards.practice.first, 4: shop.rewards.enrichment.first }
+export const stageRewards = { 2: middle('interactive'), 3: practiceReward, 4: middle('enrichment') }
 
 /** waiting = ארט שעוד לא אושר: יוצא רק בעמודי הבדיקה (mockShop), לא אצל ילדים */
 type ItemDef = { slot: string; name: string; weight: number; kinds?: string[]; waiting?: boolean }

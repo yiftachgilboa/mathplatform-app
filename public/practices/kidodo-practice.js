@@ -736,13 +736,13 @@
   }
 
   function reward() {
-    var s = shop(), r = Number((s.rewards && s.rewards[STAGE]) || (STAGE === 2 ? 5 : s.reward))
-    return r > 0 ? r : 10
+    var s = shop(), r = Number((s.rewards && s.rewards[STAGE]) || s.reward)
+    return r > 0 ? r : 40   // opened alone: nothing is paid, only shown
   }
 
   /* the coins earned, on every end screen: a coin and +N, counting up. 0 = today's coins were already taken */
   var earned = null, collected = null   // collected: a game where the child gathers coins (complete({coins})) is paid what it gathered
-  function fallback() { return collected != null ? collected : reward() }
+  function fallback() { return reward() }
   var COIN = '<svg width="38" height="38" viewBox="0 0 24 24" style="display:block"><polygon points="12,1 17.5,2.5 21.5,6.5 23,12 21.5,17.5 17.5,21.5 12,23 6.5,21.5 2.5,17.5 1,12 2.5,6.5 6.5,2.5" fill="#cf981b"/><polygon points="12,3.6 18,6 20.4,12 18,18 12,20.4 6,18 3.6,12 6,6" fill="#f1c43e"/><polygon points="12,3.6 18,6 20.4,12 12,12" fill="#fff0a0"/><polygon points="3.6,12 12,12 12,20.4 6,18" fill="#e0ae2c"/></svg>'
   // the art library's coin (as in the games) when the page has the library; otherwise a flat coin
   function coinArt() {

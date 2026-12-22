@@ -2906,11 +2906,12 @@
     c.globalAlpha = 1;
   }
   // facets + face → a canvas of w × h pixels, k pixels to a unit, showing box [x, y, …]. Meshes marked .overFace go over the face
-  function paint(c, list, faceSvg, box, k) {
+  function paint(c, list, faceSvg, box, k, body) { // body: the picture of everything under the face, when it did not change
     const w = c.canvas.width, h = c.canvas.height, b = [box[0], box[1], w / k, h / k];
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, -box[0] * k, -box[1] * k);
     const put = l => { if (l.length && !tris(c, l, b, w, h)) paintPolys(c, l); };
-    put(list.filter(f => !f.over)); if (faceSvg) paintSvg(c, faceSvg); put(list.filter(f => f.over));
+    if (body) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(body, 0, 0); c.setTransform(k, 0, 0, k, -box[0] * k, -box[1] * k); } else put(list.filter(f => !f.over));
+    if (faceSvg) paintSvg(c, faceSvg); put(list.filter(f => f.over));
   }
   // a thing that does not change, drawn once: → { canvas, vb } (put it with drawImage, or into the page). o: h = height in px, a, pad
   function picture(obj, o) {
@@ -2934,21 +2935,32 @@
     const cv = el.ownerDocument.createElement('canvas'), c = cv.getContext('2d');
     cv.style.cssText = 'position:absolute;display:block;max-width:none;pointer-events:none'; el.replaceChildren(cv);
     const m = Math.max(vb[2], vb[3]) * .06;
-    let x0 = vb[0] - m, y0 = vb[1] - m, x1 = vb[0] + vb[2] + m, y1 = vb[1] + vb[3] + m, W = 0, H = 0, zoom = 1, zoomAt = 0, was = '', last = null;
+    let x0 = vb[0] - m, y0 = vb[1] - m, x1 = vb[0] + vb[2] + m, y1 = vb[1] + vb[3] + m, W = 0, H = 0, zoom = 1, zoomAt = 0, was = '', last = null, seen = null, base = null, baseOf = null, baseSig = '';
     const size = () => { const s = root.getComputedStyle(el); W = parseFloat(s.width) || 0; H = parseFloat(s.height) || 0; };
     const draw = (l, f, now) => {
       last = [l, f];
       for (const p of l) for (const q of p.pts) { if (q[0] < x0) x0 = q[0] - m; if (q[0] > x1) x1 = q[0] + m; if (q[1] < y0) y0 = q[1] - m; if (q[1] > y1) y1 = q[1] + m; }
       if (!(W > 0 && H > 0)) return;
       if (now > zoomAt) { zoomAt = now + 500; const z = Math.max(1, Math.min(3, el.getBoundingClientRect().width / W)); if (z > zoom * 1.15 || z < zoom * .6) zoom = z; } // a world that zooms in: stay sharp
-      const s = Math.min(W / vb[2], H / vb[3]), k = Math.min(s * Math.min(2, root.devicePixelRatio || 1) * zoom, 2048 / Math.max(x1 - x0, y1 - y0));
+      const s = Math.min(W / vb[2], H / vb[3]), k = Math.min(s * Math.min(slowDevice ? 1.35 : 2, root.devicePixelRatio || 1) * zoom, 2048 / Math.max(x1 - x0, y1 - y0));
       const sig = [x0, y0, x1, y1, W, H, k].join();
       if (sig !== was) {
         was = sig; cv.width = Math.ceil((x1 - x0) * k); cv.height = Math.ceil((y1 - y0) * k);
         cv.style.left = ((W - vb[2] * s) / 2 + (x0 - vb[0]) * s) + 'px'; cv.style.top = (H - vb[3] * s + (y0 - vb[1]) * s) + 'px';
         cv.style.width = cv.width / k * s + 'px'; cv.style.height = cv.height / k * s + 'px';
       }
-      paint(c, l, f, [x0, y0], k);
+      // the same body as in the last picture, only the face moved: the body is kept as a picture, and just copied
+      if (l.keep && cv.width * cv.height < 40000) { // a small body that comes back again and again (the steps of a wing): each one keeps its own picture
+        if (!l.pic || l.picSig !== sig) { l.pic = el.ownerDocument.createElement('canvas'); l.pic.width = cv.width; l.pic.height = cv.height; paint(l.pic.getContext('2d'), l.filter(q => !q.over), '', [x0, y0], k); l.picSig = sig; }
+        paint(c, l, f, [x0, y0], k, l.pic);
+      } else if (l === seen) {
+        if (baseOf !== l || baseSig !== sig) {
+          base = base || el.ownerDocument.createElement('canvas'); if (base.width !== cv.width || base.height !== cv.height) { base.width = cv.width; base.height = cv.height; }
+          paint(base.getContext('2d'), l.filter(q => !q.over), '', [x0, y0], k); baseOf = l; baseSig = sig;
+        }
+        paint(c, l, f, [x0, y0], k, base);
+      } else paint(c, l, f, [x0, y0], k);
+      seen = l;
     };
     size();
     const ro = root.ResizeObserver && new root.ResizeObserver(() => { const a = W, b = H; size(); if ((a !== W || b !== H) && last) draw(last[0], last[1], 0); });
@@ -2956,8 +2968,12 @@
     return { draw, stop() { if (ro) ro.disconnect(); } };
   }
   // many characters on a page: one new body a frame (unless one is already late), so that no frame carries all of them
+  // a slow device: when most of the frames come late for a while, the characters move a little less often and are drawn a little less
+  // sharp (for the rest of the page). LP.slow() tells a game to do the same with its own canvases
+  let slowDevice = false, paceAt = 0, late = 0;
+  const pace = now => { const d = now - paceAt; if (d < 4) return; paceAt = now; if (d < 250) late = Math.max(0, late + (d > 30 ? d : -d)); if (late > 2500) slowDevice = true; };
   let slotAt = -1e9;
-  const slot = (now, last, gap) => { if (Math.abs(now - slotAt) < 4 && now - last < gap * 1.9) return false; slotAt = now; return true; };
+  const slot = (now, last, gap) => { if (slowDevice && now - last < gap * 1.5) return false; if (Math.abs(now - slotAt) < 4 && now - last < gap * 1.9) return false; slotAt = now; return true; };
 
   // a thing that moves in a loop (a monster, a boat, a walking animal; or a chest, drawn once): build(t in seconds) → object, or null
   // = keep the last picture. el = a <div> the size of vb. o: build, vb, a, fps, run (false = once), until (seconds). → stop()
@@ -2967,6 +2983,7 @@
     let raf = 0, last = t0;
     draw(t0);
     const loop = now => {
+      pace(now);
       if (now - last >= gap && slot(now, last, gap)) { last = now; draw(now); }
       if (o.until != null && (now - t0) / 1000 > o.until) { draw(t0 + o.until * 1000); return; }
       raf = root.requestAnimationFrame(loop);
@@ -3016,15 +3033,28 @@
     const cam = camera({ a: o.a == null ? .3 : o.a }), sf = surface(el, o.vb), gap = 1000 / (o.fps || 18) - 2, m = o.mind || mind();
     const still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let obj = null, key = '', was = null, list = [], last = -1e9, raf = 0;
+    // o.cache = how many bodies to keep: a body that was already built (the same pose, expression, turn and redraw) is used again. Only when
+    // everything make() looks at is in the key. o.onBody(obj): the body on the screen changed
+    const kept = o.cache ? new Map() : null;
     const frame = now => {
       const inp = o.input ? o.input() : {}, p = m(now, inp); let body = false;
       if (still) Object.assign(p, { blink: false, talk: 0 });
-      const k = [p.pose, p.expression, Math.round(p.rot * 40), inp.redraw, o.talkBody ? p.talk.toFixed(1) : ''].join('|');
-      if (!obj || k !== key || (MOVING[p.pose] && !(p.t > SETTLED[p.pose]))) { key = k; obj = o.make(Object.assign({}, inp, p)); list = facets(obj, cam); body = true; }
+      // with a cache, the first moments of a moving pose go in steps, so the next walk or jump finds them ready
+      const steps = kept && MOVING[p.pose] && p.t < 1.4; if (steps) p.t = Math.round(p.t * 20) / 20;
+      const k = [p.pose, p.expression, Math.round(p.rot * 40), inp.redraw, o.talkBody ? p.talk.toFixed(1) : '', steps ? p.t : ''].join('|');
+      if (!obj || k !== key || (MOVING[p.pose] && !steps && !(p.t > SETTLED[p.pose]))) {
+        const keep = kept && (steps || !MOVING[p.pose]), old = keep && kept.get(k); key = k; body = true;
+        if (old) { obj = old[0]; list = old[1]; if (obj.face) Object.assign(obj.face, { gaze: p.gaze, blink: p.blink, talk: p.talk, brows: p.brows }); }
+        else {
+          obj = o.make(Object.assign({}, inp, p)); list = facets(obj, cam);
+          if (keep) { list.keep = true; if (kept.size >= o.cache) kept.delete(kept.keys().next().value); kept.set(k, [obj, list]); }
+        }
+        if (o.onBody) o.onBody(obj);
+      }
       else if (obj.face) Object.assign(obj.face, { gaze: p.gaze, blink: p.blink, talk: p.talk, brows: p.brows });
       const f = face(obj, cam); if (body || f !== was) { was = f; sf.draw(list, f, now); }
     };
-    const loop = now => { raf = root.requestAnimationFrame(loop); if (now - last < gap || !slot(now, last, gap)) return; last = now; frame(now); };
+    const loop = now => { raf = root.requestAnimationFrame(loop); pace(now); if (now - last < gap || !slot(now, last, gap)) return; last = now; frame(now); };
     frame(root.performance.now());
     raf = root.requestAnimationFrame(loop);
     return () => { root.cancelAnimationFrame(raf); sf.stop(); };
@@ -3266,7 +3296,7 @@
   });
 
   const KICK_AT = .3;
-  const LP = { KICK_AT, mind, perform, live, frame, surface, paint, paintPolys, paintSvg, roundRect, picture, lookAt, hero, item, cast, character, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
+  const LP = { KICK_AT, slow: () => slowDevice, mind, perform, live, frame, surface, paint, paintPolys, paintSvg, roundRect, picture, lookAt, hero, item, cast, character, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
   root.LP = LP;
   useTheme('day');
 })(typeof window !== 'undefined' ? window : globalThis);
