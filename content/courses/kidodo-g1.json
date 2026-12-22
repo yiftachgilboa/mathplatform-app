@@ -470,7 +470,8 @@
   "lead": { "href": "/practices/shop.html", "keys": ["stairs", "elevator", "reduction", "descent", "inversion", "slide", "jumps", "elevators"] },
   "rotation": [
     { "href": "/practices/shop.html", "keys": "all" },
-    { "href": "/practices/pop.html", "keys": "all", "same": ["/practices/pop-elevators.html"] },
-    { "href": "/practices/pirates.html", "keys": "all", "same": ["/practices/pirates-add.html"] }
+    { "href": "/practices/magicduel.html", "keys": "all", "drill": true },
+    { "href": "/practices/pop.html", "keys": "all", "drill": true, "same": ["/practices/pop-elevators.html"] },
+    { "href": "/practices/pirates.html", "keys": "all", "drill": true, "same": ["/practices/pirates-add.html"] }
   ]
 }

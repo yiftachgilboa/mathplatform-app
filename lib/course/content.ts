@@ -29,8 +29,9 @@ export type Lesson = {
   stages: LessonStages
 }
 
-/** משחק בסבב של שלב 3 (lib/course/games.ts). keys = המפתחות שהוא יודע לשחק ('all' = כל מפתח שיש לו תרגילים); same = עמודים שהם אותו משחק */
-export type RotationGame = { href: string; keys: string[] | 'all'; same?: string[] }
+/** משחק בסבב של שלב 3 (lib/course/games.ts). keys = המפתחות שהוא יודע לשחק ('all' = כל מפתח שיש לו תרגילים); same = עמודים שהם אותו משחק;
+ * drill = רק תרגול, בלי ערך לימודי נוסף: בא אחרי המשחקים שמלמדים, לפי הסדר ברשימה */
+export type RotationGame = { href: string; keys: string[] | 'all'; same?: string[]; drill?: boolean }
 
 export type Avatar = { id: string; img: string; name: string }
 

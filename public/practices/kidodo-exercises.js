@@ -18,7 +18,7 @@ const GEN={
   // מעלית: small + big (jump to the big one and count on): up to 10, then up to 20
   elevator(i){const k=rand(1,3),big=i<3?rand(Math.max(k+1,4),10-k):rand(8,17),ans=big+k;return {text:PLUS(k,big),ans,opts:row(ans,1,2)}},
   // פירוק: N = a + ?   (N 3–6, then 7–10)
-  decomp(i){const N=i<3?rand(3,6):rand(7,10),a=rand(1,N-1),ans=N-a;return {text:`${N} = ${a} + ?`,ans,opts:row(ans,1,1).map(v=>Math.min(v,N))}},
+  decomp(i){const N=i<3?rand(3,6):rand(7,10),a=rand(1,N-1),ans=N-a;return {text:`${N} = ${a} + ?`,ans,opts:row(ans,1,1,N)}},
   // השלמה: the twin of 10 — 10 = a + ?   (a 5–9 first, then 1–4)
   twins(i){const a=i<3?rand(5,9):rand(1,4),ans=10-a;return {text:`10 = ${a} + ?`,ans,opts:row(ans,1,1)}},
   // הקטנה: no carrying — 1x + k, 2x + k, then tens + tens, 10x + k (or hundreds + hundreds)

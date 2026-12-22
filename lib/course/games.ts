@@ -1,5 +1,6 @@
 // המשחקים בשלב 3 (21.12.2026, יפתח): לכל שיעור רשימה, וכל אחד מהם משוחק פעם אחת לפני המבחן (הסבב: lib/course/track.ts).
-// הסדר: המשחק שלפני הראשי (lead), הראשי (stages.practice), ואז המשחקים שמתאימים למפתח (rotation) — הכול בקובץ הקורס.
+// הסדר (23.12.2026, יפתח): קודם המשחקים שמלמדים — לפני הראשי (lead), הראשי (stages.practice), והשאר שמתאימים למפתח (rotation) —
+// ואחריהם משחקי התרגול (drill ב-rotation), וקרב הקסמים ראשון ביניהם. ראשי שהוא רק תרגול (פיראטים, מפלצות) בא מיד אחרי הקרב. הכול בקובץ הקורס.
 // משחק שאינו הראשי מקבל ?key=<מפתח> ולוקח את התרגילים מ-public/practices/kidodo-exercises.js — רק המספרים משתנים.
 // משחק חדש = שורה ב-rotation (והמשחק קורא את key, ראו practices/README.md ״המשחקים של שיעור״).
 import type { Course, Lesson, RotationGame } from './content'
@@ -22,8 +23,13 @@ export function lessonGames(course: Course, lesson: Lesson): string[] {
   const key = exerciseKey(lesson)
   if (!key) return [main]
   const lead = course.lead?.keys.includes(key) ? [course.lead.href] : []
-  const more = (course.rotation ?? []).filter(g => (g.keys === 'all' || g.keys.includes(key)) && !g.same?.includes(main)).map(g => g.href)
-  return [...new Set([...lead, main, ...more])]
+  const fits = (course.rotation ?? []).filter(g => g.keys === 'all' || g.keys.includes(key))
+  const isMain = (g: RotationGame) => g.href === main || !!g.same?.includes(main)
+  const teach = fits.filter(g => !g.drill && !isMain(g)).map(g => g.href)
+  const [first, ...drills] = fits.filter(g => g.drill && !isMain(g)).map(g => g.href)
+  const mainDrill = fits.some(g => g.drill && isMain(g))
+  const order = mainDrill ? [...lead, ...teach, first, main, ...drills] : [...lead, main, ...teach, first, ...drills]
+  return [...new Set(order.filter(Boolean))]
 }
 
 /** איזה משחק עכשיו: הבא בסבב; כולם שוחקו (הילד בחר לשחק שוב) ← זה שהכי הרבה זמן לא שוחק. key = המפתח (הראשי משחק עם התרגילים שלו) */
