@@ -80,16 +80,18 @@ header{position:absolute;left:max(66px,calc(50% - 414px));top:10px;display:flex;
 @media(max-width:559px){.say{font-size:15px;padding:6px 11px}}
 @media(min-width:700px){.say{font-size:19px;padding:10px 16px}}
 
-/* the register's keys, at the bottom: two rows (1–5 ⌫, 6–0 ✓) */
+/* the register's keys, at the bottom: two rows (1–5 ⌫, 6–0 ✓); a phone below */
 .bottom{position:absolute;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;padding:8px 10px max(12px,env(safe-area-inset-bottom));background:#6F9E83;box-shadow:inset 0 4px 0 #82AE94}
 .pad{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;direction:ltr;width:min(100%,430px)}
-.key{height:52px;border-radius:14px;font-size:28px;font-weight:500;color:var(--ink);background:#F7F1E6;box-shadow:0 5px 0 #CDBFA6;transition:transform .08s}
+.key{height:52px;border-radius:14px;padding:0;font-size:28px;font-weight:500;color:var(--ink);background:#F7F1E6;box-shadow:0 5px 0 #CDBFA6;transition:transform .08s}
 .key:active,.key.down{transform:translateY(4px);box-shadow:0 1px 0 #CDBFA6}
 .key.ok{background:#2FA36B;color:#fff;box-shadow:0 5px 0 #22774e}
 .key.ok:active,.key.ok.down{box-shadow:0 1px 0 #22774e}
 .key.del{background:#E2E6EC;color:#5b6470;box-shadow:0 5px 0 #B9C0CA}
 .key:disabled{opacity:.55;cursor:default}
 .key svg{display:block;margin:auto}
+/* a phone: four in a row, three rows (1–4, 5–8, 9 0 ⌫ ✓), so the keys keep their size */
+@media(max-width:559px){.pad{grid-template-columns:repeat(4,1fr);width:min(100%,340px)}.key.del{order:1}.key.ok{order:2}.answers{min-height:172px}}
 @media(min-width:700px){.key{height:58px;font-size:30px}.pad{gap:10px;width:min(100%,480px)}}
 .answers{display:flex;justify-content:center;gap:12px;direction:ltr;min-height:112px;align-items:center}
 .ans{min-width:96px;height:68px;padding:0 14px;border-radius:18px;font-size:36px;font-weight:500;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.22);background:var(--c);box-shadow:0 6px 0 var(--d);transition:transform .1s;animation:popIn .4s cubic-bezier(.3,1.6,.5,1) both}
@@ -351,7 +353,7 @@ const WallBG=React.memo(function WallBG({W,H,top,cx,cw,end}){
 
 /* ---------- app ---------- */
 function App(){
-  const [custAway,setCustAway]=useState(true);    // wide screens: left of the products until it pays
+  const [custAway,setCustAway]=useState(true);    // left of the products until it pays
   const [cust,setCust]=useState(null);           // {d, x0 (where it walks from)}
   const [prods,setProds]=useState([]);           // [{id, k, price, slot, state: 'in'|'tobag'}]
   const [money,setMoney]=useState(null);         // the customer's money on the counter (the change lessons)
@@ -363,7 +365,7 @@ function App(){
   const [phase,setPhaseS]=useState('intro');     // intro | wait | ask | pay | win
   const [served,setServed]=useState(0),[coins,setCoins]=useState(0),[bumpN,setBumpN]=useState(0);
   const [bubble,setBubble]=useState(null);       // {who: 'hero'|'cust', text, n}
-  const [sound,setSound]=useState(true),[voice,setVoice]=useState(true),[musicV,setMusicV]=useState(true);
+  const [sound,setSound]=useState(true),[musicV,setMusicV]=useState(true);
   const [endStage,setEndStageS]=useState(null), endStageRef=useRef(null);
   const setEndStage=v=>{endStageRef.current=v;setEndStageS(v)};
   const [lidOpen,setLidOpen]=useState(false),[leaving,setLeaving]=useState(false),[chestHand,setChestHand]=useState(false),[padHand,setPadHand]=useState(false);
@@ -392,7 +394,9 @@ function App(){
   let regW=wide?Math.round(regW0*CFG.WIDE_REG):regW0;
   const ps=Math.round(Math.max(48,70*k));                // a product
   const tagF=Math.round(Math.max(18,26*k));
-  const slots=[custX-ps*1.05,custX+ps*.95];                 // where the two products stand (the money takes the second)
+  // where the two products stand (the money takes the second); a phone: up to the register, leaving the customer room on the left
+  const slotR=Math.round(regX-regW/2-ps*.4);
+  const slots=W<560?[slotR-ps*1.15,slotR]:[custX-ps*1.05,custX+ps*.95];
   const prodY=ctop+cdep*.55-ps;
   const bagW=Math.round(ps*1.7), bagH=Math.round(bagW*70/60), bagX=Math.round(custX+ps*.95), bagY=Math.round(ctop+cdep*.55-bagH);
   const pxu=unit/STAND_H;                                   // px for one unit of the library (a size-100 character standing = unit px)
@@ -405,7 +409,10 @@ function App(){
   // a customer: its standing body CFG.ABOVE above the counter, centred on custX
   const custSize=d=>{const h=Math.round(d.vb[3]*pxu), w=Math.round(d.vb[2]*pxu), sb=d.sb;
     return {bw:Math.round(sb[2]*pxu),w,h,top:Math.round(ctop-CFG.ABOVE*sb[3]*pxu-(sb[1]-d.vb[1])*pxu),dx:Math.round((sb[0]+sb[2]/2-d.vb[0])*pxu),st:Math.round((sb[1]-d.vb[1])*pxu),sh:Math.round(sb[3]*pxu),hand:[Math.round((sb[0]+sb[2]*.78-d.vb[0])*pxu),Math.round((sb[1]+sb[3]*.66-d.vb[1])*pxu)]}};
-  const cs0=cust?custSize(cust.d):null, custPX=custX+(wide&&custAway&&cs0?-Math.round(ps*1.6+cs0.bw*.5+6):0);   // where the customer stands now
+  const cs0=cust?custSize(cust.d):null;
+  // where the customer stands now: waiting for the sum, left of the products
+  const awayX=cs0?(wide?custX-Math.round(ps*1.6+cs0.bw*.5+6):Math.round(Math.max(cs0.bw*.34,slots[0]-ps*.5-cs0.bw*.5))):custX;
+  const custPX=custAway?awayX:custX;
   const geo=useRef({});geo.current={W,custX,custPX,ctop,wide};
 
   /* ---------- talk: a bubble by who talks; the question stays until it is answered ---------- */
@@ -419,7 +426,7 @@ function App(){
       let done=false,tm;const fin=()=>{if(done)return;done=true;clearTimeout(tm);if(finRef.current===fin)finRef.current=null;if(G.current.talkWho===who)G.current.talkWho=null;
         if(!keep)closeT.current=setTimeout(()=>{if(sayId.current===id)setBubble(null)},hold);res()};
       finRef.current=fin;
-      if(!(useVoice&&soundOn&&voiceOn&&hasTTS&&(heVoice||window.KidodoVoice))){tm=setTimeout(fin,900+text.length*55);return}
+      if(!(useVoice&&soundOn&&hasTTS&&(heVoice||window.KidodoVoice))){tm=setTimeout(fin,900+text.length*55);return}
       try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(toSpeech(text));u.voice=heVoice;u.lang=heVoice?heVoice.lang:'he-IL';u.rate=.95;
         if(who==='cust')u.pitch=CFG.MAN_PITCH;   // the customers: a man's voice; the hero: a woman's
         u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);tm=setTimeout(fin,9000)}catch(e){fin()}
@@ -505,7 +512,7 @@ function App(){
     setPhase('pay');g.custMood='happy';setTimeout(()=>{if(alive(run))setMode('keys')},700);
     if(tut.current){tut.current=false;KP.learn&&KP.learn('shop')}
     await wait(500);if(!alive(run))return;
-    if(geo.current.wide){g.custPose='walk';g.custRot=Math.PI/2;setCustAway(false);await wait(CFG.CUST_STEP_MS);if(!alive(run))return;g.custPose='stand';g.custRot=0;await wait(200);if(!alive(run))return}   // to its place, for the bag / the change
+    g.custPose='walk';g.custRot=Math.PI/2;setCustAway(false);await wait(CFG.CUST_STEP_MS);if(!alive(run))return;g.custPose='stand';g.custRot=0;await wait(200);if(!alive(run))return;   // to its place, for the bag / the change
     if(qq.op==='sub'){   // the money into the register, the change back to the customer
       const t=countRef.current.getBoundingClientRect(), b=boardRef.current.getBoundingClientRect();
       setMoney(m=>m&&{...m,state:'pull'});sfx.coins();await wait(CFG.REACH_BACK_MS);if(!alive(run))return;   // the hand pulls the coins back, slowly
@@ -611,7 +618,6 @@ function App(){
   function again(){doneReq.current=null;start()}
   function toggleMusic(){const v=!musicV;setMusicV(v);window.KidodoMusic&&KidodoMusic.set(v);audio()}
   function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v)hush()}
-  function toggleVoice(){const v=!voice;setVoice(v);voiceOn=v;audio();if(!v)hush()}
   if(/[?&]debug=1/.test(location.search))window.__shop={G:G.current,q:()=>G.current.q,phase:()=>G.current.phase,press,check,chooseOpt,mode:()=>mode,served:()=>served,coins:()=>coinsRef.current,end:()=>endStageRef.current,tapChest};
 
   // keyboard: digits, Backspace, Enter
@@ -676,7 +682,6 @@ function App(){
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
         <button data-hop="self" className="iconbtn" title="צלילים" aria-label="צלילים" onClick={toggleSound}><SpeakerIcon on={sound}/></button>
         <button data-hop="self" className="iconbtn" title="מוזיקה" aria-label="מוזיקה" aria-pressed={musicV} onClick={toggleMusic}><MusicIcon on={musicV}/></button>
-        <button data-hop="self" className="iconbtn" title="הקראה" aria-label="הקראה" aria-pressed={voice} onClick={toggleVoice}><VoiceIcon on={voice}/></button>
       </div>
       <header><div className="treasure" style={endStage==='done'?{visibility:'hidden'}:null}>
         <div className="pwrap"><div className="pbar" aria-label={`לקוחות: ${served} מתוך ${CFG.CUSTOMERS}`}><div className="pfill" style={{width:`${served/CFG.CUSTOMERS*100}%`}}/></div>
@@ -768,7 +773,7 @@ function numHe(n){
 const toSpeech=t=>t.replace(/־(?=\d)/g,'').replace(/־/g,' ').replace(/(\d+) שקלים/g,(m,x)=>(+x===1?'שקל אחד':`${+x<=10?UNITS_M[+x]:numHe(+x)} שקלים`)).replace(/\d+/g,m=>numHe(+m)).replace(/…/g,', ');
 
 /* ---------- sound: everything made in code (Web Audio), no files ---------- */
-let heVoice=null, actx=null, soundOn=true, voiceOn=true, noiseBuf=null;
+let heVoice=null, actx=null, soundOn=true, noiseBuf=null;
 const hasTTS=typeof window!=='undefined'&&'speechSynthesis' in window;
 function loadVoice(){try{const hv=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));heVoice=hv.find(v=>/hila|carmit|female|woman/i.test(v.name))||hv.find(v=>!/avri|asaf|male/i.test(v.name))||hv[0]||null}catch(e){}}
 if(hasTTS){loadVoice();try{speechSynthesis.onvoiceschanged=loadVoice}catch(e){}}
@@ -923,8 +928,6 @@ const StarIcon=({on})=>(<svg width="100%" height="100%" viewBox="0 0 100 96">
   <polygon points="50,52 29,58 20,94 50,74" fill={on?'#F2B21B':'#CDD3DC'}/></svg>);
 const SpeakerIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
   <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>{on?<><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></>:<><path d="M16 9l5 6"/><path d="M21 9l-5 6"/></>}</svg>);
-const VoiceIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-  <path d="M4 5h16v10H10l-4 4v-4H4z"/>{on?<><path d="M8 9h8"/><path d="M8 12h5"/></>:<path d="M3 3l18 18"/>}</svg>);
 const MusicIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
   <path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>{!on&&<path d="M3 3l18 18"/>}</svg>);
 const HandIcon=()=>(<svg width="44" height="62" viewBox="0 0 44 62" style={{display:'block'}}>
