@@ -13,6 +13,7 @@
 | ארט | `art/README.md` |
 | עיצוב וטקסט | `design/README.md` · `docs/voice.md` |
 | החנות | `docs/course/shop-plan.md` |
+| סיפור המסגרת של הקורס | `docs/course/story-plan.md` |
 | טבלאות, RLS, OAuth, SDK, כניסת ילד, לוח הילד, ספרון | `docs/platform.md` |
 | משחק SDK חדש | skill `new-game` · רשימה: `docs/GAMES_CATALOG.md` |
 | עמוד במתיקה (לוח, הורה) | `THEME_RULES.md` |
