@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בדיקה — הדמויות החדשות והפריטים שלהן</title>
+<style>
+  body { margin: 0; padding: 12px; font-family: system-ui, "Segoe UI", Arial, sans-serif; color: #33373b; background: #e6f6f6; }
+  h1 { font-size: 20px; margin: 4px 0; } h2 { font-size: 17px; margin: 18px 0 8px; } p { margin: 0 0 10px; font-size: 14px; }
+  .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .big { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  figure { margin: 0; background: #fff; border-radius: 14px; padding: 8px 8px 6px; text-align: center; font-size: 14px; }
+  canvas { width: 100%; height: 150px; object-fit: contain; display: block; } .big canvas { height: 270px; }
+</style>
+</head>
+<body>
+<h1>הדמויות החדשות (מחכות לאישור)</h1>
+<p>כל דמות היא מראה של <code>LP.hero</code> (<code>LP.cast</code>), וכל חלק שלה הוא פריט בחנות. <code>?rot=.8</code> · <code>?pose=cheer</code> · <code>?only=shoes</code></p>
+<div id="out"></div>
+<script src="../lowpoly.js"></script>
+<script>
+const Q = new URLSearchParams(location.search), rot = +(Q.get('rot') || -.25), pose = Q.get('pose') || 'stand', only = Q.get('only');
+const KINDS = { hair: ['long', 'braids', 'pony', 'bun', 'curly', 'mane', 'wild'], pants: ['tutu', 'gown', 'puffy', 'shorts', 'fur', 'belt'], shoes: ['sneakers', 'boots', 'cleats', 'winged', 'curl', 'ballet', 'fluffy', 'paws'],
+  shirt: ['robe', 'hunter', 'ruffle', 'fluff', 'jersey', 'emblem'], hat: ['horns', 'unicorn', 'robin', 'tiara', 'bow'], beard: ['long', 'full', 'goatee', 'mustache'], glasses: ['sun', 'mask', 'eye'],
+  back: ['cape', 'wings', 'quiver', 'tail'], held: ['staff', 'orb', 'wand', 'ribbon', 'bow', 'ball', 'club', 'shield'] };
+const COLORS = ['#ef5c55', '#f58b2e', '#f2c431', '#4fae55', '#2aa8a0', '#4776c0', '#8a5fc4', '#ee77ab'], out = document.getElementById('out');
+const fig = (grid, name, obj, h) => { const f = document.createElement('figure'); f.append(LP.picture(obj, { h, a: .25, pad: .04 }).canvas, name); grid.append(f); };
+const grid = (title, big) => { const h = document.createElement('h2'), g = document.createElement('div'); h.textContent = title; g.className = big ? 'g big' : 'g'; out.append(h, g); return g; };
+if (!only) { const g = grid('דמויות', true); for (const id in LP.cast) fig(g, LP.cast[id].name, LP.character(id, { pose, t: .2, rot }), 270); }
+let n = 0;
+for (const slot in KINDS) if (!only || only === slot) { const g = grid(slot); KINDS[slot].forEach(kind => { const w = { kind, color: COLORS[n++ % 8] };
+  fig(g, kind, LP.hero({ [slot]: w }, { pose, t: .2, rot }), 150); if (slot !== 'glasses') fig(g, kind + ' — לבד', LP.item(slot, w), 150); }); }
+</script>
+</body>
+</html>

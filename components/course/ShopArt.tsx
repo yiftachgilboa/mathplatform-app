@@ -1,3 +1,5 @@
+import LowPoly from './LowPoly'
+
 // ציורי החנות בקוד (SVG שטוח): מטבע, אייקון לכל פריט ואייקון החנות. זמני — עד שנבחר עיצוב לחנות.
 
 export function CoinIcon({ size = 24 }: { size?: number }) {
@@ -10,8 +12,20 @@ export function CoinIcon({ size = 24 }: { size?: number }) {
   )
 }
 
-/** אייקון שטוח לפריט, בצבע שלו */
+// פריטים שיש להם אייקון שטוח; כל השאר מצוירים מהספרייה עצמה (LP.item), בדיוק כמו על הדמות
+const FLAT = new Set(['stripes', 'coat', 'round', 'square', 'patch', 'sun', 'mask', 'eye', 'cap', 'party', 'crown', 'tricorn', 'bandana', 'fedora', 'wizard', 'bear', 'fox', 'rabbit'])
+/* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
+function Item3D({ slot, kind, color }: { slot: string; kind: string; color: string }) {
+  const make = (LP: any) => LP.item(slot, { kind, color })
+  return <LowPoly tilt={.25} dep={slot + kind + color} build={make} viewBox={LP => {
+    const b = LP.bounds(LP.facets(make(LP), LP.camera({ a: .25 }))), s = Math.max(b.w, b.h) * 1.04
+    return [b.x + b.w / 2 - s / 2, b.y + b.h / 2 - s / 2, s, s].join(' ')
+  }} />
+}
+
+/** אייקון לפריט, בצבע שלו */
 export function ItemArt({ slot, kind, color }: { slot: string; kind?: string; color: string }) {
+  if (kind && !FLAT.has(kind)) return <Item3D slot={slot} kind={kind} color={color} />
   const shade = <g fill="#000" opacity=".13">{
     slot === 'shirt' && kind !== 'coat' ? <path d="M60 24v78H34V56l-14 8-10-22 30-18z" />
       : slot === 'pants' ? <path d="M60 20v22l-8 62H28l4-84z" />
@@ -42,6 +56,19 @@ export function ItemArt({ slot, kind, color }: { slot: string; kind?: string; co
   else if (slot === 'glasses' && kind === 'patch') body = (<>   {/* רטייה של פיראטים */}
     <path d="M8 34l104 34" stroke={dark} strokeWidth="6" strokeLinecap="round" />
     <ellipse cx="70" cy="62" rx="26" ry="22" fill={color} /><ellipse cx="62" cy="54" rx="7" ry="5" fill="#fff" opacity=".35" />
+  </>)
+  else if (slot === 'glasses' && kind === 'sun') body = (<>   {/* משקפי שמש */}
+    <path d="M6 44h108" stroke={color} strokeWidth="9" strokeLinecap="round" />
+    <path d="M10 44h44q0 36-22 36T10 44zM66 44h44q0 36-22 36T66 44z" fill={dark} stroke={color} strokeWidth="8" strokeLinejoin="round" />
+    <path d="M22 52h12l-8 16zM78 52h12l-8 16z" fill="#fff" opacity=".28" />
+  </>)
+  else if (slot === 'glasses' && kind === 'mask') body = (<>   {/* מסכת גיבורים */}
+    <path d="M4 30q30 14 56 12 26 2 56-12-2 52-34 54-14 0-22-16-8 16-22 16Q6 82 4 30z" fill={color} strokeLinejoin="round" />
+    <ellipse cx="36" cy="58" rx="13" ry="12" fill="#fff" /><ellipse cx="84" cy="58" rx="13" ry="12" fill="#fff" /><path d="M60 42v26q-8 16-22 16Q6 82 4 30q30 14 56 12z" fill="#000" opacity=".1" />
+  </>)
+  else if (slot === 'glasses' && kind === 'eye') body = (<>   {/* עין אחת גדולה */}
+    <ellipse cx="60" cy="60" rx="42" ry="48" fill="#fff" stroke={dark} strokeWidth="9" /><ellipse cx="60" cy="62" rx="27" ry="32" fill={color} />
+    <ellipse cx="60" cy="62" rx="15" ry="19" fill={dark} /><circle cx="68" cy="50" r="7" fill="#fff" />
   </>)
   else if (slot === 'glasses') body = (
     <g fill={color} fillOpacity=".22" stroke={color} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round">
