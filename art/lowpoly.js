@@ -826,6 +826,7 @@
     return obj;
   };
   // small bird: egg body, head, beak, wings, fan tail, thin legs; hops and pecks
+  // o.fly: in the air, wings open (o.flap = the phase of the wings, default by t), legs hanging down to hold something under it
   make.bird = function (o) {
     const S = o.size || 80, seed = o.seed || 1, t = o.t || 0, rand = rng(seed * 83), d = clampD(o.detail == null ? 1 : o.detail);
     const fur = o.mat || mat.birdBlue, hop = Math.max(0, Math.sin(t * 5)) * (Math.sin(t * 1.3) > .3 ? .12 * S : 0), meshes = [];
@@ -834,7 +835,8 @@
     const B = big
       ? { zc: .3, body: [.17, .2, .17], hc: [-.06, .33], hr: [.3, .28, .28], peck: .05, beak: [.2, .6, .14], wing: [.05, .17, .11, .17], hipZ: .13, tail: [.14, .34, .3, .09] }
       : { zc: .42, body: [.22, .3, .23], hc: [-.22, .22], hr: [.15, .15, .14], peck: .12, beak: [.11, .27, .05], wing: [.05, .24, .13, .2], hipZ: .18, tail: [.24, .5, .14, .07] };
-    const zc = S * B.zc + hop, peck = Math.max(0, Math.sin(t * 1.3 + 2)) * .5;
+    const fly = !!o.fly, flap = Math.sin(o.flap == null ? t * 9 : o.flap);
+    const zc = fly ? S * .5 : S * B.zc + hop, peck = fly ? 0 : Math.max(0, Math.sin(t * 1.3 + 2)) * .5;
     const body = icosphere(d, fur, seed * 83 + 1).jitter(.05, rand).scale(S * B.body[0], S * B.body[1], S * B.body[2]).move(0, 0, zc);
     body.patch = { mat: o.belly || mat.birdBelly, dir: [0, -.6, -.8], th: .35 };
     const hc = [0, S * B.hc[0], zc + S * B.hc[1] - peck * S * B.peck];
@@ -843,7 +845,16 @@
     const beak = limb([0, hc[1] - S * B.beak[0], hc[2] - S * .03], [0, hc[1] - S * B.beak[1], hc[2] - S * .06 - peck * S * .05], S * B.beak[2], S * .005, mat.beak, seed * 83 + 3, 4);
     beak.bias = S * .1;
     meshes.push(body, head, beak);
-    [-1, 1].forEach((sx, i) => {
+    if (fly) [-1, 1].forEach((sx, i) => {
+      // an open wing: two flat pieces from the shoulder, the outer one follows a little later
+      const sh = [sx * S * .13, S * .05, zc + S * .05], a = .12 + flap * .5, L = S * .27, el = [sh[0] + sx * Math.cos(a) * L, sh[1] + S * .02, sh[2] + Math.sin(a) * L];
+      const wing = (at, ang, rx, ry, k) => { const w = icosphere(1, fur, seed * 83 + k + i).scale(rx, ry, S * .05).move(rx * .8, 0, 0).rotY(ang); if (sx < 0) { w.v = w.v.map(q => [-q[0], q[1], q[2]]); w.f.forEach(f => { const x = f[1]; f[1] = f[2]; f[2] = x; }); } return w.move(at[0], at[1], at[2]); };
+      meshes.push(wing(sh, a, S * .18, S * .13, 4), wing(el, a * .5 - .15 + flap * .15, S * .13, S * .09, 14));
+      const hip = [sx * S * .09, 0, zc - S * .15], ft = [sx * S * .12, -S * .03, zc - S * .37];
+      meshes.push(limb(hip, ft, S * .022, S * .018, mat.beak, seed * 83 + 6 + i, 4));
+      [-1, 0, 1].forEach((k, j) => meshes.push(limb(ft, [ft[0] + k * S * .045, ft[1] - S * .06, ft[2] - S * .055], S * .017, S * .01, mat.beak, seed * 83 + 20 + i * 3 + j, 4)));
+    });
+    else [-1, 1].forEach((sx, i) => {
       const w = icosphere(0, fur, seed * 83 + 4 + i).scale(S * B.wing[0], S * B.wing[1], S * B.wing[2]).move(sx * S * B.wing[3], S * .04, zc + S * .03);
       w.bias = S * .02; meshes.push(w);
       const hip = [sx * S * .07, S * .02, zc - S * B.hipZ], ft = [sx * S * .07, -S * .02, Math.max(0, hop - S * .0) + S * .015];
