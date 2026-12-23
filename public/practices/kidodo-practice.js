@@ -180,7 +180,8 @@
   var cloud = (function () {
     var on = null, el = null, cur = null, queue = [], unlocked = false
     window.KidodoVoice = { on: null }
-    var ready = fetch('/api/tts').then(function (r) { return r.ok ? r.json() : { on: false } })
+    // KidodoDraft: a page whose words are not final (story.html) — the device's voice, and nothing is noted for recording
+    var ready = (window.KidodoDraft ? Promise.resolve({ ok: false }) : fetch('/api/tts')).then(function (r) { return r.ok ? r.json() : { on: false } })
       .then(function (j) { on = !!(j && j.on) }, function () { on = false })
       .then(function () { window.KidodoVoice.on = on; if (!on) window.KidodoVoice = null })
     var HE = /[א-ת]/

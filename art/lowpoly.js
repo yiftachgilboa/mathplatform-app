@@ -3339,18 +3339,9 @@
     return { meshes: out, ordered: true, x: o.x || 0, y: o.y || 0, z: o.z || 0 };
   };
   }
-  // a theme with its colour taken out: k = 0 grey ... 1 the theme itself. Returns the name for useTheme
-  function fadeTheme(k, name = 'day') {
-    const id = name + '~' + k.toFixed(2), T = themes[name]; if (themes[id]) return id;
-    const fade = c => { const [r, g, b] = hex2rgb(c), l = (.3 * r + .59 * g + .11 * b) * .86 + 26, w = [l * .97, l, l * 1.02]; return rgb2hex([r, g, b].map((v, i) => w[i] + (v - w[i]) * k)); };
-    const t = { sky: T.sky.map(fade), mat: {} };
-    for (const f of ['fog', 'sun', 'glow', 'shadow']) t[f] = fade(T[f]);
-    for (const m in T.mat) t.mat[m] = material(T.mat[m].stops.map(s => fade(rgb2hex(s))), T.mat[m].v);
-    themes[id] = t; return id;
-  }
 
   const KICK_AT = .3;
-  const LP = { KICK_AT, fadeTheme, slow: () => slowDevice, mind, perform, live, frame, surface, paint, paintPolys, paintSvg, roundRect, picture, lookAt, hero, item, cast, character, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
+  const LP = { KICK_AT, slow: () => slowDevice, mind, perform, live, frame, surface, paint, paintPolys, paintSvg, roundRect, picture, lookAt, hero, item, cast, character, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
   root.LP = LP;
   useTheme('day');
 })(typeof window !== 'undefined' ? window : globalThis);

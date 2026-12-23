@@ -405,7 +405,7 @@ function explode(host: HTMLElement, b: BItem, Y: number) {
  * חיה (הדמות והעצמים שעומדים לפניה, canvas קטנים) ועליונה (ערפל, אזורי לחיצה). המצלמה זזה ב-transform של CSS.
  * אסור להחזיר את השכבה הקבועה ל-svg בדף: ~10 אלף אלמנטים תקעו את הדף גם בלי תנועה.
  */
-export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, paused = false, startLabel, onStart, hand = false, onArrive, onNext, kinds, kind, buildKey, enterRef }: {
+export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, paused = false, startLabel, onStart, hand = false, onArrive, onNext, kinds, kind, buildKey, enterRef, portal = false, onPortal }: {
   steps: number
   /** השיעור של כל תחנה שכבר עברנו (worlds[steps] = התחנה הנוכחית) */
   worlds: string[]
@@ -417,6 +417,9 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   label: string
   /** פעילות פתוחה מעל המפה: בלי לולאת ציור */
   paused?: boolean
+  /** נפתח פורטל מאחורי התחנה והדמות יוצאת ממנו (אחרי הסיפור); onPortal = יצאה, והפורטל נסגר */
+  portal?: boolean
+  onPortal?: () => void
   /** לחיצה על התחנה הנוכחית (או על הדמות) = מתחילים את השלב */
   startLabel: string
   onStart?: () => void
@@ -536,6 +539,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   // ---- הדמות, החיות והעצמים שלפניהן: לולאה אחת, בלי רינדור של React בכל פריים ----
   const pausedRef = useRef(paused)
   useEffect(() => { pausedRef.current = paused })
+  const portalRef = useRef(portal), onPortalRef = useRef(onPortal), portalEl = useRef<HTMLDivElement>(null)
+  useEffect(() => { portalRef.current = portal; onPortalRef.current = onPortal })
   const blds = useRef(new Map<number, BItem>())
   /** עבודת הכנה מחכה שהדמות תגיע: באמצע ההליכה היא תוקעת אותה */
   const afterWalk = (fn: () => void) => {
@@ -595,6 +600,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     })
 
     const t0 = performance.now()
+    let portalAt = 0
     let raf = 0, last = 0, from = pos.current, walkStart = 0, wave = 0
     const camFrom = { x: camX.current ?? focusRef.current.x, y: (cam.current ?? focusRef.current.y - H / 2) + H / 2 }   // מאיפה המצלמה יוצאת
     let yaw: number | null = null
@@ -641,7 +647,16 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
       else if (wave && now - wave < 1800) { pose = 'wave'; expression = 'joy' }
       pos.current = u
       let x = px(u), y = py(u), rotOv: number | null = null
-      const hs = 1, ho = 1
+      let hs = 1, ho = 1
+      if (portalRef.current && !still) {   // הפורטל נפתח (עד 600), הדמות קופצת ממנו קדימה אל התחנה (עד 1500), והוא נסגר
+        if (shown.current?.key === landKey || now - t0 > 4000) portalAt ||= now
+        const dt = portalAt ? now - portalAt : 0, k = Math.max(0, Math.min(1, (dt - 700) / 800))
+        hs = .15 + .85 * k; ho = dt > 700 ? 1 : 0
+        y -= (1 - k) * 46 + Math.sin(k * Math.PI) * 26
+        if (k > 0) { pose = k < 1 ? 'jump' : 'cheer'; expression = 'joy'; rotOv = 0 }
+        if (portalEl.current) portalEl.current.dataset.open = portalAt && dt < 1900 ? '1' : ''
+        if (dt > 2500) { portalRef.current = false; onPortalRef.current?.() }
+      } else if (portalRef.current) { portalRef.current = false; onPortalRef.current?.() }
       if (en) {
         const e: En = en, dt = now - e.t0
         if (e.phase === 'walk') {
@@ -934,6 +949,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
         <div ref={staticRef} aria-hidden />
         {/* המבנים: מתחת לדמות, מעל הנוף. נראים יחד עם הנוף (אחרי שהכול מוכן) */}
         <div ref={bldRef} className="m-bld" style={{ opacity: loaded ? 1 : 0 }} aria-hidden />
+        {portal && <div ref={portalEl} className="m-portal" style={{ left: px(steps) * scale, top: (py(steps) - 6 - Y0) * scale, width: 88 * scale }} aria-hidden>{PORTAL}</div>}
         {/* חיה: הטבעת, הדמות, החיות והעצמים שלפניהן */}
         <div ref={liveRef} className="m-live" />
         {/* עליונה: ערפל, אצבע, אזורי לחיצה */}
@@ -987,3 +1003,19 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     </div>
   )
 }
+
+/** הפורטל של הסיפור ושל משחק החלל (practices/portals.html) */
+const PORTAL = (
+  <svg viewBox="-50 -80 100 160">
+    <defs>
+      <radialGradient id="m-pg"><stop offset="0" stopColor="#8b6cff" stopOpacity=".75" /><stop offset=".6" stopColor="#8b6cff" stopOpacity=".25" /><stop offset="1" stopColor="#8b6cff" stopOpacity="0" /></radialGradient>
+      <radialGradient id="m-pi"><stop offset="0" stopColor="#090520" /><stop offset=".65" stopColor="#3e2f76" /><stop offset="1" stopColor="#8b6cff" /></radialGradient>
+    </defs>
+    <ellipse rx="50" ry="80" fill="url(#m-pg)" /><ellipse rx="30" ry="52" fill="url(#m-pi)" />
+    <g transform="scale(.6,1)">
+      <circle className="turn" r="52" fill="none" stroke="#c5b6ff" strokeWidth="7" strokeDasharray="34 20" strokeLinecap="round" />
+      <circle className="turn back" r="40" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="4" strokeDasharray="14 26" strokeLinecap="round" />
+    </g>
+    <ellipse rx="31" ry="53" fill="none" stroke="#c5b6ff" strokeWidth="3.5" />
+  </svg>
+)

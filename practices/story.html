@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kidodo · הסיפור</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
+<script>window.KidodoDraft=true /* the words are not final: the device's voice, and nothing is noted for recording */</script>
+<script src="/practices/kidodo-practice.js"></script>
+<script src="../art/lowpoly.js"></script>
+<style>
+:root{--ink:#33373b;--kblue:#176fbe}
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden;height:100%}
+body{font-family:Rubik,system-ui,sans-serif;color:var(--ink);background:#bfe8ec;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+.app{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}
+.stage{position:absolute;inset:0;transition:transform .9s cubic-bezier(.4,0,.2,1),transform-origin .9s cubic-bezier(.4,0,.2,1)}
+.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.side{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:90}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--kblue);background:#F4F8FF;box-shadow:0 4px 0 rgba(23,111,190,.22)}
+.who{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.who.out{visibility:hidden}
+.shadow{position:absolute;left:0;top:0;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(20,50,40,.38),rgba(20,50,40,0));will-change:transform}
+.talk{position:absolute;z-index:32;background:#fff;border-radius:14px;padding:10px 16px;font-size:20px;font-weight:500;line-height:1.35;text-align:center;text-wrap:balance;box-shadow:0 4px 0 rgba(22,62,107,.2);transform-origin:var(--tx) 100%;animation:talkIn .3s cubic-bezier(.3,1.5,.5,1) both;pointer-events:none}
+.talk::after{content:'';position:absolute;top:calc(100% - 1px);left:calc(var(--tx) - 9px);border:9px solid transparent;border-top:13px solid #fff;border-bottom:0}
+@keyframes talkIn{from{transform:scale(.5);opacity:0}}
+.picks{position:absolute;left:12px;right:12px;z-index:40;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.pick{--c:14px;min-height:56px;padding:8px 22px 13px;font-size:20px;font-weight:500;background:#fff;box-shadow:inset 0 -5px 0 #BFE8EC;animation:talkIn .3s cubic-bezier(.3,1.5,.5,1) both;
+  clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+.portalb{position:absolute;padding:0;background:none;line-height:0;transform-origin:50% 100%}
+.portal{display:block;overflow:visible;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.3,1.5,.5,1)}
+.portal.shut{transform:scale(0)}
+.portal .swirl{animation:spin 2.4s linear infinite}
+.portal .swirl.rev{animation-direction:reverse;animation-duration:1.6s}
+.portal .core{animation:corePulse 1.4s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes corePulse{to{opacity:.75}}
+.hand{position:absolute;z-index:60;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(20,40,60,.4));animation:handTap 1s ease-in-out infinite}
+@keyframes handTap{0%,100%{transform:translateY(14px)}45%{transform:translateY(0) scale(.94)}}
+.flash{position:absolute;z-index:80;width:20px;height:20px;margin:-10px;border-radius:50%;background:#EDE9FF;pointer-events:none;animation:flash .75s ease-in both}
+@keyframes flash{from{transform:scale(0)}to{transform:scale(260)}}
+.gate{position:absolute;inset:0;z-index:85;width:100%;display:grid;place-items:center;background:none}
+.gate span{width:96px;height:96px;border-radius:50%;background:#fff;color:var(--kblue);display:grid;place-items:center;box-shadow:0 6px 0 rgba(23,111,190,.22)}
+@media(max-width:600px){.talk,.pick{font-size:18px}.picks{flex-direction:column;gap:8px}.pick{width:100%}}
+@media(prefers-reduced-motion:reduce){.stage{transition:none}.portal .swirl,.portal .core,.hand{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+/* The story, first screen (a concept, docs/course/story-plan.md): a live comic in the frame of the games. Three characters talk and move, the
+   child answers once, and a portal takes the hero to the map — where the hand shows the shop. ?debug=1 → window.__story */
+const {useState,useEffect,useLayoutEffect,useRef,useMemo}=React;
+const KP=window.KidodoPractice,A_OBJ=.3,PORTAL='#8b6cff';
+let LOOK=KP.look()||{};
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=k=>k<.5?2*k*k:1-(-2*k+2)**2/2;
+
+/* ---------- the words. who, text; the acts between them are in play() ---------- */
+const T={
+  hello:'הגעתם בזמן. אני יערה, ואני שומרת על הפורטלים.',
+  stones:'שתים עשרה אבני כוח מפוזרות בין העולמות. מי שאוסף את כולן, פותח את השער האחרון.',
+  enter:'אז השער שלי. אני אפרור, הקוסם הגדול בעולם.',
+  picks:[{say:'אנחנו נאסוף אותן קודם.',back:'אתם? אין לכם אפילו חפץ קסום אחד.'},
+    {say:'מה יש מאחורי השער?',back:'לא אגלה. וחוץ מזה, אין לכם אפילו חפץ קסום אחד.'}],
+  bye:'ניפגש בסוף. אני אגיע ראשון.',
+  lost:'הפורטל בצד השני. ידעתי.',
+  right:'בעניין החפץ הוא צודק.',
+  shop:'כנסו לחנות, ותשיגו לנו חפץ קסום שיעזור לנו.',
+  go:'הפורטל מוכן. לחצו עליו.',
+};
+/* the size of every character: one box for all its poses */
+const build=id=>id==='hero'?p=>LP.hero(LOOK,{size:100,...p}):p=>LP.character(id,{...p,size:100});
+const REST={hero:'happy',huntress:'happy',aphror:'squint'};
+function boxOf(id){const cam=LP.camera({a:A_OBJ});let x0=0,y0=0,x1=0,y1=0;
+  for(const pose of ['stand','cheer','walk','scared'])for(const rot of [-.8,.8]){const b=LP.bounds(LP.facets(build(id)({pose,t:.2,rot,expression:'happy'}),cam));x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)}
+  const w=Math.max(-x0,x1)+3;const top=-LP.bounds(LP.facets(build(id)({pose:'stand',t:0,rot:0}),cam)).y;return Object.assign([-w,y0-3,w*2,y1-y0+6],{top})}   // top = the head of the one who stands
+
+/* ---------- the place: a clearing between trees ---------- */
+const Place=React.memo(function Place(){
+  const html=useMemo(()=>{
+    LP.useTheme('day');const cam=LP.camera({ox:600,oy:600}),M=LP.make;
+    let s=LP.scenes.meadow({id:'sty',clear:[-200,1400]})+LP.draw(M.island({rx:1100,ry:600,depth:700,seed:31}),cam);
+    const trees=[[-330,150,200,'round'],[345,165,205,'pine'],[-450,40,235,'pine'],[470,60,235,'round'],[-190,255,160,'pine'],[-560,150,235,'tall'],[570,170,240,'pine'],[30,290,150,'round'],[190,270,165,'pine'],[-640,-30,230,'round'],[660,-10,235,'tall'],[-540,-150,58,'bush'],[545,-150,56,'bush']]
+      .map(([x,y,size,kind],i)=>{const o={x,y,size,seed:40+i*3,detail:0};return {y,o:kind==='pine'?M.pine(o):kind==='bush'?M.bush(o):M.tree({...o,kind})}}).sort((a,b)=>b.y-a.y);
+    s+=`<g fill="${LP.theme.shadow}" opacity=".3">${trees.map(t=>LP.castShadow(t.o,cam)).join('')}</g>`+trees.map(t=>LP.drawLayered(t.o,cam)).join('');
+    return s},[]);
+  return <svg className="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{__html:html}}/>;
+});
+/* the portal of the space game (practices/portals.html); the same one opens on the map (components/course/WorldMap.tsx) */
+const Portal=React.memo(function Portal({w,open}){
+  const light='#c5b6ff',deep='#3e2f76';
+  return <svg className={'portal'+(open?'':' shut')} width={w} height={w*1.6} viewBox="-50 -80 100 160" aria-hidden="true">
+    <defs><radialGradient id="pg"><stop offset="0" stopColor={PORTAL} stopOpacity=".75"/><stop offset=".6" stopColor={PORTAL} stopOpacity=".25"/><stop offset="1" stopColor={PORTAL} stopOpacity="0"/></radialGradient>
+      <radialGradient id="pi"><stop offset="0" stopColor="#090520"/><stop offset=".65" stopColor={deep}/><stop offset="1" stopColor={PORTAL}/></radialGradient></defs>
+    <ellipse rx="50" ry="80" fill="url(#pg)"/><ellipse className="core" rx="30" ry="52" fill="url(#pi)"/>
+    <g transform="scale(.6,1)"><g className="swirl"><circle r="52" fill="none" stroke={light} strokeWidth="7" strokeDasharray="34 20" strokeLinecap="round"/></g>
+      <g className="swirl rev"><circle r="40" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="4" strokeDasharray="14 26" strokeLinecap="round"/></g></g>
+    <ellipse rx="31" ry="53" fill="none" stroke={light} strokeWidth="3.5"/></svg>;
+});
+/* a living character: g.a[id] says what it does now, the library keeps it alive */
+function Actor({id,vb,unit,g}){
+  const ref=useRef(null);
+  useEffect(()=>LP.perform(ref.current,{vb,a:A_OBJ,fps:24,make:build(id),mind:LP.mind({acts:id==='hero'?undefined:[{expression:'joy',ms:1300}]}),input:()=>{
+    const s=g.current,a=s.a[id],to=s.lookAt(id),d=to==null?0:to-a.x;
+    return {look:to==null?null:[clamp(d/(s.hs*1.5),-1,1),0],talking:s.talking===id,pose:a.pose||'stand',expression:a.expression||REST[id],
+      rot:a.rot!=null?a.rot:clamp(d/(s.hs*3),-.45,.45),idle:s.waiting&&id==='hero',mood:s.talking===id?'happy':'calm'}}}),[]);
+  return <div ref={ref} data-lp="" style={LP.frame(vb,vb[2]*unit,vb[3]*unit)}/>;
+}
+
+function App(){
+  const [[W,H],setSize]=useState([innerWidth,innerHeight]);
+  const [gate,setGate]=useState(()=>{try{const u=(KP.embedded?parent:window).navigator.userActivation;return !!u&&!u.hasBeenActive}catch(e){return true}});
+  const [talk,setTalk]=useState(null),[picks,setPicks]=useState(false),[open,setOpen]=useState(false),[hand,setHand]=useState(false),[flash,setFlash]=useState(false);
+  const [zoom,setZoom]=useState(null),[sound,setSound]=useState(true),[musicV,setMusicV]=useState(()=>!window.KidodoMusic||KidodoMusic.on!==false);
+  const vbs=useMemo(()=>({hero:boxOf('hero'),huntress:boxOf('huntress'),aphror:boxOf('aphror')}),[]);
+  const hs=Math.min(H*.27,W*(W<600?.23:.2),200),unit=hs/100,floor=Math.round(H*(W<600?.7:.76)),pw=hs*1.15;
+  const SPOT={hero:W*.85,huntress:W*.62,aphror:W*.37,portal:Math.max(pw*.5+4,W*.13)};
+  const els={hero:useRef(null),huntress:useRef(null),aphror:useRef(null)},shs={hero:useRef(null),huntress:useRef(null),aphror:useRef(null)};
+  const g=useRef(null);
+  if(!g.current)g.current={run:0,a:{hero:{x:W*1.2,out:true},huntress:{x:SPOT.huntress},aphror:{x:-W*.2,out:true}},talking:null,to:null,mover:null,waiting:false,skip:null,pick:null,
+    // where to look: at whoever moves, then at whoever talks; the one who talks looks at the one spoken to; while waiting — at the portal
+    lookAt(id){const s=g.current;if(s.mover&&s.mover!==id)return s.a[s.mover].x;if(s.talking&&s.talking!==id)return s.a[s.talking].x;if(s.talking===id)return s.to==null?null:s.a[s.to].x;if(s.waiting&&id!=='hero')return s.SPOT.portal;return null}};
+  Object.assign(g.current,{W,H,hs,floor,SPOT});
+
+  /* a character's place: x, height above the ground, size, how far back it walks */
+  function put(id){const s=g.current,a=s.a[id],vb=vbs[id],u=s.hs/100,el=els[id].current,sh=shs[id].current;if(!el)return;
+    const k=a.k==null?1:a.k,y=s.floor-(a.back||0)*s.hs*.22;
+    el.style.transform=`translate(${a.x+vb[0]*u}px,${y-(a.up||0)+vb[1]*u}px) scale(${k})`;el.style.transformOrigin=`${-vb[0]*u}px ${-vb[1]*u}px`;el.style.zIndex=a.back?4:10;el.classList.toggle('out',!!a.out);
+    sh.style.transform=`translate(${a.x-s.hs*.3}px,${y-7}px) scale(${k})`;sh.style.opacity=a.out?0:1-Math.min(1,(a.up||0)/s.hs)}
+  useLayoutEffect(()=>{const s=g.current;if(s.W0&&s.W0!==W)for(const id in s.a)s.a[id].x*=W/s.W0;s.W0=W;for(const id in s.a)put(id)},[W,H]);
+  useEffect(()=>{const f=()=>setSize([innerWidth,innerHeight]);addEventListener('resize',f);return()=>removeEventListener('resize',f)},[]);
+
+  const tween=(ms,f)=>new Promise(res=>{const run=g.current.run,t0=performance.now();const step=()=>{if(g.current.run!==run)return res();const k=Math.min(1,(performance.now()-t0)/ms);f(k);k<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)});
+  /* walks to x (a part of the width, so it holds when the window changes size) */
+  async function walk(id,x,ms,o={}){const s=g.current,a=s.a[id],f0=a.x/s.W,f1=x/s.W,dir=f1>f0?1:-1;Object.assign(a,{pose:'walk',rot:dir*.95,out:false,back:o.back||0,...(o.expression?{expression:o.expression}:{})});s.mover=id;
+    const steps=setInterval(()=>tone(150,.05,'sine',.05,90),260);
+    await tween(ms,k=>{a.x=(f0+(f1-f0)*(o.linear?k:ease(k)))*g.current.W;put(id)});
+    clearInterval(steps);a.pose=null;a.rot=null;if(s.mover===id)s.mover=null}
+  /* a jump on the spot, with the feeling of what is said */
+  const hop=(id,h=.16)=>tween(420,k=>{g.current.a[id].up=Math.sin(k*Math.PI)*g.current.hs*h;put(id)});
+  /* into the portal: a jump that ends small, in its middle */
+  async function enterPortal(id){const s=g.current,a=s.a[id],x0=a.x;Object.assign(a,{pose:'jump',rot:-.6});s.mover=id;whoosh();
+    await tween(620,k=>{const p=s.SPOT.portal,e=ease(k);a.x=x0+(p-x0)*e;a.up=Math.sin(k*Math.PI)*s.hs*.35+e*s.hs*.55;a.k=1-.92*Math.max(0,(k-.35)/.65);put(id)});
+    a.out=true;put(id);s.mover=null;tone(880,.25,'sine',.1,1760)}
+
+  /* a line: the camera moves a little to the one who says it. A press goes on */
+  async function line(id,text,o={}){const s=g.current,run=s.run,a=s.a[id];s.talking=id;s.to=o.to||null;a.expression=o.expression||null;a.pose=o.pose||null;
+    setZoom(o.wide?null:{x:a.x/s.W});setTalk({who:id,text});if(o.hop)hop(id);if(o.pose)setTimeout(()=>{if(s.run===run&&a.pose===o.pose)a.pose=null},1500);
+    await Promise.race([Promise.all([speak(text,id),wait(900+text.length*50)]),wait(12000),new Promise(r=>{s.skip=r})]);
+    if(s.run!==run)return;s.skip=null;hush();s.talking=null;s.to=null;setTalk(null);if(!o.keep)a.expression=null;if(a.pose===o.pose)a.pose=null;await wait(o.after==null?260:o.after)}
+
+  async function play(){
+    const s=g.current,run=++s.run,live=()=>g.current.run===run,P=s.SPOT;audio();
+    await wait(500);if(!live())return;
+    await walk('hero',P.hero,1500);if(!live())return;
+    await line('huntress',T.hello,{to:'hero',pose:'wave'});if(!live())return;
+    await line('huntress',T.stones,{to:'hero',after:0});if(!live())return;
+    setZoom(null);await walk('aphror',s.SPOT.aphror,1300,{expression:'squint'});if(!live())return;
+    s.a.hero.expression='surprised';
+    await line('aphror',T.enter,{to:'huntress',pose:'cheer',expression:'joy'});if(!live())return;
+    s.a.hero.expression=null;setZoom(null);setPicks(true);s.talking=null;
+    const i=await new Promise(r=>{s.pick=r});if(!live())return;setPicks(false);
+    await line('hero',T.picks[i].say,{to:'aphror',hop:true});if(!live())return;
+    await line('aphror',T.picks[i].back,{to:'hero',expression:'squint'});if(!live())return;
+    setZoom(null);setOpen(true);whoosh();for(const id of ['hero','huntress'])s.a[id].expression='surprised';await wait(900);if(!live())return;
+    s.a.hero.expression=s.a.huntress.expression=null;
+    await line('aphror',T.bye,{to:'huntress',expression:'joy',after:0});if(!live())return;
+    // the wrong way: behind the two, out of the picture, and back
+    setZoom(null);await walk('aphror',s.W*1.2,2300,{back:1,linear:true,expression:'joy'});if(!live())return;
+    s.a.aphror.out=true;put('aphror');await wait(1100);if(!live())return;
+    await walk('aphror',s.W*.42,2000,{back:1,expression:'squint'});if(!live())return;
+    await line('aphror',T.lost,{to:'huntress',expression:'squint',after:100});if(!live())return;
+    setZoom(null);await walk('aphror',s.SPOT.portal+s.hs*.75,700,{back:.4,expression:'squint'});if(!live())return;
+    await enterPortal('aphror');if(!live())return;await wait(500);
+    await line('huntress',T.right,{to:'hero'});if(!live())return;
+    await line('huntress',T.shop,{to:'hero'});if(!live())return;
+    s.ready=true;s.waiting=true;setHand(true);await line('huntress',T.go,{to:'hero',after:0,wide:true});if(!live())return;setZoom(null);
+  }
+  /* the child presses the portal: the hero goes in, and the map opens */
+  async function go(){const s=g.current;if(!s.ready)return;s.ready=false;const run=++s.run;hush();audio();s.waiting=false;s.talking=null;setTalk(null);setHand(false);setZoom(null);
+    s.a.huntress.pose='wave';setTimeout(()=>{if(s.run===run)s.a.huntress.pose=null},2200);
+    await walk('hero',s.SPOT.portal+s.hs*.75,1700,{back:.4,expression:'joy'});if(s.run!==run)return;
+    await enterPortal('hero');if(s.run!==run)return;setFlash(true);await wait(800);KP.next()}
+  function begin(){setGate(false);audio();play()}
+  useEffect(()=>{KP.claimCorner&&KP.claimCorner();KP.onLook&&KP.onLook(l=>{LOOK=l});if(!gate)play();return()=>{g.current.run++;hush()}},[]);
+  if(/[?&]debug=1|map-test/.test(location.search))window.__story={g:g.current,tops:Object.fromEntries(Object.entries(vbs).map(([k,v])=>[k,[v[2],v.top]])),go,skip:()=>g.current.skip&&g.current.skip()};
+
+  function toggleMusic(){const v=!musicV;setMusicV(v);window.KidodoMusic&&KidodoMusic.set(v);audio()}
+  function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v)hush()}
+
+  const Z=zoom?1.1:1;
+  return <div className="app" onPointerDownCapture={e=>{if(gate)return;audio();if(g.current.skip&&!e.target.closest('button'))g.current.skip()}}>
+    <div className="stage" style={{transform:`scale(${Z})`,transformOrigin:`${(zoom?zoom.x:.5)*W}px ${floor}px`}}>
+      <Place/>
+      <button type="button" className="portalb" aria-label="לעבור בפורטל אל המפה" disabled={!hand} onClick={go} style={{left:SPOT.portal-pw/2,top:floor-pw*1.52,zIndex:3,cursor:hand?'pointer':'default'}}><Portal w={pw} open={open}/></button>
+      {['huntress','aphror','hero'].map(id=><React.Fragment key={id}><div ref={shs[id]} className="shadow" style={{width:hs*.6,zIndex:2}}/>
+        <div ref={els[id]} className="who"><Actor id={id} vb={vbs[id]} unit={unit} g={g}/></div></React.Fragment>)}
+    </div>
+    {talk&&(()=>{const a=g.current.a[talk.who],cx=a.x,bw=Math.min(W-24,380),est=Math.min(bw,talk.text.length*(W<600?9.5:11)+38),left=clamp(cx-est/2,12,W-12-est);
+      const head=(a.back||0)*hs*.22+vbs[talk.who].top*unit;
+      return <div className="talk" key={talk.text} aria-live="polite" style={{left,width:est,bottom:H-floor+head*Z+12,'--tx':clamp(cx-left,24,est-24)+'px'}}>{talk.text}</div>})()}
+    {picks&&<div className="picks" style={{top:floor+hs*.16+14}}>{T.picks.map((p,i)=><button key={i} type="button" data-hop="self" className="pick" style={{animationDelay:i*90+'ms'}} onClick={()=>{const r=g.current.pick;g.current.pick=null;r&&r(i)}}>{p.say}</button>)}</div>}
+    {hand&&(()=>{const h=LP.flat.hand(),k=(W<600?.9:1.15);return <svg className="hand" aria-hidden="true" viewBox={`0 0 ${h.w} ${h.h}`} width={h.w*k} height={h.h*k} style={{left:SPOT.portal-h.tip[0]*k,top:floor-pw*.62}} dangerouslySetInnerHTML={{__html:h.inner}}/>})()}
+    <div className="side">
+      {KP.embedded&&<span style={{width:44,height:44}}/>}
+      <button type="button" data-hop="self" className="iconbtn" aria-label="צלילים" aria-pressed={sound} onClick={toggleSound}><SpeakerIcon on={sound}/></button>
+      <button type="button" data-hop="self" className="iconbtn" aria-label="מוזיקה" aria-pressed={musicV} onClick={toggleMusic}><MusicIcon on={musicV}/></button>
+    </div>
+    {gate&&<button type="button" className="gate" aria-label="להתחיל את הסיפור" onClick={begin}><span><svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M8 5.5v13l10.5-6.5z"/></svg></span></button>}
+    {flash&&<i className="flash" style={{left:SPOT.portal,top:floor-pw*.8}}/>}
+  </div>;
+}
+
+/* ---------- voices and sounds ---------- */
+let soundOn=true,actx=null;
+const hasTTS='speechSynthesis' in window;
+const voices=()=>speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));
+const PITCH={huntress:1.35,hero:1.7,aphror:.7};
+function speak(text,id){return new Promise(res=>{
+  if(!soundOn||!hasTTS)return res();const vs=voices();if(!vs.length)return res();
+  const man=id==='aphror',v=vs.find(v=>(man?/avri|asaf|male/i:/hila|carmit|female/i).test(v.name))||vs[0];
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=.98;u.pitch=PITCH[id];u.onend=u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}
+const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){}};
+function audio(){if(window.KidodoMusic)KidodoMusic.play();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function tone(f,dur,type,vol,to){if(!soundOn||!actx)return;try{const t=actx.currentTime,o=actx.createOscillator(),v=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v);v.connect(actx.destination);o.start(t);o.stop(t+dur)}catch(e){}}
+const whoosh=()=>{tone(180,.7,'sine',.12,720);tone(270,.7,'triangle',.06,1080)};
+const SpeakerIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>{on?<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>:<path d="M16 9.5l5 5M21 9.5l-5 5"/>}</svg>);
+const MusicIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/>{!on&&<path d="M3 3l18 18"/>}</svg>);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

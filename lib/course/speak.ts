@@ -52,10 +52,9 @@ export function canSpeak() {
 
 /**
  * מקריא. onEnd נקרא פעם אחת בסוף (לא אם הושתק). מחזיר פונקציית עצירה, או null אם אי אפשר להקריא.
- * order=false: נוסח שעוד לא נסגר (סיפור המסגרת) — משפט בלי הקלטה לא נרשם להקלטה.
  * hide: מה שלא נשלח לענן (שם הילד) — נמחק מהמשפט שבענן, וקול הדפדפן אומר אותו.
  */
-export function speak(text: string, onEnd: () => void, hide?: string, order = true): (() => void) | null {
+export function speak(text: string, onEnd: () => void, hide?: string): (() => void) | null {
   text = spokenNumbers(text)
   try {
     if (!canSpeak()) return null
@@ -91,7 +90,7 @@ export function speak(text: string, onEnd: () => void, hide?: string, order = tr
       a.onended = end
       a.onerror = () => {
         // אין הקלטה: השרת רושם את המשפט כחסר (יוקלט ב-npm run voice), ובינתיים קול הדפדפן
-        if (order && direct && !onDevice) fetch(`/api/tts?v=jessica&t=${encodeURIComponent(said)}`).catch(() => {})
+        if (direct && !onDevice) fetch(`/api/tts?v=jessica&t=${encodeURIComponent(said)}`).catch(() => {})
         device()
       }
       a.src = direct ?? `/api/tts?v=jessica&t=${encodeURIComponent(said)}`

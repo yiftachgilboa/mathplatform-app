@@ -3,16 +3,16 @@ import { useEffect, useRef, useState } from 'react'
 import type { GuidePoint } from '@/lib/course/guide'
 
 /**
- * יד שמצביעה על מה שהדמות ממליצה ללחוץ עליו: שלב בשורת השלבים (data-stage) או שיעור בתפריט (data-lesson).
+ * יד שמצביעה על מה שהדמות ממליצה ללחוץ עליו: שלב בשורת השלבים (data-stage) או שיעור בתפריט (data-lesson), או כפתור החנות (shop).
  * אותה יד של החנות. במחצית התחתונה של המסך היא מגיעה מלמעלה (האצבע למטה), אחרת מלמטה.
  * עוקבת אחרי המטרה (גלילה, שינוי גודל); לא חוסמת לחיצות.
  */
-export default function GuideHand({ point }: { point: GuidePoint }) {
+export default function GuideHand({ point }: { point: GuidePoint | { shop: true } }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [down, setDown] = useState(false)
 
   useEffect(() => {
-    const sel = 'stage' in point ? `[data-stage="${point.stage}"]` : `[data-lesson="${point.lesson}"]`
+    const sel = 'shop' in point ? '.c-shopbtn' : 'stage' in point ? `[data-stage="${point.stage}"]` : `[data-lesson="${point.lesson}"]`
     let raf = 0
     const place = () => {
       raf = requestAnimationFrame(place)
