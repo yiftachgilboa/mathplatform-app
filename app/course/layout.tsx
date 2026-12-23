@@ -12,7 +12,7 @@ const rubik = Rubik({
 
 export const metadata: Metadata = {
   title: 'blocki',
-  icons: { icon: '/course/favicon.svg', apple: '/course/app-icon-180.png' },
+  icons: { icon: '/course/favicon.svg', apple: '/course/app-icon2-180.png' },
   manifest: '/course/manifest.webmanifest',
   appleWebApp: { title: 'blocki' },
 }
