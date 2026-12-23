@@ -8,7 +8,6 @@
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
-<script>window.KidodoDraft=true /* the words are not final: the device's voice, and nothing is noted for recording */</script>
 <script src="/practices/kidodo-practice.js"></script>
 <script src="../art/lowpoly.js"></script>
 <style>
@@ -127,6 +126,7 @@ const T={
   // a stone
   got:`אבן ה${KEY}. האבן הראשונה שלכם.`,
   more:[`אבן ה${KEY}. עוד אבן אצלנו.`,`הבאתם את אבן ה${KEY}.`,`תראו, אבן ה${KEY} באה איתכם.`][N%3],
+  came:`הבאתם את אבן ה${KEY}.`,   // learned not in the course's order: one line for every stone, so every one is recorded
   left:ALL-N===1?'נשארה עוד אחת.':`נשארו עוד ${['','','שתיים','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע','עשר','אחת עשרה'][ALL-N]||ALL-N}.`,
   easy:'אבן אחת? זו הייתה האבן הקלה.',
   why:'אז למה היא לא באה איתך?',
@@ -480,7 +480,7 @@ function App(){
     setPrize(true);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));tone(660,.5,'sine',.1,1320);Object.assign(s.a.hero,{pose:'cheer',expression:'joy'});
     await tween(900,k=>{const p=s.SPOT.portal,[x,y]=overHero(),e=ease(k),y0=s.floor-s.hs*.9;putPrize(p+(x-p)*e,y0+(y-y0)*e-Math.sin(k*Math.PI)*s.hs*.5,.1+.9*e)});if(!live())return;
     s.a.hero.pose=null;hop('hero');
-    await line('huntress',first?T.got:T.more,{to:'hero',expression:'joy',wide:true});if(!live())return;
+    await line('huntress',!FULL?T.came:first?T.got:T.more,{to:'hero',expression:'joy',wide:true});if(!live())return;
     const [x0,y0]=overHero();
     await tween(1100,k=>{const e=ease(k),A=s.AR,[x,y]=A.at(N-1);putPrize(x0+(x-x0)*e,y0+(y-y0)*e-Math.sin(k*Math.PI)*s.hs*.25,1+(A.st*1.12/(s.hs*.62)-1)*e)});if(!live())return;
     setPrize(false);setArch({n:N,icon:true,ghost:true});tone(1046,.4,'triangle',.1);tone(1568,.5,'sine',.07);await wait(500);if(!live())return;
@@ -547,11 +547,13 @@ function App(){
 let soundOn=true,actx=null;
 const hasTTS='speechSynthesis' in window;
 const voices=()=>speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));
+/* what is sent to the voice: vowels where a word can be read in two ways. Every line is recorded ahead (storySentences in scripts/voice.mjs), so a changed line needs `npm run voice` */
+const toSpeech=t=>t.replace('מי שם אותו שם','מי שָׂם אותו שָׁם').replace(/שוליית/g,'שׁוּלְיַת');
 const PITCH={huntress:1.35,hero:1.7,aphror:.7,guest:1.95};
 function speak(text,id){return new Promise(res=>{
-  if(!soundOn||!hasTTS)return res();const vs=voices();if(!vs.length)return res();
+  if(!soundOn||!hasTTS)return res();const vs=voices();if(!vs.length&&!window.KidodoVoice)return res();
   const man=id==='aphror',v=vs.find(v=>(man?/avri|asaf|male/i:/hila|carmit|female/i).test(v.name))||vs[0];
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=.98;u.pitch=PITCH[id];u.onend=u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(toSpeech(text));if(v)u.voice=v;u.lang=v?v.lang:'he-IL';u.rate=.98;u.pitch=PITCH[id];u.onend=u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}
 const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){}};
 function audio(){if(window.KidodoMusic)KidodoMusic.play();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
 function tone(f,dur,type,vol,to){if(!soundOn||!actx)return;try{const t=actx.currentTime,o=actx.createOscillator(),v=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v);v.connect(actx.destination);o.start(t);o.stop(t+dur)}catch(e){}}

@@ -291,6 +291,31 @@ function guideSentences() {
   return out
 }
 
+/* ---------- 1e. the frame story (practices/story.html): every line of its tables T, HERE and EPISODES, for every stone it can be
+ * told about, and the line next to the shop on the map (SHOP_LINE, lib/course/story.ts). Aphror is george, everyone else jessica (PITCH there). */
+function storySentences() {
+  const src = readFileSync(path.join(ROOT, 'practices/story.html'), 'utf8').replace(/\r/g, '')
+  const table = n => src.match(new RegExp(`^const ${n}=\\{[\\s\\S]*?^\\};`, 'm'))[0]
+  const course = JSON.parse(readFileSync(path.join(ROOT, 'content/courses/kidodo-g1.json'), 'utf8')), ALL = course.lessons.length
+  const read = (KEY, N) => vm.runInNewContext(`${table('T')}\n${table('HERE')}\n${table('EPISODES')}\n;({ T, HERE, EPISODES })`, { KEY, N, ALL })
+  const toSpeech = vm.runInNewContext(src.match(/^const toSpeech=.*$/m)[0] + '\n;toSpeech')
+  const who = {}   // T's lines by who says them: line('aphror',T.enter…
+  for (const m of src.matchAll(/line\('(\w+)',\s*T\.(\w+)/g)) who[m[2]] = m[1]
+  const out = [], add = (id, text) => out.push({ v: id === 'aphror' ? 'george' : 'jessica', text: cleanText(spokenNumbers(toSpeech(text))), from: 'story.html' })
+  const first = read(course.lessons[0].key, 1)
+  for (const [k, text] of Object.entries(first.T)) if (typeof text === 'string' && k !== 'more') add(who[k] ?? (['easy', 'end'].includes(k) ? 'aphror' : 'huntress'), text)
+  for (const text of Object.values(first.HERE)) add('huntress', text)
+  for (const e of Object.values(first.EPISODES)) for (const [id, , text] of e.steps) if (['hero', 'huntress', 'aphror', 'guest'].includes(id)) add(id, text)
+  for (const l of course.lessons) add('huntress', read(l.key, 1).T.came)   // learned not in the course's order
+  for (let N = 1; N < ALL; N++) {
+    add('huntress', read('', N).T.left)
+    const { T } = read(course.lessons[N - 1].key, N)
+    add('huntress', N === 1 ? T.got : T.more)
+  }
+  add('hero', readFileSync(path.join(ROOT, 'lib/course/story.ts'), 'utf8').match(/SHOP_LINE = '([^']+)'/)[1])
+  return out
+}
+
 /* ---------- storage ---------- */
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } })
 async function list(folder) {
@@ -365,7 +390,7 @@ async function recordCut(id, marked, local) {
 
 /* ---------- run ---------- */
 const want = new Map()   // key v/hash → { v, text, from, missing? }
-for (const s of [...gameSentences(), ...templateSentences(), ...lineSetSentences(), ...pieceSentences(), ...numberWords(), ...guideSentences()]) want.set(`${s.v}/${sha1(s.text)}`, s)
+for (const s of [...gameSentences(), ...templateSentences(), ...lineSetSentences(), ...pieceSentences(), ...numberWords(), ...guideSentences(), ...storySentences()]) want.set(`${s.v}/${sha1(s.text)}`, s)
 const notes = {}
 // noted by the server but not worth a recording: a sum of coins said once, a line that is no longer in a game, and pieces of
 // ״אף אחד…״ (that sentence is recorded whole)
@@ -386,7 +411,7 @@ for (const v of Object.keys(VOICE_NAMES)) for (const n of await list(`tts/el/${v
 
 // the numbers first: every sentence with numbers is put together from them, so they are worth the most when the month's credits run short
 // then whole sentences, and the cut pieces of the games last
-const rank = s => / \(number\)$/.test(s.from) ? 0 : /^magicduel/.test(s.from) ? 1 : !s.text.includes('[') ? 2 : s.note ? 3 : 4
+const rank = s => / \(number\)$/.test(s.from) ? 0 : /^(magicduel|story\.html$)/.test(s.from) ? 1 : !s.text.includes('[') ? 2 : s.note ? 3 : 4
 const todo = [...want.entries()].filter(([k]) => !have.has(k)).sort(([, a], [, b]) => rank(a) - rank(b))
 const chars = todo.reduce((a, [, s]) => a + s.text.length, 0)
 console.log(`sentences: ${want.size} (recorded ${want.size - todo.length}, to record ${todo.length}, ~${chars} credits)`)

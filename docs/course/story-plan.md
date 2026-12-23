@@ -76,7 +76,8 @@
 - `lib/course/story.ts`: הכתובות (`stonePage` לחלק ד), החפץ הראשון והמשפט ליד החנות. `map.story` = `seen` ← `shop` ← `ready` ← `path` ← `done`.
 - `MapCourse.tsx` (`openStory`, `toShop`, `mission`, `stoneStory`), `WorldMap.tsx` (`portal`), `GuideHand.tsx`, `shop.first` ב-`lib/shop/config.ts`.
 - **בדיקה:** בתחתית העמוד כפתור לכל אחד מחלקים א–ג, ותפריט עם 11 הסרטונים של חלק ד. דאבל־קליק על העיגול ליד ״תרגול ומבחן״ = עברו את המבחן, וחלק ד נפתח.
-- `window.KidodoDraft` בעמוד = קול המכשיר, ושום משפט לא נרשם להקלטה. כשהנוסח נסגר מורידים אותו ומוסיפים את המשפטים ל-`npm run voice`. בלי הקלטה, מכשיר בלי קול עברי יהיה שקט, וזה לא מספיק לילד שלא קורא.
+- **הקראה (24.12.2026):** כל המשפטים מוקלטים. אפרור בקול של George, וכל השאר בקול של Jessica. `storySentences` ב-`scripts/voice.mjs` אוסף אותם מהטבלאות `T`, `HERE` ו-`EPISODES`; משפט ששונה או נוסף מוקלט ב-`npm run voice`, ועד אז נשמע קול המכשיר. ניקוד למילים שנקראות בשתי דרכים: `toSpeech` ב-`story.html`.
+- מי שלומד לא לפי הסדר שומע משפט אחד לכל אבן (`T.came`), כדי שכל האבנים יהיו מוקלטות.
 - **כדי לפתוח לילדים:** `STORY_LIVE`, להוריד את התנאי `test` ב-`MapCourse.tsx`, לתת את החפץ הראשון בשרת (`lib/shop/wallet.ts`), ולבטל את פתיחת החנות לבד בכניסה הראשונה (`!initialShop.started`).
 
 ---
