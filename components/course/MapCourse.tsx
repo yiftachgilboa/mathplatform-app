@@ -7,7 +7,7 @@ import { gamePlayed, pickGame } from '@/lib/course/games'
 import { clearMap, loadMap, pathStages, saveMap, TEST, type MapSave } from '@/lib/course/path'
 import { gameDone, gamesProgress, leftMidway, markGames, practiceDone, recommend, shownDone, testDone } from '@/lib/course/track'
 import { practiceUrl, prefetch, PRACTICE_ASSETS, warmSpeech } from '@/lib/course/practice'
-import { FIRST_ITEM, SHOP_LINE, STORY, STORY_ID, STORY_SKY, storyPage, type StoryPart } from '@/lib/course/story'
+import { FIRST_ITEM, SHOP_LINE, STORY, STORY_ID, STORY_SKY, stonePage, storyPage, type StoryPart } from '@/lib/course/story'
 import { SHOP, SHOP_UI, mockShop, type ShopState } from '@/lib/shop/config'
 import { speak } from '@/lib/course/speak'
 import { afterDecide, shareLook, shopAction, tone, type ShopReply } from '@/lib/shop/client'
@@ -27,7 +27,7 @@ import LessonPathLP from './LessonPathLP'
 import { WARM, WARM_ID, WARM_ICON, CHECK_ID, CHECK_ICON, checkLessons, checkUrl, exerciseKey, today, warmDone, warmupLessons, warmupUrl } from '@/lib/course/warmup'
 
 /** game: שלב 3 — המשחק שנבחר בהתחלה (lib/course/games.ts), כדי שלא יתחלף באמצע */
-type Activity = { lessonId: string; stage: number; started: number; game?: { page: string; key: string | null }; story?: { part: StoryPart; page: string } }
+type Activity = { lessonId: string; stage: number; started: number; game?: { page: string; key: string | null }; story?: { part: StoryPart; page: string; sky?: string } }
 
 /**
  * עמוד הילד: מפה + ״התחל״. המערכת בוחרת מה עושים (סרטון / התנסות / תרגול / מבחן), הילד רק מתחיל,
@@ -518,7 +518,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     if (success && act.stage === TEST) { setPick(null); setLessonPick(away ? awayIdx : null) }   // השיעור הבא, מההתחלה
     else if (success && state.mastered.includes(act.lessonId)) setPick(stages.find(s => s > act.stage) ?? null)   // חוזרים על שיעור שכבר הסתיים: פשוט לפי הסדר
     else setPick(engaged || !map ? null : leftMidway(map, course, lesson, done, act.stage, act.game?.page).stage)   // המסלול מחליט (lib/course/track.ts)
-    if (success && act.stage === TEST && !state.mastered.includes(act.lessonId) && stoneStory(act.lessonId, mastered.length)) { /* הסיפור במקום החגיגה */ }
+    if (success && act.stage === TEST && !state.mastered.includes(act.lessonId) && stoneStory(act.lessonId, mastered)) { /* הסיפור במקום החגיגה */ }
     else if (success && act.stage === TEST) {
       setWorldDone(act.lessonId); setCheer(true)
       setTimeout(() => { setWorldDone(null); setCheer(false) }, 3200)
@@ -547,7 +547,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
       const next = course.lessons[currentLessonIndex(course, { ...state, mastered })]
       setMap(m => m && { ...m, worlds: [...m.worlds.slice(0, m.steps), next.id], last: null })
       swapPending.current = true
-      if (!stoneStory(lesson.id, mastered.length)) setTimeout(swapPanel, 400)   // בלי הליכה — מחליפים מיד
+      if (!stoneStory(lesson.id, mastered)) setTimeout(swapPanel, 400)   // בלי הליכה — מחליפים מיד
       return
     }
     const on = !done.includes(stage)
@@ -583,13 +583,12 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   // ---- סיפור המסגרת (lib/course/story.ts), קונספט — בינתיים רק בעמוד הבדיקה ----
   // כניסה ראשונה: הסיפור נפתח בחלון המשחקים; בסופו הדמות יוצאת מפורטל במפה, ואז בועה ויד ליד החנות (היא לא נפתחת לבד)
   const [portal, setPortal] = useState(false)
-  const openStory = useCallback((part: StoryPart, page = storyPage(part)) => setAct({ lessonId: STORY_ID, stage: STORY, started: performance.now(), story: { part, page } }), [])
+  const openStory = useCallback((part: StoryPart, page = storyPage(part), sky?: string) => setAct({ lessonId: STORY_ID, stage: STORY, started: performance.now(), story: { part, page, sky } }), [])
   /** מבחן עבר: מקבלים את האבן בסיפור, והפורטל שלו מוציא בעולם הבא. אחרי האבן האחרונה אין עולם הבא — נשארת החגיגה */
-  function stoneStory(lessonId: string, n: number) {
-    const l = course.lessons.find(x => x.id === lessonId)
-    if (!test || !l || n >= course.lessons.length) return false
-    openStory('stone', storyPage('stone', { key: l.key, icon: l.icon, n }))
-    return true
+  function stoneStory(lessonId: string, mastered: string[]) {
+    const s = test ? stonePage(course, lessonId, mastered) : null
+    if (s) openStory('stone', s.page, s.sky)
+    return !!s
   }
   const storyTold = useRef(false)
   useEffect(() => {
@@ -624,8 +623,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const storyAhead = !test || !map || act?.stage === STORY || portal ? null
     : map.story === 'seen' || map.story === 'shop' ? storyPage('mission')
     : act?.lessonId === CHECK_ID ? pathPage
-    : testing && state.mastered.length + 1 < course.lessons.length
-      ? storyPage('stone', { key: testing.key, icon: testing.icon, n: state.mastered.length + 1 }) : null
+    : testing ? stonePage(course, testing.id, [...state.mastered, testing.id])?.page ?? null : null
   const [shopTalk, setShopTalk] = useState(false)
   const shopStop = useRef<(() => void) | null>(null)
   const sayShop = useCallback(() => {
@@ -789,7 +787,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
               <div className="m-act" style={storyShown ? undefined : { visibility: 'hidden', pointerEvents: 'none' }} aria-hidden={!storyShown || undefined}>
                 {storyShown && <button type="button" className="press m-back" onClick={() => finish()} aria-label={mui.back}>{CLOSE}</button>}
                 <PracticeStage key={storyShown?.page ?? storyAhead} src={practiceUrl((storyShown?.page ?? storyAhead)!, childId, course.courseId, STORY_ID)} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
-                  bg={STORY_SKY[storyShown?.part ?? 'stone']} paused={shopOpen && !!storyShown} hold={!storyShown} autoPlay onComplete={() => {}} onNext={() => finish()} />
+                  bg={storyShown?.sky ?? STORY_SKY[storyShown?.part ?? 'stone']} paused={shopOpen && !!storyShown} hold={!storyShown} autoPlay onComplete={() => {}} onNext={() => finish()} />
               </div>
             )}
             {storyShown ? null : act && actLesson ? (
@@ -839,7 +837,12 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
               {!act && <button type="button" onClick={() => openStory('open')}>סיפור 1: פתיחה</button>}
               {!act && <button type="button" onClick={() => openStory('mission')}>סיפור 2: אחרי החנות</button>}
               {!act && <button type="button" onClick={() => openStory('path', pathPage)}>סיפור 3: ארבעת האתגרים</button>}
-              {!act && <button type="button" onClick={() => openStory('stone', storyPage('stone', { key: lesson.key, icon: lesson.icon, n: 1 }))}>סיפור 4: אבן</button>}
+              {!act && (
+                <select value="" aria-label="סיפור 4: אחרי אבן" onChange={e => { const i = +e.target.value, s = stonePage(course, course.lessons[i].id, course.lessons.slice(0, i + 1).map(l => l.id)); if (s) openStory('stone', s.page, s.sky) }}>
+                  <option value="" disabled>סיפור 4: אחרי אבן…</option>
+                  {course.lessons.slice(0, -1).map((l, i) => <option key={l.id} value={i}>{i + 1}. {l.key}</option>)}
+                </select>
+              )}
               <button type="button" onClick={toggleLpui}>{lpui ? 'עיצוב: Low Poly' : 'עיצוב: ישן'}</button>
             </div>
           )}

@@ -33,6 +33,11 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .arch svg.pod{position:absolute;overflow:visible}
 .arch svg.veil{position:absolute;overflow:visible;opacity:0;transition:opacity 1s}
 .arch svg.veil.lit{opacity:1}
+.arch svg.veil.half{opacity:.5}
+.snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;animation:snow linear infinite}
+@keyframes snow{to{transform:translate(30px,105vh)}}
+.meteor{display:none}
+.carried{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
 .slot{position:absolute;width:var(--st);height:var(--st);margin:calc(var(--st)/-2)}
 .medal{position:absolute;z-index:51;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.28);color:rgba(255,255,255,.75);animation:pop .4s cubic-bezier(.3,1.5,.5,1) both;pointer-events:none}
 .medal svg{width:62%;height:62%}
@@ -65,7 +70,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .gate{position:absolute;inset:0;z-index:85;width:100%;display:grid;place-items:center;background:none}
 .gate span{width:96px;height:96px;border-radius:50%;background:#fff;color:var(--kblue);display:grid;place-items:center;box-shadow:0 6px 0 rgba(23,111,190,.22)}
 @media(max-width:600px){.talk{font-size:18px}}
-@media(prefers-reduced-motion:reduce){.stage{transition:none}.portal .swirl,.portal .core,.prize::before,.hand,.medal,.star{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.stage{transition:none}.portal .swirl,.portal .core,.prize::before,.hand,.medal,.star,.snow i{animation:none!important}}
 </style>
 </head>
 <body>
@@ -75,12 +80,14 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
    children cannot read yet, so everything is said and shown, and nothing has to be read to go on. Every part ends with a portal to the map.
    ?part= open (the first time) · mission (back from the shop) · path (after the knowledge check: the four challenges of a stone)
    · stone (a test was passed; &n= stones so far). path and stone get the stone's name and sign: &key= &icon=.
+   stone also gets the world of the next lesson: &to= its id (picks the scene from EPISODES), &world= its row of WORLDS in lib/course/path.ts
+   (the background), &full=1 = in the order of the course (else only the stone, how many are left and the portal).
    The page of the course loads the next part ahead, paused and hidden: nothing here may start before the first wait() of play().
    ?debug=1 → window.__story */
 const {useState,useEffect,useLayoutEffect,useRef,useMemo}=React;
 const KP=window.KidodoPractice,A_OBJ=.3,PORTAL='#8b6cff';
 let LOOK=KP.look()||{};
-const Q=new URLSearchParams(location.search),PART=Q.get('part')||'open',ALL=12,N=Math.max(1,Math.min(ALL,+Q.get('n')||1)),KEY=Q.get('key')||'',ICON=Q.get('icon')||'';
+const Q=new URLSearchParams(location.search),PART=Q.get('part')||'open',ALL=12,N=Math.max(1,Math.min(ALL,+Q.get('n')||1)),KEY=Q.get('key')||'',ICON=Q.get('icon')||'',TO=Q.get('to')||'',FULL=Q.get('full')==='1',WORLD=PART==='stone'?JSON.parse(Q.get('world')||'null'):null;
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=k=>k<.5?2*k*k:1-(-2*k+2)**2/2;
 
 /* ---------- the words. who, text; the acts between them are in play() ---------- */
@@ -119,22 +126,124 @@ const T={
   begin:'האתגר הראשון מחכה לכם. לחצו על הפורטל.',
   // a stone
   got:`אבן ה${KEY}. האבן הראשונה שלכם.`,
-  more:`אבן ה${KEY}. עוד אבן אצלנו.`,
+  more:[`אבן ה${KEY}. עוד אבן אצלנו.`,`הבאתם את אבן ה${KEY}.`,`תראו, אבן ה${KEY} באה איתכם.`][N%3],
   left:ALL-N===1?'נשארה עוד אחת.':`נשארו עוד ${['','','שתיים','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע','עשר','אחת עשרה'][ALL-N]||ALL-N}.`,
   easy:'אבן אחת? זו הייתה האבן הקלה.',
   why:'אז למה היא לא באה איתך?',
   end:'אני אוסף אותן מהסוף להתחלה.',
   next:'הפורטל נפתח לעולם הבא. לחצו עליו.',
 };
+/* the last words of every stone: the world of the next lesson, by its id */
+const HERE={
+  'lesson-04':'הגענו לעיר, וכאן כבר לילה. לחצו על הפורטל.',
+  'lesson-01':'האבן הבאה כאן, בין הגבעות. לחצו על הפורטל.',
+  'lesson-02':'האבן הבאה כאן, ביער. לחצו על הפורטל.',
+  'lesson-05':'האבן הבאה כאן, במדבר. לחצו על הפורטל.',
+  'lesson-07':'האבן הבאה כאן, אצל העכבישים. לחצו על הפורטל.',
+  'lesson-06':'האבן הבאה כאן, ליד הים. לחצו על הפורטל.',
+  'lesson-08':'האבן הבאה כאן, בשלג. לחצו על הפורטל.',
+  'lesson-09':'האבן הבאה כאן, בין הסלעים. לחצו על הפורטל.',
+  'lesson-10':'האבן הבאה כאן, בחלל. לחצו על הפורטל.',
+  'lesson-11':'האבן הבאה כאן, אצל הארנבים. לחצו על הפורטל.',
+  'lesson-12':'חזרנו לעיר, אל האבן האחרונה. לחצו על הפורטל.',
+};
+/* what happens after a stone, by the next lesson: Aphror boasts, tries tricks, and slowly starts to do the challenges himself.
+   guest = one more character. steps: [who, to whom, words, feeling, more] is a line; [act, …] is one of ACT in App. He leaves by himself at the end */
+const EPISODES={
+  'lesson-04':{steps:[['in'],['aphror','hero',T.easy,'squint'],['hero','aphror',T.why],['shock'],['aphror','hero',T.end,'squint']]},
+  // he went to the last stone first, as he said
+  'lesson-01':{steps:[['in'],
+    ['aphror','huntress','הייתי אצל האבן האחרונה.','joy'],
+    ['hero','aphror','ואיפה היא?'],
+    ['aphror','hero','היא שלחה אותי לאבן הראשונה.','squint'],
+    ['hero','aphror','הראשונה אצלנו.','joy',{hop:true}],['shock'],
+    ['aphror','huntress','אז אני אתחיל מהאמצע.','squint']]},
+  // dressed up as the huntress
+  'lesson-02':{disguise:true,steps:[['in','happy'],
+    ['aphror','hero','שלום, אני יערה. תנו לי את האבנים.','happy',{pose:'wave'}],
+    ['huntress','aphror','מעניין. גם אני יערה.'],
+    ['hero','aphror','יערה, מי הקוסם הגדול בעולם?'],
+    ['aphror','hero','אפרור, כמובן.','joy',{pose:'cheer',hop:true}],['shock'],['reveal'],
+    ['huntress','aphror','דווקא תחפושת יפה.','joy'],
+    ['aphror','huntress','בפעם הבאה אני אתחפש לעץ.','squint']]},
+  // an ordinary rock
+  'lesson-05':{steps:[['carry','rock'],['in','joy'],
+    ['aphror','hero','גם לי יש אבן כוח.','joy'],
+    ['hero','aphror','אין עליה שום סימן.'],
+    ['aphror','hero','זה סימן בלתי נראה.','squint'],
+    ['huntress','aphror','זאת אבן רגילה. יש כאן אלף כאלה.'],
+    ['aphror','huntress','אז יש לי אלף אבנים. ניצחתי.','joy',{pose:'cheer',hop:true}]]},
+  // the new helper
+  'lesson-07':{guest:'spider',steps:[['in','joy'],
+    ['aphror','huntress','תכירו את העוזר החדש שלי.','joy'],['comes',.27,1],
+    ['aphror','huntress','הוא יתפוס ברשת את כל האבנים.','joy'],
+    ['hero','aphror','ומה הוא תפס עד עכשיו?'],['shock'],['carry','web'],
+    ['aphror','hero','אותי.','squint'],
+    ['huntress','aphror','והוא עדיין העוזר שלך?'],
+    ['aphror','huntress','עכשיו אני העוזר שלו.','squint'],['guestOut']]},
+  // half of the gate: what is behind it?
+  'lesson-06':{steps:[['glow'],
+    ['huntress','hero','חצי שער כבר בנוי, והוא מתחיל להאיר.','joy'],
+    ['hero','huntress','מה יש מאחוריו?'],
+    ['huntress','hero','אף אחד לא יודע. גם אני לא.'],['in'],
+    ['aphror','hero','אני יודע. יש שם פסל שלי.','joy',{pose:'cheer'}],
+    ['huntress','aphror','מי שם אותו שם?'],['shock'],
+    ['aphror','huntress','עוד אף אחד. לכן אני ממהר.','squint']]},
+  // the guard
+  'lesson-08':{guest:'bear',steps:[['in'],
+    ['aphror','hero','יש לי הצעה. אתם תאספו, ואני אשמור על האבנים.','joy'],
+    ['huntress','aphror','אתה לבד?'],
+    ['aphror','huntress','הבאתי שומר. הוא תמיד בצד שלי.','joy'],['comes',.27,1],
+    ['huntress','aphror','עכשיו הוא בצד שלנו.','joy'],['shock'],
+    ['aphror','hero','הוא התבלבל מהשלג.','squint']]},
+  // he tried the first challenge (the popcorn: part path)
+  'lesson-09':{steps:[['in'],
+    ['aphror','huntress','ראיתי את הסרטון. עד הסוף.','joy'],
+    ['huntress','aphror','באמת? ומה למדת?'],['shock'],
+    ['aphror','huntress','שצריך יותר פופקורן.','squint'],
+    ['hero','aphror','נשארו לך עוד שלושה אתגרים.'],
+    ['aphror','hero','שלושה? אף אחד לא אמר לי.','surprised'],
+    ['huntress','aphror','אמרנו.']]},
+  // somebody who never heard of him
+  'lesson-10':{guest:'alien',steps:[['in','joy'],
+    ['aphror','huntress','סוף סוף מקום מספיק גדול בשבילי.','joy'],['guestPortal',.27],
+    ['aphror','guest','שלום. אני הקוסם הגדול בעולם.','joy',{pose:'cheer'}],
+    ['guest','aphror','באיזה עולם?'],['shock'],
+    ['aphror','guest','יש יותר מאחד?','surprised'],
+    ['hero','aphror','אנחנו כבר היינו בתשעה.','joy']]},
+  // a friend of his
+  'lesson-11':{guest:'rabbit',steps:[['in'],
+    ['aphror','huntress','יש לי חבר, והאבנים לא מסכימות לבוא איתו.'],['comes',.27,1],
+    ['hero','aphror','גם הוא הקוסם הגדול בעולם?'],['shock'],
+    ['aphror','hero','איך ידעתם?','surprised'],
+    ['huntress','aphror','תגיד לו להתחיל מהאתגר הראשון.'],
+    ['aphror','huntress','הוא לא יאהב את זה.','squint']]},
+  // an apprentice after all
+  'lesson-12':{apprentice:true,steps:[['in','joy'],
+    ['aphror','huntress','עברתי את ההתמחות.','joy',{pose:'cheer',hop:true}],
+    ['huntress','aphror','אתה? שוליית קוסמים?','surprised'],
+    ['aphror','huntress','שוליית הקוסמים הגדול בעולם.','joy'],
+    ['hero','aphror','אז ניפגש ליד האבן האחרונה.'],
+    ['aphror','hero','אני אגיע ראשון.','joy'],['shock'],
+    ['aphror','hero','או שני.','happy']]},
+};
+const EP=PART==='stone'&&FULL&&EPISODES[TO]||{steps:[]};
 /* the size of every character: one box for all its poses */
 const KID=.7;   // the child is smaller than the grown-ups (Yiftach)
 let WAND=false;   // the hero holds an apprentice's wand
-const build=id=>id==='hero'?p=>LP.hero(WAND?{...LOOK,held:{kind:'wand',color:'#f2c431'}}:LOOK,{...p,size:100*KID})
+let AS=EP.disguise?'huntress':EP.apprentice?'apprentice':'';   // what Aphror wears now
+const wornBy={huntress:()=>({...LP.cast.aphror.look,...['shirt','hair','hat','back','held'].reduce((o,k)=>({...o,[k]:LP.cast.huntress.look[k]}),{})}),   // his own beard stays: that is the joke
+  apprentice:()=>({...LP.cast.aphror.look,held:{kind:'wand',color:'#f2c431'}})};
+const GUEST={spider:p=>LP.make.spider({size:80,t:p.t,rot:p.rot,gaze:p.gaze,blink:p.blink}),
+  bear:p=>LP.make.critter({kind:'bear',size:95,pose:p.pose,t:p.t,rot:p.rot,gaze:p.gaze,blink:p.blink,brows:p.brows}),
+  rabbit:p=>LP.make.critter({kind:'rabbit',size:62,pose:p.pose,t:p.t,rot:p.rot,gaze:p.gaze,blink:p.blink,brows:p.brows}),
+  alien:p=>LP.make.alien({size:92,rot:p.rot,t:p.t,gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows,expression:p.expression})};
+const build=id=>id==='guest'?GUEST[EP.guest]:id==='aphror'&&AS?p=>LP.hero(AS?wornBy[AS]():LP.cast.aphror.look,{...LP.cast.aphror.o,...p,size:100}):id==='hero'?p=>LP.hero(WAND?{...LOOK,held:{kind:'wand',color:'#f2c431'}}:LOOK,{...p,size:100*KID})
   :id==='monster'?p=>LP.make.alien({size:92,rot:p.rot,t:p.t,gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows,expression:p.expression}):p=>LP.character(id,{...p,size:100});
-const REST={hero:'happy',huntress:'happy',aphror:'squint',monster:'happy'};
-const BACK=PART==='path'||PART==='stone',IDS=['huntress','aphror','hero',...(PART==='path'?['monster']:[])];   // BACK: the hero comes out of the portal
-/* the hour of the day changes from part to part: morning, sunset, night, and again with the stones */
-const TIME=['day','sunset','noir'][PART==='open'?0:PART==='mission'?1:PART==='path'?2:(N-1)%3];
+const REST={hero:'happy',huntress:'happy',aphror:'squint',monster:'happy',guest:'happy'};
+const BACK=PART==='path'||PART==='stone',IDS=['huntress','aphror','hero',...(PART==='path'?['monster']:[]),...(EP.guest?['guest']:[])];   // BACK: the hero comes out of the portal
+/* the hour of the day changes from part to part: morning, sunset, night. After a stone: the colours of the next world */
+const TIME=WORLD?WORLD.theme:{open:'day',mission:'sunset',path:'noir'}[PART]||'day';
 function boxOf(id){const cam=LP.camera({a:A_OBJ});let x0=0,y0=0,x1=0,y1=0;
   for(const pose of ['stand','cheer','walk','scared'])for(const rot of [-.8,.8]){const b=LP.bounds(LP.facets(build(id)({pose,t:.2,rot,expression:'happy'}),cam));x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)}
   const w=Math.max(-x0,x1)+3;const top=-LP.bounds(LP.facets(build(id)({pose:'stand',t:0,rot:0}),cam)).y;return Object.assign([-w,y0-3,w*2,y1-y0+6],{top})}   // top = the head of the one who stands
@@ -142,13 +251,34 @@ function boxOf(id){const cam=LP.camera({a:A_OBJ});let x0=0,y0=0,x1=0,y1=0;
 /* ---------- the place: a clearing between trees ---------- */
 /* drawn once: the ground with the shadows, and every tree with the height of its foot in the picture */
 let place=null;
+const SPOTS=[[-330,150,200,'round'],[345,165,205,'pine'],[-450,40,235,'pine'],[470,60,235,'round'],[-190,255,160,'pine'],[-560,150,235,'tall'],[570,170,240,'pine'],[30,290,150,'round'],[190,270,165,'pine'],[-640,-30,230,'round'],[660,-10,235,'tall'],[-540,-150,58,'bush'],[545,-150,56,'bush']];
+/* the things of a world on the same spots: its tall ones behind, its small ones in front, and its landmark (WORLDS) at the back */
+const NEAR=innerWidth<600?.65:1;   // on a phone the gate is narrow: what stands in it is smaller
+const HIGH={cactus:.62,rock:.42,palm:.95};
+function worldThings(SEA){
+  const B=LP.biome(WORLD.biome),[lm,lo]=WORLD.landmark,small=B.decor.filter(d=>!d.tall&&d.mk!=='log'),stony=/desert|rocky/.test(WORLD.biome),out=[];
+  const tall=lm==='palm'?[{mk:'palm',make:o=>LP.make.palm(o)}]:B.decor.filter(d=>d.tall);
+  SPOTS.forEach(([x,y,size,kind],i)=>{
+    if(kind==='bush'){const d=small[i%small.length];return out.push({x,y,o:d.make({x,y,size:size*d.size*2.6,seed:40+i*3})})}
+    if(x===30&&lm!=='palm'&&lm!=='dome')return out.push({x,y,o:LP.make[lm]({...lo,x,y,size:(lm==='officeTower'?250:170)*NEAR,seed:3})});   // between the hero and the huntress: nobody hides it (the dome is a football stadium: not in space)
+    if(stony&&i%3===1)return out.push({x,y,o:LP.make.rock({x,y,size:size*.42,h:.9,seed:40+i*3,...(WORLD.biome==='desert'?{mat:LP.mat.sandstone}:{})})});
+    if(SEA&&y>200)return;   // the back is open to the water
+    const d=tall[i%tall.length];out.push({x,y,o:d.make({x,y,size:size*(HIGH[d.mk]||1),seed:40+i*3,detail:0})})});
+  [[-380,-190],[360,-200]].forEach(([x,y],i)=>{const d=small[(i+1)%small.length];out.push({x,y,o:d.make({x,y,size:150*d.size,seed:90+i})})});
+  return out}
 function drawPlace(){if(place)return place;
-    LP.useTheme(TIME);const cam=LP.camera({ox:600,oy:600}),M=LP.make;
-    let s=LP.scenes.meadow({id:'sty',clear:[-200,1400]})+LP.draw(M.island({rx:1100,ry:600,depth:700,seed:31}),cam);
-    const trees=[[-330,150,200,'round'],[345,165,205,'pine'],[-450,40,235,'pine'],[470,60,235,'round'],[-190,255,160,'pine'],[-560,150,235,'tall'],[570,170,240,'pine'],[30,290,150,'round'],[190,270,165,'pine'],[-640,-30,230,'round'],[660,-10,235,'tall'],[-540,-150,58,'bush'],[545,-150,56,'bush']]
-      .map(([x,y,size,kind],i)=>{const o={x,y,size,seed:40+i*3,detail:0};return {y,o:kind==='pine'?M.pine(o):kind==='bush'?M.bush(o):M.tree({...o,kind})}}).sort((a,b)=>b.y-a.y);
+    LP.useTheme(TIME);const cam=LP.camera({ox:600,oy:600}),M=LP.make,SEA=!!WORLD&&WORLD.landmark[0]==='palm';
+    let s=(WORLD&&LP.scenes[TIME]||LP.scenes.meadow)({id:'sty',clear:TIME==='noir'&&WORLD?undefined:[-200,1400]});   // the city stays; the trees of the other scenes go
+    if(WORLD){
+      let i=0;s=s.replace(/<g class="cloud" style="[^"]*"/g,()=>`<g transform="translate(${[460,1040,60,800][i++%4]},0)"`);   // the games drift them; here they stand
+      if(innerWidth>innerHeight)s=s.replace(/<g transform="translate\((392|808),0\)[^>]*>.*?<\/g>/g,'')}   // webs that hang from the sides of a phone
+    if(SEA)s+=LP.draw(M.water({rx:1500,ry:560,seed:5}),cam)+LP.draw(M.ship({size:120*NEAR,seed:2,rot:-Math.PI/2}),LP.camera({ox:640,oy:425}));
+    if(WORLD){const B=LP.biome(SEA?'desert':WORLD.biome);Object.assign(LP.mat,{grass:B.top,grassSide:B.lip||LP.mat.grassSide,earth:B.side})}   // the ground of the world; useTheme('day') below puts it back
+    s+=LP.draw(M.island({rx:SEA?1500:1100,ry:600,y:SEA?-290:0,depth:700,seed:31}),cam);
+    if(WORLD)LP.useTheme(TIME);
+    const trees=(WORLD?worldThings(SEA):SPOTS.map(([x,y,size,kind],i)=>{const o={x,y,size,seed:40+i*3,detail:0};return {y,o:kind==='pine'?M.pine(o):kind==='bush'?M.bush(o):M.tree({...o,kind})}})).sort((a,b)=>b.y-a.y);
     s+=`<g fill="${LP.theme.shadow}" opacity=".3">${trees.map(t=>LP.castShadow(t.o,cam)).join('')}</g>`;const T=trees.map(t=>{const b=LP.bounds(LP.facets(t.o,cam));return {foot:b.y+b.h,svg:LP.drawLayered(t.o,cam)}});let sky='';
-    if(TIME==='noir')sky=Array.from({length:34},(_,i)=>`<circle class="star" style="animation-delay:${-(i%7)*.6}s" cx="${((i*.618034)%1*1200).toFixed(0)}" cy="${(15+(i*.754878)%1*270).toFixed(0)}" r="${1.4+(i%3)*.8}" fill="#fff" opacity=".85"/>`).join('')
+    if(TIME==='noir')sky=(WORLD?'':Array.from({length:34},(_,i)=>`<circle class="star" style="animation-delay:${-(i%7)*.6}s" cx="${((i*.618034)%1*1200).toFixed(0)}" cy="${(15+(i*.754878)%1*270).toFixed(0)}" r="${1.4+(i%3)*.8}" fill="#fff" opacity=".85"/>`).join(''))
       +Array.from({length:12},(_,i)=>`<circle class="star" style="animation-delay:${-(i%5)*.8}s" cx="${(60+(i*.618034)%1*1080).toFixed(0)}" cy="${(400+(i*.754878)%1*170).toFixed(0)}" r="3.4" fill="#ffe27a"/>`).join('');
     LP.useTheme('day');return place={ground:s+sky,trees:T}}
 /* front: only the trees that stand nearer than the podiums (their foot is below cut) — they hide a part of the podiums and the stones, as in a real place */
@@ -188,7 +318,7 @@ function archOf(W,H,hs,floor){
 const Arch=React.memo(function Arch({g,n,away,ghost,lit,icon}){
   const {cx,rx,ry,st,base,k,top}=g;
   return <div className="arch" aria-hidden="true">
-    <svg className={'veil'+(lit?' lit':'')} width="100%" height="100%"><defs><radialGradient id="vg" cx="50%" cy="60%"><stop offset="0" stopColor="#fff" stopOpacity=".9"/><stop offset=".45" stopColor="#c5b6ff" stopOpacity=".75"/><stop offset="1" stopColor={PORTAL} stopOpacity=".55"/></radialGradient></defs>
+    <svg className={'veil'+(lit?' '+lit:'')} width="100%" height="100%"><defs><radialGradient id="vg" cx="50%" cy="60%"><stop offset="0" stopColor="#fff" stopOpacity=".9"/><stop offset=".45" stopColor="#c5b6ff" stopOpacity=".75"/><stop offset="1" stopColor={PORTAL} stopOpacity=".55"/></radialGradient></defs>
       <path d={`M${cx-rx} ${base}V${top}A${rx} ${ry} 0 0 1 ${cx+rx} ${top}V${base}Z`} fill="url(#vg)"/></svg>
     {[-1,1].map(s=><React.Fragment key={s}><div className="shadow" style={{left:cx+s*rx-st*.8,top:base-7,width:st*1.6}}/><Podium x={cx+s*rx} y={base} k={k}/></React.Fragment>)}
     {Array.from({length:ALL},(_,i)=>{const [x,y]=g.at(i);return <span key={i} className={'slot'+(away?' away':'')} style={{left:x,top:y,'--st':st*1.12+'px','--ax':(x-cx)*1.6+'px','--ay':-60-(i%3)*50+'px'}}>
@@ -205,7 +335,7 @@ function Actor({id,vb,unit,g}){
   useEffect(()=>LP.perform(ref.current,{vb,a:A_OBJ,fps:24,make:build(id),mind:LP.mind({acts:id==='hero'?undefined:[{expression:'joy',ms:1300}]}),input:()=>{
     const s=g.current,a=s.a[id],to=s.lookAt(id),d=to==null?0:to-a.x;
     return {look:to==null?null:[clamp(d/(s.hs*1.5),-1,1),0],talking:s.talking===id,pose:a.pose||'stand',expression:a.expression||REST[id],
-      rot:a.rot!=null?a.rot:clamp(d/(s.hs*3),-.45,.45),idle:s.waiting&&id==='hero',mood:s.talking===id?'happy':'calm'}}}),[]);
+      rot:a.rot!=null?a.rot:clamp(d/(s.hs*3),-.45,.45),idle:s.waiting&&id==='hero',redraw:id==='aphror'?AS:'',mood:s.talking===id?'happy':'calm'}}}),[]);
   return <div ref={ref} data-lp="" style={LP.frame(vb,vb[2]*unit,vb[3]*unit)}/>;
 }
 
@@ -215,16 +345,16 @@ function App(){
   const [[W,H],setSize]=useState([innerWidth,innerHeight]);
   const [gate,setGate]=useState(false);
   const [talk,setTalk]=useState(null),[arch,setArch]=useState(PART==='stone'?{n:N-1,ghost:true}:{n:0}),[medals,setMedals]=useState(null),[lk,setLk]=useState(0),[prize,setPrize]=useState(false),[open,setOpen]=useState(false),[hand,setHand]=useState(false),[flash,setFlash]=useState(false);
-  const [zoom,setZoom]=useState(null),[sound,setSound]=useState(true),[musicV,setMusicV]=useState(()=>!window.KidodoMusic||KidodoMusic.on!==false);
+  const [zoom,setZoom]=useState(null),[carried,setCarried]=useState(null),[sound,setSound]=useState(true),[musicV,setMusicV]=useState(()=>!window.KidodoMusic||KidodoMusic.on!==false);
   const vbs=useMemo(()=>{WAND=PART==='path';const v=Object.fromEntries(IDS.map(id=>[id,boxOf(id)]));WAND=false;return v},[lk]);
   const hs=Math.min(H*.27,W*(W<600?.23:.2),200),unit=hs/100,floor=Math.round(H*(W<600?.7:.76)),pw=hs*1.15;
   const SPOT={...(BACK?{hero:W*.41,huntress:W*.62,aphror:W*.86}:{hero:W*.85,huntress:W*.62,aphror:W*.37}),portal:Math.max(pw*.5+4,W*.13)};
-  const ps=hs*.62,prizeEl=useRef(null),fx=useRef(null),AR=useMemo(()=>archOf(W,H,hs,floor),[W,H]);
+  const ps=hs*.62,prizeEl=useRef(null),carryEl=useRef(null),fx=useRef(null),AR=useMemo(()=>archOf(W,H,hs,floor),[W,H]);
   // path: the stone and the four signs above it, inside the empty gate and above the bubbles
   const SKY=(()=>{const b=floor-vbs.huntress.top*unit-12-(W<600?84:56),u=Math.min(W*.3,hs*1.1,(b-8)/1.3);return {u,x:AR.cx,y:b-u*.36}})();
-  const els={hero:useRef(null),huntress:useRef(null),aphror:useRef(null),monster:useRef(null)},shs={hero:useRef(null),huntress:useRef(null),aphror:useRef(null),monster:useRef(null)};
+  const els={hero:useRef(null),huntress:useRef(null),aphror:useRef(null),monster:useRef(null),guest:useRef(null)},shs={hero:useRef(null),huntress:useRef(null),aphror:useRef(null),monster:useRef(null),guest:useRef(null)};
   const g=useRef(null);
-  if(!g.current)g.current={run:0,a:{hero:{x:W*1.2,out:true},huntress:{x:SPOT.huntress},aphror:{x:BACK?W*1.2:-W*.2,out:true},...(PART==='path'?{monster:{x:SPOT.portal,out:true}}:{})},talking:null,to:null,mover:null,waiting:false,skip:null,
+  if(!g.current)g.current={run:0,a:{hero:{x:W*1.2,out:true},huntress:{x:SPOT.huntress},aphror:{x:BACK?W*1.2:-W*.2,out:true},...(PART==='path'?{monster:{x:SPOT.portal,out:true}}:{}),...(EP.guest?{guest:{x:W*1.2,out:true}}:{})},talking:null,to:null,mover:null,waiting:false,skip:null,
     // where to look: at whoever moves, then at whoever talks; the one who talks looks at the one spoken to; while waiting — at the portal
     lookAt(id){const s=g.current;if(s.mover&&s.mover!==id)return s.a[s.mover].x;if(s.talking&&s.talking!==id)return s.a[s.talking].x;if(s.talking===id)return s.to==null?null:s.a[s.to].x;if(s.waiting&&id!=='hero')return s.SPOT.portal;return null}};
   Object.assign(g.current,{W,H,hs,floor,SPOT,AR,SKY,vbs});
@@ -233,8 +363,9 @@ function App(){
   function put(id){const s=g.current,a=s.a[id],vb=s.vbs[id],u=s.hs/100,el=els[id].current,sh=shs[id].current;if(!el)return;
     const k=a.k==null?1:a.k,y=s.floor-(a.back||0)*s.hs*.22;
     el.style.transform=`translate(${a.x+vb[0]*u}px,${y-(a.up||0)+vb[1]*u}px) scale(${k})`;el.style.transformOrigin=`${-vb[0]*u}px ${-vb[1]*u}px`;el.style.zIndex=a.back?4:10;el.classList.toggle('out',!!a.out);
-    sh.style.transform=`translate(${a.x-s.hs*.3*(id==='hero'?KID:1)}px,${y-7}px) scale(${k})`;sh.style.opacity=a.out?0:1-Math.min(1,(a.up||0)/s.hs)}
-  useLayoutEffect(()=>{const s=g.current;if(s.W0&&s.W0!==W)for(const id in s.a)s.a[id].x*=W/s.W0;s.W0=W;for(const id in s.a)put(id);if(s.prizeAt==='sky')putPrize(SKY.x,SKY.y,SKY.u*.72/ps)},[W,H,lk]);
+    sh.style.transform=`translate(${a.x-s.hs*.3*(id==='hero'?KID:1)}px,${y-7}px) scale(${k})`;sh.style.opacity=a.out?0:1-Math.min(1,(a.up||0)/s.hs);
+    if(id==='aphror'&&carryEl.current){const c=carryEl.current,web=c.dataset.kind==='web',z=c.offsetWidth;c.style.transform=`translate(${a.x-z/2-(web?0:s.hs*.42)}px,${y-(a.up||0)-(web?s.hs*.52:s.hs*.3)-z/2}px)`;c.style.zIndex=(a.back?4:10)+1;c.style.visibility=a.out?'hidden':''}}
+  useLayoutEffect(()=>{const s=g.current;if(s.W0&&s.W0!==W)for(const id in s.a)s.a[id].x*=W/s.W0;s.W0=W;for(const id in s.a)put(id);if(s.prizeAt==='sky')putPrize(SKY.x,SKY.y,SKY.u*.72/ps)},[W,H,lk,carried]);
   useEffect(()=>{const f=()=>setSize([innerWidth,innerHeight]);addEventListener('resize',f);return()=>removeEventListener('resize',f)},[]);
 
   const tween=(ms,f)=>new Promise(res=>{const run=g.current.run,t0=performance.now();const step=()=>{if(g.current.run!==run)return res();const k=Math.min(1,(performance.now()-t0)/ms);f(k);k<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)});
@@ -280,7 +411,7 @@ function App(){
     if(PART==='mission')return mission(live);if(PART==='path')return path(live);if(PART==='stone')return stone(live);
     await walk('hero',s.SPOT.hero,1500);if(!live())return;
     await line('huntress',T.hello,{to:'hero',pose:'wave'});if(!live())return;
-    setZoom(null);setArch({n:ALL});for(let i=0;i<ALL;i++)setTimeout(()=>live()&&tone(330*2**(i/12),.18,'sine',.05),i*260);const full=wait(ALL*260+500).then(()=>{if(live()){setArch({n:ALL,lit:true});whoosh()}});
+    setZoom(null);setArch({n:ALL});for(let i=0;i<ALL;i++)setTimeout(()=>live()&&tone(330*2**(i/12),.18,'sine',.05),i*260);const full=wait(ALL*260+500).then(()=>{if(live()){setArch({n:ALL,lit:'lit'});whoosh()}});
     await line('huntress',T.stones,{to:'hero',after:0,wide:true});await full;await wait(1200);if(!live())return;
     setArch({n:ALL,away:true});tone(700,.6,'sine',.08,160);setZoom(null);await walk('aphror',s.SPOT.aphror,1300,{expression:'squint'});if(!live())return;
     s.a.hero.expression='surprised';
@@ -354,14 +485,22 @@ function App(){
     await tween(1100,k=>{const e=ease(k),A=s.AR,[x,y]=A.at(N-1);putPrize(x0+(x-x0)*e,y0+(y-y0)*e-Math.sin(k*Math.PI)*s.hs*.25,1+(A.st*1.12/(s.hs*.62)-1)*e)});if(!live())return;
     setPrize(false);setArch({n:N,icon:true,ghost:true});tone(1046,.4,'triangle',.1);tone(1568,.5,'sine',.07);await wait(500);if(!live())return;
     await line('huntress',T.left,{to:'hero',wide:true});if(!live())return;s.a.hero.expression=null;
-    if(first){
-      await walk('aphror',s.SPOT.aphror,1300,{expression:'squint'});if(!live())return;
-      await line('aphror',T.easy,{to:'hero',expression:'squint',wide:true});if(!live())return;
-      await line('hero',T.why,{to:'aphror',wide:true});if(!live())return;
-      s.a.aphror.expression='surprised';await wait(900);if(!live())return;
-      await line('aphror',T.end,{to:'hero',expression:'squint',wide:true});if(!live())return;
-      await walk('aphror',s.W*1.2,1300,{expression:'joy'});if(!live())return;s.a.aphror.out=true;put('aphror')}
-    await ready(T.next)}
+    for(const [k,...a] of EP.steps){
+      if(ACT[k])await ACT[k](...a);else{const [to,text,expression,o]=a;await line(k,text,{to,wide:true,expression,...o})}
+      if(!live())return}
+    if(!s.a.aphror.out){await walk('aphror',s.W*1.2,1300,{expression:'joy'});if(!live())return;s.a.aphror.out=true;put('aphror')}
+    await ready(HERE[TO]||T.next)}
+  /* the acts of EPISODES */
+  const ACT={
+    in:expression=>walk('aphror',g.current.SPOT.aphror,1300,{expression:expression||'squint'}),
+    async shock(){g.current.a.aphror.expression='surprised';await wait(900)},
+    async carry(kind){setCarried(kind);if(kind==='web')whoosh();await wait(60)},
+    async reveal(){burst('aphror');whoosh();AS='';await wait(900)},   // the clothes fly off
+    async glow(){setArch(v=>({...v,lit:'half'}));whoosh();await wait(900)},
+    async comes(x,back){await walk('guest',g.current.W*x,x<.5?2600:1300,{back:back||0,linear:x<.5});await hop('guest',.12)},
+    async guestPortal(x){await exitPortal('guest',g.current.W*x)},
+    async guestOut(){const s=g.current;walk('guest',s.W*1.25,1500,{back:1});await wait(250)},   // he follows
+  };
   /* the child presses the portal: the hero goes in, and the map opens */
   async function go(){const s=g.current;if(!s.ready)return;s.ready=false;const run=++s.run;hush();audio();s.waiting=false;s.talking=null;setTalk(null);setHand(false);setZoom(null);
     s.a.huntress.pose='wave';setTimeout(()=>{if(s.run===run)s.a.huntress.pose=null},2200);
@@ -383,6 +522,7 @@ function App(){
       <button type="button" className="portalb" aria-label="לעבור בפורטל אל המפה" disabled={!hand} onClick={go} style={{left:SPOT.portal-pw/2,top:floor-pw*1.52,zIndex:3,cursor:hand?'pointer':'default'}}><Portal w={pw} open={open}/></button>
       {IDS.map(id=><React.Fragment key={id}><div ref={shs[id]} className="shadow" style={{width:hs*.6*(id==='hero'?KID:1),zIndex:2}}/>
         <div ref={els[id]} className="who"><Actor key={id==='hero'?lk:0} id={id} vb={vbs[id]} unit={unit} g={g}/></div></React.Fragment>)}
+      {carried&&<div ref={carryEl} className="carried" data-kind={carried} aria-hidden="true" style={{width:hs*(carried==='web'?1.15:.4),height:hs*(carried==='web'?1.15:.4)}}>{carried==='web'?<svg width="100%" height="100%" viewBox="-60 -60 120 120" dangerouslySetInnerHTML={{__html:LP.flat.web({r:56,seed:4,opacity:.9,width:1.6})}}/>:<Stone/>}</div>}
     </div>
     {talk&&(()=>{const a=g.current.a[talk.who],cx=a.x,bw=Math.min(W-24,PART==='path'&&W>760?520:380),est=Math.min(bw,talk.text.length*(W<600?9.5:11)+38),left=clamp(cx-est/2,12,W-12-est);
       const head=(a.back||0)*hs*.22+vbs[talk.who].top*unit;
@@ -390,6 +530,7 @@ function App(){
     {medals!=null&&SIGNS.map((d,i)=>{const t=(18+i*48)*Math.PI/180,z=SKY.u*.4;return <span key={i} className={'medal'+(i<medals?' lit':'')} aria-hidden="true" style={{width:z,height:z,left:SKY.x+Math.cos(t)*SKY.u*.82-z/2,top:SKY.y-Math.sin(t)*SKY.u*.72-z/2,animationDelay:i<medals?'0s':i*140+'ms'}}>
       <svg viewBox="0 0 24 24" fill={i?'none':'currentColor'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={d}/></svg></span>})}
     {prize&&<div ref={prizeEl} className="prize" style={{width:ps,height:ps,transform:'scale(0)'}}><Stone icon={ICON}/></div>}
+    {TIME==='ice'&&<div className="snow" aria-hidden="true">{Array.from({length:26},(_,i)=><i key={i} style={{left:(i*61.8)%100+'%',width:4+i%4*2,height:4+i%4*2,opacity:.55+i%3*.15,animationDuration:7+i%5*1.6+'s',animationDelay:-(i*1.7)%11+'s'}}/>)}</div>}
     <div ref={fx} aria-hidden="true"/>
     {hand&&(()=>{const h=LP.flat.hand(),k=(W<600?.9:1.15);return <svg className="hand" aria-hidden="true" viewBox={`0 0 ${h.w} ${h.h}`} width={h.w*k} height={h.h*k} style={{left:SPOT.portal-h.tip[0]*k,top:floor-pw*.62}} dangerouslySetInnerHTML={{__html:h.inner}}/>})()}
     <div className="side">
@@ -406,7 +547,7 @@ function App(){
 let soundOn=true,actx=null;
 const hasTTS='speechSynthesis' in window;
 const voices=()=>speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang));
-const PITCH={huntress:1.35,hero:1.7,aphror:.7};
+const PITCH={huntress:1.35,hero:1.7,aphror:.7,guest:1.95};
 function speak(text,id){return new Promise(res=>{
   if(!soundOn||!hasTTS)return res();const vs=voices();if(!vs.length)return res();
   const man=id==='aphror',v=vs.find(v=>(man?/avri|asaf|male/i:/hila|carmit|female/i).test(v.name))||vs[0];
