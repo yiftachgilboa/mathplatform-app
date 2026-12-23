@@ -606,7 +606,7 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
     let yaw: number | null = null
     const target = steps
     if (still && from < target) setTimeout(() => arriveRef.current?.(), 0)
-    if (from > target || still) from = target          // איפוס / בלי תנועה: קפיצה
+    if (from > target || still || portalRef.current) from = target          // איפוס / בלי תנועה / יוצאת מפורטל: קפיצה
     // יוצאים לדרך רק כשהנוף של התחנה מצויר: ציור באמצע ההליכה תקע אותה, והתמונה הקודמת לא מכסה את כל הדרך (פס לבן בצד)
     const landKey = picKey(steps)
     const dur = Math.min(4, target - from) * WALK_MS
