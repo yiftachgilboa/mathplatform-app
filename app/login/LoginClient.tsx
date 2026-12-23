@@ -1,10 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import EntryShell from '@/components/course/EntryShell'
 import type { CourseUi } from '@/lib/course/content'
+import { prefetch, PRACTICE_ASSETS } from '@/lib/course/practice'
+import { STORY_LIVE, storyPage } from '@/lib/course/story'
 import { productForDestination, productLabels } from '@/lib/product-navigation'
 import { createClient } from '@/lib/supabase/client'
 
@@ -34,6 +36,10 @@ export default function LoginClient({ next, authError, ui, kid }: Props) {
   const isBagrut = product === 'bagrut'
   const title = product === 'course' ? ui.title : product ? `כניסה והרשמה · ${productLabels[product]}` : 'כניסה והרשמה'
   const subtitle = product === 'course' ? ui.sub : isBagrut ? 'תרגול לשאלונים 471 ו־472' : undefined
+  // הסרטון הראשון של הסיפור יורד ברקע כבר בזמן הכניסה
+  useEffect(() => {
+    if (next.startsWith(STORY_LIVE ? '/course' : '/course/map-test')) prefetch([storyPage('open'), ...PRACTICE_ASSETS])
+  }, [next])
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState('')
   const [busy, setBusy] = useState(false)

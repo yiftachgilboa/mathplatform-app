@@ -20,9 +20,13 @@ type GameWindow = Window & { KidodoPause?: { pause: () => void; play: () => void
 /** מה שהמשחק מספר בסיום: התנסות — האם התרגיל האחרון נפתר בלי טעות; מבחן — כמה נכונות וכמה טעויות */
 export type PracticeResult = { lastOk?: boolean; correct?: number; wrong?: number }
 
-export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, paused = false, autoPlay = false, onRunning, onComplete, onNext, onAnswer, onWeak, onCheck }: {
+export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, bg = '#fff', paused = false, autoPlay = false, hold = false, onRunning, onComplete, onNext, onAnswer, onWeak, onCheck }: {
   /** מתחיל מיד, בלי מסך Play (הלחיצה שפתחה את השלב היא ההתחלה — עמוד הילד) */
   autoPlay?: boolean
+  /** נטען מראש: מוסתר ועצור, ומתחיל ברגע שזה יורד */
+  hold?: boolean
+  /** מה רואים עד שהמשחק מצויר */
+  bg?: string
   src: string; enlargeLabel: string; shrinkLabel?: string; startLabel: string; tint?: string; paused?: boolean; onComplete: (passed?: boolean, r?: PracticeResult) => void; onNext: () => void
   /** החזרה הקצרה: מפתחות התרגילים של האבנים שצריכות חיזוק */
   onWeak?: (keys: string[]) => void
@@ -41,10 +45,10 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   const [big, setBig] = useState(portal)
   const [cornerFree, setCornerFree] = useState(true)   // false = the game's end screen puts its own button in that slot
   const [corner, setCorner] = useState(false)   // the game asked for our button in its top-left slot
-  const [running, setRunning] = useState(autoPlay)  // the child tapped Play
+  const [running, setRunning] = useState(autoPlay && !hold)  // the child tapped Play
   const [started, setStarted] = useState(autoPlay)  // ...at least once
   const ownsPause = src.startsWith('/practices/')
-  const runningRef = useRef(autoPlay)
+  const runningRef = useRef(autoPlay && !hold)
 
   // ---- עצירה והמשך ----
   const game = () => frameRef.current?.contentWindow as GameWindow | null | undefined
@@ -58,7 +62,16 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   const onRunningRef = useRef(onRunning)
   useEffect(() => { onRunningRef.current = onRunning })
   // autoPlay: המשחק מתחיל כשה-iframe נטען (onLoad ← sync)
-  useEffect(() => { if (autoPlay) onRunningRef.current?.(true) }, [autoPlay])
+  useEffect(() => { if (autoPlay && !hold) onRunningRef.current?.(true) }, [autoPlay, hold])
+  const wasHeld = useRef(hold)
+  useEffect(() => {
+    if (hold || !wasHeld.current) return
+    wasHeld.current = false
+    runningRef.current = true
+    setRunning(true)   // eslint-disable-line react-hooks/set-state-in-effect
+    sync()
+    setTimeout(() => frameRef.current?.focus(), 50)
+  }, [hold, sync])
 
   function play() {
     onRunningRef.current?.(true)
@@ -77,10 +90,10 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   }, [sync])
 
   useEffect(() => {
-    if (!portal) return
+    if (!portal || hold) return
     document.body.dataset.kdFull = '1'
     return () => { delete document.body.dataset.kdFull }
-  }, [portal])
+  }, [portal, hold])
 
   // מסך אחר עלה על הקורס (במסך מלא הוא לא מכסה את המשחק)
   const covered = paused && !big
@@ -188,9 +201,9 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
 
   const node = (
     <div ref={boxRef} className="box panel-in c-practice" data-big={big || undefined} data-portal={portal || undefined}
-      style={big ? { position: 'fixed', inset: 0, zIndex: 60, minHeight: 0, maxHeight: 'none', aspectRatio: 'auto', background: '#fff' } : { background: '#fff', overflow: 'hidden' }}>
+      style={big ? { position: 'fixed', inset: 0, zIndex: 60, minHeight: 0, maxHeight: 'none', aspectRatio: 'auto', background: bg } : { background: bg, overflow: 'hidden' }}>
       {(ownsPause || started) && <iframe ref={frameRef} src={src} title={enlargeLabel} style={frameStyle} allow="fullscreen; autoplay" onLoad={onLoad} />}
-      {!running && (
+      {!running && !hold && (
         <div className="c-gate" style={ownsPause || started ? undefined : { background: tint }} onClick={play}>
           <div className="c-start">
             {!started && <p>{startLabel}</p>}
@@ -217,7 +230,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
       )}
     </div>
   )
-  return portal ? createPortal(<div className="course" style={{ position: 'fixed', inset: 0, zIndex: 60, minHeight: 0 }}>{node}</div>, document.body) : node
+  return portal ? createPortal(<div className="course" style={{ position: 'fixed', inset: 0, zIndex: 60, minHeight: 0, ...(hold ? { visibility: 'hidden', pointerEvents: 'none' } : {}) }}>{node}</div>, document.body) : node
 }
 
 function ShrinkIcon() {

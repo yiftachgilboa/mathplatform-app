@@ -25,14 +25,22 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .who{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
 .who.out{visibility:hidden}
 .shadow{position:absolute;left:0;top:0;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(20,50,40,.38),rgba(20,50,40,0));will-change:transform}
-.talk{position:absolute;z-index:32;background:#fff;border-radius:14px;padding:10px 16px;font-size:20px;font-weight:500;line-height:1.35;text-align:center;text-wrap:balance;box-shadow:0 4px 0 rgba(22,62,107,.2);transform-origin:var(--tx) 100%;animation:talkIn .3s cubic-bezier(.3,1.5,.5,1) both;pointer-events:none}
+.talk{position:absolute;z-index:56;background:#fff;border-radius:14px;padding:10px 16px;font-size:20px;font-weight:500;line-height:1.35;text-align:center;text-wrap:balance;box-shadow:0 4px 0 rgba(22,62,107,.2);transform-origin:var(--tx) 100%;animation:talkIn .3s cubic-bezier(.3,1.5,.5,1) both;pointer-events:none}
 .talk::after{content:'';position:absolute;top:calc(100% - 1px);left:calc(var(--tx) - 9px);border:9px solid transparent;border-top:13px solid #fff;border-bottom:0}
 @keyframes talkIn{from{transform:scale(.5);opacity:0}}
 .talk .shopic{display:flex;width:64px;height:48px;margin:8px auto 2px;align-items:center;justify-content:center;border-radius:14px;background:#E9DFFF;color:#7656B4;box-shadow:inset 0 -4px 0 #D3C2F5}
-.row{position:absolute;top:14px;left:64px;right:64px;z-index:20;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 auto;max-width:620px;pointer-events:none}
-.slot{position:relative;width:var(--st);height:var(--st)}
+.arch{position:absolute;inset:0;z-index:1;pointer-events:none}
+.arch svg.pod{position:absolute;overflow:visible}
+.arch svg.veil{position:absolute;overflow:visible;opacity:0;transition:opacity 1s}
+.arch svg.veil.lit{opacity:1}
+.slot{position:absolute;width:var(--st);height:var(--st);margin:calc(var(--st)/-2)}
+.medal{position:absolute;z-index:51;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.28);color:rgba(255,255,255,.75);animation:pop .4s cubic-bezier(.3,1.5,.5,1) both;pointer-events:none}
+.medal svg{width:62%;height:62%}
+.medal.lit{background:#fff;color:var(--kblue);box-shadow:0 4px 0 rgba(10,20,60,.35);animation:light .8s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes light{0%{transform:scale(1)}45%{transform:scale(1.7)}100%{transform:scale(1)}}
+.star{animation:corePulse 2s ease-in-out infinite alternate}
 .slot>*{position:absolute;inset:0}
-.slot .empty{opacity:.2;filter:brightness(0)}
+.slot .empty{opacity:.16;filter:brightness(0)}
 .slot .full{animation:pop .4s cubic-bezier(.3,1.5,.5,1) both}
 .slot.away .full{transition:transform 1s cubic-bezier(.5,0,.8,.4),opacity 1s ease-in;transform:translate(var(--ax),var(--ay)) scale(.4);opacity:0;animation:none}
 @keyframes pop{from{transform:scale(0)}}
@@ -56,8 +64,8 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 @keyframes flash{from{transform:scale(0)}to{transform:scale(260)}}
 .gate{position:absolute;inset:0;z-index:85;width:100%;display:grid;place-items:center;background:none}
 .gate span{width:96px;height:96px;border-radius:50%;background:#fff;color:var(--kblue);display:grid;place-items:center;box-shadow:0 6px 0 rgba(23,111,190,.22)}
-@media(max-width:600px){.talk{font-size:18px}.row{gap:4px;max-width:236px}}
-@media(prefers-reduced-motion:reduce){.stage{transition:none}.portal .swirl,.portal .core,.prize::before,.hand{animation:none!important}}
+@media(max-width:600px){.talk{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.stage{transition:none}.portal .swirl,.portal .core,.prize::before,.hand,.medal,.star{animation:none!important}}
 </style>
 </head>
 <body>
@@ -65,7 +73,9 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 <script type="text/babel">
 /* The story (a concept, docs/course/story-plan.md): a live comic in the frame of the games. Three characters talk and move; most of the
    children cannot read yet, so everything is said and shown, and nothing has to be read to go on. Every part ends with a portal to the map.
-   ?part= open (the first time) · mission (back from the shop) · stone (a test was passed; &n= stones so far &key= its name &icon= its sign).
+   ?part= open (the first time) · mission (back from the shop) · path (after the knowledge check: the four challenges of a stone)
+   · stone (a test was passed; &n= stones so far). path and stone get the stone's name and sign: &key= &icon=.
+   The page of the course loads the next part ahead, paused and hidden: nothing here may start before the first wait() of play().
    ?debug=1 → window.__story */
 const {useState,useEffect,useLayoutEffect,useRef,useMemo}=React;
 const KP=window.KidodoPractice,A_OBJ=.3,PORTAL='#8b6cff';
@@ -91,9 +101,22 @@ const T={
   back:'חזרתם. הגיע הזמן לצאת לדרך.',
   tryit:'תנסו אותו.',
   empty:'הגעתי ראשון. רק שהאבן לא הסכימה לבוא איתי.',
-  test:'אבן כוח באה רק עם מי שעובר את המבחן שלה.',
-  notme:'מבחן? קוסם גדול לא עושה מבחנים.',
-  turn:'אז זה התור שלכם. לחצו על הפורטל.',
+  picky:'אבן כוח לא הולכת עם כל אחד.',
+  notme:'אני לא כל אחד. אני הקוסם הגדול בעולם.',
+  turn:'קודם נבדוק מה אתם כבר יודעים. לחצו על הפורטל.',
+  // after the knowledge check: what a stone asks for
+  night:`חזרתם. תראו מי יצאה בלילה: אבן ה${KEY}.`,
+  mine:'יופי, אני לוקח אותה.',
+  four:'לא כל כך מהר. כל אבן תדרוש מכם ארבעה אתגרים.',
+  video:'ללמוד מסרטון.',
+  snack:'סרטון? אני מביא פופקורן.',
+  train:'לעבור התמחות של שוליית קוסמים.',
+  skipd:'על זה אני דילגתי.',
+  fight:'לתרגל מול מפלצות.',
+  where:'מפלצות? איפה מפלצות?',
+  exam:'ולבסוף, לעבור את מבחן האבן.',
+  short:'ארבעה אתגרים? אני אמצא קיצור דרך.',
+  begin:'האתגר הראשון מחכה לכם. לחצו על הפורטל.',
   // a stone
   got:`אבן ה${KEY}. האבן הראשונה שלכם.`,
   more:`אבן ה${KEY}. עוד אבן אצלנו.`,
@@ -104,8 +127,13 @@ const T={
   next:'הפורטל נפתח לעולם הבא. לחצו עליו.',
 };
 /* the size of every character: one box for all its poses */
-const build=id=>id==='hero'?p=>LP.hero(LOOK,{size:100,...p}):p=>LP.character(id,{...p,size:100});
-const REST={hero:'happy',huntress:'happy',aphror:'squint'};
+let WAND=false;   // the hero holds an apprentice's wand
+const build=id=>id==='hero'?p=>LP.hero(WAND?{...LOOK,held:{kind:'wand',color:'#f2c431'}}:LOOK,{size:100,...p})
+  :id==='monster'?p=>LP.make.alien({size:92,rot:p.rot,t:p.t,gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows,expression:p.expression}):p=>LP.character(id,{...p,size:100});
+const REST={hero:'happy',huntress:'happy',aphror:'squint',monster:'happy'};
+const BACK=PART==='path'||PART==='stone',IDS=['huntress','aphror','hero',...(PART==='path'?['monster']:[])];   // BACK: the hero comes out of the portal
+/* the hour of the day changes from part to part: morning, sunset, night, and again with the stones */
+const TIME=['day','sunset','noir'][PART==='open'?0:PART==='mission'?1:PART==='path'?2:(N-1)%3];
 function boxOf(id){const cam=LP.camera({a:A_OBJ});let x0=0,y0=0,x1=0,y1=0;
   for(const pose of ['stand','cheer','walk','scared'])for(const rot of [-.8,.8]){const b=LP.bounds(LP.facets(build(id)({pose,t:.2,rot,expression:'happy'}),cam));x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)}
   const w=Math.max(-x0,x1)+3;const top=-LP.bounds(LP.facets(build(id)({pose:'stand',t:0,rot:0}),cam)).y;return Object.assign([-w,y0-3,w*2,y1-y0+6],{top})}   // top = the head of the one who stands
@@ -113,12 +141,14 @@ function boxOf(id){const cam=LP.camera({a:A_OBJ});let x0=0,y0=0,x1=0,y1=0;
 /* ---------- the place: a clearing between trees ---------- */
 const Place=React.memo(function Place(){
   const html=useMemo(()=>{
-    LP.useTheme('day');const cam=LP.camera({ox:600,oy:600}),M=LP.make;
+    LP.useTheme(TIME);const cam=LP.camera({ox:600,oy:600}),M=LP.make;
     let s=LP.scenes.meadow({id:'sty',clear:[-200,1400]})+LP.draw(M.island({rx:1100,ry:600,depth:700,seed:31}),cam);
     const trees=[[-330,150,200,'round'],[345,165,205,'pine'],[-450,40,235,'pine'],[470,60,235,'round'],[-190,255,160,'pine'],[-560,150,235,'tall'],[570,170,240,'pine'],[30,290,150,'round'],[190,270,165,'pine'],[-640,-30,230,'round'],[660,-10,235,'tall'],[-540,-150,58,'bush'],[545,-150,56,'bush']]
       .map(([x,y,size,kind],i)=>{const o={x,y,size,seed:40+i*3,detail:0};return {y,o:kind==='pine'?M.pine(o):kind==='bush'?M.bush(o):M.tree({...o,kind})}}).sort((a,b)=>b.y-a.y);
     s+=`<g fill="${LP.theme.shadow}" opacity=".3">${trees.map(t=>LP.castShadow(t.o,cam)).join('')}</g>`+trees.map(t=>LP.drawLayered(t.o,cam)).join('');
-    return s},[]);
+    if(TIME==='noir')s+=Array.from({length:34},(_,i)=>`<circle class="star" style="animation-delay:${-(i%7)*.6}s" cx="${((i*.618034)%1*1200).toFixed(0)}" cy="${(15+(i*.754878)%1*270).toFixed(0)}" r="${1.4+(i%3)*.8}" fill="#fff" opacity=".85"/>`).join('')
+      +Array.from({length:12},(_,i)=>`<circle class="star" style="animation-delay:${-(i%5)*.8}s" cx="${(60+(i*.618034)%1*1080).toFixed(0)}" cy="${(400+(i*.754878)%1*170).toFixed(0)}" r="3.4" fill="#ffe27a"/>`).join('');
+    LP.useTheme('day');return s},[]);
   return <svg className="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{__html:html}}/>;
 });
 /* the portal of the space game (practices/portals.html); the same one opens on the map (components/course/WorldMap.tsx) */
@@ -138,6 +168,30 @@ const Stone=React.memo(function Stone({icon}){
   if(!rock){const l=LP.facets(LP.make.rock({size:100,h:1.05,seed:7,rot:.5}),LP.camera({a:.3})),b=LP.bounds(l);rock={svg:LP.polys(l),box:[b.x-2,b.y-2,b.w+4,b.h+4].join(' ')}}
   return <span className="stone"><svg viewBox={rock.box} preserveAspectRatio="xMidYMid meet" dangerouslySetInnerHTML={{__html:rock.svg}}/>
     {icon&&<svg className="carve" viewBox="0 0 24 24"><path d={icon} stroke="#F7F3EC" strokeWidth="3.4" transform="translate(0,.9)"/><path d={icon} stroke="#3B3631" strokeWidth="2.6"/></svg>}</span>});
+/* the last gate: two gold podiums, and the stones build an arch from both of them up, one here and one there */
+let podium=null;
+const Podium=React.memo(function Podium({x,y,k}){
+  if(!podium){const G=LP.mat.gold,c=(r,h,z,t,s)=>LP.cylinder(8,t,G,s).scale(r,r,h).rotZ(.39).move(0,0,z),l=LP.facets({meshes:[c(50,16,0,.94,71),c(38,64,16,.86,72),c(50,16,80,1.06,73)],x:0,y:0,z:0,r:50,ordered:true},LP.camera({a:A_OBJ})),b=LP.bounds(l);podium={svg:LP.polys(l),b}}
+  const b=podium.b;return <svg className="pod" viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} width={b.w*k} height={b.h*k} style={{left:x+b.x*k,top:y+b.y*k}} dangerouslySetInnerHTML={{__html:podium.svg}}/>});
+function archOf(W,H,hs,floor){
+  const cx=W*.59,rx=W*.29,base=floor-hs*.14,ph=hs*.5;const tall=W<600?2.1:1.12;let ry=rx*tall,st=0;   // on a phone the arch is high, above the bubbles
+
+  for(let i=0;i<4;i++){st=Math.PI*(rx+ry)/2/ALL*1.06;ry=Math.min(rx*tall,base-ph-st/2-10)}
+  const k=st*.62/50,top=base-96*k*Math.cos(A_OBJ);
+  return {cx,rx,ry,st,base,k,top,at(i){const j=i>>1,t=(j+.5)/ALL*Math.PI,s=i%2?1:-1;return [cx+s*rx*Math.cos(t),top-st*.3-ry*Math.sin(t)+ry*Math.sin(Math.PI/ALL/2)]}}}
+const Arch=React.memo(function Arch({g,n,away,ghost,lit,icon}){
+  const {cx,rx,ry,st,base,k,top}=g;
+  return <div className="arch" aria-hidden="true">
+    <svg className={'veil'+(lit?' lit':'')} width="100%" height="100%"><defs><radialGradient id="vg" cx="50%" cy="60%"><stop offset="0" stopColor="#fff" stopOpacity=".9"/><stop offset=".45" stopColor="#c5b6ff" stopOpacity=".75"/><stop offset="1" stopColor={PORTAL} stopOpacity=".55"/></radialGradient></defs>
+      <path d={`M${cx-rx} ${base}V${top}A${rx} ${ry} 0 0 1 ${cx+rx} ${top}V${base}Z`} fill="url(#vg)"/></svg>
+    {[-1,1].map(s=><React.Fragment key={s}><div className="shadow" style={{left:cx+s*rx-st*.8,top:base-7,width:st*1.6}}/><Podium x={cx+s*rx} y={base} k={k}/></React.Fragment>)}
+    {Array.from({length:ALL},(_,i)=>{const [x,y]=g.at(i);return <span key={i} className={'slot'+(away?' away':'')} style={{left:x,top:y,'--st':st*1.12+'px','--ax':(x-cx)*1.6+'px','--ay':-60-(i%3)*50+'px'}}>
+      {ghost&&<span className="empty"><Stone/></span>}{i<n&&<span className="full" style={{animationDelay:PART==='stone'?'0s':i*260+'ms'}}><Stone icon={icon&&i===n-1?ICON:''}/></span>}</span>})}
+  </div>});
+/* the four challenges, with the signs of the lesson's card (STAGE_ICON in components/course/LessonPathLP.tsx) */
+const SIGNS=['M8 5.5v13l10.5-6.5z','M9 3h6 M10 3v6.2L4.8 18.3A1.8 1.8 0 0 0 6.4 21h11.2a1.8 1.8 0 0 0 1.6-2.7L14 9.2V3 M7.2 15h9.6',
+  'M6 11h4M8 9v4 M15 12h.01M18 10h.01 M17.3 5H6.7a4 4 0 0 0-3.96 3.4l-.9 6.4A2.6 2.6 0 0 0 4.4 18a2.6 2.6 0 0 0 2.1-1.1L8 15h8l1.5 1.9A2.6 2.6 0 0 0 19.6 18a2.6 2.6 0 0 0 2.56-3.2l-.9-6.4A4 4 0 0 0 17.3 5z',
+  'M9 3.5h6v3H9z M7.5 5H5v16h14V5h-2.5 M8.8 13.6l2.2 2.2 4.4-4.6'];
 const ShopIcon=()=><span className="shopic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 12v8h15v-8" fill="#fff"/><path d="M4 3.5h16l1.5 5.5H2.5z" fill="currentColor" fillOpacity=".25"/><path d="M2.5 9a2.4 2.4 0 0 0 4.75 0 2.4 2.4 0 0 0 4.75 0 2.4 2.4 0 0 0 4.75 0 2.4 2.4 0 0 0 4.75 0z" fill="currentColor" fillOpacity=".55"/><path d="M13.5 20v-5h3.5v5M7 15h3.5v2.5H7z"/></svg></span>;
 /* a living character: g.a[id] says what it does now, the library keeps it alive */
 function Actor({id,vb,unit,g}){
@@ -149,28 +203,32 @@ function Actor({id,vb,unit,g}){
   return <div ref={ref} data-lp="" style={LP.frame(vb,vb[2]*unit,vb[3]*unit)}/>;
 }
 
+/* nobody touched the page yet: the browser allows no voice, so a Play button comes first. Asked when the part starts (a timer of a paused page waits), not when it loads */
+function silent(){try{const u=(KP.embedded?parent:window).navigator.userActivation;return !!u&&!u.hasBeenActive}catch(e){return true}}
 function App(){
   const [[W,H],setSize]=useState([innerWidth,innerHeight]);
-  const [gate,setGate]=useState(()=>{try{const u=(KP.embedded?parent:window).navigator.userActivation;return !!u&&!u.hasBeenActive}catch(e){return true}});
-  const [talk,setTalk]=useState(null),[row,setRow]=useState(null),[prize,setPrize]=useState(false),[open,setOpen]=useState(false),[hand,setHand]=useState(false),[flash,setFlash]=useState(false);
+  const [gate,setGate]=useState(false);
+  const [talk,setTalk]=useState(null),[arch,setArch]=useState(PART==='stone'?{n:N-1,ghost:true}:{n:0}),[medals,setMedals]=useState(null),[lk,setLk]=useState(0),[prize,setPrize]=useState(false),[open,setOpen]=useState(false),[hand,setHand]=useState(false),[flash,setFlash]=useState(false);
   const [zoom,setZoom]=useState(null),[sound,setSound]=useState(true),[musicV,setMusicV]=useState(()=>!window.KidodoMusic||KidodoMusic.on!==false);
-  const vbs=useMemo(()=>({hero:boxOf('hero'),huntress:boxOf('huntress'),aphror:boxOf('aphror')}),[]);
+  const vbs=useMemo(()=>{WAND=PART==='path';const v=Object.fromEntries(IDS.map(id=>[id,boxOf(id)]));WAND=false;return v},[lk]);
   const hs=Math.min(H*.27,W*(W<600?.23:.2),200),unit=hs/100,floor=Math.round(H*(W<600?.7:.76)),pw=hs*1.15;
-  const SPOT={...(PART==='stone'?{hero:W*.39,huntress:W*.62,aphror:W*.86}:{hero:W*.85,huntress:W*.62,aphror:W*.37}),portal:Math.max(pw*.5+4,W*.13)};
-  const st=W<600?34:42,ps=hs*.62,prizeEl=useRef(null),rowEl=useRef(null),fx=useRef(null);
-  const els={hero:useRef(null),huntress:useRef(null),aphror:useRef(null)},shs={hero:useRef(null),huntress:useRef(null),aphror:useRef(null)};
+  const SPOT={...(BACK?{hero:W*.41,huntress:W*.62,aphror:W*.86}:{hero:W*.85,huntress:W*.62,aphror:W*.37}),portal:Math.max(pw*.5+4,W*.13)};
+  const ps=hs*.62,prizeEl=useRef(null),fx=useRef(null),AR=useMemo(()=>archOf(W,H,hs,floor),[W,H]);
+  // path: the stone and the four signs above it, inside the empty gate and above the bubbles
+  const SKY=(()=>{const b=floor-vbs.huntress.top*unit-12-(W<600?84:56),u=Math.min(W*.3,hs*1.1,(b-8)/1.3);return {u,x:AR.cx,y:b-u*.36}})();
+  const els={hero:useRef(null),huntress:useRef(null),aphror:useRef(null),monster:useRef(null)},shs={hero:useRef(null),huntress:useRef(null),aphror:useRef(null),monster:useRef(null)};
   const g=useRef(null);
-  if(!g.current)g.current={run:0,a:{hero:{x:W*1.2,out:true},huntress:{x:SPOT.huntress},aphror:{x:PART==='stone'?W*1.2:-W*.2,out:true}},talking:null,to:null,mover:null,waiting:false,skip:null,
+  if(!g.current)g.current={run:0,a:{hero:{x:W*1.2,out:true},huntress:{x:SPOT.huntress},aphror:{x:BACK?W*1.2:-W*.2,out:true},...(PART==='path'?{monster:{x:SPOT.portal,out:true}}:{})},talking:null,to:null,mover:null,waiting:false,skip:null,
     // where to look: at whoever moves, then at whoever talks; the one who talks looks at the one spoken to; while waiting — at the portal
     lookAt(id){const s=g.current;if(s.mover&&s.mover!==id)return s.a[s.mover].x;if(s.talking&&s.talking!==id)return s.a[s.talking].x;if(s.talking===id)return s.to==null?null:s.a[s.to].x;if(s.waiting&&id!=='hero')return s.SPOT.portal;return null}};
-  Object.assign(g.current,{W,H,hs,floor,SPOT});
+  Object.assign(g.current,{W,H,hs,floor,SPOT,AR,SKY,vbs});
 
   /* a character's place: x, height above the ground, size, how far back it walks */
-  function put(id){const s=g.current,a=s.a[id],vb=vbs[id],u=s.hs/100,el=els[id].current,sh=shs[id].current;if(!el)return;
+  function put(id){const s=g.current,a=s.a[id],vb=s.vbs[id],u=s.hs/100,el=els[id].current,sh=shs[id].current;if(!el)return;
     const k=a.k==null?1:a.k,y=s.floor-(a.back||0)*s.hs*.22;
     el.style.transform=`translate(${a.x+vb[0]*u}px,${y-(a.up||0)+vb[1]*u}px) scale(${k})`;el.style.transformOrigin=`${-vb[0]*u}px ${-vb[1]*u}px`;el.style.zIndex=a.back?4:10;el.classList.toggle('out',!!a.out);
     sh.style.transform=`translate(${a.x-s.hs*.3}px,${y-7}px) scale(${k})`;sh.style.opacity=a.out?0:1-Math.min(1,(a.up||0)/s.hs)}
-  useLayoutEffect(()=>{const s=g.current;if(s.W0&&s.W0!==W)for(const id in s.a)s.a[id].x*=W/s.W0;s.W0=W;for(const id in s.a)put(id)},[W,H]);
+  useLayoutEffect(()=>{const s=g.current;if(s.W0&&s.W0!==W)for(const id in s.a)s.a[id].x*=W/s.W0;s.W0=W;for(const id in s.a)put(id);if(s.prizeAt==='sky')putPrize(SKY.x,SKY.y,SKY.u*.72/ps)},[W,H,lk]);
   useEffect(()=>{const f=()=>setSize([innerWidth,innerHeight]);addEventListener('resize',f);return()=>removeEventListener('resize',f)},[]);
 
   const tween=(ms,f)=>new Promise(res=>{const run=g.current.run,t0=performance.now();const step=()=>{if(g.current.run!==run)return res();const k=Math.min(1,(performance.now()-t0)/ms);f(k);k<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)});
@@ -191,14 +249,18 @@ function App(){
     await tween(800,k=>{const e=ease(k);a.x=p+(x-p)*e;a.up=(1-e)*s.hs*.55+Math.sin(k*Math.PI)*s.hs*.35;a.k=Math.min(1,.08+.92*k/.7);put(id)});
     a.k=1;a.up=0;a.pose=null;a.rot=null;put(id);s.mover=null;tone(150,.08,'sine',.1,80)}
   /* the magic of the thing from the shop: sparks from the head of the hero to the portal */
-  function magic(){const s=g.current,x0=s.a.hero.x,y0=s.floor-vbs.hero.top*s.hs/100,x1=s.SPOT.portal,y1=s.floor-s.hs*.9;
+  function magic(to){const s=g.current,x0=s.a.hero.x,y0=s.floor-s.vbs.hero.top*s.hs/100,x1=to==null?s.SPOT.portal:to,y1=s.floor-s.hs*.9;
     for(let i=0;i<18;i++){const e=document.createElement('div'),z=14+(i%4)*5;e.className='spark';e.innerHTML=`<svg width="${z}" height="${z}" viewBox="-10 -10 20 20"><path d="M0-10Q1.5-1.5 10 0 1.5 1.5 0 10-1.5 1.5-10 0-1.5-1.5 0-10z" fill="${['#ffd23f','#fff',PORTAL][i%3]}"/></svg>`;fx.current.appendChild(e);
       const a=i*2.4,r=s.hs*(.25+(i%5)*.07),mx=x0+Math.cos(a)*r,my=y0+Math.sin(a)*r;
       e.animate([{transform:`translate(${x0}px,${y0}px) scale(0)`},{transform:`translate(${mx}px,${my}px) scale(1.2) rotate(90deg)`,offset:.35,easing:'ease-in'},{transform:`translate(${x1+Math.cos(a)*r*.3}px,${y1+Math.sin(a)*r*.5}px) scale(.5) rotate(270deg)`}],{duration:1300,delay:i*45,fill:'both',easing:'ease-out'}).onfinish=()=>e.remove()}
     [660,880,1100,1320].forEach((f,i)=>setTimeout(()=>tone(f,.3,'sine',.07),i*110))}
+  /* sparks around a character's head */
+  function burst(id){const s=g.current,x=s.a[id].x,y=s.floor-s.hs*.8;
+    for(let i=0;i<14;i++){const e=document.createElement('div'),z=12+(i%4)*5,a=i*2.4,r=s.hs*(.5+(i%4)*.1);e.className='spark';e.innerHTML=`<svg width="${z}" height="${z}" viewBox="-10 -10 20 20"><path d="M0-10Q1.5-1.5 10 0 1.5 1.5 0 10-1.5 1.5-10 0-1.5-1.5 0-10z" fill="${['#ffd23f','#fff','#ee77ab'][i%3]}"/></svg>`;fx.current.appendChild(e);
+      e.animate([{transform:`translate(${x}px,${y}px) scale(0)`},{transform:`translate(${x+Math.cos(a)*r}px,${y+Math.sin(a)*r}px) scale(1.2) rotate(120deg)`,opacity:1,offset:.6},{transform:`translate(${x+Math.cos(a)*r*1.2}px,${y+Math.sin(a)*r*1.2+12}px) scale(0) rotate(200deg)`}],{duration:1000,delay:i*30,fill:'both',easing:'ease-out'}).onfinish=()=>e.remove()}}
   /* the stone: its middle at x,y, size k */
   const putPrize=(x,y,k)=>{const e=prizeEl.current,s=g.current.hs*.62;if(e)e.style.transform=`translate(${x-s/2}px,${y-s/2}px) scale(${k})`};
-  const overHero=()=>{const s=g.current,h=s.hs*.31;return [s.a.hero.x,Math.max(h+8,s.floor-vbs.hero.top*s.hs/100-(s.W<860?h+76:s.hs*.36))]};   // on a narrow screen: above the bubble too
+  const overHero=()=>{const s=g.current,h=s.hs*.31;return [s.a.hero.x,Math.max(h+8,s.floor-s.vbs.hero.top*s.hs/100-(s.W<860?h+76:s.hs*.36))]};   // on a narrow screen: above the bubble too
 
   /* a line: the camera moves a little to the one who says it. A press goes on */
   async function line(id,text,o={}){const s=g.current,run=s.run,a=s.a[id];s.talking=id;s.to=o.to||null;a.expression=o.expression||null;a.pose=o.pose||null;
@@ -209,14 +271,15 @@ function App(){
   async function play(){
     const s=g.current,run=++s.run,live=()=>g.current.run===run;audio();
     await wait(500);if(!live())return;
-    if(PART==='mission')return mission(live);if(PART==='stone')return stone(live);
+    if(PART==='mission')return mission(live);if(PART==='path')return path(live);if(PART==='stone')return stone(live);
     await walk('hero',s.SPOT.hero,1500);if(!live())return;
     await line('huntress',T.hello,{to:'hero',pose:'wave'});if(!live())return;
-    setRow({n:ALL});await line('huntress',T.stones,{to:'hero',after:0,wide:true});if(!live())return;
-    setRow({n:ALL,away:true});setZoom(null);await walk('aphror',s.SPOT.aphror,1300,{expression:'squint'});if(!live())return;
+    setZoom(null);setArch({n:ALL});for(let i=0;i<ALL;i++)setTimeout(()=>live()&&tone(330*2**(i/12),.18,'sine',.05),i*260);const full=wait(ALL*260+500).then(()=>{if(live()){setArch({n:ALL,lit:true});whoosh()}});
+    await line('huntress',T.stones,{to:'hero',after:0,wide:true});await full;await wait(1200);if(!live())return;
+    setArch({n:ALL,away:true});tone(700,.6,'sine',.08,160);setZoom(null);await walk('aphror',s.SPOT.aphror,1300,{expression:'squint'});if(!live())return;
     s.a.hero.expression='surprised';
     await line('aphror',T.enter,{to:'huntress',pose:'cheer',expression:'joy'});if(!live())return;
-    s.a.hero.expression=null;setRow(null);
+    s.a.hero.expression=null;setArch({n:0});
     await line('hero',T.first,{to:'aphror',hop:true});if(!live())return;
     await line('aphror',T.none,{to:'hero',expression:'squint'});if(!live())return;
     setZoom(null);setOpen(true);whoosh();for(const id of ['hero','huntress'])s.a[id].expression='surprised';await wait(900);if(!live())return;
@@ -244,10 +307,35 @@ function App(){
     setZoom(null);setOpen(true);whoosh();s.a.hero.pose=null;s.a.hero.expression=s.a.huntress.expression='surprised';await wait(900);if(!live())return;
     await exitPortal('aphror',s.SPOT.aphror);if(!live())return;s.a.hero.expression=s.a.huntress.expression=null;
     await line('aphror',T.empty,{to:'huntress',expression:'squint'});if(!live())return;
-    await line('huntress',T.test,{to:'aphror'});if(!live())return;
+    await line('huntress',T.picky,{to:'aphror'});if(!live())return;
     await line('aphror',T.notme,{to:'huntress',expression:'squint',hop:true});if(!live())return;
     setZoom(null);await walk('aphror',s.W*1.2,2300,{back:1,linear:true,expression:'squint'});if(!live())return;s.a.aphror.out=true;put('aphror');
     await ready(T.turn)}
+  /* after the knowledge check: the first stone shows itself, and what it asks for is acted out, sign after sign */
+  async function path(live){const s=g.current,all={wide:true,to:'hero'},lit=i=>{setMedals(i+1);[660,990].forEach((f,j)=>setTimeout(()=>tone(f*(1+i*.12),.3,'sine',.08),j*120))};
+    setOpen(true);whoosh();await wait(800);if(!live())return;
+    await exitPortal('hero',s.SPOT.hero);if(!live())return;
+    setPrize(true);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));tone(520,.8,'sine',.09,1040);
+    await tween(900,k=>{const S=s.SKY;putPrize(S.x,S.y,ease(k)*S.u*.72/(s.hs*.62))});if(!live())return;s.prizeAt='sky';
+    await line('huntress',T.night,{...all,expression:'joy'});if(!live())return;
+    await walk('aphror',s.SPOT.aphror,1300,{expression:'joy'});if(!live())return;
+    const grab=line('aphror',T.mine,{to:'huntress',wide:true,expression:'joy',pose:'cheer',hop:true});
+    await wait(500);await tween(900,k=>{const S=s.SKY;putPrize(S.x-Math.sin(k*Math.PI)*S.u*.7,S.y,S.u*.72/(s.hs*.62))});await grab;if(!live())return;
+    setMedals(0);await line('huntress',T.four,{...all});if(!live())return;
+    lit(0);await line('huntress',T.video,{...all});if(!live())return;
+    await line('aphror',T.snack,{to:'huntress',wide:true,expression:'joy'});if(!live())return;
+    lit(1);WAND=true;Object.assign(s.a.hero,{pose:'cheer',expression:'joy'});hop('hero');burst('hero');
+    await line('huntress',T.train,{...all});if(!live())return;s.a.hero.pose=null;s.a.hero.expression=null;
+    await line('aphror',T.skipd,{to:'huntress',wide:true});if(!live())return;
+    lit(2);await line('huntress',T.fight,{...all});if(!live())return;
+    s.a.monster.expression='joy';const come=exitPortal('monster',s.W*.26);await line('aphror',T.where,{to:'hero',wide:true,expression:'surprised',keep:true});await come;if(!live())return;
+    s.mover='monster';hop('aphror',.24);tone(220,.4,'triangle',.1,110);await hop('monster',.22);await wait(300);if(!live())return;s.mover=null;
+    Object.assign(s.a.hero,{pose:'cheer',expression:'joy',rot:-.6});magic(s.a.monster.x);await wait(1300);if(!live())return;
+    s.a.monster.expression='surprised';await enterPortal('monster');if(!live())return;Object.assign(s.a.hero,{pose:null,rot:null,expression:null});s.a.aphror.expression=null;
+    lit(3);await line('huntress',T.exam,{...all});if(!live())return;
+    await line('aphror',T.short,{to:'huntress',wide:true});if(!live())return;
+    await walk('aphror',s.W*1.2,1300,{expression:'joy'});if(!live())return;s.a.aphror.out=true;put('aphror');
+    await ready(T.begin)}
   /* a test was passed: the hero comes back with the stone, it goes to its place among the twelve, and the portal opens to the next world */
   async function stone(live){const s=g.current,first=N===1;
     setOpen(true);whoosh();await wait(800);if(!live())return;
@@ -256,10 +344,9 @@ function App(){
     await tween(900,k=>{const p=s.SPOT.portal,[x,y]=overHero(),e=ease(k),y0=s.floor-s.hs*.9;putPrize(p+(x-p)*e,y0+(y-y0)*e-Math.sin(k*Math.PI)*s.hs*.5,.1+.9*e)});if(!live())return;
     s.a.hero.pose=null;hop('hero');
     await line('huntress',first?T.got:T.more,{to:'hero',expression:'joy',wide:true});if(!live())return;
-    setRow({n:N-1});await wait(500);if(!live())return;
-    const [x0,y0]=overHero(),slot=rowEl.current&&rowEl.current.children[N-1],b=slot&&slot.getBoundingClientRect();
-    if(b)await tween(900,k=>{const e=ease(k);putPrize(x0+(b.left+b.width/2-x0)*e,y0+(b.top+b.height/2-y0)*e,1+(b.width/(s.hs*.62)-1)*e)});if(!live())return;
-    setPrize(false);setRow({n:N,icon:true});tone(1046,.4,'triangle',.1);tone(1568,.5,'sine',.07);await wait(500);if(!live())return;
+    const [x0,y0]=overHero();
+    await tween(1100,k=>{const e=ease(k),A=s.AR,[x,y]=A.at(N-1);putPrize(x0+(x-x0)*e,y0+(y-y0)*e-Math.sin(k*Math.PI)*s.hs*.25,1+(A.st*1.12/(s.hs*.62)-1)*e)});if(!live())return;
+    setPrize(false);setArch({n:N,icon:true,ghost:true});tone(1046,.4,'triangle',.1);tone(1568,.5,'sine',.07);await wait(500);if(!live())return;
     await line('huntress',T.left,{to:'hero',wide:true});if(!live())return;s.a.hero.expression=null;
     if(first){
       await walk('aphror',s.SPOT.aphror,1300,{expression:'squint'});if(!live())return;
@@ -272,10 +359,10 @@ function App(){
   /* the child presses the portal: the hero goes in, and the map opens */
   async function go(){const s=g.current;if(!s.ready)return;s.ready=false;const run=++s.run;hush();audio();s.waiting=false;s.talking=null;setTalk(null);setHand(false);setZoom(null);
     s.a.huntress.pose='wave';setTimeout(()=>{if(s.run===run)s.a.huntress.pose=null},2200);
-    setRow(null);await walk('hero',s.SPOT.portal+s.hs*.75,PART==='stone'?600:1700,{back:.4,expression:'joy'});if(s.run!==run)return;
+    setMedals(null);setPrize(false);await walk('hero',s.SPOT.portal+s.hs*.75,BACK?600:1700,{back:.4,expression:'joy'});if(s.run!==run)return;
     await enterPortal('hero');if(s.run!==run)return;setFlash(true);await wait(800);KP.next()}
   function begin(){setGate(false);audio();play()}
-  useEffect(()=>{KP.claimCorner&&KP.claimCorner();KP.onLook&&KP.onLook(l=>{LOOK=l});if(!gate)play();return()=>{g.current.run++;hush()}},[]);
+  useEffect(()=>{KP.claimCorner&&KP.claimCorner();KP.onLook&&KP.onLook(l=>{LOOK=l;setLk(v=>v+1)});setTimeout(()=>{if(silent())setGate(true);else play()},0);return()=>{g.current.run++;hush()}},[]);
   if(/[?&]debug=1|map-test/.test(location.search))window.__story={g:g.current,tops:Object.fromEntries(Object.entries(vbs).map(([k,v])=>[k,[v[2],v.top]])),go,skip:()=>g.current.skip&&g.current.skip()};
 
   function toggleMusic(){const v=!musicV;setMusicV(v);window.KidodoMusic&&KidodoMusic.set(v);audio()}
@@ -285,15 +372,16 @@ function App(){
   return <div className="app" onPointerDownCapture={e=>{if(gate)return;audio();if(g.current.skip&&!e.target.closest('button'))g.current.skip()}}>
     <div className="stage" style={{transform:`scale(${Z})`,transformOrigin:`${(zoom?zoom.x:.5)*W}px ${floor}px`}}>
       <Place/>
+      <Arch g={AR} {...arch}/>
       <button type="button" className="portalb" aria-label="לעבור בפורטל אל המפה" disabled={!hand} onClick={go} style={{left:SPOT.portal-pw/2,top:floor-pw*1.52,zIndex:3,cursor:hand?'pointer':'default'}}><Portal w={pw} open={open}/></button>
-      {['huntress','aphror','hero'].map(id=><React.Fragment key={id}><div ref={shs[id]} className="shadow" style={{width:hs*.6,zIndex:2}}/>
-        <div ref={els[id]} className="who"><Actor id={id} vb={vbs[id]} unit={unit} g={g}/></div></React.Fragment>)}
+      {IDS.map(id=><React.Fragment key={id}><div ref={shs[id]} className="shadow" style={{width:hs*.6,zIndex:2}}/>
+        <div ref={els[id]} className="who"><Actor key={id==='hero'?lk:0} id={id} vb={vbs[id]} unit={unit} g={g}/></div></React.Fragment>)}
     </div>
-    {talk&&(()=>{const a=g.current.a[talk.who],cx=a.x,bw=Math.min(W-24,380),est=Math.min(bw,talk.text.length*(W<600?9.5:11)+38),left=clamp(cx-est/2,12,W-12-est);
+    {talk&&(()=>{const a=g.current.a[talk.who],cx=a.x,bw=Math.min(W-24,PART==='path'&&W>760?520:380),est=Math.min(bw,talk.text.length*(W<600?9.5:11)+38),left=clamp(cx-est/2,12,W-12-est);
       const head=(a.back||0)*hs*.22+vbs[talk.who].top*unit;
       return <div className="talk" key={talk.text} aria-live="polite" style={{left,width:est,bottom:H-floor+head*Z+12,'--tx':clamp(cx-left,24,est-24)+'px'}}>{talk.text}{talk.shop&&<ShopIcon/>}</div>})()}
-    {row&&<div ref={rowEl} className="row" style={{'--st':st+'px'}} aria-hidden="true">{Array.from({length:ALL},(_,i)=><span key={i} className={'slot'+(row.away?' away':'')} style={{'--ax':(i-5.5)*W*.12+'px','--ay':(i%3)*H*.12-40+'px'}}>
-      {PART==='stone'&&<span className="empty"><Stone/></span>}{i<row.n&&<span className="full" style={{animationDelay:PART==='stone'?'0s':i*90+'ms'}}><Stone icon={row.icon&&i===N-1?ICON:''}/></span>}</span>)}</div>}
+    {medals!=null&&SIGNS.map((d,i)=>{const t=(18+i*48)*Math.PI/180,z=SKY.u*.4;return <span key={i} className={'medal'+(i<medals?' lit':'')} aria-hidden="true" style={{width:z,height:z,left:SKY.x+Math.cos(t)*SKY.u*.82-z/2,top:SKY.y-Math.sin(t)*SKY.u*.72-z/2,animationDelay:i<medals?'0s':i*140+'ms'}}>
+      <svg viewBox="0 0 24 24" fill={i?'none':'currentColor'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={d}/></svg></span>})}
     {prize&&<div ref={prizeEl} className="prize" style={{width:ps,height:ps,transform:'scale(0)'}}><Stone icon={ICON}/></div>}
     <div ref={fx} aria-hidden="true"/>
     {hand&&(()=>{const h=LP.flat.hand(),k=(W<600?.9:1.15);return <svg className="hand" aria-hidden="true" viewBox={`0 0 ${h.w} ${h.h}`} width={h.w*k} height={h.h*k} style={{left:SPOT.portal-h.tip[0]*k,top:floor-pw*.62}} dangerouslySetInnerHTML={{__html:h.inner}}/>})()}

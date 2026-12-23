@@ -712,6 +712,7 @@ async function tapChest(){
   H.pose='cheer';H.expr='joy';
   const t0=performance.now(),iv=setInterval(()=>{coinBurst(b,9);if(Math.random()<.5)SFX.play('coin');if(performance.now()-t0>3000)clearInterval(iv)},200);
   await sleep(3200);clearInterval(iv);
+  if(CHECK&&new URLSearchParams(location.search).get('story')){await doneReq;KP.next();return}   // the course's story goes on from here: no end screen, no recommendation
   // the end screen
   $('treasure').style.visibility='hidden';
   $('stars').innerHTML=[0,1,2].map(i=>`<div class="star" style="animation-delay:${.15+i*.35}s">${STAR(i<starCount(n))}</div>`).join('');

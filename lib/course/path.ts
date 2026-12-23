@@ -80,8 +80,8 @@ export type MapSave = {
   track?: Record<string, Track>
   /** סימון ההורה בדוח (עד 2, הישן ראשון): שיעורים שנכנסים לחזרה הקצרה והחיזוק של הילד (lib/course/warmup.ts) */
   pick?: { id: string; stage: number }[]
-  /** סיפור המסגרת (lib/course/story.ts): seen = המסך הראשון נראה והיד ליד החנות, shop = חזרו מהחנות, ready = יצאו למשימה הראשונה */
-  story?: 'seen' | 'shop' | 'ready'
+  /** סיפור המסגרת (lib/course/story.ts): seen = המסך הראשון נראה והיד ליד החנות, shop = חזרו מהחנות, ready = יצאו למשימה הראשונה, path = הבדיקה נגמרה והסרטון על ארבעת האתגרים מחכה, done = נראה */
+  story?: 'seen' | 'shop' | 'ready' | 'path' | 'done'
 }
 
 const keyOf = (courseId: string, childId: string) => `kidodo-map:${courseId}:${childId}`

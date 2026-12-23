@@ -7,7 +7,7 @@ import { gamePlayed, pickGame } from '@/lib/course/games'
 import { clearMap, loadMap, pathStages, saveMap, TEST, type MapSave } from '@/lib/course/path'
 import { gameDone, gamesProgress, leftMidway, markGames, practiceDone, recommend, shownDone, testDone } from '@/lib/course/track'
 import { practiceUrl, prefetch, PRACTICE_ASSETS, warmSpeech } from '@/lib/course/practice'
-import { FIRST_ITEM, SHOP_LINE, STORY, STORY_ID, storyPage, type StoryPart } from '@/lib/course/story'
+import { FIRST_ITEM, SHOP_LINE, STORY, STORY_ID, STORY_SKY, storyPage, type StoryPart } from '@/lib/course/story'
 import { SHOP, SHOP_UI, mockShop, type ShopState } from '@/lib/shop/config'
 import { speak } from '@/lib/course/speak'
 import { afterDecide, shareLook, shopAction, tone, type ShopReply } from '@/lib/shop/client'
@@ -435,7 +435,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     if (act.stage === STORY) {   // הסיפור נגמר (או נסגר ב-X): יוצאים מהפורטל במפה — ומשם לחנות / למשימה הראשונה / בעולם הבא
       const part = act.story?.part
       setAct(null); setPortal(true)
-      if (part !== 'stone') setMap(m => m && { ...m, story: part === 'mission' ? 'ready' : 'seen' })
+      if (part !== 'stone') setMap(m => m && { ...m, story: part === 'mission' ? 'ready' : part === 'path' ? 'done' : 'seen' })
       return
     }
     if (act.stage === WARM && warm?.check) {   // בדיקת הידע נגמרה: צעד במפה, והתוצאה נשמרת (לא מוצעת שוב). יצא באמצע = נשארת
@@ -443,6 +443,12 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
         const r = checkRes.current
         endWarm()
         setMap(m => m && { ...m, check: { at: Date.now(), ...(r ? { level: r.level, known: r.known, stopped: r.stopped } : {}) } })
+        if (test) {   // במקום מסך סיום ובועה: הסרטון על ארבעת האתגרים, והוא מוציא בתחנה הבאה
+          swapPending.current = false   // הכרטיס עוד ריק: מתחלף לשיעור בלי אנימציה
+          setMap(m => m && { ...m, story: 'path' })
+          openStory('path', pathPage)
+          return
+        }
       }
       setAct(null)
       return
@@ -565,7 +571,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     setPick(null)
     storyTold.current = false
     setShop(s => s && { ...s, look: {}, first: undefined, pending: null })
-    setWarm({ forced: false, check: true }); checkSaid.current = false
+    setWarm({ forced: false, check: true }); checkSaid.current = false; setCheckLine(null)
     setLessonPick(null)
     swapPending.current = false
     setShownId(CHECK_ID)
@@ -593,19 +599,33 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }, [test, map, state.mastered.length, openStory])
   // חזרו מהחנות עם החפץ הראשון
   const mission = test && map?.story === 'shop' && !act && !shopOpen && !portal
-  useEffect(() => {
-    if (!mission) return
-    const t = setTimeout(() => openStory('mission'), 900)
-    return () => clearTimeout(t)
-  }, [mission, openStory])
+  /** ארבעת האתגרים, עם האבן הראשונה */
+  const pathPage = storyPage('path', { key: course.lessons[0].key, icon: course.lessons[0].icon, n: 1 })
+  const pathDue = test && map?.story === 'path' && !act && !shopOpen && !portal
+  useEffect(() => {   // הסרטון נפתח כבר בסגירת החנות / בסוף הבדיקה; כאן רק אחרי רענון של הדף
+    if (mission) openStory('mission')
+    else if (pathDue) openStory('path', pathPage)
+  }, [mission, pathDue, pathPage, openStory])
   const toShop = test && map?.story === 'seen' && !act && !shopOpen && !portal
   useEffect(() => { toShopRef.current = toShop })
   // הממשק נחשף רק כשהוא רלוונטי (יפתח, 23.12.2026). הכרטיסים האפורים שם מההתחלה, ריקים:
-  // אחרי חלק א — הדמות, המטבעות והחנות · אחרי חלק ב — המבנה הראשון (והיד עליו) והשיעור. כל אחד כשהדמות כבר יצאה מהפורטל
+  // אחרי חלק א — הדמות, המטבעות והחנות · אחרי חלק ב — המבנה הראשון (והיד עליו) · אחרי הסרטון על ארבעת האתגרים — כרטיס השיעור.
+  // כל אחד כשהדמות כבר יצאה מהפורטל
   const atStart = test && (!map || (!map.steps && !state.mastered.length))
+  // הסרטון על ארבעת האתגרים נראה, והשיעור הראשון עוד לא התחיל
+  const firstLesson = test && map?.story === 'done' && map.steps === 1 && !state.mastered.length
   const hideHero = atStart && (!map?.story || (map.story === 'seen' && portal))
-  const hideLesson = atStart && (map?.story !== 'ready' || portal)
+  const hideBuilding = portal ? atStart || firstLesson : atStart && map?.story !== 'ready'
+  const hideLesson = atStart || (test && map?.story === 'path') || (firstLesson && portal)
   const hide = [hideHero && 'hero', hideLesson && 'lesson'].filter(Boolean).join(' ') || undefined
+  // הסרטון הבא נטען מוסתר שלב לפני שצריך אותו: בדרך לחנות ובתוכה — חלק ב · בבדיקת הידע — ארבעת האתגרים · במבחן — האבן
+  const testing = act?.stage === TEST && !state.mastered.includes(act.lessonId) ? course.lessons.find(l => l.id === act.lessonId) : undefined
+  const storyShown = act?.stage === STORY ? act.story : undefined
+  const storyAhead = !test || !map || act?.stage === STORY || portal ? null
+    : map.story === 'seen' || map.story === 'shop' ? storyPage('mission')
+    : act?.lessonId === CHECK_ID ? pathPage
+    : testing && state.mastered.length + 1 < course.lessons.length
+      ? storyPage('stone', { key: testing.key, icon: testing.icon, n: state.mastered.length + 1 }) : null
   const [shopTalk, setShopTalk] = useState(false)
   const shopStop = useRef<(() => void) | null>(null)
   const sayShop = useCallback(() => {
@@ -625,7 +645,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   // בועת ההדרכה (כמו בעמוד השיעור): שלום, באיזה שיעור, מה עושים עכשיו, שבח על שלב שנגמר, תזכורת.
   // ״השלב״ במפה = מה שהחץ מצביע עליו. שותקת כשפעילות / החנות / ההזמנה לחנות / סיום עולם / החזרה הקצרה על המסך
   const guide = useGuide({ enabled: !!shop, course, childId, state, lessonIdx, stage: arrow, name: childName,
-    covered: toShop || mission || portal || shopOpen || !!act || !!warm || !!worldDone || !!nudge || nudgeWait || !!swap, busy: !!act, pending, skipTips: MAP_SKIP_TIPS, onMap: true })
+    covered: toShop || mission || pathDue || portal || shopOpen || !!act || !!warm || !!worldDone || !!nudge || nudgeWait || !!swap, busy: !!act, pending, skipTips: MAP_SKIP_TIPS, onMap: true, noHello: firstLesson })
   // בדיקת הידע: כשהמפה פנויה (אחרי החנות של הכניסה הראשונה) הדמות מזמינה למגרש — בועה + הקראה, פעם אחת
   const [checkLine, setCheckLine] = useState<string | null>(null)
   const [checkTalk, setCheckTalk] = useState(false)
@@ -762,13 +782,20 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
             {/* טלפון: הבועה מתחת לדמות שבמפה ולא בראש המסך (במחשב היא בכרטיס הדמות) */}
             {heroProps?.bubble && <div className="m-bubble-slot">{heroProps.bubble}</div>}
             {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act || shopOpen} portal={portal} onPortal={() => { setPortal(false); swapPanel() }}
-              onNext={!act && !worldDone && !swap && !hideLesson ? () => { tapStation(); setMap(m => m && { ...m, steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], kinds: kindsAt(m, curKind), last: null }) } : undefined}
-              kinds={map.kinds} kind={hideLesson ? undefined : curKind} handOnBuilding={atStart} buildKey={warm ? (warm.check ? CHECK_ID : WARM_ID) : lesson.id} enterRef={enterRef}
-              onArrive={swapPanel} startLabel={mui.start} onStart={act || worldDone || hideLesson ? undefined : () => start()} hand={!act && !toShop && !mission && !portal && !worldDone && (!learned || idleHand || (atStart && !!warm?.check))} />}
-            {act && actLesson ? (
+              onNext={!act && !worldDone && !swap && !hideLesson && !hideBuilding ? () => { tapStation(); setMap(m => m && { ...m, steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], kinds: kindsAt(m, curKind), last: null }) } : undefined}
+              kinds={map.kinds} kind={hideBuilding ? undefined : curKind} handOnBuilding={atStart || firstLesson} buildKey={warm ? (warm.check ? CHECK_ID : WARM_ID) : lesson.id} enterRef={enterRef}
+              onArrive={swapPanel} startLabel={mui.start} onStart={act || worldDone || hideBuilding ? undefined : () => start()} hand={!act && !toShop && !mission && !portal && !worldDone && (!learned || idleHand || firstLesson || (atStart && !!warm?.check))} />}
+            {(storyShown || storyAhead) && (   /* הסיפור: אותו iframe כשהוא נטען מראש (מוסתר) וכשהוא מוצג */
+              <div className="m-act" style={storyShown ? undefined : { visibility: 'hidden', pointerEvents: 'none' }} aria-hidden={!storyShown || undefined}>
+                {storyShown && <button type="button" className="press m-back" onClick={() => finish()} aria-label={mui.back}>{CLOSE}</button>}
+                <PracticeStage key={storyShown?.page ?? storyAhead} src={practiceUrl((storyShown?.page ?? storyAhead)!, childId, course.courseId, STORY_ID)} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
+                  bg={STORY_SKY[storyShown?.part ?? 'stone']} paused={shopOpen && !!storyShown} hold={!storyShown} autoPlay onComplete={() => {}} onNext={() => finish()} />
+              </div>
+            )}
+            {storyShown ? null : act && actLesson ? (
               <div className="m-act panel-in">
                 <button type="button" className="press m-back" onClick={() => finish()} aria-label={mui.back}>
-                  <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
+                  {CLOSE}
                 </button>
                 {act.stage === 1 && <a className="press m-script" href={`/course/scripts#${actLesson.id}`} target="_blank" rel="noopener">{mui.script}</a>}
                 {act.stage === 1 && (
@@ -782,13 +809,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                     onNext={() => { if (act.lessonId === lesson.id) succeed(act.stage); else ok.current = true; finish() }} />
                 )}
                 {act.stage === WARM && (
-                  <PracticeStage key={act.lessonId} src={act.lessonId === CHECK_ID ? checkUrl(course, childId) : warmupUrl(course, warmList.current, childId)} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
+                  <PracticeStage key={act.lessonId} src={act.lessonId === CHECK_ID ? checkUrl(course, childId) + (test ? '&story=1' : '') : warmupUrl(course, warmList.current, childId)} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
                     tint={act.lessonId === CHECK_ID ? undefined : '#F7F3EC'} paused={shopOpen} autoPlay onWeak={k => { warmWeak.current = k }} onCheck={r => { checkRes.current = r }}
                     onComplete={() => { ok.current = true }} onNext={() => { ok.current = true; finish() }} />
-                )}
-                {act.stage === STORY && (
-                  <PracticeStage key={act.story?.page} src={practiceUrl(act.story?.page ?? storyPage('open'), childId, course.courseId, lesson.id)} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
-                    paused={shopOpen} autoPlay onComplete={() => {}} onNext={() => finish()} />
                 )}
                 {act.stage === TEST && srcOf(TEST) && (
                   <PracticeStage key={act.lessonId + act.stage} src={srcOf(TEST)!} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
@@ -815,18 +838,20 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
               {!act && <button type="button" onClick={resetTest}>איפוס</button>}
               {!act && <button type="button" onClick={() => openStory('open')}>סיפור 1: פתיחה</button>}
               {!act && <button type="button" onClick={() => openStory('mission')}>סיפור 2: אחרי החנות</button>}
-              {!act && <button type="button" onClick={() => openStory('stone', storyPage('stone', { key: lesson.key, icon: lesson.icon, n: 1 }))}>סיפור 3: אבן</button>}
+              {!act && <button type="button" onClick={() => openStory('path', pathPage)}>סיפור 3: ארבעת האתגרים</button>}
+              {!act && <button type="button" onClick={() => openStory('stone', storyPage('stone', { key: lesson.key, icon: lesson.icon, n: 1 }))}>סיפור 4: אבן</button>}
               <button type="button" onClick={toggleLpui}>{lpui ? 'עיצוב: Low Poly' : 'עיצוב: ישן'}</button>
             </div>
           )}
         </main>
       </div>
-      {shopOpen && shop && <Shop shop={shop} first={!!shop.first || (!!initialShop && !initialShop.started)} onAction={onShop} onClose={() => { setShopOpen(false); setHappy(n => n + 1); if (map?.story === 'seen' && !shop.first && !shop.pending) setMap(m => m && { ...m, story: 'shop' }) }} />}
+      {shopOpen && shop && <Shop shop={shop} first={!!shop.first || (!!initialShop && !initialShop.started)} onAction={onShop} onClose={() => { setShopOpen(false); setHappy(n => n + 1); if (map?.story === 'seen' && !shop.first && !shop.pending) { setMap(m => m && { ...m, story: 'shop' }); if (test) openStory('mission') } }} />}
       {toShop && <GuideHand point={SHOP_POINT} />}
     </div>
   )
 }
 
+const CLOSE = <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
 const CLASSIC_KEY = 'kidodo-ui-classic'
 const SHOP_POINT = { shop: true } as const
 /** הסברים מעמוד השיעור שלא נכונים במפה: ״לוחצים על המשולש הכחול״ (במפה — ״התחל״ על התחנה), ו״מספיק תרגול מסיים את השיעור״ (רק המבחן) */

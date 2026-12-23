@@ -59,6 +59,6 @@ export function cleanMap(v: unknown): MapSave | null {
     ? m.pick.filter((p): p is { id: string; stage: number } => !!p && typeof p === 'object' && typeof (p as { id?: unknown }).id === 'string'
         && (p as { id: string }).id.length < 40 && Number.isInteger((p as { stage?: unknown }).stage)).map(p => ({ id: p.id, stage: p.stage })).slice(-2)
     : undefined
-  const story = m.story === 'seen' || m.story === 'shop' || m.story === 'ready' ? m.story : undefined
+  const story = (['seen', 'shop', 'ready', 'path', 'done'] as const).find(x => x === m.story)
   return { steps, worlds: m.worlds as string[], ...(pick?.length ? { pick } : {}), ...(kinds ? { kinds } : {}), last, ...(warm ? { warm } : {}), ...(check ? { check } : {}), ...(games ? { games } : {}), ...(track ? { track } : {}), ...(story ? { story } : {}) }
 }

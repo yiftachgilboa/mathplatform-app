@@ -18,7 +18,7 @@ const REMIND_AFTER = 60_000   // בלי נגיעה, בלי משחק פתוח: ת
  * נפתחת בכניסה, במעבר שיעור או שלב, בסיום שלב, בחזרה מהחנות, בנגיעה בדמות, ופעם אחת כשהילד תקוע.
  * נסגרת כשהדמות מסיימת לדבר, אחרי זמן קריאה כשהקול מושתק, לבד אחרי 30 שניות אם לא הוקראה, בנגיעה בשלב, וכשמשחק או סרטון מתחילים (busy).
  */
-export function useGuide({ enabled, course, childId, state, lessonIdx, stage, name, covered, busy, pending, skipTips, onMap = false }: {
+export function useGuide({ enabled, course, childId, state, lessonIdx, stage, name, covered, busy, pending, skipTips, onMap = false, noHello = false }: {
   enabled: boolean; course: Course; childId: string; state: CourseState; lessonIdx: number; stage: number; name: string; covered: boolean; busy: boolean
   /** רענון של מצב הילד מהשרת שעוד בדרך */
   pending: React.RefObject<Promise<void> | null>
@@ -26,6 +26,8 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
   skipTips?: readonly TipKey[]
   /** המפה: stage = מה שהמסלול מציע עכשיו (lib/course/track.ts) */
   onMap?: boolean
+  /** בלי ברכת הכניסה (הסיפור כבר אמר מה עושים); הבועה הבאה כרגיל */
+  noHello?: boolean
 }) {
   const [msg, setMsg] = useState<{ text: string; parts: string[]; id: number } | null>(null)
   const [talking, setTalking] = useState(false)
@@ -48,6 +50,8 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
   const skip = useRef(skipTips)
   const reminded = useRef('')
   const turn = useRef(0)
+  const quietStart = useRef(false)
+  useEffect(() => { quietStart.current = !!noHello })
   const seen = useRef<{ lesson: number; stage: number } | null>(null)
 
   /** עוצר את ההקראה מיד, לפני שמשחק מתחיל לדבר (אחרת היינו קוטעים אותו) */
@@ -113,7 +117,7 @@ export function useGuide({ enabled, course, childId, state, lessonIdx, stage, na
       const just = justDone.current, failed = justFailed.current
       justDone.current = null
       justFailed.current = false
-      if (!was) return show({ type: 'hello' })
+      if (!was) { if (!quietStart.current) show({ type: 'hello' }); return }
       if (was.lesson !== lessonIdx) return show({ type: 'lesson' })
       if (failed) return show({ type: 'testFail' })
       if (was.stage === stage) return show(just !== stage ? { type: 'remind' } : onMap ? { type: 'stage', done: stage } : { type: 'done', stage })
