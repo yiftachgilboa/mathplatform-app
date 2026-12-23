@@ -3297,6 +3297,12 @@
     },
   });
 
+  // a gold podium for the stones of the last gate (the course's story, approved 23.12.2026). o.size = its width; the height is .96 of it
+  make.podium = function (o) {
+    const S = (o && o.size) || 100, sd = (o && o.seed) || 71, c = (r, h, z, t, k) => cylinder(8, t, mat.gold, sd + k).scale(S * r, S * r, S * h).rotZ(.39).move(0, 0, S * z);
+    return place([c(.5, .16, 0, .94, 0), c(.38, .64, .16, .86, 1), c(.5, .16, .8, 1.06, 2)], Object.assign({ rot: 0 }, o), S * .5, { ordered: true });
+  };
+
   // ---------- the course's story (docs/course/story-plan.md, approved 23.12.2026) ----------
   // Aphror's castle on a floating rock. o: size, tilt, links (of the chain), landed (on the ground: a shallow base)
   {

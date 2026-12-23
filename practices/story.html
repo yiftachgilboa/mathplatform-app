@@ -53,9 +53,9 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .portalb{position:absolute;padding:0;background:none;line-height:0;transform-origin:50% 100%}
 .portal{display:block;overflow:visible;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.3,1.5,.5,1)}
 .portal.shut{transform:scale(0)}
-.portal .swirl{animation:spin 2.4s linear infinite}
-.portal .swirl.rev{animation-direction:reverse;animation-duration:1.6s}
-.portal .core{animation:corePulse 1.4s ease-in-out infinite alternate}
+.portal .swirl{animation:spin 14s linear infinite}   /* slow: it must not pull the eye from the plot (Yiftach) */
+.portal .swirl.rev{animation-direction:reverse;animation-duration:11s}
+.portal .core{animation:corePulse 4s ease-in-out infinite alternate}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes corePulse{to{opacity:.75}}
 .hand{position:absolute;z-index:60;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(20,40,60,.4));animation:handTap 1s ease-in-out infinite}
@@ -127,8 +127,9 @@ const T={
   next:'הפורטל נפתח לעולם הבא. לחצו עליו.',
 };
 /* the size of every character: one box for all its poses */
+const KID=.7;   // the child is smaller than the grown-ups (Yiftach)
 let WAND=false;   // the hero holds an apprentice's wand
-const build=id=>id==='hero'?p=>LP.hero(WAND?{...LOOK,held:{kind:'wand',color:'#f2c431'}}:LOOK,{size:100,...p})
+const build=id=>id==='hero'?p=>LP.hero(WAND?{...LOOK,held:{kind:'wand',color:'#f2c431'}}:LOOK,{...p,size:100*KID})
   :id==='monster'?p=>LP.make.alien({size:92,rot:p.rot,t:p.t,gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows,expression:p.expression}):p=>LP.character(id,{...p,size:100});
 const REST={hero:'happy',huntress:'happy',aphror:'squint',monster:'happy'};
 const BACK=PART==='path'||PART==='stone',IDS=['huntress','aphror','hero',...(PART==='path'?['monster']:[])];   // BACK: the hero comes out of the portal
@@ -171,13 +172,14 @@ const Stone=React.memo(function Stone({icon}){
 /* the last gate: two gold podiums, and the stones build an arch from both of them up, one here and one there */
 let podium=null;
 const Podium=React.memo(function Podium({x,y,k}){
-  if(!podium){const G=LP.mat.gold,c=(r,h,z,t,s)=>LP.cylinder(8,t,G,s).scale(r,r,h).rotZ(.39).move(0,0,z),l=LP.facets({meshes:[c(50,16,0,.94,71),c(38,64,16,.86,72),c(50,16,80,1.06,73)],x:0,y:0,z:0,r:50,ordered:true},LP.camera({a:A_OBJ})),b=LP.bounds(l);podium={svg:LP.polys(l),b}}
+  if(!podium){const l=LP.facets(LP.make.podium({size:100}),LP.camera({a:A_OBJ})),b=LP.bounds(l);podium={svg:LP.polys(l),b}}
   const b=podium.b;return <svg className="pod" viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} width={b.w*k} height={b.h*k} style={{left:x+b.x*k,top:y+b.y*k}} dangerouslySetInnerHTML={{__html:podium.svg}}/>});
 function archOf(W,H,hs,floor){
-  const cx=W*.59,rx=W*.29,base=floor-hs*.14,ph=hs*.5;const tall=W<600?2.1:1.12;let ry=rx*tall,st=0;   // on a phone the arch is high, above the bubbles
+  const cx=W*.58,rx=W*.26,base=floor-hs*.52,ph=hs*.36;   // far behind the characters, off the line from them to the portal
+  const tall=W<600?2.1:1.12;let ry=rx*tall,st=0;   // on a phone the arch is high, above the bubbles
 
-  for(let i=0;i<4;i++){st=Math.PI*(rx+ry)/2/ALL*1.06;ry=Math.min(rx*tall,base-ph-st/2-10)}
-  const k=st*.62/50,top=base-96*k*Math.cos(A_OBJ);
+  for(let i=0;i<4;i++){st=Math.PI*(rx+ry)/2/ALL*.86;ry=Math.min(rx*tall,base-ph-st/2-10)}
+  const k=st*.58/50,top=base-96*k*Math.cos(A_OBJ);
   return {cx,rx,ry,st,base,k,top,at(i){const j=i>>1,t=(j+.5)/ALL*Math.PI,s=i%2?1:-1;return [cx+s*rx*Math.cos(t),top-st*.3-ry*Math.sin(t)+ry*Math.sin(Math.PI/ALL/2)]}}}
 const Arch=React.memo(function Arch({g,n,away,ghost,lit,icon}){
   const {cx,rx,ry,st,base,k,top}=g;
@@ -227,7 +229,7 @@ function App(){
   function put(id){const s=g.current,a=s.a[id],vb=s.vbs[id],u=s.hs/100,el=els[id].current,sh=shs[id].current;if(!el)return;
     const k=a.k==null?1:a.k,y=s.floor-(a.back||0)*s.hs*.22;
     el.style.transform=`translate(${a.x+vb[0]*u}px,${y-(a.up||0)+vb[1]*u}px) scale(${k})`;el.style.transformOrigin=`${-vb[0]*u}px ${-vb[1]*u}px`;el.style.zIndex=a.back?4:10;el.classList.toggle('out',!!a.out);
-    sh.style.transform=`translate(${a.x-s.hs*.3}px,${y-7}px) scale(${k})`;sh.style.opacity=a.out?0:1-Math.min(1,(a.up||0)/s.hs)}
+    sh.style.transform=`translate(${a.x-s.hs*.3*(id==='hero'?KID:1)}px,${y-7}px) scale(${k})`;sh.style.opacity=a.out?0:1-Math.min(1,(a.up||0)/s.hs)}
   useLayoutEffect(()=>{const s=g.current;if(s.W0&&s.W0!==W)for(const id in s.a)s.a[id].x*=W/s.W0;s.W0=W;for(const id in s.a)put(id);if(s.prizeAt==='sky')putPrize(SKY.x,SKY.y,SKY.u*.72/ps)},[W,H,lk]);
   useEffect(()=>{const f=()=>setSize([innerWidth,innerHeight]);addEventListener('resize',f);return()=>removeEventListener('resize',f)},[]);
 
@@ -255,12 +257,12 @@ function App(){
       e.animate([{transform:`translate(${x0}px,${y0}px) scale(0)`},{transform:`translate(${mx}px,${my}px) scale(1.2) rotate(90deg)`,offset:.35,easing:'ease-in'},{transform:`translate(${x1+Math.cos(a)*r*.3}px,${y1+Math.sin(a)*r*.5}px) scale(.5) rotate(270deg)`}],{duration:1300,delay:i*45,fill:'both',easing:'ease-out'}).onfinish=()=>e.remove()}
     [660,880,1100,1320].forEach((f,i)=>setTimeout(()=>tone(f,.3,'sine',.07),i*110))}
   /* sparks around a character's head */
-  function burst(id){const s=g.current,x=s.a[id].x,y=s.floor-s.hs*.8;
+  function burst(id){const s=g.current,x=s.a[id].x,y=s.floor-s.hs*.8*(id==='hero'?KID:1);
     for(let i=0;i<14;i++){const e=document.createElement('div'),z=12+(i%4)*5,a=i*2.4,r=s.hs*(.5+(i%4)*.1);e.className='spark';e.innerHTML=`<svg width="${z}" height="${z}" viewBox="-10 -10 20 20"><path d="M0-10Q1.5-1.5 10 0 1.5 1.5 0 10-1.5 1.5-10 0-1.5-1.5 0-10z" fill="${['#ffd23f','#fff','#ee77ab'][i%3]}"/></svg>`;fx.current.appendChild(e);
       e.animate([{transform:`translate(${x}px,${y}px) scale(0)`},{transform:`translate(${x+Math.cos(a)*r}px,${y+Math.sin(a)*r}px) scale(1.2) rotate(120deg)`,opacity:1,offset:.6},{transform:`translate(${x+Math.cos(a)*r*1.2}px,${y+Math.sin(a)*r*1.2+12}px) scale(0) rotate(200deg)`}],{duration:1000,delay:i*30,fill:'both',easing:'ease-out'}).onfinish=()=>e.remove()}}
   /* the stone: its middle at x,y, size k */
   const putPrize=(x,y,k)=>{const e=prizeEl.current,s=g.current.hs*.62;if(e)e.style.transform=`translate(${x-s/2}px,${y-s/2}px) scale(${k})`};
-  const overHero=()=>{const s=g.current,h=s.hs*.31;return [s.a.hero.x,Math.max(h+8,s.floor-s.vbs.hero.top*s.hs/100-(s.W<860?h+76:s.hs*.36))]};   // on a narrow screen: above the bubble too
+  const overHero=()=>{const s=g.current,h=s.hs*.31;return [s.a.hero.x,Math.max(h+8,s.floor-s.vbs.huntress.top*s.hs/100-h-76)]};   // above the bubble of the one who talks
 
   /* a line: the camera moves a little to the one who says it. A press goes on */
   async function line(id,text,o={}){const s=g.current,run=s.run,a=s.a[id];s.talking=id;s.to=o.to||null;a.expression=o.expression||null;a.pose=o.pose||null;
@@ -374,7 +376,7 @@ function App(){
       <Place/>
       <Arch g={AR} {...arch}/>
       <button type="button" className="portalb" aria-label="לעבור בפורטל אל המפה" disabled={!hand} onClick={go} style={{left:SPOT.portal-pw/2,top:floor-pw*1.52,zIndex:3,cursor:hand?'pointer':'default'}}><Portal w={pw} open={open}/></button>
-      {IDS.map(id=><React.Fragment key={id}><div ref={shs[id]} className="shadow" style={{width:hs*.6,zIndex:2}}/>
+      {IDS.map(id=><React.Fragment key={id}><div ref={shs[id]} className="shadow" style={{width:hs*.6*(id==='hero'?KID:1),zIndex:2}}/>
         <div ref={els[id]} className="who"><Actor key={id==='hero'?lk:0} id={id} vb={vbs[id]} unit={unit} g={g}/></div></React.Fragment>)}
     </div>
     {talk&&(()=>{const a=g.current.a[talk.who],cx=a.x,bw=Math.min(W-24,PART==='path'&&W>760?520:380),est=Math.min(bw,talk.text.length*(W<600?9.5:11)+38),left=clamp(cx-est/2,12,W-12-est);
