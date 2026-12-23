@@ -600,6 +600,12 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }, [mission, openStory])
   const toShop = test && map?.story === 'seen' && !act && !shopOpen && !portal
   useEffect(() => { toShopRef.current = toShop })
+  // הממשק נחשף רק כשהוא רלוונטי (יפתח, 23.12.2026). הכרטיסים האפורים שם מההתחלה, ריקים:
+  // אחרי חלק א — הדמות, המטבעות והחנות · אחרי חלק ב — המבנה הראשון (והיד עליו) והשיעור. כל אחד כשהדמות כבר יצאה מהפורטל
+  const atStart = test && (!map || (!map.steps && !state.mastered.length))
+  const hideHero = atStart && (!map?.story || (map.story === 'seen' && portal))
+  const hideLesson = atStart && (map?.story !== 'ready' || portal)
+  const hide = [hideHero && 'hero', hideLesson && 'lesson'].filter(Boolean).join(' ') || undefined
   const [shopTalk, setShopTalk] = useState(false)
   const shopStop = useRef<(() => void) | null>(null)
   const sayShop = useCallback(() => {
@@ -699,8 +705,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     <div className={lpui ? 'ui-lp' : undefined} style={{ display: 'contents' }}>
       <CourseHeader hello={fill(ui.welcome, { name: childName })} avatar={avatar} avatarLabel={ui.yourAvatar} logoutLabel={ui.logout}
         platformHref={`/child/${childId}`} platformLabel={ui.toPlatform}
-        parentHref={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`} parentLabel={ui.parent.link} parentButton warmLabel={wui.button} onWarm={openWarm} strip={heroProps && <HeroStrip {...heroProps} noHero bubble={null} />} />
-      <div className="c-wrap m-wrap">
+        parentHref={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`} parentLabel={ui.parent.link} parentButton warmLabel={wui.button} onWarm={openWarm} strip={heroProps && <div data-hide={hide} style={{ display: 'contents' }}><HeroStrip {...heroProps} noHero bubble={null} /></div>} />
+      <div className="c-wrap m-wrap" data-hide={hide}>
         <div className="c-side">
           {heroProps && <HeroCard {...heroProps} />}
           <div className="m-panel" data-swap={swap ?? undefined}>
@@ -756,9 +762,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
             {/* טלפון: הבועה מתחת לדמות שבמפה ולא בראש המסך (במחשב היא בכרטיס הדמות) */}
             {heroProps?.bubble && <div className="m-bubble-slot">{heroProps.bubble}</div>}
             {map && <WorldMap steps={map.steps} worlds={map.worlds} lessonId={lesson.id} look={look ?? {}} cheer={cheer} label={mui.label} paused={!!act || shopOpen} portal={portal} onPortal={() => { setPortal(false); swapPanel() }}
-              onNext={!act && !worldDone && !swap ? () => { tapStation(); setMap(m => m && { ...m, steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], kinds: kindsAt(m, curKind), last: null }) } : undefined}
-              kinds={map.kinds} kind={curKind} buildKey={warm ? (warm.check ? CHECK_ID : WARM_ID) : lesson.id} enterRef={enterRef}
-              onArrive={swapPanel} startLabel={mui.start} onStart={act || worldDone ? undefined : () => start()} hand={!act && !toShop && !mission && !portal && !worldDone && (!learned || idleHand)} />}
+              onNext={!act && !worldDone && !swap && !hideLesson ? () => { tapStation(); setMap(m => m && { ...m, steps: m.steps + 1, worlds: [...m.worlds.slice(0, m.steps + 1), lesson.id], kinds: kindsAt(m, curKind), last: null }) } : undefined}
+              kinds={map.kinds} kind={hideLesson ? undefined : curKind} handOnBuilding={atStart} buildKey={warm ? (warm.check ? CHECK_ID : WARM_ID) : lesson.id} enterRef={enterRef}
+              onArrive={swapPanel} startLabel={mui.start} onStart={act || worldDone || hideLesson ? undefined : () => start()} hand={!act && !toShop && !mission && !portal && !worldDone && (!learned || idleHand || (atStart && !!warm?.check))} />}
             {act && actLesson ? (
               <div className="m-act panel-in">
                 <button type="button" className="press m-back" onClick={() => finish()} aria-label={mui.back}>

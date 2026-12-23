@@ -708,3 +708,7 @@ body[data-kd-full] .m-script{display:none}
 .m-portal .turn{animation:m-turn 2.4s linear infinite}
 .m-portal .back{animation-duration:1.6s;animation-direction:reverse}
 @keyframes m-turn{to{transform:rotate(360deg)}}
+/* הסיפור הראשון (MapCourse.tsx, data-hide): הכרטיסים האפורים נשארים, ומה שעליהם נחשף כשהוא רלוונטי */
+.c-herocard>*,.c-herostrip>*,.m-panel .lp-lesson>*,.m-panel .lp-nav,.m-panel .lp-lessons,.m-mini>*{transition:opacity .6s ease-out}
+[data-hide~=hero] :is(.c-herocard,.c-herostrip)>*,
+.m-wrap[data-hide~=lesson] :is(.m-panel .lp-lesson>*,.m-panel .m-lesson>*,.m-panel .lp-nav,.m-panel .lp-lessons,.m-mini>*){opacity:0;visibility:hidden}

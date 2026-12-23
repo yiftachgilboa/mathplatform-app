@@ -405,7 +405,7 @@ function explode(host: HTMLElement, b: BItem, Y: number) {
  * חיה (הדמות והעצמים שעומדים לפניה, canvas קטנים) ועליונה (ערפל, אזורי לחיצה). המצלמה זזה ב-transform של CSS.
  * אסור להחזיר את השכבה הקבועה ל-svg בדף: ~10 אלף אלמנטים תקעו את הדף גם בלי תנועה.
  */
-export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, paused = false, startLabel, onStart, hand = false, onArrive, onNext, kinds, kind, buildKey, enterRef, portal = false, onPortal }: {
+export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, paused = false, startLabel, onStart, hand = false, onArrive, onNext, kinds, kind, buildKey, enterRef, portal = false, onPortal, handOnBuilding = false }: {
   steps: number
   /** השיעור של כל תחנה שכבר עברנו (worlds[steps] = התחנה הנוכחית) */
   worlds: string[]
@@ -420,6 +420,8 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
   /** נפתח פורטל מאחורי התחנה והדמות יוצאת ממנו (אחרי הסיפור); onPortal = יצאה, והפורטל נסגר */
   portal?: boolean
   onPortal?: () => void
+  /** היד מצביעה על המבנה, לא על התחנה */
+  handOnBuilding?: boolean
   /** לחיצה על התחנה הנוכחית (או על הדמות) = מתחילים את השלב */
   startLabel: string
   onStart?: () => void
@@ -993,10 +995,12 @@ export default function WorldMap({ steps, worlds, lessonId, look, cheer, label, 
         )}
         {/* האצבע: היד של המשחקים; אלמנט קטן משלו מעל השכבות, כדי שהתנועה שלה לא תצייר מחדש שכבה גדולה */}
         {hand && onStart && LP && (() => {
-          const h = LP.flat.hand() // היד של כל המשחקים (הספרייה); קצה האצבע על התחנה
+          const h = LP.flat.hand() // היד של כל המשחקים (הספרייה); קצה האצבע על התחנה, או על המבנה עצמו, בצד של הדלת (בטלפון הצד השני שלו מחוץ למסך)
+          const d = handOnBuilding && curSpec && curPlace ? doorOf(curSpec, curPlace.side) : null
+          const [hx, hy] = d && curSpec && curPlace ? [curPlace.x + ((curSpec.box.x0 + curSpec.box.x1) / 2 + d[0]) / 2, curPlace.y + d[1] - 34] : [px(steps), py(steps) + 8]
           return (
             <svg className="m-hand m-hand-bob" viewBox={`0 0 ${h.w} ${h.h}`} aria-hidden dangerouslySetInnerHTML={{ __html: h.inner }}
-              style={{ position: 'absolute', inset: 'auto', left: (px(steps) - h.tip[0]) * scale, top: (py(steps) + 8 - Y0) * scale, width: h.w * scale, height: h.h * scale, zIndex: 3, filter: 'drop-shadow(0 4px 4px rgba(0,0,0,.4))' }} />
+              style={{ position: 'absolute', inset: 'auto', left: (hx - h.tip[0]) * scale, top: (hy - Y0) * scale, width: h.w * scale, height: h.h * scale, zIndex: 3, filter: 'drop-shadow(0 4px 4px rgba(0,0,0,.4))' }} />
           )
         })()}
       </div>
