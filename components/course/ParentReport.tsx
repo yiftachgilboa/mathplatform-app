@@ -114,14 +114,13 @@ export default function ParentReport({ courseId = '', initialPick = [], course, 
 
       {sample && <p className="pr-sample">{ui.sample}</p>}
 
-      {kids.length > 1 && (
-        <nav className="pr-kids">
-          {kids.map(k => (
-            <a key={k.id} href={`${basePath}?child=${k.id}`} className="press" data-sel={k.id === childId || undefined}
-              aria-current={k.id === childId ? 'page' : undefined}>{k.name}</a>
-          ))}
-        </nav>
-      )}
+      <nav className="pr-kids">
+        {kids.map(k => (
+          <a key={k.id} href={`${basePath}?child=${k.id}`} className="press" data-sel={k.id === childId || undefined}
+            aria-current={k.id === childId ? 'page' : undefined}>{k.name}</a>
+        ))}
+        <a href={`/course/${course.courseId}/welcome?new=1`} className="press">+ {course.ui.onboarding.newChild}</a>
+      </nav>
 
       {summary}
 

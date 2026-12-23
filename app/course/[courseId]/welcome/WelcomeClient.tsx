@@ -8,6 +8,8 @@ type Props = {
   ui: CourseUi
   avatars: Avatar[]
   existing: { id: string; name: string }[]
+  /** לאן חוזרים מהשלב הראשון (מסך ההורה) */
+  backHref?: string
 }
 
 type Step = 'who' | 'name' | 'avatar'
@@ -21,7 +23,7 @@ const bigBtn: React.CSSProperties = {
   minHeight: 64, padding: '0 40px', borderRadius: 999, fontSize: 24, fontWeight: 500, width: '100%', maxWidth: 360,
 }
 
-export default function WelcomeClient({ courseId, ui, avatars, existing }: Props) {
+export default function WelcomeClient({ courseId, ui, avatars, existing, backHref }: Props) {
   const o = ui.onboarding
   const router = useRouter()
   const [step, setStep] = useState<Step>(existing.length ? 'who' : 'name')
@@ -48,8 +50,8 @@ export default function WelcomeClient({ courseId, ui, avatars, existing }: Props
     if (out.code === 'nameTaken') { setError(o.nameTaken); setStep('name') } else setError(o.error)
   }
 
-  const back = (to: Step) => (
-    <button type="button" onClick={() => { setError(''); setStep(to) }} className="press c-light" aria-label={o.back}
+  const back = (to: Step | null) => (
+    <button type="button" onClick={() => { if (!to) { router.push(backHref!); return } setError(''); setStep(to) }} className="press c-light" aria-label={o.back}
       style={{ width: 52, height: 52, borderRadius: '50%', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' }}>
       <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#3A3F44" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
     </button>
@@ -62,6 +64,7 @@ export default function WelcomeClient({ courseId, ui, avatars, existing }: Props
 
       {step === 'who' && (
         <section key="who" className="panel-in" style={card}>
+          {backHref && back(null)}
           <h1 style={h1}>{o.pickChild}</h1>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 12, width: '100%' }}>
             {existing.map(k => (
@@ -81,7 +84,7 @@ export default function WelcomeClient({ courseId, ui, avatars, existing }: Props
 
       {step === 'name' && (
         <section key="name" className="panel-in" style={card}>
-          {existing.length > 0 && back('who')}
+          {existing.length > 0 ? back('who') : backHref && back(null)}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={avatars[0].img} alt="" className="pop bob" style={{ width: 120, height: 120, objectFit: 'contain' }} />
           <h1 style={h1}>{o.askName}</h1>

@@ -18,12 +18,9 @@ export async function POST(req: Request) {
   const avatar = course.avatars.some(a => a.id === body.avatar) ? body.avatar : course.avatars[0].id
   const db = adminClient()
 
-  // אפשר לשייך רק כמה ילדים כמספר הרכישות של הקורס
-  const purchased = (await purchasedCourses(user.id)).filter(id => id === courseId).length
-  const { count } = await db.from('course_enrollments').select('id', { count: 'exact', head: true })
-    .eq('parent_id', user.id).eq('course_id', courseId)
-  if (purchased === 0 || (count ?? 0) >= purchased) {
-    return NextResponse.json({ error: 'no seat' }, { status: 403 })
+  // רכישה אחת פותחת את הקורס לכל ילדי ההורה (כמו ensureEnrollment)
+  if (!(await purchasedCourses(user.id)).includes(courseId)) {
+    return NextResponse.json({ error: 'not purchased' }, { status: 403 })
   }
 
   let childId: string
