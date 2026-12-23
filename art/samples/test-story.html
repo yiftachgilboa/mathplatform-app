@@ -8,23 +8,21 @@
   body { margin: 0 auto; max-width: 1180px; padding: 12px; font-family: Rubik, system-ui, "Segoe UI", Arial, sans-serif; color: #33373b; background: #e6f6f6; }
   h1 { font-size: 20px; font-weight: 500; margin: 4px 0; } h2 { font-size: 17px; font-weight: 500; margin: 22px 0 8px; } p { margin: 0 0 10px; font-size: 15px; }
   .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  .g.three { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
   figure { margin: 0; background: #fff; border-radius: 14px; padding: 8px; text-align: center; font-size: 15px; }
-  figure svg { width: 100%; height: 210px; display: block; } .three figure svg { height: 270px; } .castle svg { height: min(76vw, 480px); }
+  figure svg { width: 100%; height: 210px; display: block; } .castle svg { height: min(76vw, 480px); }
   .castle { background: linear-gradient(#bfe8ec, #e6f6f6); }
   #scene { border-radius: 14px; overflow: hidden; background: #ccd4d8; aspect-ratio: 3 / 2; }
   #scene svg { width: 100%; height: 100%; display: block; }
   .bar { display: flex; align-items: center; gap: 12px; margin: 10px 0; min-height: 44px; font-size: 15px; } .bar input { flex: 1; height: 44px; min-width: 0; }
-  @media (max-width: 600px) { #scene { aspect-ratio: 4 / 5; } .g.three { grid-template-columns: 1fr 1fr; } .three figure svg { height: 210px; } }
+  @media (max-width: 600px) { #scene { aspect-ratio: 4 / 5; } }
 </style>
 </head>
 <body>
 <h1>סיפור המסגרת: דוגמה לאישור</h1>
-<p>עוד לא בספרייה. מזיזים את הפס כדי לראות את היער מקבל צבע, אבן אחרי אבן.</p>
+<p>הטירה והיער מחכים לאישור. מזיזים את הפס כדי לראות את היער מקבל צבע, אבן אחרי אבן.</p>
 <div id="scene"></div>
 <label class="bar"><span id="nV"></span><input id="n" type="range" min="0" max="12" step="1"></label>
-<h2>אפרור: שלוש אפשרויות</h2><div class="g three" id="who"></div>
-<h2>אפרור (א): הבעות</h2><div class="g" id="moods"></div>
+<h2>אפרור (אושר)</h2><div class="g" id="moods"></div>
 <h2>הטירה המרחפת</h2><figure class="castle" id="castle"></figure>
 <h2>שאר הדמויות (כבר בספרייה)</h2><div class="g" id="cast"></div>
 <script src="../lowpoly.js"></script>
@@ -46,15 +44,7 @@ function greyTheme(k) {
 for (let i = 0; i <= STONES; i++) LP.themes['forest' + i] = greyTheme(i / STONES);
 
 // ---------- Aphror ----------
-const GREY = '#59606f', DARK = '#3b4050', SILVER = '#cfd6e0';
-const base = { shirt: { kind: 'robe', color: GREY }, pants: { color: DARK }, shoes: { kind: 'curl', color: DARK }, hair: { color: SILVER }, beard: { kind: 'goatee', color: SILVER }, held: { kind: 'staff', color: '#8fd0c4' } };
-const LOOKS = {
-  a: [{ ...base, hat: { kind: 'wizard', color: GREY } }, 'א. כובע וזקן מחודד'],
-  b: [{ ...base, hat: { kind: 'crown', color: '#f2c431' }, back: { kind: 'cape', color: '#7a4a86' } }, 'ב. כתר וגלימה סגולה'],
-  c: [{ ...base, hair: { kind: 'long', color: SILVER }, beard: { kind: 'mustache', color: SILVER }, back: { kind: 'cape', color: DARK } }, 'ג. שיער ארוך ושפם'],
-};
-const PALE = LP.material(['#a98a80', '#cfaea0', '#ead0c2', '#f8e6db'], .03);
-const aphror = (o, look = 'a') => LP.hero(LOOKS[look][0], { skin: PALE, pose: 'stand', t: .2, rot: -.25, expression: 'squint', ...o });
+const aphror = o => LP.character('aphror', { pose: 'stand', t: .2, rot: -.25, ...o });   // approved: the hat (23.12.2026)
 
 // ---------- the castle: a proud, slightly crooked little castle on a floating rock, a chain hanging down ----------
 const WALL = LP.material(['#4d5266', '#6d7389', '#969db2', '#c5cbd9'], .07), ROOF = LP.material(['#33254f', '#4e3a75', '#73599f', '#a48bc9'], .06), LIT = LP.material(['#d99a2e', '#f6c653', '#ffe08a', '#fff3c4'], .03);
@@ -149,7 +139,6 @@ function show() {
   LP.useTheme('day');
 }
 $('n').value = Q.get('n') || 0; $('n').addEventListener('input', show); addEventListener('resize', show); show();
-$('who').innerHTML = Object.keys(LOOKS).map(k => fig(pic(aphror({}, k)), LOOKS[k][1])).join('');
 $('moods').innerHTML = [['בטוח בעצמו', {}], ['״אני מצליח״', { pose: 'cheer', expression: 'joy' }], ['זומם', { pose: 'think', brows: [-.1, -.03] }], ['״אלה אבנים רגילות!״', { pose: 'scared', expression: 'surprised' }], ['״הכול בשליטה!״', { pose: 'wave', expression: 'scared' }], ['מהצד', { rot: -.9 }]].map(([t, o]) => fig(pic(aphror(o)), t)).join('');
 $('castle').innerHTML = pic(castle({ size: 420 }), .24, .03);
 $('cast').innerHTML = fig(pic(LP.character('huntress', { pose: 'stand', t: .2, rot: -.25 })), 'יערה, שומרת היער') + fig(pic(M.hedgehog({ pose: 'stand', t: .2, rot: -.25 })), 'קוץ, הקיפוד');

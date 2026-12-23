@@ -2793,6 +2793,8 @@
     unicorn: { name: 'נערת חד־קרן', look: { shirt: { color: '#f4eefb' }, pants: { kind: 'gown', color: '#a984dd' }, shoes: { kind: 'fluffy', color: '#ee77ab' }, hair: { kind: 'mane', color: '#ee77ab' }, hat: { kind: 'unicorn', color: '#f2c431' }, back: { kind: 'tail', color: '#ee77ab' }, held: { kind: 'wand', color: '#f2c431' } }, o: { lashes: true } },
     footballer: { name: 'כדורגלן', look: { shirt: { kind: 'jersey', color: '#4776c0' }, pants: { kind: 'shorts', color: '#4776c0' }, shoes: { kind: 'cleats', color: '#f58b2e' }, hair: { color: '#2b1c14' }, glasses: { kind: 'sun', color: '#f2c431' }, held: { kind: 'ball', color: '#33363f' } }, o: { skin: material(['#6b3d22', '#935a35', '#b87849', '#d99b69'], .03) } },
     superhero: { name: 'גיבור על', look: { shirt: { kind: 'emblem', color: '#4776c0' }, pants: { kind: 'belt', color: '#d63a45' }, shoes: { kind: 'winged', color: '#ef5c55' }, hair: { color: '#24252c' }, glasses: { kind: 'mask', color: '#d63a45' }, back: { kind: 'cape', color: '#ef5c55' }, held: { kind: 'shield', color: '#ef5c55' } } },
+    // the rival of the course's story (docs/course/story-plan.md, approved 23.12.2026): not in the magic duel, his pieces are ordinary shop pieces
+    aphror: { name: 'אפרור', look: { shirt: { kind: 'robe', color: '#59606f' }, pants: { color: '#3b4050' }, shoes: { kind: 'curl', color: '#3b4050' }, hair: { color: '#cfd6e0' }, beard: { kind: 'goatee', color: '#cfd6e0' }, held: { kind: 'staff', color: '#8fd0c4' }, hat: { kind: 'wizard', color: '#59606f' } }, o: { skin: material(['#a98a80', '#cfaea0', '#ead0c2', '#f8e6db'], .03), expression: 'squint' } },
   };
   const character = (id, o) => hero(cast[id].look, Object.assign({}, cast[id].o, o));
 
