@@ -140,17 +140,21 @@ function boxOf(id){const cam=LP.camera({a:A_OBJ});let x0=0,y0=0,x1=0,y1=0;
   const w=Math.max(-x0,x1)+3;const top=-LP.bounds(LP.facets(build(id)({pose:'stand',t:0,rot:0}),cam)).y;return Object.assign([-w,y0-3,w*2,y1-y0+6],{top})}   // top = the head of the one who stands
 
 /* ---------- the place: a clearing between trees ---------- */
-const Place=React.memo(function Place(){
-  const html=useMemo(()=>{
+/* drawn once: the ground with the shadows, and every tree with the height of its foot in the picture */
+let place=null;
+function drawPlace(){if(place)return place;
     LP.useTheme(TIME);const cam=LP.camera({ox:600,oy:600}),M=LP.make;
     let s=LP.scenes.meadow({id:'sty',clear:[-200,1400]})+LP.draw(M.island({rx:1100,ry:600,depth:700,seed:31}),cam);
     const trees=[[-330,150,200,'round'],[345,165,205,'pine'],[-450,40,235,'pine'],[470,60,235,'round'],[-190,255,160,'pine'],[-560,150,235,'tall'],[570,170,240,'pine'],[30,290,150,'round'],[190,270,165,'pine'],[-640,-30,230,'round'],[660,-10,235,'tall'],[-540,-150,58,'bush'],[545,-150,56,'bush']]
       .map(([x,y,size,kind],i)=>{const o={x,y,size,seed:40+i*3,detail:0};return {y,o:kind==='pine'?M.pine(o):kind==='bush'?M.bush(o):M.tree({...o,kind})}}).sort((a,b)=>b.y-a.y);
-    s+=`<g fill="${LP.theme.shadow}" opacity=".3">${trees.map(t=>LP.castShadow(t.o,cam)).join('')}</g>`+trees.map(t=>LP.drawLayered(t.o,cam)).join('');
-    if(TIME==='noir')s+=Array.from({length:34},(_,i)=>`<circle class="star" style="animation-delay:${-(i%7)*.6}s" cx="${((i*.618034)%1*1200).toFixed(0)}" cy="${(15+(i*.754878)%1*270).toFixed(0)}" r="${1.4+(i%3)*.8}" fill="#fff" opacity=".85"/>`).join('')
+    s+=`<g fill="${LP.theme.shadow}" opacity=".3">${trees.map(t=>LP.castShadow(t.o,cam)).join('')}</g>`;const T=trees.map(t=>{const b=LP.bounds(LP.facets(t.o,cam));return {foot:b.y+b.h,svg:LP.drawLayered(t.o,cam)}});let sky='';
+    if(TIME==='noir')sky=Array.from({length:34},(_,i)=>`<circle class="star" style="animation-delay:${-(i%7)*.6}s" cx="${((i*.618034)%1*1200).toFixed(0)}" cy="${(15+(i*.754878)%1*270).toFixed(0)}" r="${1.4+(i%3)*.8}" fill="#fff" opacity=".85"/>`).join('')
       +Array.from({length:12},(_,i)=>`<circle class="star" style="animation-delay:${-(i%5)*.8}s" cx="${(60+(i*.618034)%1*1080).toFixed(0)}" cy="${(400+(i*.754878)%1*170).toFixed(0)}" r="3.4" fill="#ffe27a"/>`).join('');
-    LP.useTheme('day');return s},[]);
-  return <svg className="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{__html:html}}/>;
+    LP.useTheme('day');return place={ground:s+sky,trees:T}}
+/* front: only the trees that stand nearer than the podiums (their foot is below cut) — they hide a part of the podiums and the stones, as in a real place */
+const Place=React.memo(function Place({cut,front}){
+  const html=useMemo(()=>{const p=drawPlace();return (front?'':p.ground)+p.trees.filter(t=>front===(t.foot>cut)).map(t=>t.svg).join('')},[cut,front]);
+  return <svg className="bg" style={front?{zIndex:1,pointerEvents:'none'}:undefined} viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{__html:html}}/>;
 });
 /* the portal of the space game (practices/portals.html); the same one opens on the map (components/course/WorldMap.tsx) */
 const Portal=React.memo(function Portal({w,open}){
@@ -370,11 +374,12 @@ function App(){
   function toggleMusic(){const v=!musicV;setMusicV(v);window.KidodoMusic&&KidodoMusic.set(v);audio()}
   function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v)hush()}
 
-  const Z=zoom?1.1:1;
+  const Z=zoom?1.1:1,cut=Math.round((AR.base-H/2)/Math.max(W/1200,H/800)+400);   // where the podiums stand, in the picture's own units
   return <div className="app" onPointerDownCapture={e=>{if(gate)return;audio();if(g.current.skip&&!e.target.closest('button'))g.current.skip()}}>
     <div className="stage" style={{transform:`scale(${Z})`,transformOrigin:`${(zoom?zoom.x:.5)*W}px ${floor}px`}}>
-      <Place/>
+      <Place cut={cut} front={false}/>
       <Arch g={AR} {...arch}/>
+      <Place cut={cut} front={true}/>
       <button type="button" className="portalb" aria-label="לעבור בפורטל אל המפה" disabled={!hand} onClick={go} style={{left:SPOT.portal-pw/2,top:floor-pw*1.52,zIndex:3,cursor:hand?'pointer':'default'}}><Portal w={pw} open={open}/></button>
       {IDS.map(id=><React.Fragment key={id}><div ref={shs[id]} className="shadow" style={{width:hs*.6*(id==='hero'?KID:1),zIndex:2}}/>
         <div ref={els[id]} className="who"><Actor key={id==='hero'?lk:0} id={id} vb={vbs[id]} unit={unit} g={g}/></div></React.Fragment>)}
