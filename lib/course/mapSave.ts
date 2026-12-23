@@ -59,5 +59,13 @@ export function cleanMap(v: unknown): MapSave | null {
     ? m.pick.filter((p): p is { id: string; stage: number } => !!p && typeof p === 'object' && typeof (p as { id?: unknown }).id === 'string'
         && (p as { id: string }).id.length < 40 && Number.isInteger((p as { stage?: unknown }).stage)).map(p => ({ id: p.id, stage: p.stage })).slice(-2)
     : undefined
-  return { steps, worlds: m.worlds as string[], ...(pick?.length ? { pick } : {}), ...(kinds ? { kinds } : {}), last, ...(warm ? { warm } : {}), ...(check ? { check } : {}), ...(games ? { games } : {}), ...(track ? { track } : {}) }
+  let story: MapSave['story']
+  const st = m.story as Record<string, unknown> | null | undefined
+  if (st && typeof st === 'object' && typeof st.track === 'string' && st.track.length < 40 && Number.isInteger(st.seen) && (st.seen as number) >= -1 && (st.seen as number) < 100) {
+    const picks: Record<string, number> = {}
+    if (st.picks && typeof st.picks === 'object') for (const [k, v] of Object.entries(st.picks as Record<string, unknown>).slice(0, 40))
+      if (/^\d{1,2}$/.test(k) && (v === 0 || v === 1)) picks[k] = v
+    story = { track: st.track, seen: st.seen as number, picks }
+  }
+  return { steps, worlds: m.worlds as string[], ...(pick?.length ? { pick } : {}), ...(kinds ? { kinds } : {}), last, ...(warm ? { warm } : {}), ...(check ? { check } : {}), ...(games ? { games } : {}), ...(track ? { track } : {}), ...(story ? { story } : {}) }
 }

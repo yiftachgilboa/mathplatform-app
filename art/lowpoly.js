@@ -2794,7 +2794,7 @@
     footballer: { name: 'כדורגלן', look: { shirt: { kind: 'jersey', color: '#4776c0' }, pants: { kind: 'shorts', color: '#4776c0' }, shoes: { kind: 'cleats', color: '#f58b2e' }, hair: { color: '#2b1c14' }, glasses: { kind: 'sun', color: '#f2c431' }, held: { kind: 'ball', color: '#33363f' } }, o: { skin: material(['#6b3d22', '#935a35', '#b87849', '#d99b69'], .03) } },
     superhero: { name: 'גיבור על', look: { shirt: { kind: 'emblem', color: '#4776c0' }, pants: { kind: 'belt', color: '#d63a45' }, shoes: { kind: 'winged', color: '#ef5c55' }, hair: { color: '#24252c' }, glasses: { kind: 'mask', color: '#d63a45' }, back: { kind: 'cape', color: '#ef5c55' }, held: { kind: 'shield', color: '#ef5c55' } } },
     // the rival of the course's story (docs/course/story-plan.md, approved 23.12.2026): not in the magic duel, his pieces are ordinary shop pieces
-    aphror: { name: 'אפרור', look: { shirt: { kind: 'robe', color: '#59606f' }, pants: { color: '#3b4050' }, shoes: { kind: 'curl', color: '#3b4050' }, hair: { color: '#cfd6e0' }, beard: { kind: 'goatee', color: '#cfd6e0' }, held: { kind: 'staff', color: '#8fd0c4' }, hat: { kind: 'wizard', color: '#59606f' } }, o: { skin: material(['#a98a80', '#cfaea0', '#ead0c2', '#f8e6db'], .03), expression: 'squint' } },
+    aphror: { name: 'אפרור', look: { shirt: { kind: 'robe', color: '#59606f' }, pants: { color: '#3b4050' }, shoes: { kind: 'curl', color: '#3b4050' }, hair: { color: '#cfd6e0' }, beard: { kind: 'goatee', color: '#cfd6e0' }, held: { kind: 'staff', color: '#8fd0c4' }, hat: { kind: 'crown', color: '#f2c431' }, back: { kind: 'cape', color: '#7a4a86' } }, o: { skin: material(['#a98a80', '#cfaea0', '#ead0c2', '#f8e6db'], .03), expression: 'squint' } },
   };
   const character = (id, o) => hero(cast[id].look, Object.assign({}, cast[id].o, o));
 
@@ -3297,8 +3297,60 @@
     },
   });
 
+  // ---------- the course's story (docs/course/story-plan.md, approved 23.12.2026) ----------
+  // Aphror's castle on a floating rock. o: size, tilt, links (of the chain), landed (on the ground: a shallow base)
+  {
+  const C_WALL = material(['#4d5266', '#6d7389', '#969db2', '#c5cbd9'], .07), C_ROOF = material(['#33254f', '#4e3a75', '#73599f', '#a48bc9'], .06), C_LIT = material(['#d99a2e', '#f6c653', '#ffe08a', '#fff3c4'], .03);
+  // a flat plate on a front wall (y = fy): points [x, z]
+  function plate(pts, fy, m, seed) { const q = new Mesh(m, seed), ids = pts.map(p => q.add([p[0], fy, p[1]])), c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]); fan(q, q.add([c[0], fy - 1.5, c[1]]), { ids }); q.center = [c[0], fy + 60, c[1]]; return q; }
+  const archPts = (x, z, w, h) => [[x - w / 2, z], [x + w / 2, z], [x + w / 2, z + h * .62], [x + w * .3, z + h * .9], [x, z + h], [x - w * .3, z + h * .9], [x - w / 2, z + h * .62]];
+  make.castle = function (o) {
+    const S = o.size || 300, sd = o.seed || 5, rand = rng(sd), out = [];
+    const isl = make.island({ rx: S * .56, ry: S * .33, depth: S * (o.landed ? .07 : .52), seed: sd });
+    out.push(...isl.meshes);
+    // the chain: links seen in turn from the front and from the side
+    const chain = [], n = o.links == null ? 9 : o.links;
+    for (let i = 0; i < n; i++) {
+      const z = -S * .5 - i * S * .062, P = Array.from({ length: 6 }, (_, j) => { const a = j / 6 * Math.PI * 2, u = Math.cos(a) * S * (i % 2 ? .008 : .024), v = Math.sin(a) * S * .042; return [S * .035 + u + Math.sin(i * .5) * S * .012, i % 2 ? Math.cos(a) * S * .02 : 0, z + v]; });
+      P.forEach((p, j) => chain.push(limb(p, P[(j + 1) % 6], S * .009, S * .009, mat.metal, sd + 400 + i * 7 + j, 4)));
+    }
+    const tower = (x, y, r, h, rh, lean, k, wins) => {
+      const at = p => [p[0] + x + (p[2] / h) * lean, p[1] + y, p[2]], add = m => out.push(m.map(at));
+      add(cylinder(8, .9, C_WALL, sd + k).scale(r, r, h).rotZ(Math.PI / 8));
+      wins.forEach(([wx, wz, w], i) => { const rr = -r * (1 - .1 * wz) * .94; add(plate(archPts(wx * r, wz * h - w * .16, w * 1.36, w * 2.05), rr - 1, mat.dark, sd + k + 20 + i)); add(plate(archPts(wx * r, wz * h, w, w * 1.7), rr - 3, C_LIT, sd + k + 30 + i)); });
+      add(cylinder(8, 1.08, C_WALL, sd + k + 1).scale(r * 1.06, r * 1.06, S * .035).rotZ(Math.PI / 8).move(0, 0, h - S * .02));
+      add(cone(8, C_ROOF, sd + k + 2, rand, .55).scale(r * 1.42, r * 1.42, rh).map(p => [p[0] + (p[2] / rh) ** 2 * lean * 1.4, p[1], p[2]]).move(0, 0, h + S * .01));
+      return [x + lean * 2.4, y, h + rh];
+    };
+    const flag = (p, w, k) => { out.push(limb(p, [p[0], p[1], p[2] + w * 1.5], S * .006, S * .005, mat.dark, sd + k, 4)); const wv = Math.sin((o.t || 0) * 4) * w * .12;
+      const q = [[p[0], p[2] + w * 1.5], [p[0] + w * 1.15, p[2] + w * 1.3 + wv], [p[0] + w * .85, p[2] + w * 1.05 + wv], [p[0] + w * 1.15, p[2] + w * .78 + wv], [p[0], p[2] + w * .75]]; out.push(plate(q, p[1] - 2, mat.gold, sd + k + 1)); };
+    const top = tower(S * .05, S * .14, S * .13, S * .66, S * .3, S * .025, 40, [[0, .78, S * .05]]);
+    flag(top, S * .11, 60);
+    tower(-S * .3, S * .04, S * .1, S * .4, S * .23, -S * .02, 80, [[0, .55, S * .04]]);
+    tower(S * .33, S * .03, S * .095, S * .3, S * .2, S * .025, 120, [[0, .5, S * .038]]);
+    // the front wall with teeth, the gate and a banner of himself
+    const W = S * .25, wh = S * .23, wy = -S * .06;
+    out.push(cylinder(8, .97, C_WALL, sd + 160).scale(W, W * .62, wh).rotZ(0).move(0, wy, 0));
+    for (let i = 0; i < 5; i++) { const x = (i - 2) * W * .4, y = wy - Math.sqrt(Math.max(0, 1 - (x / W) ** 2)) * W * .5; out.push(cylinder(4, .94, C_WALL, sd + 170 + i).scale(S * .034, S * .03, S * .05).rotZ(Math.PI / 4).move(x, y, wh - 2)); }
+    const fy = wy - W * .62 - 2;
+    out.push(plate(archPts(0, 0, S * .13, S * .15), fy, mat.dark, sd + 180), plate(archPts(0, 0, S * .098, S * .13), fy - 2, mat.wood, sd + 181));
+    if (o.chainFront !== false) out.unshift(...chain);
+    out.forEach(m => { if (o.tilt) m.rotY(o.tilt); m.rotZ(0).move(o.x || 0, o.y || 0, o.z || 0); });
+    return { meshes: out, ordered: true, x: o.x || 0, y: o.y || 0, z: o.z || 0 };
+  };
+  }
+  // a theme with its colour taken out: k = 0 grey ... 1 the theme itself. Returns the name for useTheme
+  function fadeTheme(k, name = 'day') {
+    const id = name + '~' + k.toFixed(2), T = themes[name]; if (themes[id]) return id;
+    const fade = c => { const [r, g, b] = hex2rgb(c), l = (.3 * r + .59 * g + .11 * b) * .86 + 26, w = [l * .97, l, l * 1.02]; return rgb2hex([r, g, b].map((v, i) => w[i] + (v - w[i]) * k)); };
+    const t = { sky: T.sky.map(fade), mat: {} };
+    for (const f of ['fog', 'sun', 'glow', 'shadow']) t[f] = fade(T[f]);
+    for (const m in T.mat) t.mat[m] = material(T.mat[m].stops.map(s => fade(rgb2hex(s))), T.mat[m].v);
+    themes[id] = t; return id;
+  }
+
   const KICK_AT = .3;
-  const LP = { KICK_AT, slow: () => slowDevice, mind, perform, live, frame, surface, paint, paintPolys, paintSvg, roundRect, picture, lookAt, hero, item, cast, character, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
+  const LP = { KICK_AT, fadeTheme, slow: () => slowDevice, mind, perform, live, frame, surface, paint, paintPolys, paintSvg, roundRect, picture, lookAt, hero, item, cast, character, heroColors, dye, flat, scenes, biomes, biome, rng, camera, poses, face, project, facets, polys, draw, drawLayered, bounds, hull, castShadow, outline, material, mat, themes, useTheme, make, Mesh, icosphere, cone, cylinder, limb, ring, stitch, fan, hex2rgb, rgb2hex };
   root.LP = LP;
   useTheme('day');
 })(typeof window !== 'undefined' ? window : globalThis);

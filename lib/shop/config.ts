@@ -8,7 +8,9 @@ export type Worn = { color: string; kind?: string }
 export type Look = Partial<Record<Slot, Worn>>
 /** פריט שיצא מקופסה ומחכה להחלטה */
 export type PendingItem = Worn & { slot: Slot; box: string }
-export type ShopState = { coins: number; look: Look; pending: PendingItem | null; gifts: number; started: boolean }
+/** החפץ הראשון של הסיפור: הקופסה הבאה היא מתנה, וממנה יוצא הפריט הזה בצבע של הקופסה שנבחרה */
+export type FirstItem = { slot: Slot; kind?: string }
+export type ShopState = { coins: number; look: Look; pending: PendingItem | null; gifts: number; started: boolean; first?: FirstItem }
 
 export const SHOP = shop
 export const SHOP_UI = shop.ui
@@ -81,6 +83,8 @@ export function mockShop(cur: ShopState, a: { action?: unknown; box?: unknown; t
   if (a.action === 'buy' && typeof a.box === 'string') {
     const gift = a.box === GIFT_BOX, price = boxPrice(a.box)
     if (cur.pending) return { result: 'ok', shop: { ...cur, pending: rollItem(a.box, cur.look, true) } }   // כבר שולמה
+    const box = BOXES.find(b => b.id === a.box)
+    if (cur.first && box) return { result: 'ok', shop: { ...cur, first: undefined, pending: { ...cur.first, color: pick(box.shades), box: box.id } } }
     if (gift && cur.gifts < 1) return { result: 'nogift', shop: cur }
     if (cur.coins < price) return { result: 'poor', shop: cur }
     return { result: 'ok', shop: { ...cur, pending: rollItem(a.box, cur.look, true), coins: cur.coins - price, gifts: cur.gifts - (gift ? 1 : 0) } }

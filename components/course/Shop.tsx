@@ -91,10 +91,10 @@ export default function Shop({ shop, first = false, onAction, onClose }: {
   }, [pickIdle])
 
   // קופסה ששולמה ולא הוחלט עליה (הילד יצא באמצע): הבחירה הבאה כבר שולמה, בכל צבע
-  const prepaid = !!shop.pending
+  const prepaid = !!shop.pending || !!shop.first
   const list = [
     ...(shop.gifts > 0 ? [{ id: GIFT_BOX, label: ui.giftName, color: boxColor(GIFT_BOX), price: 0, gift: true }] : []),
-    ...BOXES.map(b => ({ id: b.id, label: fill(ui.boxName, { name: b.name }), color: b.color, price: prepaid ? 0 : boxPrice(b.id), gift: false })),
+    ...BOXES.map(b => ({ id: b.id, label: fill(ui.boxName, { name: b.name }), color: b.color, price: prepaid ? 0 : boxPrice(b.id), gift: !!shop.first })),
   ]
 
   // בקשה אחת בכל פעם, לפי הסדר (קנייה לא תעקוף החלטה שעוד בדרך). onAction נקרא דרך ref כדי לקבל תמיד את הגרסה העדכנית
