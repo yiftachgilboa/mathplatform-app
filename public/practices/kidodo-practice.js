@@ -396,7 +396,7 @@
     }
     return {
       take: function (u) {
-        if (on === false || !u || !u.text || !HE.test(u.text) || u.volume === 0) return false
+        if (on === false || !u || u.kidodoDevice || !u.text || !HE.test(u.text) || u.volume === 0) return false
         queue.push(u); next()
         return true
       },
