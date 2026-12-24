@@ -128,6 +128,9 @@
 כולן `ON DELETE CASCADE` מ-children. RLS: הורה קורא רק את ילדיו; כתיבה רק דרך service role.
 הרשאת קורס: `parent_access.access_key = 'course:<courseId>'` (שורה לכל רכישה = ילד אחד).
 
+### טבלאות העולמות (מיגרציה `supabase/migrations/20261224_worlds.sql`, עוד לא הורצה ב-24.12.2026)
+`topic_progress` (כוכבים ומעבר פתוח לכל תת־נושא), `topic_answers` (כל שאלה בקרב). נכתבות רק דרך `record_topic`. תיעוד: `docs/worlds/README.md` ← ״שמירה״.
+
 ### wrong_answers — קיימת, ריקה
 
 ## סטטוס RLS
@@ -141,6 +144,7 @@
 | wrong_answers | ✅ |
 | sessions | ✅ |
 | course_* (4 טבלאות) | ✅ SELECT להורה לילדיו בלבד |
+| topic_* (2 טבלאות) | ✅ SELECT להורה לילדיו בלבד (אחרי המיגרציה) |
 
 ## הערות טכניות — Supabase
 

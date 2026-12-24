@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Look } from '@/lib/shop/config'
-import { WORLD_UI, hasDuel, type Area, type Station, type Stars } from '@/lib/worlds/content'
+import { WORLD_UI, hasDuel, type Answer, type Area, type Station, type Stars } from '@/lib/worlds/content'
 import { STEP, guardAt, layout, meetAt, route, walk, type Barrier, type P } from '@/lib/worlds/field'
 import { useArt } from '@/components/course/LowPoly'
 import { TILT } from '@/components/course/mapBuildings'
@@ -45,8 +45,8 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
   stars: Stars
   /** התחנות ששיחקו בהן פעם אחת: המעבר פתוח */
   played: string[]
-  /** duel = קרב שלם שנגמר. בלעדיו: תחנה שאין לה עדיין שאלות, והמעבר נפתח */
-  onPlayed: (stationId: string, duel?: { passed: boolean }) => void
+  /** answers = קרב שלם שנגמר. בלעדיו: תחנה שאין לה עדיין שאלות, והמעבר נפתח. מחזיר כמה מטבעות נוספו */
+  onPlayed: (stationId: string, answers?: Answer[]) => Promise<number>
   onExit: () => void
 }) {
   const LP = useArt()
@@ -361,7 +361,7 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
           onPass={() => { setMeeting(null); onPlayed(met.id); act.current?.cheer() }} />}
       </div>
       {duel && <PracticeStage key={duel.src} src={duel.src} full autoPlay bg="#DFF3FF" enlargeLabel={fill(WORLD_UI.duelOf, { name: stations.find(s => s.id === duel.id)!.name })} startLabel={WORLD_UI.duel}
-        onComplete={passed => { fought.current = true; onPlayed(duel.id, { passed: !!passed }) }} onNext={leaveDuel} onExit={leaveDuel} />}
+        onComplete={(_passed, r) => { fought.current = true; return onPlayed(duel.id, r?.asked) }} onNext={leaveDuel} onExit={leaveDuel} />}
     </div>
   )
 }

@@ -29,6 +29,10 @@ export type World = { grade: number; biome: string; areas: Area[]; stations: Sta
 export type Stars = Record<string, number>
 /** played = התחנות שהמעבר שלהן נפתח */
 export type Progress = { stars: Stars; played: string[] }
+/** שאלה אחת בקרב: באיזה ניסיון ענו נכון */
+export type Answer = { id: string; tries: number }
+/** קרב שנגמר. stars = הכוכבים שאיתם הוא התחיל. בלי answers: תחנה בלי שאלות, והמעבר נפתח */
+export type Play = { topicId: string; stars: number; answers: Answer[] }
 
 export const WORLD_UI = ui
 export const MAX_STARS = 3
@@ -39,12 +43,17 @@ const WORLDS: Record<number, World> = { 2: { ...(g2 as Omit<World, 'biome'>), bi
 /** null = הכיתה עוד לא נבנתה */
 export const getWorld = (grade: number): World | null => WORLDS[grade] ?? null
 
+/** תחנה לפי המזהה, מכל הכיתות שנבנו */
+export const getStation = (id: string) => Object.values(WORLDS).flatMap(w => w.stations).find(s => s.id === id)
 export const stationsOf = (world: World, area: Area) => area.stations.map(id => world.stations.find(s => s.id === id)!)
 export const starsIn = (area: Area, stars: Stars) => area.stations.reduce((n, id) => n + (stars[id] ?? 0), 0)
 export const hasDuel = (s: Station) => s.games.includes('wordduel')
-/** אחרי קרב שלם המעבר פתוח בכל תוצאה, ורמה שעברו מוסיפה כוכב */
-export const afterDuel = ({ stars, played }: Progress, id: string, passed: boolean): Progress => ({
-  stars: passed ? { ...stars, [id]: Math.min(MAX_STARS, (stars[id] ?? 0) + 1) } : stars,
+export const DUEL_QUESTIONS = 5
+/** עוברים רמה עם 4 תשובות נכונות בניסיון הראשון (PASS ב-practices/magicduel.html) */
+export const passes = (answers: Answer[]) => answers.filter(a => a.tries === 1).length >= 4
+/** אחרי קרב שלם המעבר פתוח בכל תוצאה, ורמה שעברו מוסיפה כוכב. אותו כלל בשרת: record_topic במיגרציה */
+export const afterPlay = ({ stars, played }: Progress, { topicId: id, stars: from, answers }: Play): Progress => ({
+  stars: passes(answers) && from === (stars[id] ?? 0) && from < MAX_STARS ? { ...stars, [id]: from + 1 } : stars,
   played: played.includes(id) ? played : [...played, id],
 })
 export const isDone = (area: Area, stars: Stars) => starsIn(area, stars) === area.stations.length * MAX_STARS

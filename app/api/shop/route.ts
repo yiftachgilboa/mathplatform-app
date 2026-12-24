@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
 import { authorizeChild } from '@/lib/course/admin'
+import { authorizeLearner } from '@/lib/worlds/server'
 import { buyBox, buyFirst, decide, loadShop, startShop, testBonus } from '@/lib/shop/wallet'
 
 /**
- * POST { childId, courseId, action, … } → { result, shop } (decide: { result, look })
+ * POST { childId, courseId, action, … } (מהעולמות: world: true במקום courseId, כי ילד במתיקה לא חייב להיות רשום לקורס)
+ *   → { result, shop } (decide: { result, look })
  *   start           — כניסה ראשונה לחנות (מטבעות פתיחה, פעם אחת)
  *   buy    { box }  — פותח קופסה ומשלם את מחיר הצבע; הפריט מוגרל בשרת ומחכה ב-shop.pending
  *   buy    { box, first: true } — החפץ הראשון של הסיפור: מתנה, פעם אחת (result: 'given' = כבר ניתן)
@@ -15,7 +17,7 @@ export async function POST(req: Request) {
   const childId = String(b.childId ?? '')
   // ההרשאה והמצב נטענים יחד; שום דבר לא נשלח או נכתב לפני שההרשאה עברה
   const [auth, state] = await Promise.all([
-    authorizeChild(childId, String(b.courseId ?? '')),
+    b.world === true ? authorizeLearner(childId).then(a => 'child' in a) : authorizeChild(childId, String(b.courseId ?? '')),
     b.action === 'buy' && childId ? loadShop(childId) : null,
   ])
   if (!auth) return NextResponse.json({ error: 'forbidden' }, { status: 403 })

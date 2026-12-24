@@ -17,8 +17,8 @@ type GameWindow = Window & { KidodoPause?: { pause: () => void; play: () => void
  * משחק SDK ישן (/games) לא יודע להיטען קפוא: הוא נטען רק ב-Play, ומקבל את אותו קובץ עצירה.
  * ההתנסות מדברת עם העמוד דרך postMessage (kidodo-practice.js): complete / next / exit.
  */
-/** מה שהמשחק מספר בסיום: התנסות — האם התרגיל האחרון נפתר בלי טעות; מבחן — כמה נכונות וכמה טעויות */
-export type PracticeResult = { lastOk?: boolean; correct?: number; wrong?: number }
+/** מה שהמשחק מספר בסיום: התנסות — האם התרגיל האחרון נפתר בלי טעות; מבחן — כמה נכונות וכמה טעויות; קרב המילים — כל שאלה ובאיזה ניסיון נענתה */
+export type PracticeResult = { lastOk?: boolean; correct?: number; wrong?: number; asked?: { id: string; tries: number }[] }
 
 export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, bg = '#fff', full = false, paused = false, autoPlay = false, hold = false, onRunning, onComplete, onNext, onExit, onAnswer, onWeak, onCheck }: {
   /** מתחיל מיד, בלי מסך Play (הלחיצה שפתחה את השלב היא ההתחלה — עמוד הילד) */
@@ -30,7 +30,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   hold?: boolean
   /** מה רואים עד שהמשחק מצויר */
   bg?: string
-  src: string; enlargeLabel: string; shrinkLabel?: string; startLabel: string; tint?: string; paused?: boolean; onComplete: (passed?: boolean, r?: PracticeResult) => void; onNext: () => void
+  src: string; enlargeLabel: string; shrinkLabel?: string; startLabel: string; tint?: string; paused?: boolean; /** מי ששומר בעצמו (עולמות) מחזיר כמה מטבעות נוספו, והמשחק מציג אותם */ onComplete: (passed?: boolean, r?: PracticeResult) => void | Promise<number>; onNext: () => void
   /** החזרה הקצרה: מפתחות התרגילים של האבנים שצריכות חיזוק */
   onWeak?: (keys: string[]) => void
   /** בדיקת הידע נגמרה: השיעור שהרמה מתאימה לו, מה ידע, ואם נעצרה באמצע */
@@ -179,7 +179,10 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return
       const a = (e.data as { kidodo?: string } | null)?.kidodo
       if (a === 'answer') onAnswerRef.current?.(!!(e.data as { correct?: boolean }).correct)
-      else if (a === 'complete') onCompleteRef.current((e.data as { passed?: boolean }).passed, e.data as PracticeResult)
+      else if (a === 'complete') {
+        const game = e.source as Window
+        onCompleteRef.current((e.data as { passed?: boolean }).passed, e.data as PracticeResult)?.then(coins => game.postMessage({ kidodo: 'earned', coins }, window.location.origin))
+      }
       else if (a === 'weak') onWeakRef.current?.(((e.data as { k?: unknown }).k as string[] | undefined)?.filter(x => typeof x === 'string') ?? [])
       else if (a === 'check') {
         const d = e.data as { level?: unknown; known?: unknown; stopped?: unknown }

@@ -796,8 +796,11 @@
       // stage 5 = a test that is a game: its score goes to the test route (pass / mastery), like the question test
       var x = extra || {}, isTest = STAGE === 5 && !platformGame
       var r = platformGame ? platformOver(extra) : isTest ? post('/api/course/test', { correct: Number(x.correct) || 0, total: (Number(x.correct) || 0) + (Number(x.wrong) || 0) }) : post('/api/course/progress', extra)
-      earned = (r.full || r).then(function (j) { return j && typeof j.coins === 'number' ? j.coins : fallback() })
-      if (embedded) r.then(function (j) { tell('complete', isTest || topic ? { passed: j && typeof j.passed === 'boolean' ? j.passed : !!x.passed, correct: Number(x.correct) || 0, wrong: Number(x.wrong) || 0 } : lastOk == null ? null : { lastOk: lastOk }) })
+      if (topic && embedded) earned = new Promise(function (res) {   // the world's page keeps the result, and tells how many coins it brought
+        window.addEventListener('message', function (e) { if (e.source === window.parent && e.origin === location.origin && e.data && e.data.kidodo === 'earned') res(Number(e.data.coins) || 0) })
+      })
+      else earned = (r.full || r).then(function (j) { return j && typeof j.coins === 'number' ? j.coins : fallback() })
+      if (embedded) r.then(function (j) { tell('complete', isTest || topic ? { passed: j && typeof j.passed === 'boolean' ? j.passed : !!x.passed, correct: Number(x.correct) || 0, wrong: Number(x.wrong) || 0, asked: x.asked } : lastOk == null ? null : { lastOk: lastOk }) })
       return r
     },
     next: function () { if (embedded) tell('next'); else location.replace(courseUrl(STAGE + 1)) },

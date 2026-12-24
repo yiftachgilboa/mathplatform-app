@@ -17,7 +17,7 @@ import './worlds.css'
  * מסך הכיתה: המפה משמאל, כרטיס הילד מימין ומתחתיו כרטיס המידע של האזור שנבחר.
  * טלפון: פס עליון (דמות, מטבעות, חנות, כיתה), המפה, וכרטיס המידע בתחתית.
  */
-export default function WorldScreen({ world, childId, childName, stars, lastArea, shop, onShop, onGrade, onStart }: {
+export default function WorldScreen({ world, childId, childName, stars, lastArea, shop, signOutTo, onShop, onGrade, onStart }: {
   world: World
   childId: string
   childName: string
@@ -25,6 +25,8 @@ export default function WorldScreen({ world, childId, childName, stars, lastArea
   /** האזור האחרון ששיחקו בו: המפה נפתחת עליו, והדמות עומדת לידו */
   lastArea?: string
   shop: ShopState
+  /** מסך הכניסה שמגיעים אליו ביציאה */
+  signOutTo?: string
   onShop: (a: { action: string; box?: string; take?: boolean }) => Promise<ShopReply | null>
   onGrade: (grade: number) => void
   onStart: (areaId: string) => void
@@ -52,7 +54,7 @@ export default function WorldScreen({ world, childId, childName, stars, lastArea
         <button type="button" className="press c-light c-parentbtn w-gradebtn" aria-label={WORLD_UI.pickGrade} aria-expanded={grades} onClick={() => setGrades(o => !o)}>
           {fill(WORLD_UI.grade, { g: gradeLetter(world.grade) })}
         </button>
-        <SignOutIconButton label={WORLD_UI.logout} size={44} />
+        <SignOutIconButton label={WORLD_UI.logout} size={44} to={signOutTo} />
       </header>
       {grades && <div className="w-gradepanel">{picker}</div>}
       <div className="c-wrap m-wrap">

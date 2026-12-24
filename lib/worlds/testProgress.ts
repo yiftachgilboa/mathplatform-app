@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { SHOP, practiceReward } from '@/lib/shop/config'
-import { afterDuel, type Progress } from './content'
+import { afterPlay, type Answer, type Progress } from './content'
 
-/** זמני, לעמודי /worlds-test: ההתקדמות נשמרת בדפדפן הזה בלבד. מ6 מחליפה אותה בשרת. איפוס: ‎?reset=1 */
+/** זמני, לעמודי /worlds-test: ההתקדמות נשמרת בדפדפן הזה בלבד (העולם האמיתי: savedProgress.ts). איפוס: ‎?reset=1 */
 const KEY = 'kidodo-worlds-test'
 const EMPTY: Progress & { coins: number } = { stars: {}, played: [], coins: SHOP.startCoins }
 let memo = { raw: '', value: EMPTY }
@@ -26,7 +26,11 @@ function save(p: Partial<typeof EMPTY>) {
 export function useTestProgress() {
   return {
     ...useSyncExternalStore(subscribe, read, () => EMPTY),
-    onPlayed: (id: string, duel?: { passed: boolean }) => save({ ...afterDuel(read(), id, !!duel?.passed), ...(duel && { coins: read().coins + practiceReward }) }),
+    onPlayed: async (id: string, answers: Answer[] = []) => {
+      const now = read(), coins = answers.length ? practiceReward : 0
+      save({ ...afterPlay(now, { topicId: id, stars: now.stars[id] ?? 0, answers }), coins: now.coins + coins })
+      return coins
+    },
     setCoins: (coins: number) => save({ coins }),
   }
 }

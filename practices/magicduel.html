@@ -681,7 +681,7 @@ function App(){
       const e=g.early;g.early=null;setEarly(null);if(e!=null)choose(e);else if(WORD&&READS&&first)read(qq.hint);
       return;
     }
-    g.stats.correct++;setSolved(true);tone(784,.12,'triangle',.1);tone(1175,.2,'triangle',.1,undefined,.1);
+    g.stats.correct++;g.stats.asked.push({id:qq.id,tries:g.tried.length+1});setSolved(true);tone(784,.12,'triangle',.1);tone(1175,.2,'triangle',.1,undefined,.1);
     await wait(700);if(g.run!==run)return;
     setTimeout(()=>{if(g.run===run){setSign(false);setAnsOn(false)}},700);   // the bird takes the solved exercise away while the spells fly
     const last=g.round===CFG.ROUNDS-1,left=CFG.ROUNDS-1-g.round;
@@ -740,7 +740,7 @@ function App(){
   }
   async function start(){
     audio();hush();const g=G.current,run=++g.run,id=fresh('foe',Object.keys(FOES));
-    Object.assign(g,{force:URLQ.get('spell'),bags:{hero:[],foe:[]},stats:{answers:0,correct:0,wrong:0,first:0},q:null,tried:[],busy:true,hot:false,early:null,round:0,up:false,skip:null});setHere({});setFight(false);setSign(false);setAnsOn(false);setTalk(null);setCaption('');
+    Object.assign(g,{force:URLQ.get('spell'),bags:{hero:[],foe:[]},stats:{answers:0,correct:0,wrong:0,first:0,asked:[]},q:null,tried:[],busy:true,hot:false,early:null,round:0,up:false,skip:null});setHere({});setFight(false);setSign(false);setAnsOn(false);setTalk(null);setCaption('');
     setEndStage(null);setLidOpen(false);setChestHand(false);doneReq.current=null;log('game_start');
     setGame({n:run,foe:id,bg:WORLDS[URLQ.get('bg')]?URLQ.get('bg'):fresh('bg',AGAINST[id])});setActs({});setGone(false);setHp({hero:100,foe:100});setTried([]);setBusy(true);setQ(null);
     const ready=Promise.all([warm([...Object.values(FOES[id].spells),...Object.values(heroSpells())]),WORD&&nextQuestions(g.stars).then(list=>{g.qs=list;setQs(list)})]);
@@ -769,7 +769,7 @@ function App(){
   function read(text){if(soundOn&&hasTTS)try{speechSynthesis.cancel();const u=KidodoQuestions.speech(text);u.voice=heVoice;u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
   const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){}};
   const stars=()=>WORD?G.current.stars:starCount(G.current.stats?G.current.stats.wrong:0);
-  function finish(){const s=G.current.stats;if(!doneReq.current)doneReq.current=KP.complete(WORD?{correct:s.first,wrong:CFG.ROUNDS-s.first,passed:G.current.passed,stars:stars()}:{answers:s.answers,correct:s.correct,wrong:s.wrong,stars:stars()});return doneReq.current}
+  function finish(){const s=G.current.stats;if(!doneReq.current)doneReq.current=KP.complete(WORD?{correct:s.first,wrong:CFG.ROUNDS-s.first,passed:G.current.passed,stars:stars(),asked:s.asked}:{answers:s.answers,correct:s.correct,wrong:s.wrong,stars:stars()});return doneReq.current}
   async function goNext(){if(leaving)return;setLeaving(true);hush();await finish();KP.next()}
   function toggleMusic(){const v=!musicV;setMusicV(v);window.KidodoMusic&&KidodoMusic.set(v);audio()}
   function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v)hush()}
