@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useRouter } from 'next/navigation'
 import { fill, type Course } from '@/lib/course/content'
 import type { ParentReport as Report } from '@/lib/course/report'
 import { KeyStone } from './LessonPathLP'
@@ -72,6 +73,13 @@ export default function ParentReport({ courseId = '', initialPick = [], course, 
   sample?: boolean
 }) {
   const ui = course.ui.parent
+  const router = useRouter()
+  // חזרה לדוח מהזיכרון של הדפדפן (ילד שנוסף בינתיים) → טוענים מחדש מהשרת
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) router.refresh() }
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
+  }, [router])
   const [pick, setPick] = useState(initialPick)
   // לחיצה על שלב: מסמנת/מבטלת. עד 2 — הסימון השלישי מבטל את הישן ביותר. נשמר במפה של הילד (sample = בלי שמירה)
   const toggle = (id: string, stage: number) => {

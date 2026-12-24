@@ -45,7 +45,8 @@ export default function WelcomeClient({ courseId, ui, avatars, existing, backHre
       body: JSON.stringify({ courseId, avatar, childId: id, name: id ? undefined : name }),
     })
     const out = await res.json().catch(() => ({}))
-    if (res.ok && out.href) { router.replace(out.href); return }
+    // טעינה מלאה מהשרת: הדוח של ההורה (לפני ההוספה) לא נשאר בזיכרון הניווט
+    if (res.ok && out.href) { window.location.replace(out.href); return }
     setBusy(false)
     if (out.code === 'nameTaken') { setError(o.nameTaken); setStep('name') } else setError(o.error)
   }
