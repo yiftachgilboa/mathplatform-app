@@ -2,17 +2,20 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Look } from '@/lib/shop/config'
 import { LEVELS, WORLD_UI, hasDuel, topStars, type Answer, type Area, type Best, type Level, type Station } from '@/lib/worlds/content'
+import type { Place } from '@/lib/worlds/places'
 import { STEP, guardAt, layout, meetAt, route, settle, walk, type Barrier, type P } from '@/lib/worlds/field'
 import { useArt } from '@/components/course/LowPoly'
 import { TILT } from '@/components/course/mapBuildings'
-import { PORTAL, footstep } from '@/components/course/mapArt'
+import { footstep } from '@/components/course/mapArt'
 import PracticeStage, { EnlargeIcon, ShrinkIcon } from '@/components/course/PracticeStage'
 import { PRACTICE_ASSETS, prefetch } from '@/lib/course/practice'
 import { fill } from '@/lib/course/content'
 import { duelCoins } from '@/lib/shop/config'
 import MeetCard from './MeetCard'
 import StarRow from './StarRow'
-import { BELOW, depth, frameOf, groundTile, heroScale, scenery, thingEl, woodVars } from './areaArt'
+import { BELOW, depth, frameOf, groundTile, heroScale, scenery, thingEl } from './areaArt'
+import { postVars } from './placeArt'
+import Vortex from './Vortex'
 import './area.css'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
@@ -34,12 +37,13 @@ export type AreaHandle = { jump: (id: string) => void }
  * עומד בתוך השלב של WorldScreen, במקום המפה. במסך מלא הוא מכסה את הכרטיסים.
  * React בונה את האלמנטים; לולאה אחת מזיזה אותם ב-transform, בלי רינדור בכל פריים.
  */
-export default function AreaScene({ area, stations, turn, biome, childId, look, best, played, paused, ref, onHere, onBusy, onPlayed, onExit }: {
+export default function AreaScene({ area, stations, turn, place, childId, look, best, played, paused, ref, onHere, onBusy, onPlayed, onExit }: {
   area: Area
   stations: Station[]
   /** מספר האזור בכיתה: קובע באיזה מחסום מתחילים */
   turn: number
-  biome: string
+  /** המקום של האזור במפה: קרקע, צמחייה, מחסומים וזירה */
+  place: Place
   childId: string
   look: Look
   best: Best
@@ -58,7 +62,7 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
 }) {
   const LP = useArt()
   const box = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), ground = useRef<HTMLDivElement>(null), things = useRef<HTMLDivElement>(null)
-  const heroEl = useRef<HTMLDivElement>(null), mark = useRef<HTMLDivElement>(null)
+  const heroEl = useRef<HTMLDivElement>(null), mark = useRef<HTMLDivElement>(null), exit = useRef<HTMLButtonElement>(null)
   const guards = useRef(new Map<string, HTMLButtonElement>())
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const [near, setNear] = useState<string | null>(null)
@@ -83,8 +87,8 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
     const n = 1.5 + 2.1 * Math.min(1, Math.max(0, (size.w - 360) / 740))
     const scale = Math.min(size.w / (n * STEP), size.h / 540), H = size.h / scale
     const top = Math.max(200, Math.min(290, H * .36))
-    return { scale, H, VW: size.w / scale, field: layout(area.stations, top, H - 44, turn) }
-  }, [size, area, turn])
+    return { scale, H, VW: size.w / scale, field: layout(area.stations, top, H - 44, turn, place.blocks.length) }
+  }, [size, area, turn, place])
 
   const live = useRef({ played, meeting, stop: !!duel || paused, onExit, onHere, look })
   useLayoutEffect(() => { live.current = { played, meeting, stop: !!duel || paused, onExit, onHere, look } })
@@ -99,8 +103,8 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
     const host = things.current, land = ground.current
     if (!LP || !view || !host || !land) return
     const { scale, H, VW, field } = view, k = scale * Math.min(size!.w < 700 ? 1.5 : 2, window.devicePixelRatio || 1)
-    const s = scenery(LP, field, H, biome, k, turn + 1)
-    land.style.background = s.colors.base
+    const s = scenery(LP, field, H, place, k, turn + 1)
+    land.style.background = s.ground as string
     host.replaceChildren(...s.live.map(t => thingEl(t, scale)))
     land.replaceChildren()
     // קודם הפרוסות שמול הילד, והשאר אחת בכל פעם
@@ -120,7 +124,7 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
       clearTimeout(timer)
       for (const cv of [...land.querySelectorAll('canvas'), ...host.querySelectorAll('canvas')]) cv.width = cv.height = 0
     }
-  }, [LP, view, size, biome, turn])
+  }, [LP, view, size, place, turn])
 
   // ---- הדמויות, התנועה והמצלמה ----
   useEffect(() => {
@@ -137,7 +141,7 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
       el.style.zIndex = String(depth(p.y))
     }
     /** הגשר מוגבה מעט */
-    const liftAt = (p: P) => { const b = field.barriers.find(b => b.kind === 'river' && Math.abs(b.x - p.x) < 60 && Math.abs(b.gap - p.y) < 50); return b ? Math.min(1, (64 - Math.abs(b.x - p.x)) / 14) * 9 : 0 }
+    const liftAt = (p: P) => { const b = field.barriers.find(b => place.blocks[b.kind].as === 'river' && Math.abs(b.x - p.x) < 60 && Math.abs(b.gap - p.y) < 50); return b ? Math.min(1, (64 - Math.abs(b.x - p.x)) / 14) * 9 : 0 }
     const mount = (host: HTMLElement, make: (p: any) => any, input: () => any, mind: any) => {
       const f = frameOf(LP, make({ pose: 'stand', t: 0, rot: 0 }), unit)
       const css = `left:${f.left * sc}px;top:${f.top * sc}px;width:${f.w * sc}px;height:${f.h * sc}px`
@@ -285,6 +289,8 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
       at(el, pos, liftAt(pos))
       if (!left && Math.hypot(pos.x - field.portal.x, (pos.y - field.portal.y) * 1.6) < 34) { left = true; live.current.onExit(); return }
 
+      exit.current?.toggleAttribute('data-open', Math.abs(pos.x - field.portal.x) < 230)   // נפתח כשמתקרבים
+
       // המצלמה. כשהחלון של הדמות מכסה את התחתית, העולם עולה
       const card = live.current.meeting ? stage.querySelector<HTMLElement>('.a-meet') : null
       const wantY = card ? Math.max(0, Math.min(BELOW, pos.y + 26 - (H - (card.offsetHeight + 24) / sc))) : 0, ease = still ? 1 : 1 - Math.exp(-dt * 7)
@@ -324,7 +330,7 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
       stage.removeEventListener('pointerdown', onDown); stage.removeEventListener('pointermove', onMove)
       stage.removeEventListener('pointerup', onUp); stage.removeEventListener('pointercancel', onUp)
     }
-  }, [LP, view, stations, dressed])
+  }, [LP, view, stations, dressed, place])
 
   useImperativeHandle(ref, () => ({ jump: id => { if (act.current) act.current.jump(id); else wanted.current = id } }), [])
 
@@ -335,7 +341,7 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
 
   // הקרב הוא צעד בהיסטוריה של הדפדפן, ולכן ״חזרה״ של הטלפון סוגרת אותו ולא את האזור. כל יציאה עוברת כאן
   // הרמה נבחרת בתחילת הקרב, ולכן הוא מקבל את השיא ואת המטבעות של שלוש הרמות
-  const duelSrc = (s: Station) => `/practices/wordduel.html?${new URLSearchParams({ childId, topicId: s.id, foe: s.character, best: LEVELS.map(l => best[s.id]?.[l - 1] ?? 0).join(), coins: LEVELS.map(duelCoins).join(), courseStage: '3' })}`
+  const duelSrc = (s: Station) => `/practices/wordduel.html?${new URLSearchParams({ childId, topicId: s.id, foe: s.character, bg: place.arena, best: LEVELS.map(l => best[s.id]?.[l - 1] ?? 0).join(), coins: LEVELS.map(duelCoins).join(), courseStage: '3' })}`
   const startDuel = (s: Station) => { fought.current = false; window.history.pushState(null, ''); setMeeting(null); setDuel({ id: s.id, src: duelSrc(s) }) }
   const leaveDuel = () => window.history.back()
   useEffect(() => {
@@ -378,7 +384,7 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
           {full ? <ShrinkIcon /> : <EnlargeIcon />}
         </button>
         <button type="button" className="press c-practice-corner a-map" aria-label={WORLD_UI.back} title={WORLD_UI.back} onClick={onExit}><MapIcon /></button>
-        <div className="a-world" ref={world} style={woodVars(LP)}>
+        <div className="a-world" ref={world} style={postVars(LP)}>
           <div ref={ground} className="a-ground" style={view ? { width: view.field.length * view.scale, height: (view.H + BELOW) * view.scale } : undefined} aria-hidden />
           <div ref={mark} className="a-mark" aria-hidden />
           <div className="a-live">
@@ -394,8 +400,8 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
               </button>
             ))}
             {view && LP && (
-              <button type="button" className="a-portal" aria-label={WORLD_UI.portal} onClick={() => act.current?.portal()}
-                style={{ left: view.field.portal.x * view.scale, top: view.field.portal.y * view.scale, width: 92 * view.scale, zIndex: depth(view.field.portal.y) }}>{PORTAL}</button>
+              <button type="button" ref={exit} className="a-portal" aria-label={WORLD_UI.portal} onClick={() => act.current?.portal()}
+                style={{ left: view.field.portal.x * view.scale, top: view.field.portal.y * view.scale, width: 92 * view.scale, zIndex: depth(view.field.portal.y) }}><Vortex /></button>
             )}
             <div ref={heroEl} className="a-kid" aria-hidden><svg className="a-shadow" /><div className="a-body" data-lp="" /></div>
           </div>

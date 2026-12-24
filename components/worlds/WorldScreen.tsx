@@ -4,6 +4,7 @@ import { fill } from '@/lib/course/content'
 import type { ShopState } from '@/lib/shop/config'
 import { shareLook, type ShopReply } from '@/lib/shop/client'
 import { WORLD_UI, gradeLetter, stationsOf, type Answer, type Area, type Level, type Progress, type World } from '@/lib/worlds/content'
+import { placeOf } from '@/lib/worlds/places'
 import { useIdleAct } from '@/components/course/Hero'
 import { HeroCard, HeroStrip, useHeroPose } from '@/components/course/HeroCard'
 import Shop from '@/components/course/Shop'
@@ -81,7 +82,7 @@ export default function WorldScreen({ world, childId, childName, best, played, o
         <main className="c-main">
           <section className="c-stage m-stage w-stage">
             {open
-              ? <AreaScene key={open.id} ref={scene} area={open} stations={stations} turn={areas.indexOf(open)} biome={world.biome} childId={childId} look={shop.look} best={best} played={played}
+              ? <AreaScene key={open.id} ref={scene} area={open} stations={stations} turn={areas.indexOf(open)} place={placeOf(world.places, areas.indexOf(open))} childId={childId} look={shop.look} best={best} played={played}
                   paused={shopOpen} onHere={setHere} onBusy={setBusy} onPlayed={onPlayed} onExit={onExit} />
               : <GradeMap world={world} selected={selected} played={played} look={shop.look} home={home} calm={shopOpen} spot={spot} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />}
           </section>

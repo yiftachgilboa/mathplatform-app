@@ -12,7 +12,7 @@
 
 - `lowpoly.js` — המנוע: גופים תלת־ממדיים פשוטים (כדור פוליגונים, חרוט, גליל, ענף, טבעות) ← תאורה אחת לכל הסצנה ← משולשי SVG. ערכות צבע (`LP.useTheme('day'|'sunset'|'ice')`), צל מוטל (`LP.castShadow`), קו שלג. האובייקטים: `LP.make.skyscraper` (גבישים), `officeTower`, `tallTower`, `stepTemple`, `palm`, `dome`, `mushroomHouse`, `stumpHouse`, `igloo`, `ruin`, `LP.make.house`, `tower`, `well`, `fence`, `bridge`, `water`, `LP.make.critter` (bear/fox/rabbit/monster), `bird`, `alien`, `cactus`, `log`, `stump`, `flower`, `LP.make.chest`, `coin`, `star`, `gem`, `plank`, `LP.make.kid` (דמות: `pose`, `t`, `rot`, `expression`, `shirt`) + `LP.face`, `LP.make.tree` (round/tall/umbrella/branches), `pine` (בקומות), `rock`, `bush`, `cloud`, `ridge`, `island`.
 - `samples/` — דוגמאות המופת. נפתחות ישירות בדפדפן (קובץ מקומי).
-- `/worlds-test/art` — הגלריה של מפת העולמות (MATHPLATFORM): מבני תחום, פורטל, דגל ומחסומים. הקוד ב-`components/worlds/domainArt.ts`, מחוץ לספרייה. Claude אישר בהסמכה של יפתח (24.12.2026), ויפתח עוד לא ראה.
+- `/worlds-test/art` — הגלריה של מפת העולמות (MATHPLATFORM): 14 העולמות זה אחר זה, השער, השלט והדגל, ומבני התחום. הקוד ב-`components/worlds/placeArt.ts` וב-`domainArt.ts`, מחוץ לספרייה. יפתח עוד לא ראה ולא אישר.
 - `references/` — תמונות השראה. **השראה בלבד, לא מעתיקים.**
 
 ## ניתוח ההשראות (21.11.2026)

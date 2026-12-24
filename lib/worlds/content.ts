@@ -23,8 +23,8 @@ export type Station = {
 /** אזור במפת העולם: תחנות לפי הסדר שפוגשים אותן */
 export type Area = { id: string; name: string; domain: Domain; stations: string[] }
 
-/** biome: העולם של הכיתה (LP.biomes) */
-export type World = { grade: number; biome: string; areas: Area[]; stations: Station[] }
+/** places: המקומות לפי סדר המפה, אחד לכל שני אזורים (places.ts) */
+export type World = { grade: number; places: string[]; areas: Area[]; stations: Station[] }
 /** הרמה שבוחרים בתחילת הקרב: 1 קל, 2 בינוני, 3 קשה */
 export type Level = 1 | 2 | 3
 export const LEVELS: readonly Level[] = [1, 2, 3]
@@ -42,7 +42,9 @@ export const MAX_STARS = 3
 export const GRADES = [1, 2, 3, 4, 5, 6]
 export const gradeLetter = (grade: number) => 'אבגדהו'[grade - 1] + '׳'
 
-const WORLDS: Record<number, World> = { 2: { ...(g2 as Omit<World, 'biome'>), biome: 'forest' } }
+const WORLDS: Record<number, World> = {
+  2: { ...(g2 as Omit<World, 'places'>), places: ['meadow', 'desert', 'snow', 'city', 'beach', 'forest', 'autumn', 'crystal', 'savanna', 'icelake', 'volcano', 'swamp', 'sunset', 'space'] },
+}
 /** null = הכיתה עוד לא נבנתה */
 export const getWorld = (grade: number): World | null => WORLDS[grade] ?? null
 

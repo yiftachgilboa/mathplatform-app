@@ -22,7 +22,7 @@
 .a-body{position:absolute;display:block}
 .a-shadow{position:absolute;overflow:visible;pointer-events:none}
 
-/* השלט: לוח עץ על מוט מאחורי הדמות (--top = ראש הדמות) */
+/* השלט: על מוט מאחורי הדמות (--top = ראש הדמות) */
 .a-sign{position:absolute;left:0;top:var(--top);transform:translate(-50%,-100%) translateY(-6px);transform-origin:50% 100%;width:max-content;max-width:172px}
 .a-no{display:none}
 .a-guard[data-near] .a-sign{transform:translate(-50%,-100%) translateY(-6px) scale(1.06)}
@@ -31,9 +31,6 @@
 .a-sign i svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 
 .course .a-portal{position:absolute;padding:0;border:0;background:none;cursor:pointer;transform:translate(-50%,-100%)}
-.a-portal svg{display:block;width:100%;overflow:visible}
-.a-portal .turn{animation:m-turn 2.4s linear infinite}
-.a-portal .back{animation-duration:1.6s;animation-direction:reverse}
 .a-portal:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
 
 /* לאן הולכים: טבעת קצרה במקום שנגעו בו */
@@ -55,4 +52,4 @@
   .a-guard[data-near] .a-no{display:none}
   .a-guard[data-near] .a-name{display:block}
 }
-@media (prefers-reduced-motion:reduce){.a-portal .turn,.a-meet,.a-mark.on{animation:none}.a-sign{transition:none}}
+@media (prefers-reduced-motion:reduce){.a-meet,.a-mark.on{animation:none}.a-sign{transition:none}}

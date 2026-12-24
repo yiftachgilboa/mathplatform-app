@@ -1,42 +1,65 @@
 'use client'
-import { useEffect, useRef } from 'react'
+import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
 import { useArt } from '@/components/course/LowPoly'
-import { PORTAL } from '@/components/course/mapArt'
-import { groundColors, groundTile, picture, scenery, type Scenery } from '@/components/worlds/areaArt'
-import { domainArt, flagArt, portalStones } from '@/components/worlds/domainArt'
-import type { Domain } from '@/lib/worlds/content'
+import { TILT } from '@/components/course/mapBuildings'
+import { css, groundTile, picture, scenery, sized, type Scenery } from '@/components/worlds/areaArt'
+import { domainArt, flagArt } from '@/components/worlds/domainArt'
+import { gateArt, placeKit, postArt, postVars, toneOf } from '@/components/worlds/placeArt'
+import Meter from '@/components/worlds/Meter'
+import Vortex from '@/components/worlds/Vortex'
+import '@/components/worlds/worlds.css'
+import { getWorld, type Domain } from '@/lib/worlds/content'
 import { layout } from '@/lib/worlds/field'
+import { getPlace, type Place } from '@/lib/worlds/places'
 import './art.css'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
 
-/** גלריה (שער האישור של art/README.md): הארט החדש של מפת העולם ליד אובייקטים מאושרים מהספרייה, באותו גודל ועל אותה קרקע. להסיר לפני השקה. */
+/** גלריה (שער האישור של art/README.md): 14 המקומות זה אחרי זה, וכל אובייקט חדש ליד אובייקטים מאושרים. להסיר לפני השקה. */
 const DOMAINS: [Domain, string][] = [['num', 'מספרים'], ['ops', 'פעולות'], ['frac', 'שברים (מכיתה ג׳)'], ['geo', 'צורות'], ['meas', 'מדידות'], ['data', 'נתונים']]
-const BARRIERS = ['סלעים', 'נחל וגשר', 'גדר', 'סבך']
-const W = 240, H = 200, FOOT = { x: 112, y: 168 }
+const W = 240, H = 200, FOOT = { x: 112, y: 168 }, INSIDE = 540
+const world = getWorld(2)!, PLACES = world.places.map(getPlace), MEADOW = PLACES[0]
 
 type Paint = (LP: any) => Scenery
-const alone = (...make: ((LP: any) => any)[]): Paint => LP => ({
-  flat: make.map(m => ({ pic: picture(LP, m(LP), 3), ...FOOT })), live: [], path: new Path2D(), road: 0, patches: [], colors: groundColors(LP, 'forest'),
-})
+const on = (LP: any, place: Place, flat: Scenery['flat']): Scenery => ({ flat, live: [], patches: [], ground: css(toneOf(LP, place, place.ground)), shadow: place.shadow })
+const alone = (make: (LP: any) => any): Paint => LP => on(LP, MEADOW, [{ pic: picture(LP, make(LP), 3), ...FOOT }])
+/** כל מה שגדל במקום, בשורה אחת על הקרקע שלו */
+const row = (place: Place): Paint => LP => {
+  const kit = placeKit(LP, place, 2), things = [place.landmark, ...place.tall, ...place.low, ...place.bunch]
+  let x = 14
+  return on(LP, place, things.map(t => { const pic = kit.pic(t, 3), at = x - pic.box.x0; x += pic.box.x1 - pic.box.x0 + 22; return { pic, x: at, y: 160 } }))
+}
+const inside = (place: Place, i: number): Paint => LP => {
+  const s = scenery(LP, layout(place.blocks.map((_, n) => String(n)), 200, INSIDE - 44, 0, place.blocks.length), INSIDE, place, 1.5, i * 2 + 1)
+  return { ...s, flat: [...s.flat, ...s.live.sort((a, b) => a.foot - b.foot)], live: [] }
+}
 
 export default function ArtPage() {
+  const LP = useArt()
   return (
-    <main className="g-page">
+    <main className="g-page" style={postVars(LP)}>
       <h1>הארט של מפת העולם</h1>
-      <p>אושר על ידי Claude בהסמכה של יפתח. יפתח עוד לא ראה אותו.</p>
-      <h2>חדש: מבנה לכל תחום</h2>
-      <div className="g-grid">{DOMAINS.map(([d, name]) => <Card key={d} name={name} paint={alone(LP => domainArt(LP, d, 125))} />)}</div>
-      <h2>הפורטל והדגל</h2>
+      <p>14 המקומות לפי סדר המפה, וכל מה שנבנה בשבילם. יפתח עוד לא ראה.</p>
+      {PLACES.map((p, i) => (
+        <section key={p.id} id={p.id}>
+          <h2>{i + 1}. {p.name}: {world.areas.slice(i * 2, i * 2 + 2).map((a, n) => <span key={a.id}>{n > 0 && ', '}<Link href={`/worlds-test?area=${a.id}`}>{a.name}</Link></span>)}</h2>
+          <Card name="בתוך האזור" paint={inside(p, i)} w={680 + 340 * (p.blocks.length - 1)} h={INSIDE} k={1.5} />
+          <Card name="ציון הדרך והצמחייה" paint={row(p)} w={760} h={190} />
+        </section>
+      ))}
+      <h2>השער, השלט והדגל</h2>
       <div className="g-grid">
-        <Card name="הפורטל הקיים, ואבנים חדשות בבסיס" paint={alone(LP => portalStones(LP, 100))}><span className="g-portal">{PORTAL}</span></Card>
-        <Card name="חדש: דגל לאזור שהושלם" paint={alone(LP => flagArt(LP, 110))} />
+        <Card name="פורטל סגור" paint={alone(LP => gateArt(LP, 34, 58, TILT))}><span className="g-portal"><Vortex /></span></Card>
+        <Card name="פורטל פתוח" paint={alone(LP => gateArt(LP, 34, 58, TILT))}><span className="g-portal" data-open><Vortex /></span></Card>
+        <Card name="המוט של השלט" paint={alone(LP => sized(LP, size => postArt(LP, size), 120))} />
+        <Card name="דגל לאזור שהושלם" paint={alone(LP => flagArt(LP, 110))} />
+        {[[0, 9], [4, 9], [9, 9]].map(([n, max]) => (
+          <figure key={n} className="g-card g-sign"><div><span className="w-board w-sign"><span>המבנה העשרוני</span><Meter n={n} max={max} /></span></div><figcaption>{n} מתוך {max} שיעורים</figcaption></figure>
+        ))}
       </div>
-      <h2>המבנים שחוסמים באזור (נבנו במ2 מהספרייה)</h2>
-      <div className="g-grid">{BARRIERS.map((name, i) => <Card key={name} name={name} x0={300 + i * 340 - W / 2} paint={LP => {
-        const s = scenery(LP, layout(BARRIERS, 20, H - 20), H, 'forest', 2, 1)
-        return { ...s, flat: [...s.flat, ...s.live.sort((a, b) => a.foot - b.foot)], live: [] }
-      }} />)}</div>
+      <h2>מבנה לכל תחום</h2>
+      <div className="g-grid">{DOMAINS.map(([d, name]) => <Card key={d} name={name} paint={alone(LP => domainArt(LP, d, 125))} />)}</div>
       <h2>מאושרים מהספרייה, להשוואה</h2>
       <div className="g-grid">
         <Card name="בית" paint={alone(LP => LP.make.house({ size: 84, seed: 2 }))} />
@@ -48,10 +71,16 @@ export default function ArtPage() {
   )
 }
 
-function Card({ name, paint, x0 = 0, children }: { name: string; paint: Paint; x0?: number; children?: React.ReactNode }) {
-  const LP = useArt(), box = useRef<HTMLDivElement>(null), draw = useRef(paint)
+/** מצויר רק כשמגיעים אליו בגלילה */
+function Card({ name, paint, w = W, h = H, k = 2, children }: { name: string; paint: Paint; w?: number; h?: number; k?: number; children?: React.ReactNode }) {
+  const LP = useArt(), box = useRef<HTMLDivElement>(null), draw = useRef(paint), [near, setNear] = useState(false)
   useEffect(() => {
-    if (LP) box.current!.replaceChildren(groundTile(draw.current(LP), x0, 0, W, H, 2))
-  }, [LP, x0])
-  return <figure className="g-card"><div className="g-pic"><div ref={box} />{children}</div><figcaption>{name}</figcaption></figure>
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true) }, { rootMargin: '400px' })
+    io.observe(box.current!)
+    return () => io.disconnect()
+  }, [])
+  useEffect(() => {
+    if (LP && near) box.current!.replaceChildren(groundTile(draw.current(LP), 0, 0, w, h, k))
+  }, [LP, near, w, h, k])
+  return <figure className="g-card"><div className="g-pic"><div ref={box} style={{ aspectRatio: `${w}/${h}` }} />{children}</div><figcaption>{name}</figcaption></figure>
 }

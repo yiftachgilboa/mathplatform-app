@@ -463,6 +463,17 @@ const WORLDS={
   dusk:{sky:['#3a1f3f','#a04a5a','#ffc07a'],hill:'#8a4358',ground:'#8f4f57',deco:'pebble'},
   meadow:{theme:'day',scene:'meadow',light:true,deco:'tuft'}, snow:{theme:'ice',scene:'meadow',light:true,deco:'lump'}, desert:{theme:'desert',scene:'desert',light:true,deco:'ripple'},
   sunset:{theme:'sunset',scene:'meadow',deco:'tuft'},
+  /* the places of the maths worlds (lib/worlds/places.ts, only by ?bg=): theme = the materials, land = the ground, far = what stands on the horizon [what, x from 0 to 1, height, options, material] */
+  city:{theme:'noir',sky:['#131c3a','#2a4569','#7d87a8'],hill:'#2b4460',land:'grass',deco:'pebble',far:[['officeTower',.05,150,{mat:'towerBlue',windows:'windowLight',top:'antenna'}],['officeTower',.42,120,{mat:'towerBlue',windows:'windowLight'}],['officeTower',.57,165,{mat:'towerBlue',windows:'windowLight',top:'antenna'}],['officeTower',.96,130,{mat:'towerBlue',windows:'windowLight'}]]},
+  beach:{theme:'day',sky:['#5db7e6','#a5dcf0','#fdf1cf'],day:true,hill:'#3f9fc4',land:'sandstoneLight',light:true,deco:'ripple',far:[['palm',.03,170],['palm',.46,105],['palm',.55,140],['palm',.98,150]]},
+  forest:{theme:'day',sky:['#7cc7d8','#bfe6d8','#f3f3cf'],day:true,hill:'#4f9f86',land:'leafTeal',light:true,deco:'tuft',far:[['pine',.02,170],['pine',.09,120],['pine',.4,95],['pine',.47,130],['pine',.6,110],['pine',.92,130],['pine',.99,175]]},
+  autumn:{theme:'day',sky:['#7fb7d2','#f1d6b0','#ffe9c4'],day:true,hill:'#c98a4a',land:'autumn',light:true,deco:'tuft',far:[['tree',.03,150,{kind:'round',detail:0},'leafYellow'],['tree',.44,100,{kind:'tall',detail:0},'roofRed'],['tree',.56,125,{kind:'round',detail:0},'leafYellow'],['tree',.97,160,{kind:'tall',detail:0},'roofRed']]},
+  crystal:{theme:'spider',sky:['#1d1033','#4b2a78','#a878d6'],hill:'#50308a',land:'leafTeal',deco:'pebble',far:[['skyscraper',.04,150,{mat:'violet'}],['skyscraper',.44,95,{mat:'crystal'}],['skyscraper',.56,130,{mat:'violet'}],['skyscraper',.97,120,{mat:'crystal'}]]},
+  savanna:{theme:'desert',sky:['#7cc4dc','#f6e3b0','#ffd98c'],day:true,hill:'#c2a04c',land:['day','leafYellow'],light:true,deco:'tuft',far:[['tree',.04,140,{kind:'umbrella',detail:0},'pine'],['tree',.5,95,{kind:'umbrella',detail:0},'pine'],['tree',.96,150,{kind:'umbrella',detail:0},'pine']]},
+  icelake:{theme:'ice',sky:['#6fb2dc','#b5dcf0','#f0f9ff'],day:true,hill:'#a9cfe6',land:'stone',light:true,deco:'lump',far:[['pine',.03,150],['pine',.46,95],['pine',.55,120],['pine',.97,145]]},
+  volcano:{theme:'day',sky:['#2a1a22','#7a3230','#f08a4a'],hill:'#4a3632',land:'stone',deco:'pebble',far:[['tree',.04,140,{kind:'bare'}],['tree',.5,90,{kind:'bare'}],['tree',.96,150,{kind:'bare'}]]},
+  swamp:{theme:'day',sky:['#6fa79a','#b7cf9a','#e8e6b0'],day:true,hill:'#5d8a4f',land:'swamp',light:true,deco:'tuft',far:[['tree',.03,160,{kind:'branches',detail:0},'leafTeal'],['tree',.47,100,{kind:'branches',detail:0},'leafTeal'],['tree',.97,150,{kind:'branches',detail:0},'leafTeal']]},
+  space:{theme:'space',sky:['#0b0a22','#2b2454','#6a5a9a'],hill:'#4a4478',land:'grass',deco:'pebble',far:[['ufo',.5,125]]},
 };
 /* the places where each rival stands out best (its colours against the ground and the hills there, measured in LAB) */
 const AGAINST={wizard:['desert','lagoon','meadow'],warlock:['snow','meadow','desert'],huntress:['sunset','snow','evening'],dancer:['lagoon','snow','meadow'],giantess:['snow','lagoon','sunset'],unicorn:['lagoon','desert','snow'],footballer:['desert','snow','sunset'],superhero:['snow','lagoon','meadow']};
@@ -482,13 +493,15 @@ const Arena=React.memo(function Arena({id,W,H,floor}){
   const html=useMemo(()=>{const a=WORLDS[id],hz=Math.round(floor-H*.07),out=[];let land;
     if(a.scene){LP.useTheme(a.theme);land=LP.mat.grass.stops;
       out.push(`<svg width="${W}" height="${hz+Math.round(H*.03)}" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">${LP.scenes[a.scene]({id:'duel'})}</svg>`);LP.useTheme('day')}
-    else{land=LP.dye(a.ground).stops;
+    else{if(a.land){const [th,m]=Array.isArray(a.land)?a.land:[a.theme,a.land];LP.useTheme(th);land=LP.mat[m].stops;LP.useTheme('day')}else land=LP.dye(a.ground).stops;
       out.push(`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a.sky[0]}"/><stop offset=".6" stop-color="${a.sky[1]}"/><stop offset="1" stop-color="${a.sky[2]}"/></linearGradient></defs><rect width="${W}" height="${hz+Math.round(H*.03)}" fill="url(#sk)"/>`);
-      for(let i=0;i<30;i++)out.push(`<circle cx="${(i*137.5)%W}" cy="${(i*61)%(hz*.5)}" r="${1+i%3*.5}" fill="#fff" opacity="${.25+i%4*.12}"/>`);
+      if(!a.day)for(let i=0;i<30;i++)out.push(`<circle cx="${(i*137.5)%W}" cy="${(i*61)%(hz*.5)}" r="${1+i%3*.5}" fill="#fff" opacity="${.25+i%4*.12}"/>`);
       // a small moon in the top right corner, under the power bar and away from the exercise
-      const r=Math.max(18,Math.min(36,W*.04,H*.06));out.push(LP.draw({meshes:[LP.icosphere(1,LP.material(['#b7ae96','#dcd3b4','#f2ead0','#fffbea'],.05),5).scale(r)]},LP.camera({a:.2,ox:W-r-Math.max(22,W*.06),oy:H<500?96:Math.max(150,hz*.3)})));
+      const r=Math.max(18,Math.min(36,W*.04,H*.06));if(!a.day)out.push(LP.draw({meshes:[LP.icosphere(1,LP.material(['#b7ae96','#dcd3b4','#f2ead0','#fffbea'],.05),5).scale(r)]},LP.camera({a:.2,ox:W-r-Math.max(22,W*.06),oy:H<500?96:Math.max(150,hz*.3)})));
       const s=Math.max(.5,Math.min(1.1,W/1100)),mat=LP.dye(a.hill);
       [{h:250,count:6,seed:5,fog:.5,up:16},{h:130,count:8,seed:12,fog:.16,up:0}].forEach(q=>out.push(LP.draw(LP.make.ridge({width:W/s*1.25,h:q.h,count:q.count,seed:q.seed,fog:q.fog,snow:false,mat,skirt:60}),LP.camera({a:.16,ox:W/2,oy:hz-q.up*s,s,fogColor:a.sky[2]}))));
+      if(a.far){LP.useTheme(a.theme);a.far.forEach(([mk,x,h,o,m],i)=>{const t=LP.make[mk]({size:100,seed:i+3,...o,...(m&&{mat:LP.mat[m]})}),b=LP.bounds(LP.facets(t,LP.camera({a:.16}))),k=h*s/b.h;
+        out.push(LP.draw(t,LP.camera({a:.16,ox:x*W,oy:hz-(b.y+b.h)*k+H*.02,s:k,fogColor:a.sky[2]})))});LP.useTheme('day')}
     }
     out.push(ground(land,W,H,hz,a.deco));
     return out.join('')},[id,W,H,floor]);

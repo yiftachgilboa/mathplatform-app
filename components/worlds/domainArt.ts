@@ -5,7 +5,7 @@ import type { Domain } from '@/lib/worlds/content'
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
 
 /** קופסת ״כרית״ כמו בספרייה: מרכז כל צד בולט מעט, ולכן ארבע פאות רכות */
-function box(LP: any, w: number, d: number, h: number, mat: any, seed: number) {
+export function box(LP: any, w: number, d: number, h: number, mat: any, seed: number) {
   const m = new LP.Mesh(mat, seed), b = .06 * Math.min(w, d, h), x = w / 2, y = d / 2
   const v = [[-x, -y, 0], [x, -y, 0], [x, y, 0], [-x, y, 0], [-x, -y, h], [x, -y, h], [x, y, h], [-x, y, h]].map(p => m.add(p))
   const sides: [number[], number[]][] = [[[0, 1, 5, 4], [0, -y - b, h / 2]], [[1, 2, 6, 5], [x + b, 0, h / 2]], [[2, 3, 7, 6], [0, y + b, h / 2]], [[3, 0, 4, 7], [-x - b, 0, h / 2]], [[4, 5, 6, 7], [0, 0, h + b]]]
@@ -99,13 +99,10 @@ const BUILD: Record<Domain, Build> = {
 const thing = (meshes: any[]) => ({ meshes, ordered: true, x: 0, y: 0, z: 0 })
 export const domainArt = (LP: any, domain: Domain, size: number) => thing(BUILD[domain](LP, size))
 
-/** דגל ליד הפורטל של אזור שכל הכוכבים בו הושגו */
+/** דגל ליד הפורטל של אזור שכל המעברים בו פתוחים */
 export function flagArt(LP: any, S: number) {
   const cloth = new LP.Mesh(LP.mat.flag, 92), [a, b, c, d] = [[0, 0, S * .97], [0, 0, S * .55], [S * .34, 0, S * .86], [S * .34, 0, S * .66]].map(p => cloth.add(p)), mid = cloth.add([S * .17, -S * .05, S * .78])
   for (const [p, q] of [[a, b], [b, d], [d, c], [c, a]]) cloth.tri(mid, p, q)
   cloth.center = [S * .17, S, S * .76]
   return thing([LP.limb([0, 0, 0], [0, 0, S], S * .035, S * .028, LP.mat.wood, 91, 6), cloth])
 }
-
-/** שלוש אבנים בבסיס הפורטל, כדי שיעמוד על הקרקע */
-export const portalStones = (LP: any, S: number) => thing([[-.34, .02, .24, 3], [.36, 0, .27, 8], [.12, -.14, .15, 5]].flatMap(([x, y, k, seed]) => LP.make.rock({ size: S * k, h: .7, seed, x: S * x, y: S * y }).meshes))

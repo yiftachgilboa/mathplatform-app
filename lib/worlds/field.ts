@@ -3,9 +3,8 @@
 // x = לאורך הטיול (ימינה), y = לעומק (גדל כלפי מטה), ביחידות של העולם. נקודה = הרגליים של הדמות.
 
 export type P = { x: number; y: number }
-export type BarrierKind = 'rocks' | 'river' | 'fence' | 'thicket'
-/** מחסום לכל רוחב הקרקע, עם מעבר אחד במרכז gap */
-export type Barrier = { id: string; kind: BarrierKind; x: number; gap: number }
+/** מחסום לכל רוחב הקרקע, עם מעבר אחד במרכז gap. kind = איזה מהמחסומים של המקום (Place.blocks) */
+export type Barrier = { id: string; kind: number; x: number; gap: number }
 export type Field = { length: number; top: number; bottom: number; barriers: Barrier[]; portal: P }
 
 /** המרחק בין דמות לדמות */
@@ -18,16 +17,15 @@ const GUARD = 88, BEHIND = 76
 const OUT = HALF + 8
 const EDGE = 40
 
-const KINDS: BarrierKind[] = ['rocks', 'river', 'fence', 'thicket']
 /** גובה המעבר ברצועה (0 למעלה, 1 למטה): מתחלף, כדי שיטיילו גם למעלה ולמטה */
 const GAPS = [.6, .28, .74, .36, .7, .3, .56, .76, .32, .64, .26]
 
-/** @param turn מספר האזור: איזה מחסום ראשון */
-export function layout(ids: string[], top: number, bottom: number, turn = 0): Field {
+/** @param turn מספר האזור: איזה מחסום ראשון. kinds = כמה סוגי מחסומים יש במקום */
+export function layout(ids: string[], top: number, bottom: number, turn: number, kinds: number): Field {
   const at = (k: number) => top + (bottom - top) * k
   return {
     top, bottom, length: START + (ids.length - 1) * STEP + END,
-    barriers: ids.map((id, i) => ({ id, kind: KINDS[(i + turn) % KINDS.length], x: START + i * STEP, gap: at(GAPS[i % GAPS.length]) })),
+    barriers: ids.map((id, i) => ({ id, kind: (i + turn) % kinds, x: START + i * STEP, gap: at(GAPS[i % GAPS.length]) })),
     portal: { x: START + (ids.length - 1) * STEP + END - 130, y: at(.5) },
   }
 }

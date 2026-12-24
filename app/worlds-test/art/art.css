@@ -10,4 +10,8 @@
 .g-pic{position:relative;container-type:inline-size}
 .g-pic canvas{display:block;width:100%}
 .g-portal{position:absolute;left:33%;top:39%;width:28%}
-.g-portal svg{display:block;width:100%;overflow:visible}
+.g-card+.g-card{margin-top:12px}
+.g-grid .g-card{margin-top:0}
+.g-page h2 a{color:var(--primary)}
+.g-sign>div{display:flex;justify-content:center;padding:32px 24px 72px}
+.g-sign .w-sign{position:relative;width:170px}

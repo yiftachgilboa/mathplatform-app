@@ -2,16 +2,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fill } from '@/lib/course/content'
 import type { Look } from '@/lib/shop/config'
-import { WORLD_UI, gradeLetter, isDone, type World } from '@/lib/worlds/content'
+import { WORLD_UI, gradeLetter, isDone, openIn, type World } from '@/lib/worlds/content'
 import { KID_H, PORTAL_W, SIGN_W, mapLayout } from '@/lib/worlds/mapLayout'
+import { placeOf } from '@/lib/worlds/places'
 import { useArt } from '@/components/course/LowPoly'
 import { LiveHero } from '@/components/course/Hero'
-import { PORTAL } from '@/components/course/mapArt'
-import { groundTile, picture, sized, thingEl, woodVars } from './areaArt'
+import { groundTile, picture, sized, thingEl } from './areaArt'
 import { flagArt } from './domainArt'
 import { mapScenery } from './gradeArt'
+import { postVars } from './placeArt'
+import Meter from './Meter'
+import Vortex from './Vortex'
 
-const TILE = 480    // גובה פרוסה של הקרקע
+const TILE = 320    // גובה פרוסה של הקרקע
 const FLAG_H = 50
 /** איפה המפה עמדה כשנכנסו לאזור */
 export type MapSpot = { selected: number; height: number; top: number }
@@ -19,7 +22,8 @@ export type MapSpot = { selected: number; height: number; top: number }
 /** מילה עם מקף (״אי־שוויונות״) לא נשברת לשתי שורות */
 const whole = (name: string) => name.replaceAll('־', '\u2060־\u2060')
 
-/** מפת העולם: שביל עם פורטל, מבנה ושלט לכל אזור. גוללים חופשי. לחיצה בוחרת, ולחיצה נוספת נכנסת */
+/** מפת העולם: שביל עם פורטל, מבנה ושלט לכל אזור, ומקום אחר לכל שני אזורים. גוללים חופשי.
+ * לחיצה פותחת את הפורטל וסוגרת את הקודם, ולחיצה נוספת נכנסת */
 export default function GradeMap({ world, selected, played, look, home, calm, spot, onSelect, onEnter }: {
   world: World
   /** מיקום האזור ברשימה */
@@ -38,6 +42,8 @@ export default function GradeMap({ world, selected, played, look, home, calm, sp
   const LP = useArt()
   const box = useRef<HTMLDivElement>(null), ground = useRef<HTMLDivElement>(null), flags = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
+  /** הפורטל שנלחץ. כל השאר סגורים, גם זה שהמפה נפתחה עליו */
+  const [opened, setOpened] = useState<number | null>(null)
   useLayoutEffect(() => {
     const el = box.current!
     const ro = new ResizeObserver(() => setWidth(el.clientWidth))
@@ -68,26 +74,43 @@ export default function GradeMap({ world, selected, played, look, home, calm, sp
   // eslint-disable-next-line react-hooks/exhaustive-deps -- בחירה של אזור לא מרכזת אותו
   }, [map])
 
+  // רק הפרוסות שליד החלון מצוירות. מה שרחוק נמחק, ועד הציור רואים את צבעי הקרקע
   useEffect(() => {
-    const land = ground.current
+    const land = ground.current, el = box.current!
     if (!LP || !map || !land) return
     const k = map.scale * Math.min(2, window.devicePixelRatio || 1)
-    const s = mapScenery(LP, map, world.areas.map(a => a.domain), world.biome, k, world.grade)
-    land.style.background = s.colors.base
-    const from = (box.current!.scrollTop + box.current!.clientHeight / 2) / map.scale, off = (i: number) => Math.abs((i + .5) * TILE - from)
-    const tiles = Array.from({ length: Math.ceil(map.H / TILE) }, (_, i) => i).sort((a, b) => off(a) - off(b))
+    const s = mapScenery(LP, map, world.areas.map(a => a.domain), world.areas.map((_, i) => placeOf(world.places, i)), k, world.grade)
+    s.under.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
+    land.replaceChildren(s.under)
+    const tiles = new Map<number, HTMLCanvasElement>(), count = Math.ceil(map.H / TILE)
     let timer = 0
-    const paint = () => {
-      const i = tiles.shift()
-      if (i == null) return
-      const h = Math.min(TILE, map.H - i * TILE), cv = groundTile(s, 0, i * TILE, map.W, h, k)
-      cv.style.cssText = `position:absolute;left:0;top:${i * TILE * map.scale}px;width:100%;height:${h * map.scale + .5}px`
-      land.appendChild(cv)
-      timer = window.setTimeout(paint, tiles.length && off(tiles[0]) < TILE * 1.2 ? 0 : 60)
+    const look = () => {
+      const view = el.clientHeight / map.scale, top = el.scrollTop / map.scale, mid = (top + view / 2) / TILE - .5
+      const within = (i: number, more: number) => (i + 1) * TILE > top - view * more && i * TILE < top + view * (1 + more)
+      for (const [i, cv] of tiles) if (!within(i, 1.3)) { cv.remove(); cv.width = cv.height = 0; tiles.delete(i) }
+      s.forget(top - view * 1.3, top + view * 2.3)
+      return Array.from({ length: count }, (_, i) => i).filter(i => !tiles.has(i) && within(i, .7)).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))
     }
-    paint()
+    const paint = () => {
+      timer = 0
+      const [i, ...more] = look()
+      if (i == null) return
+      const h = Math.min(TILE, map.H - i * TILE), part = s.slice(i * TILE, h), t0 = performance.now()
+      // תמונה חדשה היא עבודה: כמה בכל פעם, כדי שהגלילה והמגע לא ייתקעו
+      for (const t of part.flat) if (t.pic && performance.now() - t0 > 24) { timer = window.setTimeout(paint, 0); return }
+      const cv = groundTile(part, 0, i * TILE, map.W, h, k)
+      cv.style.cssText = `position:absolute;left:0;top:${i * TILE * map.scale}px;width:100%;height:${h * map.scale + .5}px`
+      land.appendChild(cv); tiles.set(i, cv)
+      if (more.length) timer = window.setTimeout(paint, 0)
+    }
+    const onScroll = () => { timer ||= window.setTimeout(paint, 30) }
+    timer = window.setTimeout(paint, 0)
+    el.addEventListener('scroll', onScroll, { passive: true })
+    const ro = new ResizeObserver(onScroll)
+    ro.observe(el)
     return () => {
-      clearTimeout(timer)
+      clearTimeout(timer); ro.disconnect(); el.removeEventListener('scroll', onScroll)
+      s.forget(Infinity, Infinity)
       for (const cv of land.querySelectorAll('canvas')) cv.width = cv.height = 0
       land.replaceChildren()
     }
@@ -106,23 +129,26 @@ export default function GradeMap({ world, selected, played, look, home, calm, sp
 
   const px = (n: number) => map!.scale * n
   const kid = map?.stops[home]
+  const press = (i: number) => { if (i === opened) onEnter(i); else { setOpened(i); onSelect(i) } }
+  // מי שעוד לא שיחק: יד מצביעה על הפורטל שלידו, ואחרי שהוא נפתח, עליו
+  const point = played.length ? null : map?.stops[opened ?? selected]
   return (
     <div className="w-map" ref={box} dir="ltr">
       {map && (
-        <div className="w-land" style={{ height: px(map.H), ...woodVars(LP) }} data-big={map.scale >= 1.1 || undefined}>
+        <div className="w-land" style={{ height: px(map.H), ...postVars(LP) }} data-big={map.scale >= 1.1 || undefined}>
           <div ref={ground} className="w-ground" aria-hidden />
           <ol aria-label={fill(WORLD_UI.areas, { g: gradeLetter(world.grade) })}>
             {world.areas.map((a, i) => {
-              const { portal, sign, dir } = map.stops[i], on = i === selected
+              const { portal, sign, dir } = map.stops[i], on = i === selected, n = openIn(a, played), max = a.stations.length
               // כל התחנה לחיצה: מהמבנה ועד קצה השלט
               const left = Math.min(portal.x - dir * 126, sign.x + dir * SIGN_W / 2), w = 126 + 118 + SIGN_W / 2
               return (
                 <li key={a.id}>
-                  <button type="button" className="w-stop" aria-current={on || undefined} aria-label={done[i] ? `${a.name}, ${WORLD_UI.done}` : a.name}
+                  <button type="button" className="w-stop" aria-current={on || undefined} aria-expanded={i === opened} aria-label={`${a.name}, ${done[i] ? WORLD_UI.done : fill(WORLD_UI.opened, { n, max })}`}
                     style={{ left: px(left), top: px(portal.y - 112), width: px(w), height: px(134) }}
-                    onFocus={() => reveal(i, false)} onClick={() => (on ? onEnter(i) : onSelect(i))}>
-                    <span className="w-portal" style={{ left: px(portal.x - left - PORTAL_W / 2), bottom: px(22 - PORTAL_W * .26), width: px(PORTAL_W) }}>{PORTAL}</span>
-                    <span className="w-board w-sign" dir="rtl" style={{ left: px(sign.x - left - SIGN_W / 2), bottom: px(48), width: px(SIGN_W) }}><span>{whole(a.name)}</span></span>
+                    onFocus={() => reveal(i, false)} onClick={() => press(i)}>
+                    <span className="w-portal" data-open={i === opened || undefined} style={{ left: px(portal.x - left - PORTAL_W / 2), bottom: px(22 - PORTAL_W * .26), width: px(PORTAL_W) }}><Vortex /></span>
+                    <span className="w-board w-sign" dir="rtl" style={{ left: px(sign.x - left - SIGN_W / 2), bottom: px(48), width: px(SIGN_W) }}><span>{whole(a.name)}</span><Meter n={n} max={max} /></span>
                   </button>
                 </li>
               )
@@ -130,6 +156,7 @@ export default function GradeMap({ world, selected, played, look, home, calm, sp
           </ol>
           <div ref={flags} className="w-flags" aria-hidden />
           {kid && <div className="w-hero" aria-hidden style={{ left: px(kid.portal.x - kid.dir * 42), top: px(kid.portal.y + 22), height: px(KID_H * 1.18) }}><LiveHero look={look} act={null} calm={calm} /></div>}
+          {point && LP && <svg className="w-hand" aria-hidden viewBox="0 0 44 62" style={{ left: px(point.portal.x), top: px(point.portal.y - 34) }} dangerouslySetInnerHTML={{ __html: LP.flat.hand().inner }} />}
         </div>
       )}
     </div>
