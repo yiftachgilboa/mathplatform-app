@@ -12,7 +12,7 @@ export default function AreaTestPage() {
   const router = useRouter()
   const [played, setPlayed] = useState<string[]>([])
   return (
-    <AreaScene area={area} stations={stations} turn={turn} biome="forest" look={{}} coins={SHOP.startCoins} played={played}
+    <AreaScene area={area} stations={stations} turn={turn} biome={world.biome} look={{}} coins={SHOP.startCoins} played={played}
       onPlayed={id => setPlayed(p => (p.includes(id) ? p : [...p, id]))} onExit={() => router.push('/worlds-test')} />
   )
 }

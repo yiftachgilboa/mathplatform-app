@@ -1,0 +1,13 @@
+/* גלריית הארט (page.tsx) */
+.g-page{max-width:1120px;margin:0 auto;padding:16px 12px 48px}
+.g-page h1{margin:0;font-size:24px;font-weight:500}
+.g-page p{margin:4px 0 0;font-size:15px;color:var(--muted)}
+.g-page h2{margin:24px 0 12px;font-size:17px;font-weight:500}
+.g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
+.g-card{--lp-c:20px;margin:0;padding-bottom:6px;background:var(--lp-cream);box-shadow:inset 0 -6px 0 var(--lp-stone);
+  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
+.g-card figcaption{padding:8px 24px 12px;font-size:15px}
+.g-pic{position:relative;container-type:inline-size}
+.g-pic canvas{display:block;width:100%}
+.g-portal{position:absolute;left:33%;top:39%;width:28%}
+.g-portal svg{display:block;width:100%;overflow:visible}

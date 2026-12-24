@@ -6,16 +6,17 @@ import { GAP, STEP, type Barrier, type Field } from '@/lib/worlds/field'
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
 
 /** תמונה של עצם, ביחידות העולם ביחס לרגליים שלו */
-type Pic = { cv: HTMLCanvasElement; box: Box; shadow: string }
+export type Pic = { cv: HTMLCanvasElement; box: Box; shadow: string }
 /** עצם במקום שלו. foot = העומק: מי שלמטה ממנו מצויר לפניו */
 export type Thing = { pic: Pic; x: number; y: number; foot: number }
-export type Scenery = { flat: { pic: Pic; x: number; y: number }[]; live: Thing[]; path: Path2D; colors: { base: string; light: string; dark: string } }
+type Patch = { x: number; y: number; rx: number; ry: number; rot: number; light: boolean }
+export type Scenery = { flat: { pic: Pic; x: number; y: number }[]; live: Thing[]; path: Path2D; road: number; patches: Patch[]; colors: { base: string; light: string; dark: string } }
 
 const SHADOW = '#1d2a10', SHADOW_A = .26
 /** כמה הקרקע נמשכת מתחת לחלון: המצלמה יורדת כשהחלון של הדמות פתוח */
 export const BELOW = 200
 
-function picture(LP: any, obj: any, k: number, ground = true): Pic {
+export function picture(LP: any, obj: any, k: number, ground = true): Pic {
   const cam = LP.camera({ a: TILT }), list = LP.facets(obj, cam), b = LP.bounds(list)
   const box = { x0: b.x - 2, y0: b.y - 2, x1: b.x + b.w + 2, y1: b.y + b.h + 2 }
   const cv = document.createElement('canvas')
@@ -27,13 +28,13 @@ function picture(LP: any, obj: any, k: number, ground = true): Pic {
 }
 
 /** עצם בגובה h על המסך */
-function sized(LP: any, mk: (size: number) => any, h: number) {
+export function sized(LP: any, mk: (size: number) => any, h: number) {
   return mk(100 * h / LP.bounds(LP.facets(mk(100), LP.camera({ a: TILT }))).h)
 }
 
 /** @param H גובה החלון ביחידות העולם. k = פיקסלים ליחידה */
 export function scenery(LP: any, f: Field, H: number, biomeName: string, k: number, seed: number): Scenery {
-  const rand = LP.rng(seed * 97 + 5), biome = LP.biome(biomeName), stops = biome.top.stops, hex = LP.rgb2hex
+  const rand = LP.rng(seed * 97 + 5), biome = LP.biome(biomeName)
   const pics = new Map<string, Pic>()
   const pic = (key: string, make: () => any, ground = true) => {
     let p = pics.get(key)
@@ -121,23 +122,31 @@ export function scenery(LP: any, f: Field, H: number, biomeName: string, k: numb
   const path = new Path2D(), stops2 = [{ x: -60, y: f.barriers[0].gap }, ...f.barriers.map(b => ({ x: b.x, y: b.gap })), f.portal]
   path.moveTo(stops2[0].x, stops2[0].y)
   stops2.slice(1).forEach((p, i) => { const q = stops2[i], m = (p.x - q.x) / 2; path.bezierCurveTo(q.x + m, q.y, p.x - m, p.y, p.x, p.y) })
-  return { flat, live, path, colors: { base: hex(stops[2]), light: hex(stops[3] ?? stops[2]), dark: hex(stops[1]) } }
+  // כתמי אדמה רחבים ורכים
+  const patches = Array.from({ length: Math.ceil(f.length / 190) + 6 }, (_, n) => n - 2).map(i => (
+    { x: i * 190, y: end * (.42 + .2 * Math.sin(i * 2.3)), rx: 170, ry: 46 + 16 * Math.sin(i * 1.7), rot: .06 * Math.sin(i), light: i % 2 !== 0 }))
+  return { flat, live, path, road: 34, patches, colors: groundColors(LP, biomeName) }
+}
+/** גווני העץ של השלטים (‎.w-board) */
+export const woodVars = (LP: any): Record<string, string> => (LP ? Object.fromEntries(LP.mat.wood.stops.map((c: number[], i: number) => [`--wood${i}`, LP.rgb2hex(c)])) : {})
+export function groundColors(LP: any, biomeName: string): Scenery['colors'] {
+  const stops = LP.biome(biomeName).top.stops, hex = LP.rgb2hex
+  return { base: hex(stops[2]), light: hex(stops[3] ?? stops[2]), dark: hex(stops[1]) }
 }
 
-/** פרוסה של הקרקע מ-x0 ברוחב w: אדמה, כתמים, שביל, מים, צללים ויער */
-export function groundTile(s: Scenery, x0: number, w: number, h: number, k: number): HTMLCanvasElement {
+/** פרוסה של הקרקע, מ-(x0, y0) ובגודל w על h: אדמה, כתמים, שביל, מים, צללים ויער */
+export function groundTile(s: Scenery, x0: number, y0: number, w: number, h: number, k: number): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k)
-  const c = cv.getContext('2d')!, world = (q: CanvasRenderingContext2D) => q.setTransform(k, 0, 0, k, -x0 * k, 0)
+  const c = cv.getContext('2d')!, world = (q: CanvasRenderingContext2D) => q.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
   world(c)
-  c.fillStyle = s.colors.base; c.fillRect(x0, 0, w, h)
-  // כתמי אדמה רחבים ורכים. המיקום קבוע בעולם, כדי שהפרוסות יתחברו
-  for (let i = Math.floor(x0 / 190) - 2; i * 190 < x0 + w + 380; i++) {
-    c.globalAlpha = i % 2 ? .16 : .1; c.fillStyle = i % 2 ? s.colors.light : s.colors.dark
-    c.beginPath(); c.ellipse(i * 190, h * (.42 + .2 * Math.sin(i * 2.3)), 170, 46 + 16 * Math.sin(i * 1.7), .06 * Math.sin(i), 0, 7); c.fill()
+  c.fillStyle = s.colors.base; c.fillRect(x0, y0, w, h)
+  for (const p of s.patches) {
+    c.globalAlpha = p.light ? .16 : .1; c.fillStyle = p.light ? s.colors.light : s.colors.dark
+    c.beginPath(); c.ellipse(p.x, p.y, p.rx, p.ry, p.rot, 0, 7); c.fill()
   }
-  c.globalAlpha = .5; c.strokeStyle = s.colors.light; c.lineWidth = 34; c.lineCap = 'round'; c.stroke(s.path); c.globalAlpha = 1
-  const seen = (t: { pic: Pic; x: number }) => t.x + t.pic.box.x1 + 60 > x0 && t.x + t.pic.box.x0 - 60 < x0 + w
+  c.globalAlpha = .5; c.strokeStyle = s.colors.light; c.lineWidth = s.road; c.lineCap = c.lineJoin = 'round'; c.stroke(s.path); c.globalAlpha = 1
+  const seen = (t: { pic: Pic; x: number; y: number }) => t.x + t.pic.box.x1 + 60 > x0 && t.x + t.pic.box.x0 - 60 < x0 + w && t.y + t.pic.box.y1 + 60 > y0 && t.y + t.pic.box.y0 - 60 < y0 + h
   const put = (t: { pic: Pic; x: number; y: number }) => c.drawImage(t.pic.cv, t.x + t.pic.box.x0, t.y + t.pic.box.y0, t.pic.box.x1 - t.pic.box.x0, t.pic.box.y1 - t.pic.box.y0)
   const flat = s.flat.filter(seen)
   flat.filter(t => !t.pic.shadow).forEach(put)

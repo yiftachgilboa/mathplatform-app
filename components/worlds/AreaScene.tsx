@@ -9,7 +9,7 @@ import { PORTAL, footstep } from '@/components/course/mapArt'
 import { CoinPill } from '@/components/course/Shop'
 import Hero from '@/components/course/Hero'
 import MeetCard from './MeetCard'
-import { BELOW, depth, frameOf, groundTile, heroScale, scenery, thingEl } from './areaArt'
+import { BELOW, depth, frameOf, groundTile, heroScale, scenery, thingEl, woodVars } from './areaArt'
 import './area.css'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
@@ -87,7 +87,7 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
     const paint = () => {
       const i = tiles.shift()
       if (i == null) return
-      const cv = groundTile(s, i * TILE, TILE, H + BELOW, k)
+      const cv = groundTile(s, i * TILE, 0, TILE, H + BELOW, k)
       cv.style.cssText = `position:absolute;top:0;left:${i * TILE * scale}px;width:${TILE * scale + .5}px;height:${(H + BELOW) * scale}px`
       land.appendChild(cv)
       if (Math.abs((i + .5) * TILE - from) < (VW + TILE) / 2 + TILE) paint(); else timer = window.setTimeout(paint, 60)
@@ -278,7 +278,6 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
     if (meeting) guards.current.get(meeting)?.focus({ preventScroll: true })
   }, [meeting])
   const met = meeting ? stations.find(s => s.id === meeting) : null
-  const wood = LP && Object.fromEntries(LP.mat.wood.stops.map((c: number[], i: number) => [`--wood${i}`, LP.rgb2hex(c)]))
 
   return (
     <div className="ui-lp a-screen">
@@ -291,7 +290,7 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
         <CoinPill coins={coins} />
       </header>
       <div className="a-stage" ref={box} dir="ltr">
-        <div className="a-world" ref={world} style={wood || undefined}>
+        <div className="a-world" ref={world} style={woodVars(LP)}>
           <div ref={ground} className="a-ground" style={view ? { width: view.field.length * view.scale, height: (view.H + BELOW) * view.scale } : undefined} aria-hidden />
           <div ref={mark} className="a-mark" aria-hidden />
           <div className="a-live">
@@ -301,7 +300,7 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
                 ref={el => { if (el) guards.current.set(s.id, el); else guards.current.delete(s.id) }}
                 aria-label={played.includes(s.id) ? `${s.name}, ${WORLD_UI.played}` : s.name} onClick={() => act.current?.go(s.id)}>
                 <svg className="a-shadow" aria-hidden />
-                <span className="a-sign" dir="rtl"><span className="a-no">{i + 1}</span><span className="a-name">{s.name}</span>
+                <span className="w-board a-sign" dir="rtl"><span className="a-no">{i + 1}</span><span className="a-name">{s.name}</span>
                   {played.includes(s.id) && <i><svg viewBox="0 0 20 20" aria-hidden><path d="M5.5 10.3l3 3 6-6.3" /></svg></i>}</span>
                 <span className="a-body" data-lp="" />
               </button>

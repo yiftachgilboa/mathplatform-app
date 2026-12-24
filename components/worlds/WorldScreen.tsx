@@ -3,35 +3,34 @@ import { useCallback, useLayoutEffect, useState } from 'react'
 import { fill } from '@/lib/course/content'
 import type { ShopState } from '@/lib/shop/config'
 import { shareLook, type ShopReply } from '@/lib/shop/client'
-import { WORLD_UI, gradeLetter, type World } from '@/lib/worlds/content'
+import { WORLD_UI, gradeLetter, type Stars, type World } from '@/lib/worlds/content'
 import { useIdleAct } from '@/components/course/Hero'
 import { HeroCard, HeroStrip, useHeroPose } from '@/components/course/HeroCard'
 import Shop from '@/components/course/Shop'
 import SignOutIconButton from '@/components/course/SignOutIconButton'
+import AreaCard from './AreaCard'
 import GradeMap from './GradeMap'
 import GradePicker from './GradePicker'
-import StationCard from './StationCard'
 import './worlds.css'
 
 /**
- * מסך הכיתה: המפה משמאל, כרטיס הילד מימין ומתחתיו כרטיס המידע של התחנה שנבחרה.
+ * מסך הכיתה: המפה משמאל, כרטיס הילד מימין ומתחתיו כרטיס המידע של האזור שנבחר.
  * טלפון: פס עליון (דמות, מטבעות, חנות, כיתה), המפה, וכרטיס המידע בתחתית.
  */
-export default function WorldScreen({ world, childId, childName, stars, lastStation, shop, onShop, onGrade, onStart }: {
+export default function WorldScreen({ world, childId, childName, stars, lastArea, shop, onShop, onGrade, onStart }: {
   world: World
   childId: string
   childName: string
-  /** כוכבים לפי מזהה התחנה */
-  stars: Record<string, number>
-  /** התחנה האחרונה ששוחקה: המפה נפתחת עליה */
-  lastStation?: string
+  stars: Stars
+  /** האזור האחרון ששיחקו בו: המפה נפתחת עליו, והדמות עומדת לידו */
+  lastArea?: string
   shop: ShopState
   onShop: (a: { action: string; box?: string; take?: boolean }) => Promise<ShopReply | null>
   onGrade: (grade: number) => void
-  onStart: (stationId: string) => void
+  onStart: (areaId: string) => void
 }) {
-  const { stations } = world
-  const [selected, setSelected] = useState(() => Math.max(0, stations.findIndex(s => s.id === lastStation)))
+  const { areas } = world, home = Math.max(0, areas.findIndex(a => a.id === lastArea))
+  const [selected, setSelected] = useState(home)
   const [shopOpen, setShopOpen] = useState(false)
   const [grades, setGrades] = useState(false)
   const [happy, setHappy] = useState(0)
@@ -40,7 +39,7 @@ export default function WorldScreen({ world, childId, childName, stars, lastStat
   useLayoutEffect(() => { shareLook(childId, shop.look) }, [childId, shop.look])
   const closeShop = useCallback(() => { setShopOpen(false); setHappy(n => n + 1) }, [])
 
-  const station = stations[selected]
+  const area = areas[selected]
   const hero = { shop, act: mood ?? idle, calm: shopOpen, onShop: () => setShopOpen(true), onHero: () => setHappy(n => n + 1) }
   const picker = <GradePicker grade={world.grade} onPick={g => { setGrades(false); onGrade(g) }} />
 
@@ -64,11 +63,11 @@ export default function WorldScreen({ world, childId, childName, stars, lastStat
               {picker}
             </div>
           </HeroCard>
-          <StationCard station={station} number={selected + 1} stars={stars[station.id] ?? 0} onStart={() => onStart(station.id)} />
+          <AreaCard world={world} area={area} number={selected + 1} stars={stars} onStart={() => onStart(area.id)} />
         </div>
         <main className="c-main">
           <section className="c-stage m-stage w-stage">
-            <GradeMap world={world} selected={selected} stars={stars} onSelect={setSelected} />
+            <GradeMap world={world} selected={selected} stars={stars} look={shop.look} home={home} calm={shopOpen} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />
           </section>
         </main>
       </div>

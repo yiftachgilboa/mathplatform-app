@@ -1,39 +1,125 @@
 'use client'
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fill } from '@/lib/course/content'
-import { MAX_STARS, WORLD_UI, gradeLetter, type World } from '@/lib/worlds/content'
+import type { Look } from '@/lib/shop/config'
+import { WORLD_UI, gradeLetter, isDone, type Stars, type World } from '@/lib/worlds/content'
+import { KID_H, PORTAL_W, SIGN_W, mapLayout } from '@/lib/worlds/mapLayout'
+import { useArt } from '@/components/course/LowPoly'
+import { LiveHero } from '@/components/course/Hero'
+import { PORTAL } from '@/components/course/mapArt'
+import { groundTile, picture, sized, thingEl, woodVars } from './areaArt'
+import { flagArt } from './domainArt'
+import { mapScenery } from './gradeArt'
 
-/** זמני: רשימה במקום המפה המצוירת (משימה מ3 מחליפה את הקובץ הזה, עם אותם props) */
-export default function GradeMap({ world, selected, stars, onSelect }: {
+const TILE = 480    // גובה פרוסה של הקרקע
+const FLAG_H = 50
+
+/** מילה עם מקף (״אי־שוויונות״) לא נשברת לשתי שורות */
+const whole = (name: string) => name.replaceAll('־', '\u2060־\u2060')
+
+/** מפת העולם: שביל עם פורטל, מבנה ושלט לכל אזור. גוללים חופשי. לחיצה בוחרת, ולחיצה נוספת נכנסת */
+export default function GradeMap({ world, selected, stars, look, home, calm, onSelect, onEnter }: {
   world: World
-  /** מיקום התחנה ברשימה */
+  /** מיקום האזור ברשימה */
   selected: number
-  stars: Record<string, number>
+  stars: Stars
+  look: Look
+  /** האזור האחרון ששיחקו בו: הדמות עומדת לידו */
+  home: number
+  calm: boolean
   onSelect: (index: number) => void
+  onEnter: (index: number) => void
 }) {
-  const box = useRef<HTMLDivElement>(null), opened = useRef(false)
+  const LP = useArt()
+  const box = useRef<HTMLDivElement>(null), ground = useRef<HTMLDivElement>(null), flags = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const el = box.current!
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const map = useMemo(() => (width ? mapLayout(world.areas.length, width) : null), [width, world])
+  const done = world.areas.map(a => isDone(a, stars)), doneKey = done.map(Number).join('')
+
+  // ---- הנוף: תמונות על canvas, קודם מה שמול הילד ---- (אחרי הגלילה הראשונה, שקובעת מה זה)
+  const placed = useRef(false)
+  const reveal = useCallback((i: number, centre: boolean) => {
+    const el = box.current, stop = map?.stops[i]
+    if (!el || !map || !stop) return
+    const y = stop.portal.y * map.scale, up = 124 * map.scale, down = 44 * map.scale
+    if (centre) { el.scrollTop = y - 40 * map.scale - el.clientHeight / 2; return }
+    const to = y - up < el.scrollTop ? y - up : y + down > el.scrollTop + el.clientHeight ? y + down - el.clientHeight : null
+    if (to != null) el.scrollTo({ top: to, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }, [map])
+  useLayoutEffect(() => {
+    if (!map) return
+    // בכניסה, וכשמספר הטורים משתנה: האזור שנבחר במרכז
+    reveal(selected, true)
+    // מהמקלדת ממשיכים מהאזור שנבחר: חצים גוללים, Tab עובר לאזור הבא ו-Enter נכנס
+    if (!placed.current) { placed.current = true; box.current!.querySelector<HTMLElement>('[aria-current]')!.focus({ preventScroll: true, focusVisible: false } as FocusOptions) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- בחירה של אזור לא מרכזת אותו
+  }, [map])
+
   useEffect(() => {
-    const el = box.current, row = el?.querySelector<HTMLElement>('[data-state=cur]')
-    if (!el || !row) return
-    const smooth = opened.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    opened.current = true
-    el.scrollTo({ top: row.parentElement!.offsetTop + row.offsetTop - (el.clientHeight - row.offsetHeight) / 2, behavior: smooth ? 'smooth' : 'instant' })
-  }, [selected])
+    const land = ground.current
+    if (!LP || !map || !land) return
+    const k = map.scale * Math.min(2, window.devicePixelRatio || 1)
+    const s = mapScenery(LP, map, world.areas.map(a => a.domain), world.biome, k, world.grade)
+    land.style.background = s.colors.base
+    const from = (box.current!.scrollTop + box.current!.clientHeight / 2) / map.scale, off = (i: number) => Math.abs((i + .5) * TILE - from)
+    const tiles = Array.from({ length: Math.ceil(map.H / TILE) }, (_, i) => i).sort((a, b) => off(a) - off(b))
+    let timer = 0
+    const paint = () => {
+      const i = tiles.shift()
+      if (i == null) return
+      const h = Math.min(TILE, map.H - i * TILE), cv = groundTile(s, 0, i * TILE, map.W, h, k)
+      cv.style.cssText = `position:absolute;left:0;top:${i * TILE * map.scale}px;width:100%;height:${h * map.scale + .5}px`
+      land.appendChild(cv)
+      timer = window.setTimeout(paint, tiles.length && off(tiles[0]) < TILE * 1.2 ? 0 : 60)
+    }
+    paint()
+    return () => {
+      clearTimeout(timer)
+      for (const cv of land.querySelectorAll('canvas')) cv.width = cv.height = 0
+      land.replaceChildren()
+    }
+  }, [LP, map, world])
+
+  useEffect(() => {
+    if (!LP || !map || !flags.current) return
+    const pic = picture(LP, sized(LP, size => flagArt(LP, size), FLAG_H), map.scale * Math.min(2, window.devicePixelRatio || 1))
+    flags.current.replaceChildren(...map.stops.filter((_, i) => doneKey[i] === '1').map(s => thingEl({ pic, x: s.portal.x + s.dir * PORTAL_W * .36, y: s.portal.y + 4, foot: 0 }, map.scale)))
+  }, [LP, map, doneKey])
+
+  const px = (n: number) => map!.scale * n
+  const kid = map?.stops[home]
   return (
-    <div className="w-list" ref={box}>
-      <ol className="lp-steps" aria-label={fill(WORLD_UI.stations, { g: gradeLetter(world.grade) })}>
-        {world.stations.map((s, i) => {
-          const done = (stars[s.id] ?? 0) >= MAX_STARS
-          return (
-            <li key={s.id} data-state={i === selected ? 'cur' : done ? 'done' : 'next'}>
-              <button type="button" className="press lp-tile" aria-current={i === selected || undefined} onClick={() => onSelect(i)}>
-                <span className="lp-face"><span className="w-no">{i + 1}</span><span className="lp-label">{s.name}</span></span>
-              </button>
-              <span className="lp-dot" aria-hidden>{done && i !== selected && <svg viewBox="0 0 20 20"><path d="M5.5 10.3l3 3 6-6.3" /></svg>}</span>
-            </li>
-          )
-        })}
-      </ol>
+    <div className="w-map" ref={box} dir="ltr">
+      {map && (
+        <div className="w-land" style={{ height: px(map.H), ...woodVars(LP) }} data-big={map.scale >= 1.1 || undefined}>
+          <div ref={ground} className="w-ground" aria-hidden />
+          <ol aria-label={fill(WORLD_UI.areas, { g: gradeLetter(world.grade) })}>
+            {world.areas.map((a, i) => {
+              const { portal, sign, dir } = map.stops[i], on = i === selected
+              // כל התחנה לחיצה: מהמבנה ועד קצה השלט
+              const left = Math.min(portal.x - dir * 126, sign.x + dir * SIGN_W / 2), w = 126 + 118 + SIGN_W / 2
+              return (
+                <li key={a.id}>
+                  <button type="button" className="w-stop" aria-current={on || undefined} aria-label={done[i] ? `${a.name}, ${WORLD_UI.done}` : a.name}
+                    style={{ left: px(left), top: px(portal.y - 112), width: px(w), height: px(134) }}
+                    onFocus={() => reveal(i, false)} onClick={() => (on ? onEnter(i) : onSelect(i))}>
+                    <span className="w-portal" style={{ left: px(portal.x - left - PORTAL_W / 2), bottom: px(22 - PORTAL_W * .26), width: px(PORTAL_W) }}>{PORTAL}</span>
+                    <span className="w-board w-sign" dir="rtl" style={{ left: px(sign.x - left - SIGN_W / 2), bottom: px(48), width: px(SIGN_W) }}><span>{whole(a.name)}</span></span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+          <div ref={flags} className="w-flags" aria-hidden />
+          {kid && <div className="w-hero" aria-hidden style={{ left: px(kid.portal.x - kid.dir * 42), top: px(kid.portal.y + 22), height: px(KID_H * 1.18) }}><LiveHero look={look} act={null} calm={calm} /></div>}
+        </div>
+      )}
     </div>
   )
 }
