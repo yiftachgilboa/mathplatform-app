@@ -1,0 +1,256 @@
+{
+  "topic": "_examples",
+  "questions": [
+    {
+      "id": "_examples-01", "level": 1,
+      "text": "צפרדע מתחילה ב־0 וקופצת {n} קפיצות של {k}. לאיזה מספר היא מגיעה?",
+      "vars": { "n": [3, 6], "k": { "in": [2, 4, 5, 10] } }, "where": ["(n-1)*k!=n+k"],
+      "answer": "n*k", "wrong": ["n+k", "(n-1)*k"], "then": "land",
+      "hint": "בכל קפיצה מוסיפים אותו מספר.",
+      "figure": { "type": "line", "from": 0, "to": "(n+1)*k", "step": "k", "labels": [0, "k"], "jumps": [0, "k", "n"] }
+    },
+    {
+      "id": "_examples-02", "level": 2,
+      "text": "איזו אות עומדת במקום של {n}?",
+      "vars": { "a": [1, 8], "t": [1, 5], "p": [1, 3] }, "let": { "s": "100*a", "n": "s+10*t" }, "where": ["t!=5", "t!=3", "t!=1"],
+      "answer": "{#p}", "wrong": ["{#p%3+1}", "{#(p+1)%3+1}"], "then": "{#(dot1==n)*1+(dot2==n)*2+(dot3==n)*3}",
+      "hint": "בודקים כמה מוסיפים מקו לקו.",
+      "figure": { "type": "line", "from": "s", "to": "s+100", "step": 10, "labels": ["s", "s+50", "s+100"], "dots": ["n+20*((4-p)%3)", "n+20*((5-p)%3)", "n+20*((6-p)%3)"] }
+    },
+    {
+      "id": "_examples-03", "level": 2,
+      "text": "היקף המלבן הוא {2*(a+b)} ס״מ. מה האורך של כל צלע עם סימן שאלה?",
+      "vars": { "a": [6, 12], "b": [3, 5] },
+      "answer": "b", "wrong": ["2*b", "a+b"], "then": "ask1", "unit": "ס״מ",
+      "hint": "קודם מורידים מההיקף את שתי הצלעות הארוכות.",
+      "figure": { "type": "rect", "w": "a", "h": "b", "hide": [2, 4] }
+    },
+    {
+      "id": "_examples-04", "level": 1,
+      "text": "איזה משולש זה, לפי אורכי הצלעות?",
+      "vars": { "a": [5, 9], "b": [3, 8] }, "where": ["a!=b"],
+      "choices": ["שווה־שוקיים", "שווה־צלעות", "שונה־צלעות"], "answer": "שווה־שוקיים", "then": "equal==2",
+      "hint": "בודקים כמה צלעות באותו אורך.",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ" }
+    },
+    {
+      "id": "_examples-05", "level": 1,
+      "text": "לאיזו צורה יש 6 צלעות?",
+      "vars": { "t": { "in": [0, 10, 20, 30, 40] } },
+      "answer": { "type": "shape", "kind": "hexagon", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "pentagon", "turn": "t" }, { "type": "shape", "kind": "octagon", "turn": "t" }],
+      "then": "sides==6",
+      "hint": "מתחילים מפינה אחת וסופרים את הצלעות מסביב."
+    },
+    {
+      "id": "_examples-06", "level": 2,
+      "text": "גוזרים את המלבן לאורך הקו הכתום. אילו צורות מתקבלות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["שני משולשים", "שני מלבנים", "שני ריבועים"], "answer": "שני משולשים", "then": "piece1==3 && piece2==3",
+      "hint": "סופרים את הצלעות של כל חלק.",
+      "figure": { "type": "shape", "kind": "rect", "cut": [1, 3], "turn": "t" }
+    },
+    {
+      "id": "_examples-07", "level": 1,
+      "text": "איזו זווית היא זווית ישרה?",
+      "vars": { "t": { "in": [0, 30, 90, 135, 200] }, "u": { "in": [0, 45, 180] } },
+      "answer": { "type": "angle", "deg": 90, "turn": "t" },
+      "wrong": [{ "type": "angle", "deg": 55, "turn": "u" }, { "type": "angle", "deg": 130, "turn": "u" }],
+      "then": "right==1",
+      "hint": "הפינה של פתקית היא זווית ישרה."
+    },
+    {
+      "id": "_examples-08", "level": 2,
+      "text": "כל משבצת היא ס״מ אחד. מה האורך של כל הקו?",
+      "vars": { "a": [3, 6], "b": [2, 4], "c": [4, 7] },
+      "answer": "a+b+c", "wrong": ["a+c", "a+b+c+1"], "then": "total", "unit": "ס״מ",
+      "hint": "סופרים את המשבצות לאורך כל קטע ומחברים.",
+      "figure": { "type": "path", "sides": ["a", "b", "c"], "grid": 1 }
+    },
+    {
+      "id": "_examples-09", "level": 2,
+      "text": "מה האורך של הקטע?",
+      "vars": { "s": [2, 4], "n": [3, 7] },
+      "answer": "n", "wrong": ["s+n", "n+1"], "then": "len1", "unit": "ס״מ",
+      "hint": "הקטע לא מתחיל ב־0. סופרים את הרווחים בין הקווים.",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": ["s", "s+n"] }
+    },
+    {
+      "id": "_examples-10", "level": 3,
+      "text": "איזה מספר רואים בציור?",
+      "vars": { "h": [1, 3], "t": [2, 5], "o": [11, 16] },
+      "answer": "100*h+10*t+o", "wrong": ["100*h+10*t+o-10", "100*h+10*t+o+10"], "then": "n",
+      "hint": "מ־10 קוביות קטנות אפשר לבנות עוד עשרת.",
+      "figure": { "type": "blocks", "hundreds": "h", "tens": "t", "ones": "o" }
+    },
+    {
+      "id": "_examples-11", "level": 1,
+      "text": "באיזה ציור רואים את המספר {10*t+o}?",
+      "vars": { "t": [2, 6], "o": [2, 6] }, "where": ["t!=o"],
+      "answer": { "type": "blocks", "tens": "t", "ones": "o" },
+      "wrong": [{ "type": "blocks", "tens": "o", "ones": "t" }, { "type": "blocks", "tens": "t", "ones": "o+1" }],
+      "then": "n==10*t+o",
+      "hint": "כל עמודה היא 10, וכל קובייה קטנה היא 1."
+    },
+    {
+      "id": "_examples-12", "level": 2,
+      "text": "כמה שווה הספרה שבמשבצת הצהובה?",
+      "vars": { "h": [1, 9], "t": [2, 9], "o": [0, 9] },
+      "answer": "10*t", "wrong": ["t", "100*t"], "then": "10*tens",
+      "hint": "קוראים את המילה שמעל הספרה.",
+      "figure": { "type": "digits", "n": "100*h+10*t+o", "mark": [10] }
+    },
+    {
+      "id": "_examples-13", "level": 1,
+      "text": "באיזה מקום בתור עומד הילד שבריבוע הצהוב?",
+      "vars": { "n": [8, 10], "m": [3, 7] }, "where": ["n+1-m!=m", "n-m!=0", "n+1-m!=m+1"],
+      "answer": "m", "wrong": ["n+1-m", "m+1"], "then": "mark1",
+      "hint": "מתחילים לספור מהילד שכתוב מעליו ״ראשון״.",
+      "figure": { "type": "items", "count": "n", "item": "child", "first": 1, "mark": ["m"] }
+    },
+    {
+      "id": "_examples-14", "level": 1,
+      "text": "איזו צורה באה במקום סימן השאלה?",
+      "answer": { "type": "items", "list": ["square"] },
+      "wrong": [{ "type": "items", "list": ["circle"] }, { "type": "items", "list": ["triangle"] }],
+      "then": "kind1==q_next",
+      "hint": "מחפשים את החלק שחוזר על עצמו.",
+      "figure": { "type": "items", "list": ["circle", "square", "square", "circle", "square", "square", "circle", "?"] }
+    },
+    {
+      "id": "_examples-15", "level": 1,
+      "text": "בכל צלחת יש אותו מספר של תפוחים. כמה תפוחים יש ביחד?",
+      "vars": { "g": [3, 5], "e": [2, 5] }, "where": ["g*e!=g*(e-1)", "g+e!=g*(e-1)"],
+      "answer": "g*e", "wrong": ["g+e", "g*(e-1)"], "then": "total",
+      "hint": "סופרים כמה בצלחת אחת, ומחברים שוב ושוב.",
+      "figure": { "type": "groups", "groups": "g", "each": "e", "item": "apple" }
+    },
+    {
+      "id": "_examples-16", "level": 2,
+      "text": "איזה ציור מתאים לתרגיל {r} × {c}?",
+      "vars": { "r": [2, 4], "c": [4, 6] }, "where": ["r!=c"],
+      "answer": { "type": "array", "rows": "r", "cols": "c" },
+      "wrong": [{ "type": "array", "rows": "r", "cols": "c-1" }, { "type": "array", "rows": "r+1", "cols": "c" }],
+      "then": "rows==r && cols==c",
+      "hint": "סופרים את השורות, ואז כמה יש בכל שורה."
+    },
+    {
+      "id": "_examples-17", "level": 2,
+      "text": "כמה שקלים יש כאן ביחד?",
+      "vars": { "a": { "in": [20, 50] }, "b": { "in": [10, 20] }, "c": { "in": [1, 2] } },
+      "answer": "a+b+5+c", "wrong": ["a+b+5", "a+b+5+c+10"], "then": "sum",
+      "hint": "מתחילים מהשטר הגדול ומוסיפים לפי הסדר.",
+      "figure": { "type": "money", "pieces": ["a", "b", 5, "c"] }
+    },
+    {
+      "id": "_examples-18", "level": 1,
+      "text": "מה השעה בשעון?",
+      "vars": { "h": [1, 12] }, "where": ["h!=6", "h!=5"],
+      "answer": "{h}:30", "wrong": ["{h%12+1}:30", "{h}:06"], "then": "{hour}:{min}",
+      "hint": "המחוג הקצר עבר את השעה ועוד לא הגיע לשעה הבאה.",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    },
+    {
+      "id": "_examples-19", "level": 2,
+      "text": "איזה שעון מראה {h}:30?",
+      "vars": { "h": [1, 12] }, "where": ["h!=6"],
+      "answer": { "type": "clock", "hour": "h", "min": 30 },
+      "wrong": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h%12+1", "min": 30 }],
+      "then": "hour==h && min==30",
+      "hint": "בחצי שעה המחוג הארוך על 6, והקצר באמצע הדרך."
+    },
+    {
+      "id": "_examples-20", "level": 3,
+      "text": "החוג התחיל ונגמר לפי השעונים. כמה זמן הוא נמשך?",
+      "vars": { "h": [1, 8], "n": [2, 4] },
+      "answer": "{n} וחצי שעות", "wrong": ["{n} שעות", "{n+1} שעות"], "then": "{b_hour-a_hour} וחצי שעות",
+      "hint": "קודם סופרים שעות שלמות, ואז מוסיפים את החצי.",
+      "figure": { "type": "row", "of": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h+n", "min": 30 }], "names": ["התחלה", "סוף"] }
+    },
+    {
+      "id": "_examples-21", "level": 2,
+      "text": "בכמה ילדים יותר בחרו בכלב מאשר בדג?",
+      "vars": { "a": [12, 18], "b": [6, 9], "c": [3, 5] },
+      "answer": "a-c", "wrong": ["a+c", "a-b"], "then": "r1c2-r3c2",
+      "hint": "מוצאים בטבלה את השורה של הכלב ואת השורה של הדג.",
+      "figure": { "type": "table", "heads": ["חיה", "כמה ילדים"], "rows": [["כלב", "a"], ["חתול", "b"], ["דג", "c"]] }
+    },
+    {
+      "id": "_examples-22", "level": 2,
+      "text": "כמה ילדים בחרו בכדורגל?",
+      "vars": { "a": { "in": [10, 12, 14] }, "b": { "in": [4, 6] }, "c": { "in": [2, 8] } },
+      "answer": "a", "wrong": ["a/2", "a-2"], "then": "v1",
+      "hint": "בין קו לקו יש 2 ילדים, לא ילד אחד.",
+      "figure": { "type": "bars", "names": ["כדורגל", "שחייה", "ריקוד"], "values": ["a", "b", "c"], "step": 2, "max": 14 }
+    },
+    {
+      "id": "_examples-23", "level": 2,
+      "text": "כמה כוכבים אספה נועה?",
+      "vars": { "a": { "in": [15, 20, 30, 35] }, "b": { "in": [10, 25] } },
+      "answer": "a", "wrong": ["a/5", "a+5"], "then": "v1",
+      "hint": "בודקים למטה כמה שווה כל ציור.",
+      "figure": { "type": "picto", "names": ["נועה", "יואב"], "values": ["a", "b"], "each": 5, "item": "star" }
+    },
+    {
+      "id": "_examples-24", "level": 3,
+      "text": "איזה מספר חסר בלוח?",
+      "vars": { "k": [8, 16] },
+      "answer": "k", "wrong": ["k+4", "k-5"], "then": "ask1",
+      "hint": "בלוח הזה יש 6 מספרים בכל שורה.",
+      "figure": { "type": "numbers", "from": 1, "rows": 4, "cols": 6, "ask": ["k"], "blank": ["k-1", "k+1"] }
+    },
+    {
+      "id": "_examples-25", "level": 2,
+      "text": "פותרים במאונך. מה התוצאה?",
+      "vars": { "a": [23, 49], "b": [24, 48] }, "where": ["a%10+b%10>=10"],
+      "answer": "a+b", "wrong": ["a+b-10", "a+b+1"], "then": "result",
+      "hint": "מתחילים מהיחידות. מה עושים עם העשרת החדשה?",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    },
+    {
+      "id": "_examples-26", "level": 1,
+      "text": "איזה מספר חסר בתרגיל?",
+      "vars": { "a": [21, 45], "b": [11, 34] },
+      "answer": "b", "wrong": ["a+a+b", "b+10"],
+      "hint": "מה צריך להוסיף למספר הראשון?",
+      "where": ["a+a+b<=100"],
+      "figure": { "type": "math", "text": "{a} + ? = {a+b}" }
+    },
+    {
+      "id": "_examples-27", "level": 1,
+      "text": "איזה גוף הוא פירמידה?",
+      "answer": { "type": "solid", "kind": "pyramid4" },
+      "wrong": [{ "type": "solid", "kind": "prism3" }, { "type": "solid", "kind": "cone" }],
+      "then": "smooth==0 && prism==0",
+      "hint": "לפירמידה יש בסיס אחד, וכל שאר הפאות הן משולשים."
+    },
+    {
+      "id": "_examples-28", "level": 2,
+      "text": "כמה פאות יש לגוף?",
+      "answer": "5", "wrong": ["6", "9"], "then": "faces",
+      "hint": "הקו המקווקו מראה גם את מה שמאחור.",
+      "figure": { "type": "solid", "kind": "prism3" }
+    },
+    {
+      "id": "_examples-29", "level": 3,
+      "text": "כמה קוביות יש בכל המבנה?",
+      "vars": { "w": [3, 5], "d": [2, 3], "h": [2, 3] },
+      "answer": "w*d*h", "wrong": ["w*d", "w+d+h"], "then": "total", "where": ["w+d+h!=w*d*h", "w+d+h!=w*d"],
+      "hint": "סופרים את השכבה הצהובה, ובודקים כמה שכבות יש.",
+      "figure": { "type": "cubes", "w": "w", "d": "d", "h": "h", "layer": 1 }
+    },
+    {
+      "id": "_examples-30", "level": 2,
+      "text": "לאיזו תיבה הנפח הגדול ביותר?",
+      "vars": { "p": [1, 3], "a": [1, 2] },
+      "answer": "{#p}", "wrong": ["{#p%3+1}", "{#(p+1)%3+1}"],
+      "then": "{#1+(b_w*b_h*b_d>a_w*a_h*a_d)*1+(c_w*c_h*c_d>a_w*a_h*a_d)*2}",
+      "hint": "חושבים איזו תיבה לא תיכנס באף אחת מהאחרות.",
+      "figure": { "type": "row", "letters": 1, "of": [
+        { "type": "solid", "kind": "box", "w": "3+(p==1)", "h": "2+(p==1)*a", "d": "2+(p==1)" },
+        { "type": "solid", "kind": "box", "w": "3+(p==2)", "h": "2+(p==2)*a", "d": "2+(p==2)" },
+        { "type": "solid", "kind": "box", "w": "3+(p==3)", "h": "2+(p==3)*a", "d": "2+(p==3)" }
+      ] }
+    }
+  ]
+}

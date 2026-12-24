@@ -1,7 +1,8 @@
 // בודק מאגר השאלות של העולמות: public/practices/questions/<תחנה>.json (docs/worlds/README.md ← ״מאגר השאלות״)
 //   node scripts/check-questions.mjs                 כל הקבצים
 //   node scripts/check-questions.mjs g2-per-given    תחנה אחת
-//   node scripts/check-questions.mjs --self-test     מקלקל שאלות בכוונה ומוודא שכל קלקול נתפס
+//   node scripts/check-questions.mjs --self-test     מקלקל שאלות ושרטוטים בכוונה ומוודא שכל קלקול נתפס
+// _examples.json: שאלה לדוגמה לכל סוג שרטוט (docs/worlds/figures.md). נבדק כמו השאר, בלי תחנה ובלי 4 לכל רמה.
 // עובר על כל צירופי המספרים; מעל MAX_COMBOS על מדגם קבוע.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -18,7 +19,41 @@ const RANGE = { 2: { num: 1000, other: 100 } }
 const FIELDS = ['id', 'level', 'text', 'vars', 'let', 'where', 'choices', 'answer', 'wrong', 'unit', 'then', 'hint', 'figure']
 
 const numbers = s => (String(s).match(/\d+/g) ?? []).map(Number)
-const same = (a, b) => a.length === b.length && a.every((n, i) => n === b[i])
+const same = (a, b = []) => a.length === b.length && a.every((n, i) => n === b[i])
+
+const isFigure = v => !!v && typeof v === 'object'
+const looks = c => { try { return isFigure(c) ? F.svg(c, 'answer') : String(c) } catch { return JSON.stringify(c) } }
+/* תרגיל עם מקום ריק: שמים בו מספר ובודקים אם יוצא נכון */
+const holds = (text, n) => !!Q.calc(text.replaceAll('?', n).replace(/×/g, '*').replace(/[:÷]/g, '/').replace(/−/g, '-').replace(/(?<![<>!=])=(?!=)/g, '=='), {})
+
+/*
+ * then: מה שהשרטוט אומר, מול התשובה. השמות באים מ-KidodoFigures.facts, ובשאלה עם תשובות מצוירות מכל תשובה (q_… = השרטוט שבשאלה).
+ *   מספר או טקסט עם {}  ← חייב להיות שווה לתשובה
+ *   תנאי (hour==h)       ← חייב להתקיים. בתשובות מצוירות: מתקיים בתשובה הנכונה, ובשתי האחרות לא
+ */
+function checkThen(q, b, v, bad) {
+  const f = b.figure, math = f?.type === 'math' && (f.lines ?? [f.text]).filter(s => s.includes('?'))
+  if (math?.length) {
+    for (const c of b.choices) if (typeof c === 'number' && math.every(s => holds(s, c)) !== (c === b.answer)) bad(c === b.answer ? `התשובה ${c} לא פותרת את התרגיל` : `גם ${c} פותר את התרגיל`)
+    return
+  }
+  const drawn = isFigure(b.answer)
+  if (!q.then && (drawn || (f && !['line', 'rect', 'poly'].includes(f.type)))) bad('חסר then: איך מגיעים מהשרטוט לתשובה')
+  if (!q.then) return
+  const facts = f ? F.facts(f) : {}
+  if (drawn) {
+    const all = { ...v, ...Object.fromEntries(Object.entries(facts).map(([k, n]) => [`q_${k}`, n])) }
+    for (const c of b.choices) {
+      let ok
+      try { ok = !!Q.calc(q.then, { ...all, ...F.facts(c) }) } catch (e) { if (c === b.answer) throw e; ok = false }   // לגוף עגול אין edges, ולכן הוא לא התשובה
+      if (ok !== (c === b.answer)) bad(ok ? 'גם תשובה שגויה מתאימה לשאלה' : 'השרטוט של התשובה לא מתאים לשאלה')
+    }
+    return
+  }
+  for (const k in facts) if (k in v && k !== 'p') bad(`השם ${k} תפוס: כך נקרא מה שרואים בשרטוט`)
+  const all = { ...v, ...facts }, right = q.then.includes('{') ? Q.build({ text: q.then, choices: [] }, all).text : Q.calc(q.then, all)
+  if (typeof right === 'boolean' ? !right : String(right) !== String(b.answer)) bad(typeof right === 'boolean' ? `מה שרואים בשרטוט לא מתאים לתשובה: ${q.then}` : `התשובה ${b.answer}, ולפי השרטוט ${right}`)
+}
 
 /* המיומנות של כל תחנה: פותרים מהשרטוט, בלי להסתכל על answer. תחנה חדשה מוסיפה כאן כלל */
 const SKILLS = {
@@ -47,6 +82,10 @@ function checkQuestion(q, topic, max, min) {
   else if (q.hint.length > MAX_HINT) bad(`רמז ארוך: ${q.hint.length} תווים`)
   if (/["']|\s-|-\s|[א-ת]-/.test(q.text + ' ' + q.hint)) bad('מרכאות או מקף לא עבריים')
   if (!q.choices && q.wrong?.length !== 2) bad('צריך שתי תשובות שגויות')
+  if (q.choices?.some(isFigure)) bad('תשובות מצוירות נכתבות ב-answer וב-wrong, לא ב-choices')
+  const pics = [q.answer, ...(q.wrong ?? [])].filter(isFigure).length
+  if (pics && pics !== 3) return [...found, 'או ששלוש התשובות מצוירות או שאף אחת']
+  if (pics && q.unit) bad('unit לא נכתב ליד תשובה מצוירת. לשרטוט יש unit משלו')
   const body = JSON.stringify({ ...q, vars: undefined })
   for (const k of Object.keys(q.vars ?? {})) if (!new RegExp(`\\b${k}\\b`).test(body.replace(/"\w+":/g, ''))) bad(`המשתנה ${k} לא בשימוש`)
   try {
@@ -58,21 +97,28 @@ function checkQuestion(q, topic, max, min) {
     if (q.vars && all.length < MIN_COMBOS) bad(`רק ${all.length} צירופי מספרים`)
     for (const v of all) {
       const b = Q.build(q, v), at = m => bad(`${m}   [${Object.entries(v).map(e => e.join('=')).join(' ')}]`)
-      if (b.choices.length !== 3 || new Set(b.choices.map(String)).size !== 3) at(`לא שלוש תשובות שונות: ${b.choices.join(' | ')}`)
+      if (b.choices.length !== 3 || new Set(b.choices.map(looks)).size !== 3) at(`לא שלוש תשובות שונות: ${b.choices.map(c => isFigure(c) ? JSON.stringify(c) : c).join(' | ')}`)
       if (!b.choices.includes(b.answer)) at('התשובה הנכונה לא בין האפשרויות')
       if (b.text.length > MAX_TEXT) at(`טקסט ארוך: ${b.text.length} תווים`)
       for (const c of b.choices) {
+        if (isFigure(c)) {
+          const p = F.problems(c, 'answer')
+          for (const m of p) at(`תשובה מצוירת: ${m}`)
+          if (!p.length) for (const n of F.numbers(c, 'answer')) if (n > max || n < 0) at(`מספר מחוץ לתחום בתשובה מצוירת: ${n}`)
+          continue
+        }
         if (`${c} ${b.unit}`.trim().length > MAX_CHOICE) at(`תשובה ארוכה: ${c} ${b.unit}`)
         if (typeof c === 'number' && (!Number.isInteger(c) || c < min || c > max)) at(`תשובה מחוץ לתחום: ${c}`)
         else for (const n of numbers(c)) if (n > max) at(`תשובה מחוץ לתחום: ${c}`)
       }
       for (const n of numbers(b.text)) if (n > max) at(`מספר מחוץ לתחום בטקסט: ${n}`)
       if (b.figure) {
-        const f = b.figure
-        for (const p of F.problems(f)) at(p)
-        for (const n of f.type === 'line' ? [f.from, f.to] : F.sides(f).map(s => s.label)) if (!Number.isInteger(n) || n < 0 || n > max) at(`מספר מחוץ לתחום בשרטוט: ${n}`)
-        if (/NaN|undefined/.test(F.svg(f))) at('השרטוט לא מצטייר')
+        const f = b.figure, p = F.problems(f)
+        for (const m of p) at(m)
+        if (F.types.includes(f.type) && !p.some(m => /שדה|ערך שאינו|לא מוכר/.test(m))) for (const n of F.numbers(f)) if (n < 0 || n > max) at(`מספר מחוץ לתחום בשרטוט: ${n}`)
+        if (!p.length && /NaN|undefined/.test(F.svg(f))) at('השרטוט לא מצטייר')
       }
+      if (![...found].some(m => /שרטוט|שדה|מצויר/.test(m))) checkThen(q, b, v, at)
       SKILLS[topic]?.(b, q, v, at)
       if (found.size > 40) break
     }
@@ -81,16 +127,16 @@ function checkQuestion(q, topic, max, min) {
 }
 
 function checkBank(bank, name, seen) {
-  const out = [], { topic, questions = [] } = bank
+  const out = [], { topic, questions = [] } = bank, examples = name === '_examples'
   const grade = Number(topic?.match(/^g([1-6])-/)?.[1]), file = join(root, 'content', 'worlds', `g${grade}.json`)
   const station = existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).stations.find(s => s.id === topic)
   if (topic !== name) out.push(`השדה topic (${topic}) שונה משם הקובץ`)
-  if (!station) return [...out, `אין תחנה ${topic} ב-content/worlds`]
-  if (!station.games?.includes('wordduel')) out.push('לתחנה אין wordduel ב-games, ולכן הקרב לא נפתח')
-  if (!RANGE[grade]) return [...out, `אין תחום מספרים לכיתה ${grade} (RANGE)`]
-  if (!SKILLS[topic]) out.push('אין כלל שבודק את המיומנות של התחנה (SKILLS)')
-  for (const l of LEVELS) { const n = questions.filter(q => q.level === l).length; if (n !== PER_LEVEL) out.push(`רמה ${l}: ${n} שאלות במקום ${PER_LEVEL}`) }
-  const max = station.domain === 'num' ? RANGE[grade].num : RANGE[grade].other, min = station.domain === 'num' ? 0 : 1
+  if (!station && !examples) return [...out, `אין תחנה ${topic} ב-content/worlds`]
+  if (!examples && !station.games?.includes('wordduel')) out.push('לתחנה אין wordduel ב-games, ולכן הקרב לא נפתח')
+  if (!examples && !RANGE[grade]) return [...out, `אין תחום מספרים לכיתה ${grade} (RANGE)`]
+  if (!examples && !SKILLS[topic]) out.push('אין כלל שבודק את המיומנות של התחנה (SKILLS)')
+  if (!examples) for (const l of LEVELS) { const n = questions.filter(q => q.level === l).length; if (n !== PER_LEVEL) out.push(`רמה ${l}: ${n} שאלות במקום ${PER_LEVEL}`) }
+  const range = RANGE[examples ? 2 : grade], num = examples || station.domain === 'num', max = num ? range.num : range.other, min = num ? 0 : 1
   for (const q of questions) {
     for (const k of [q.id, q.text]) { if (seen.has(k)) out.push(`${q.id}: חוזר פעמיים: ${k}`); seen.add(k) }
     const p = checkQuestion(q, topic, max, min)
@@ -103,8 +149,8 @@ function checkBank(bank, name, seen) {
 const load = name => JSON.parse(readFileSync(join(dir, `${name}.json`), 'utf8'))
 
 if (process.argv.includes('--self-test')) {
-  const change = (topic, n, edit) => { const b = load(topic); edit(b.questions[n - 1], b); return checkBank(b, topic, new Set()) }
-  const L = 'g2-line-fill', P = 'g2-per-given'
+  const change = (topic, n, edit) => { const b = load(topic); edit(b.questions[n - 1], b); if (topic === '_examples') b.questions = [b.questions[n - 1]]; return checkBank(b, topic, new Set()) }
+  const L = 'g2-line-fill', P = 'g2-per-given', E = '_examples', of = q => q.figure
   const CASES = [
     ['תשובה שגויה על הישר', L, 2, q => { q.answer = 's+20'; q.wrong = ['s+21', 's+40'] }, /לא המספר שחסר/],
     ['תשובה שגויה בהיקף', P, 5, q => { q.answer = '2*a+b+1' }, /לפי הצלעות/],
@@ -128,6 +174,54 @@ if (process.argv.includes('--self-test')) {
     ['חסר רמז', P, 1, q => { delete q.hint }, /חסר רמז/],
     ['מרכאות אנגליות', P, 1, q => { q.text = q.text.replace('״', '"') }, /לא עבריים/],
     ['רמה עם 3 שאלות', P, 1, (q, b) => { b.questions.shift() }, /במקום 4/],
+    // שרטוטים
+    ['שעון שמראה שעה אחרת', E, 18, q => { of(q).hour = 'h%12+1' }, /לפי השרטוט/],
+    ['קפיצה אחת חסרה', E, 1, q => { of(q).jumps[2] = 'n-1' }, /לפי השרטוט/],
+    ['קפיצות מחוץ לישר', E, 1, q => { of(q).to = '(n-1)*k' }, /יוצאות מהישר/],
+    ['אות על המקום הלא נכון', E, 2, q => { of(q).dots.reverse() }, /לפי השרטוט/],
+    ['נקודה כמעט על שנתה', E, 2, q => { of(q).dots = of(q).dots.map(d => d + '+1') }, /קרובה מדי לשנתה/],
+    ['אות שמכסה אות', E, 2, q => { of(q).dots = ['n', 'n+4', 'n+7'] }, /עולים זה על זה/],
+    ['צלע מוסתרת אחרת', E, 3, q => { of(q).hide = [1, 3] }, /לפי השרטוט/],
+    ['משולש עם צלעות אחרות', E, 4, q => { of(q).sides[2] = 'a' }, /לא מתאים לתשובה/],
+    ['אורך עם יחידה ארוכה מדי', E, 4, q => { of(q).sides = [1, 'a*10', 'a*10'] }, /שטוחה|צפופים/],
+    ['שתי תשובות מצוירות נכונות', E, 5, q => { q.wrong[0].kind = 'hexagon'; q.wrong[0].turn = 't+5' }, /גם תשובה שגויה/],
+    ['צורה שלא קיימת', E, 5, q => { q.answer.kind = 'heptagon' }, /אין צורה כזו/],
+    ['חיתוך אחר', E, 6, q => { of(q).cut = [1.5, 3.5] }, /לא מתאים לתשובה/],
+    ['זווית כמעט ישרה', E, 7, q => { q.wrong[0].deg = 84 }, /כמעט ישרה/],
+    ['קו שחוצה את עצמו', E, 8, q => { of(q).sides = [5, 4, 3, 6]; of(q).dirs = [0, 90, 180, 270] }, /חוצה את עצמו/],
+    ['קטע באורך אחר', E, 9, q => { of(q).segs[1] = 's+n+1' }, /לפי השרטוט/],
+    ['קטע שיוצא מהסרגל', E, 9, q => { of(q).to = 8 }, /יוצא מהסרגל/],
+    ['סרגל ארוך מדי', E, 9, q => { of(q).to = 40 }, /עולים זה על זה/],
+    ['עשרת חסרה בבדידים', E, 10, q => { of(q).tens = 't-1' }, /לפי השרטוט/],
+    ['יותר מדי בדידים', E, 10, q => { of(q).tens = 't+20' }, /עד 10 מאות/],
+    ['תשובות מצוירות שחוזרות', E, 11, q => { q.wrong[1].ones = 'o' }, /שלוש תשובות שונות/],
+    ['ספרה צבועה אחרת', E, 12, q => { q.then = '10*ones' }, /לפי השרטוט/],
+    ['סדרה עם תשובה אחרת', E, 14, q => { q.answer.list = ['star'] }, /לא מתאים לשאלה/],
+    ['קבוצות שאינן שוות', E, 15, q => { of(q).counts = ['e', 'e', 'e-1']; delete of(q).groups; delete of(q).each }, /לפי השרטוט/],
+    ['חפצים קטנים מדי', E, 15, q => { of(q).groups = 12; of(q).each = 20 }, /יותר מ-100/],
+    ['מערך הפוך', E, 16, q => { q.answer.rows = 'c'; q.answer.cols = 'r' }, /לא מתאים לשאלה/],
+    ['שטר שלא קיים', E, 17, q => { of(q).pieces[0] = 25 }, /אין שטר/],
+    ['שני שעונים בסדר הפוך', E, 20, q => { of(q).of.reverse() }, /לפי השרטוט/],
+    ['טבלה עם מספר אחר', E, 21, q => { of(q).rows[2][1] = 'c+1' }, /לפי השרטוט/],
+    ['שורה קצרה בטבלה', E, 21, q => { of(q).rows[2].pop() }, /אותו מספר תאים/],
+    ['טבלה רחבה מדי', E, 21, q => { of(q).heads = ['שם של חיה שאוהבים', 'כמה ילדים בחרו בה בכיתה ב׳'] }, /רחבה מדי/],
+    ['עמודה בין הקווים', E, 22, q => { of(q).step = 5; of(q).max = 15 }, /אי אפשר לקרוא/],
+    ['יותר מדי קווים', E, 22, q => { of(q).step = 1; of(q).max = 40 }, /יותר מדי קווים/],
+    ['ערך שלא מתחלק בציורים', E, 23, q => { of(q).each = 4 }, /שלמים ובחצאים/],
+    ['מספר חסר אחר בלוח', E, 24, q => { of(q).ask = ['k+2'] }, /לפי השרטוט/],
+    ['תרגיל אחר במאונך', E, 25, q => { of(q).minus = 1; of(q).top = 'a+50' }, /לפי השרטוט/],
+    ['תרגיל שהתשובה לא פותרת', E, 26, q => { of(q).text = '{a} + ? = {a+b+1}' }, /לא פותרת/],
+    ['אי־שוויון ששתי תשובות פותרות', E, 26, q => { of(q).text = '{a} + ? < {a+b+15}' }, /גם .* פותר/],
+    ['גוף אחר', E, 28, q => { of(q).kind = 'cube' }, /לפי השרטוט/],
+    ['פאות של גוף עגול', E, 28, q => { of(q).kind = 'cylinder' }, /לא מוכר: faces/],
+    ['קוביות נסתרות', E, 29, q => { delete of(q).w; delete of(q).d; delete of(q).h; of(q).map = [[1, 1], [1, 5]] }, /שלא רואים/],
+    ['שכבה חסרה', E, 29, q => { of(q).h = 'h-1' }, /לפי השרטוט/],
+    ['התיבה הגדולה באות אחרת', E, 30, q => { of(q).of.reverse() }, /לפי השרטוט/],
+    ['שדה עם שגיאת כתיב', E, 18, q => { of(q).minute = 30 }, /שדה לא מוכר/],
+    ['סוג שלא קיים', E, 18, q => { of(q).type = 'watch' }, /סוג שרטוט לא מוכר/],
+    ['שרטוט בלי then', E, 18, q => { delete q.then }, /חסר then/],
+    ['משתנה בשם תפוס', E, 9, q => { q.vars.len1 = [1, 2]; q.text += ' {len1}' }, /תפוס/],
+    ['מספר מחוץ לתחום בשרטוט', E, 25, q => { of(q).top = 'a+980' }, /מחוץ לתחום|שלמים/],
     ['תחנה שלא קיימת', P, 1, (q, b) => { b.topic = 'g2-nope' }, /אין תחנה/],
   ]
   let missed = 0

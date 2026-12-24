@@ -2,12 +2,16 @@
 import engine from '@/public/practices/kidodo-questions.js'
 import figures from '@/public/practices/kidodo-figures.js'
 
-export type Figure = { type: 'line' | 'rect' | 'poly'; unit?: string } & Record<string, unknown>
+/** הסוגים והשדות: docs/worlds/figures.md */
+export type Figure = { type: string; unit?: string } & Record<string, unknown>
+/** תשובה: מספר, מילים או שרטוט קטן */
+export type Choice = string | number | Figure
 /** שאלה כמו שהיא כתובה במאגר */
 export type BankQuestion = { id: string; level: number }
 /** שאלה עם מספרים, מוכנה להצגה */
-export type Question = { id: string; level: number; text: string; choices: (string | number)[]; answer: string | number; unit: string; hint: string; figure?: Figure }
+export type Question = { id: string; level: number; text: string; choices: Choice[]; answer: Choice; unit: string; hint: string; figure?: Figure }
 
 export const makeQuestion = engine.make as unknown as (q: BankQuestion, rnd?: () => number) => Question
 export const speech = engine.speech as unknown as (text: string) => SpeechSynthesisUtterance
-export const figureSvg = figures.svg as unknown as (f: Figure) => string
+export const textParts = engine.parts as unknown as (text: string) => { s: string; ltr?: boolean }[]
+export const figureSvg = figures.svg as unknown as (f: Figure, size?: 'answer') => string

@@ -69,7 +69,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 @keyframes fell{25%{transform:translateY(-14px) rotate(-7deg)}to{transform:translateY(190px) rotate(38deg);visibility:hidden}}
 @media(min-width:700px){.ans{min-width:120px;height:78px;font-size:42px}.exer{font-size:46px}.say{top:178px}.talk{font-size:24px}.hpbar{height:20px;border-radius:9px}}
 /* the worlds' duel: a wide board with the question and its figure, answers with a unit */
-.exer.ask{direction:rtl;font-size:19px;line-height:1.3;padding:8px 12px;text-align:right;white-space:normal;text-wrap:pretty}
+.exer.ask{display:flow-root;direction:rtl;font-size:19px;line-height:1.3;padding:8px 12px;text-align:right;white-space:normal;text-wrap:pretty}
 .ask .rep{float:right;margin-left:10px;pointer-events:auto}
 .ask .fig{clear:both;max-width:480px;margin:0 auto;padding-top:4px}
 .ask .fig svg{max-height:var(--fh)}
@@ -80,6 +80,10 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .answers.word{gap:8px;padding:0 12px}
 .word .ans{flex:1;min-width:0;max-width:180px;padding:0 6px;direction:rtl;line-height:1.1}
 .word .ans small{display:block;font-size:15px;font-weight:500}
+/* an answer that is a drawing: a white card with the button's colour around it */
+.word .ans.pic{height:var(--ph);padding:5px}
+.pic i{display:block;height:100%;border-radius:14px;background:#fff;overflow:hidden}
+.pic svg{height:100%}
 .say.hint{top:auto;left:12px;right:12px;bottom:100px;font-size:17px}
 .endline{font-size:21px;font-weight:500;line-height:1.35;max-width:420px;text-wrap:balance}
 @media(min-width:700px){.exer.ask{font-size:24px;padding:12px 20px}.say.hint{bottom:112px;font-size:21px}}
@@ -151,7 +155,7 @@ function addQ(i){
 }
 const makeQ=i=>({...(EX_KEY?window.KidodoExercises.ask(i,EX_KEY):addQ(i)),id:Math.random()});
 /* wordduel.html = the duel of the worlds (docs/worlds/README.md): the same fight, with the word questions of a topic instead of exercises.
-   ?topicId= the topic, ?stars= the levels the child already passed, ?foe= the one the child met on the way. For a check: ?fig=0 = without the drawings */
+   ?topicId= the topic, ?stars= the levels the child already passed, ?foe= the one the child met on the way. For a check: ?fig=0 = without the drawings, ?ask=<five ids> = these questions */
 const WORD=/wordduel/.test(location.pathname), TOPIC=URLQ.get('topicId')||'', PASS=4, MAX_STARS=3;   // PASS: right at the first try = the level is passed
 const READS=/^g[12]-/.test(TOPIC);   // the young ones hear the question without asking
 const ASKED='kidodo-asked-'+TOPIC+'-'+(URLQ.get('childId')||'anon');
@@ -160,7 +164,8 @@ let bank=null;
 async function nextQuestions(stars){
   const js=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
   if(!bank)[bank]=await Promise.all([fetch(`/practices/questions/${encodeURIComponent(TOPIC)}.json`).then(r=>r.json()),js('/practices/kidodo-questions.js'),js('/practices/kidodo-figures.js')]);
-  return KidodoQuestions.round(bank.questions,stars,asked()).map(m=>({...m,figure:URLQ.get('fig')==='0'?null:m.figure,toks:[m.text],ans:m.answer,opts:m.choices}));
+  const five=URLQ.get('ask')?URLQ.get('ask').split(',').map(id=>({...KidodoQuestions.make(bank.questions.find(q=>q.id===id)),key:id})):KidodoQuestions.round(bank.questions,stars,asked());
+  return five.map(m=>({...m,figure:URLQ.get('fig')==='0'?null:m.figure,toks:[m.text],ans:m.answer,opts:m.choices}));
 }
 const BTN=[['#EF5C55','#A8322C'],['#F2B705','#A87C00'],['#2EB6EA','#1478A8']];
 
@@ -553,10 +558,11 @@ function TapHand({x,y}){
 }
 
 /* the answers of one question share a size: a short number is big, words are smaller */
+const isPic=v=>!!v&&typeof v==='object';   // an answer that is a drawing (kidodo-figures.js)
 const wordSize=q=>{const n=Math.max(...q.opts.map(v=>String(v).length));return n<5?30:n<8?22:17};
 /* the board of the worlds' duel. fh: the most height the drawing may take */
 const Board=({q,w,fh,onSay})=>(<div className="exer ask" style={{width:w}}>
-  <div><button className="iconbtn rep" aria-label="הקראת השאלה" onClick={onSay}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5"/></svg></button>{q.text}</div>
+  <div><button className="iconbtn rep" aria-label="הקראת השאלה" onClick={onSay}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5"/></svg></button>{KidodoQuestions.parts(q.text).map((p,i)=>p.ltr?<bdi key={i} dir="ltr" style={{whiteSpace:'nowrap'}}>{p.s}</bdi>:p.s)}</div>
   {q.figure&&<div className="fig" style={{'--fh':fh+'px'}} dangerouslySetInnerHTML={{__html:KidodoFigures.svg(q.figure)}}/>}
 </div>);
 
@@ -575,7 +581,8 @@ function App(){
   const setAct=(who,a)=>setActs(x=>({...x,[who]:a}));
   const foe=game&&game.foe;
   const W=size.w,H=size.h, short=H<500;
-  const floor=Math.round(H-(short?70:Math.max(112,H*.17)));
+  const pics=WORD&&qs.some(x=>isPic(x.ans)), picH=short?60:W<700?94:122;   // a fight with drawn answers: taller buttons, and the ground is above them
+  const floor=Math.round(H-Math.max(short?70:112,short?0:H*.17,pics?picH+(short?14:44):0));
   const barH=short?12:W<700?18:20, birdH=WORD?(short?34:W<700?48:72):short?48:W<700?78:100, hang=short?5:9, flyTop=WORD&&W<700&&!short?16:4;   // on a phone the board hangs under the row of buttons
   // the worlds' duel: the board is as tall as its longest question for the whole fight, and the fighters get the room that is left under it
   const boardW=Math.min(640,W-(W<700&&!short?16:132)), fh=Math.round(short?H*.4:Math.min(260,H*.28));
@@ -813,11 +820,11 @@ function App(){
     {talk&&foe&&(()=>{const id=talk.who==='hero'?'hero':foe,cx=spot(id).cx,bw=Math.min(W-24,360),est=Math.min(bw,talk.text.length*(W<700?10:13)+34),left=Math.max(12,Math.min(W-12-est,cx-est/2));
       return <div className="talk" key={talk.text} aria-live="polite" style={{left,width:est,bottom:H-(floor+standOf(id)[1]*unit)+16,'--tx':Math.max(22,Math.min(est-22,cx-left))+'px'}}>{talk.text}</div>})()}
     {caption&&<div className="say" aria-live="polite">{caption}</div>}
-    {WORD&&q&&tried.length>0&&!busy&&!solved&&<div className="say hint" aria-live="polite">{q.hint}</div>}
+    {WORD&&q&&tried.length>0&&!busy&&!solved&&<div className="say hint" style={isPic(q.ans)?{bottom:picH+32}:undefined} aria-live="polite">{q.hint}</div>}
     {dmg.map(d=><div key={d.id} className="dmg" style={{left:d.x,top:d.y}}>−{d.n}</div>)}
     {q&&(ansOn||solved)&&!end&&<div className={'answers'+(WORD?' word':'')+(ansOn?'':' bye')}>{q.opts.map((v,i)=>{const out=tried.includes(v)||(solved&&v!==q.ans);   // a right answer: the two others fall
-      return <button data-hop={out?undefined:'self'} data-v={v} key={q.id+'-'+v} style={{'--i':i*70+'ms','--c':BTN[i][0],'--d':BTN[i][1],fontSize:WORD?wordSize(q):undefined}} disabled={out||(busy&&!hot)}
-      className={'ans'+(out?' fell':solved&&v===q.ans?' good':early===v?' early':busy&&!hot?' in':'')} onClick={()=>choose(v)}>{v}{WORD&&q.unit&&<small>{q.unit}</small>}</button>})}</div>}
+      return <button data-hop={out?undefined:'self'} data-v={isPic(v)?i:v} key={q.id+'-'+(isPic(v)?i:v)} style={{'--i':i*70+'ms','--c':BTN[i][0],'--d':BTN[i][1],'--ph':picH+'px',fontSize:WORD?wordSize(q):undefined,direction:WORD&&!/[א-ת]/.test(v)?'ltr':undefined}} disabled={out||(busy&&!hot)}
+      className={'ans'+(isPic(v)?' pic':'')+(out?' fell':solved&&v===q.ans?' good':early===v?' early':busy&&!hot?' in':'')} onClick={()=>choose(v)}>{isPic(v)?<i dangerouslySetInnerHTML={{__html:KidodoFigures.svg(v,'answer')}}/>:v}{WORD&&q.unit&&!isPic(v)&&<small>{q.unit}</small>}</button>})}</div>}
     {chestHand&&(()=>{const r=chestRef.current&&chestRef.current.getBoundingClientRect();return r?<TapHand x={r.left+r.width/2} y={r.top+r.height*.6}/>:null})()}
     {end&&(()=>{const n=stars();return(
       <div className="center endscreen" style={{justifyContent:'flex-start',paddingTop:'max(70px,13dvh)'}}>

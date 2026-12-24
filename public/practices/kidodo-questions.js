@@ -6,6 +6,8 @@
  *   KidodoQuestions.draw(q, rnd)       צירוף אחד מהם, בהגרלה
  *   KidodoQuestions.round(list, stars, seen)  חמש שאלות לקרב, מהקל לקשה. seen: מה נשאל בקרבות האחרונים (key), מהישן לחדש
  *   KidodoQuestions.speech(text)       משפט להקראה בקול הדפדפן בלבד: לא נרשם כהקלטה חסרה
+ *   KidodoQuestions.parts(text)        [{ s, ltr }]: תרגיל בתוך משפט (ltr) נכתב תמיד משמאל לימין
+ * תשובה יכולה להיות גם שרטוט: { type: 'clock', … }, ואז answer ו-choices הם השרטוטים עצמם
  * עובד בדפדפן (window.KidodoQuestions) וב-Node (require), בלי eval.
  */
 (function (root, make) {
@@ -44,10 +46,12 @@
     return out
   }
 
-  /* {ביטוי} בתוך טקסט */
-  function fill(text, vars) { return text.replace(/\{([^}]*)\}/g, function (_m, e) { return String(calc(e, vars)) }) }
-  /* תשובה: ביטוי שיוצא ממנו מספר, או טקסט עם {} */
-  function value(v, vars) { return typeof v === 'string' && v.indexOf('{') >= 0 ? fill(v, vars) : calc(v, vars) }
+  /* {ביטוי} בתוך טקסט. {#ביטוי}: האות של שרטוט בשורה, 1 = א */
+  function fill(text, vars) {
+    return text.replace(/\{(#?)([^}]*)\}/g, function (_m, letter, e) { var n = calc(e, vars); return letter ? 'אבגדהו'.charAt(n - 1) : String(n) })
+  }
+  /* תשובה: ביטוי שיוצא ממנו מספר, טקסט עם {}, או שרטוט */
+  function value(v, vars) { return v && typeof v === 'object' ? figure(v, vars) : typeof v === 'string' && v.indexOf('{') >= 0 ? fill(v, vars) : calc(v, vars) }
 
   /* vars: [מ, עד] או { in: [ערכים] }. let: ערכים שמחושבים מהם. where: תנאים על המספרים */
   function options(r) {
@@ -71,10 +75,16 @@
     return list.map(function (v) { return complete(q, v) }).filter(Boolean)
   }
 
-  /* שרטוט: type נשאר, וכל השאר ביטויים */
+  /* שרטוט: כל ערך הוא ביטוי, חוץ משדות של שמות (NAMES) ומטקסט בעברית או ״?״. בטקסט ממלאים {} */
+  var NAMES = ['type', 'kind', 'item', 'list', 'part', 'text', 'lines']
   function figure(f, vars) {
-    var out = { type: f.type }
-    for (var k in f) if (k !== 'type') out[k] = Array.isArray(f[k]) ? f[k].map(function (e) { return calc(e, vars) }) : calc(f[k], vars)
+    function read(v, name) {
+      if (Array.isArray(v)) return v.map(function (e) { return read(e, name) })
+      if (v && typeof v === 'object') return figure(v, vars)
+      return typeof v === 'string' && (name || /[א-ת?{]/.test(v)) ? fill(v, vars) : calc(v, vars)
+    }
+    var out = {}
+    for (var k in f) out[k] = read(f[k], NAMES.indexOf(k) >= 0)
     return out
   }
 
@@ -129,6 +139,18 @@
     })
   }
 
+  /* תרגיל או סימן בתוך משפט בעברית: בלי זה 25 + 4 = 29 מוצג הפוך, ו-< נראה כמו > */
+  function parts(text) {
+    var out = [], at = 0
+    String(text).replace(/(?:\d+|\?|_+)(?:\s*[+−×:=<>]\s*(?:\d+|\?|_+))+|[<>]/g, function (m, i) {
+      if (i > at) out.push({ s: text.slice(at, i) })
+      out.push({ s: m, ltr: true }); at = i + m.length
+      return m
+    })
+    if (at < String(text).length) out.push({ s: String(text).slice(at) })
+    return out
+  }
+
   /* kidodoDevice: kidodo-practice.js לא פונה לשרת ההקלטות, ולכן `npm run voice` לא יקליט את המאגר */
   function speech(text) {
     var u = new SpeechSynthesisUtterance(text)
@@ -137,5 +159,5 @@
     return u
   }
 
-  return { calc: calc, combos: combos, draw: draw, build: build, make: make, round: round, speech: speech }
+  return { calc: calc, combos: combos, draw: draw, build: build, make: make, round: round, parts: parts, speech: speech }
 })
