@@ -1,14 +1,19 @@
 'use client'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Look } from '@/lib/shop/config'
-import { WORLD_UI, type Area, type Station } from '@/lib/worlds/content'
+import { WORLD_UI, hasDuel, type Area, type Station, type Stars } from '@/lib/worlds/content'
 import { STEP, guardAt, layout, meetAt, route, walk, type Barrier, type P } from '@/lib/worlds/field'
 import { useArt } from '@/components/course/LowPoly'
 import { TILT } from '@/components/course/mapBuildings'
 import { PORTAL, footstep } from '@/components/course/mapArt'
 import { CoinPill } from '@/components/course/Shop'
 import Hero from '@/components/course/Hero'
+import PracticeStage from '@/components/course/PracticeStage'
+import { PRACTICE_ASSETS, prefetch } from '@/lib/course/practice'
+import { fill } from '@/lib/course/content'
+import { shareLook } from '@/lib/shop/client'
 import MeetCard from './MeetCard'
+import StarRow from './StarRow'
 import { BELOW, depth, frameOf, groundTile, heroScale, scenery, thingEl, woodVars } from './areaArt'
 import './area.css'
 
@@ -28,17 +33,20 @@ type Goal = { path: P[]; then?: () => void }
  * אזור: מטיילים ימינה בין דמויות, ועוברים רק דרכן. החישוב (מה חוסם, איך מגיעים) ב-lib/worlds/field.ts.
  * React בונה את האלמנטים; לולאה אחת מזיזה אותם ב-transform, בלי רינדור בכל פריים.
  */
-export default function AreaScene({ area, stations, turn, biome, look, coins, played, onPlayed, onExit }: {
+export default function AreaScene({ area, stations, turn, biome, childId, look, coins, stars, played, onPlayed, onExit }: {
   area: Area
   stations: Station[]
   /** מספר האזור בכיתה: קובע באיזה מחסום מתחילים */
   turn: number
   biome: string
+  childId: string
   look: Look
   coins: number
+  stars: Stars
   /** התחנות ששיחקו בהן פעם אחת: המעבר פתוח */
   played: string[]
-  onPlayed: (stationId: string) => void
+  /** duel = קרב שלם שנגמר. בלעדיו: תחנה שאין לה עדיין שאלות, והמעבר נפתח */
+  onPlayed: (stationId: string, duel?: { passed: boolean }) => void
   onExit: () => void
 }) {
   const LP = useArt()
@@ -48,6 +56,11 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const [near, setNear] = useState<string | null>(null)
   const [meeting, setMeeting] = useState<string | null>(null)
+  /** הקרב הפתוח. הוא מכסה את האזור, והאזור נשאר מתחתיו ועומד: כך חוזרים בדיוק לאותו מקום */
+  const [duel, setDuel] = useState<{ id: string; src: string } | null>(null)
+  const fought = useRef(false)
+  /** נגיעה לפני שהסצנה מוכנה: מחכה לפריים הראשון */
+  const early = useRef<{ x: number; y: number } | null>(null)
 
   useLayoutEffect(() => {
     const el = box.current!
@@ -65,8 +78,9 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
     return { scale, H, VW: size.w / scale, field: layout(area.stations, top, H - 44, turn) }
   }, [size, area, turn])
 
-  const live = useRef({ played, meeting, onPlayed, onExit, look })
-  useLayoutEffect(() => { live.current = { played, meeting, onPlayed, onExit, look } })
+  const live = useRef({ played, meeting, duel, onExit, look })
+  useLayoutEffect(() => { live.current = { played, meeting, duel, onExit, look } })
+  useEffect(() => { shareLook(childId, look) }, [childId, look])
   /** המקום של הילד נשמר כשגודל החלון משתנה (y ביחס לרצועה) */
   const kept = useRef<{ x: number; k: number } | null>(null)
   const act = useRef<{ go: (id: string) => void; portal: () => void; cheer: () => void } | null>(null)
@@ -132,11 +146,12 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
     let walking = false, face = .5, cheerUntil = 0, goal: Goal | null = null, held: { x: number; y: number } | null = null
     const mind = LP.mind({})
     const q = (n: number, s: number) => Math.round(n / s) * s
-    const stopHero = mount(el, p => LP.hero(live.current.look, { size: 100, ...p }), () => ({ idle: !live.current.meeting }), (now: number, inp: any) => {
+    const startHero = mount(el, p => LP.hero(live.current.look, { size: 100, ...p }), () => ({ idle: !live.current.meeting }), (now: number, inp: any) => {
       const cheer = now < cheerUntil, p = mind(now, { ...inp, pose: cheer ? 'cheer' : undefined, rot: Math.max(-.6, Math.min(.6, face)) })
       if (walking) return { ...p, pose: 'walk', expression: 'happy', rot: q(face, .25), t: (now / 1000 * WALK_T) % WALK_CYCLE }
       return { ...p, rot: q(p.rot, .1) }
-    })()
+    })
+    let stopHero: (() => void) | null = startHero()
 
     // ---- הדמויות: חיות רק כשהן על המסך ----
     const people = field.barriers.map(b => {
@@ -177,7 +192,7 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
 
     const down = new Set<string>()
     const onKey = (e: KeyboardEvent) => {
-      if (!KEYS[e.key]) return
+      if (!KEYS[e.key] || live.current.duel) return
       if (e.type === 'keyup') { down.delete(e.key); return }
       if (e.ctrlKey || e.altKey || e.metaKey) return
       e.preventDefault(); down.add(e.key); goal = null; held = null
@@ -208,6 +223,13 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
     let raf = 0, last = performance.now(), heldAt = last, stepN = 0, nearNow: string | null = null, left = false
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
+      // בזמן קרב הכול עומד: המכשיר עובד רק על הקרב
+      if (live.current.duel) {
+        stopHero?.(); stopHero = null; last = now; drop()
+        for (const g of people) { g.stop?.(); g.stop = null }
+        return
+      }
+      stopHero ??= startHero()
       const dt = Math.min(.12, (now - last) / 1000); last = now
       if (live.current.played !== openOf) { openOf = live.current.played; open = new Set(openOf) }
 
@@ -263,10 +285,16 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
         if (far < best) { best = far; id = g.b.id }
       }
       if (id !== nearNow) { nearNow = id; setNear(id) }
+      if (early.current) {
+        const { x, y } = early.current, hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('.a-guard,.a-portal')
+        early.current = null
+        if (hit) hit.click()
+        else { held = { x, y }; goTo(aim()); held = null }
+      }
     }
     raf = requestAnimationFrame(frame)
     return () => {
-      cancelAnimationFrame(raf); stopHero(); people.forEach(g => g.stop?.()); act.current = null
+      cancelAnimationFrame(raf); stopHero?.(); people.forEach(g => g.stop?.()); act.current = null
       window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', drop)
       stage.removeEventListener('pointerdown', onDown); stage.removeEventListener('pointermove', onMove)
       stage.removeEventListener('pointerup', onUp); stage.removeEventListener('pointercancel', onUp)
@@ -277,7 +305,24 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
     setMeeting(null)
     if (meeting) guards.current.get(meeting)?.focus({ preventScroll: true })
   }, [meeting])
+
+  // הקרב הוא צעד בהיסטוריה של הדפדפן, ולכן ״חזרה״ של הטלפון סוגרת אותו ולא את האזור. כל יציאה עוברת כאן
+  const duelSrc = (s: Station) => `/practices/wordduel.html?${new URLSearchParams({ childId, topicId: s.id, foe: s.character, stars: String(stars[s.id] ?? 0), courseStage: '3' })}`
+  const startDuel = (s: Station) => { fought.current = false; window.history.pushState(null, ''); setMeeting(null); setDuel({ id: s.id, src: duelSrc(s) }) }
+  const leaveDuel = () => window.history.back()
+  useEffect(() => {
+    if (!duel) return
+    const onPop = () => {
+      setDuel(null)
+      if (fought.current) act.current?.cheer()
+      guards.current.get(duel.id)?.focus({ preventScroll: true })
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [duel])
   const met = meeting ? stations.find(s => s.id === meeting) : null
+  const ahead = met && hasDuel(met) ? duelSrc(met) : null
+  useEffect(() => { if (ahead) prefetch([ahead, ...PRACTICE_ASSETS]) }, [ahead])
 
   return (
     <div className="ui-lp a-screen">
@@ -289,7 +334,7 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
         <Hero look={look} className="a-hero" />
         <CoinPill coins={coins} />
       </header>
-      <div className="a-stage" ref={box} dir="ltr">
+      <div className="a-stage" ref={box} dir="ltr" onPointerDown={e => { if (!act.current) early.current = { x: e.clientX, y: e.clientY } }}>
         <div className="a-world" ref={world} style={woodVars(LP)}>
           <div ref={ground} className="a-ground" style={view ? { width: view.field.length * view.scale, height: (view.H + BELOW) * view.scale } : undefined} aria-hidden />
           <div ref={mark} className="a-mark" aria-hidden />
@@ -300,7 +345,7 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
                 ref={el => { if (el) guards.current.set(s.id, el); else guards.current.delete(s.id) }}
                 aria-label={played.includes(s.id) ? `${s.name}, ${WORLD_UI.played}` : s.name} onClick={() => act.current?.go(s.id)}>
                 <svg className="a-shadow" aria-hidden />
-                <span className="w-board a-sign" dir="rtl"><span className="a-no">{i + 1}</span><span className="a-name">{s.name}</span>
+                <span className="w-board a-sign" dir="rtl"><span className="a-no">{i + 1}</span><span className="a-name">{s.name}{hasDuel(s) && <StarRow n={stars[s.id]} />}</span>
                   {played.includes(s.id) && <i><svg viewBox="0 0 20 20" aria-hidden><path d="M5.5 10.3l3 3 6-6.3" /></svg></i>}</span>
                 <span className="a-body" data-lp="" />
               </button>
@@ -312,8 +357,11 @@ export default function AreaScene({ area, stations, turn, biome, look, coins, pl
             <div ref={heroEl} className="a-kid" aria-hidden><svg className="a-shadow" /><div className="a-body" data-lp="" /></div>
           </div>
         </div>
-        {met && <MeetCard key={met.id} station={met} onClose={close} onFinish={() => { setMeeting(null); onPlayed(met.id); act.current?.cheer() }} />}
+        {met && <MeetCard key={met.id} station={met} stars={stars[met.id] ?? 0} onClose={close} onDuel={() => startDuel(met)}
+          onPass={() => { setMeeting(null); onPlayed(met.id); act.current?.cheer() }} />}
       </div>
+      {duel && <PracticeStage key={duel.src} src={duel.src} full autoPlay bg="#DFF3FF" enlargeLabel={fill(WORLD_UI.duelOf, { name: stations.find(s => s.id === duel.id)!.name })} startLabel={WORLD_UI.duel}
+        onComplete={passed => { fought.current = true; onPlayed(duel.id, { passed: !!passed }) }} onNext={leaveDuel} onExit={leaveDuel} />}
     </div>
   )
 }

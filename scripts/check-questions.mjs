@@ -86,6 +86,7 @@ function checkBank(bank, name, seen) {
   const station = existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).stations.find(s => s.id === topic)
   if (topic !== name) out.push(`השדה topic (${topic}) שונה משם הקובץ`)
   if (!station) return [...out, `אין תחנה ${topic} ב-content/worlds`]
+  if (!station.games?.includes('wordduel')) out.push('לתחנה אין wordduel ב-games, ולכן הקרב לא נפתח')
   if (!RANGE[grade]) return [...out, `אין תחום מספרים לכיתה ${grade} (RANGE)`]
   if (!SKILLS[topic]) out.push('אין כלל שבודק את המיומנות של התחנה (SKILLS)')
   for (const l of LEVELS) { const n = questions.filter(q => q.level === l).length; if (n !== PER_LEVEL) out.push(`רמה ${l}: ${n} שאלות במקום ${PER_LEVEL}`) }
@@ -149,4 +150,8 @@ for (const name of names) {
   if (out.length) failed = true
   console.log(out.length ? `✗ ${name}\n  ${out.join('\n  ')}` : `✓ ${name}: ${bank.questions.length} שאלות`)
 }
+// תחנה עם קרב ובלי מאגר: הקרב נפתח וחוזר מיד לאזור
+for (const f of readdirSync(join(root, 'content', 'worlds')).filter(f => /^g\d\.json$/.test(f)))
+  for (const s of JSON.parse(readFileSync(join(root, 'content', 'worlds', f), 'utf8')).stations)
+    if (s.games?.includes('wordduel') && !existsSync(join(dir, `${s.id}.json`))) { failed = true; console.log(`✗ ${s.id}: יש wordduel ב-games ואין מאגר שאלות`) }
 process.exitCode = failed ? 1 : 0

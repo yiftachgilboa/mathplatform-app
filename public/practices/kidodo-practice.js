@@ -687,6 +687,7 @@
   var ctx = { childId: p.get('childId'), courseId: p.get('courseId'), lessonId: p.get('lessonId') }
   var inCourse = !!(ctx.childId && ctx.courseId && ctx.lessonId)
   var platformGame = !inCourse && ctx.childId && p.get('gameId')   // opened from MATHPLATFORM
+  var topic = !inCourse && p.get('topicId')   // a duel of the worlds (docs/worlds/README.md): the page around it keeps the result
   var embedded = false
   try { embedded = window.parent !== window && window.parent.location.origin === location.origin } catch (e) {}
   if (!embedded) document.documentElement.classList.add('kp-standalone')
@@ -781,6 +782,7 @@
   window.KidodoPractice = {
     inCourse: inCourse,
     platform: !!platformGame,
+    topic: topic || null,
     embedded: embedded,
     ctx: ctx,
     exercise: function () { lastOk = true },
@@ -795,7 +797,7 @@
       var x = extra || {}, isTest = STAGE === 5 && !platformGame
       var r = platformGame ? platformOver(extra) : isTest ? post('/api/course/test', { correct: Number(x.correct) || 0, total: (Number(x.correct) || 0) + (Number(x.wrong) || 0) }) : post('/api/course/progress', extra)
       earned = (r.full || r).then(function (j) { return j && typeof j.coins === 'number' ? j.coins : fallback() })
-      if (embedded) r.then(function (j) { tell('complete', isTest ? { passed: j && typeof j.passed === 'boolean' ? j.passed : !!x.passed, correct: Number(x.correct) || 0, wrong: Number(x.wrong) || 0 } : lastOk == null ? null : { lastOk: lastOk }) })
+      if (embedded) r.then(function (j) { tell('complete', isTest || topic ? { passed: j && typeof j.passed === 'boolean' ? j.passed : !!x.passed, correct: Number(x.correct) || 0, wrong: Number(x.wrong) || 0 } : lastOk == null ? null : { lastOk: lastOk }) })
       return r
     },
     next: function () { if (embedded) tell('next'); else location.replace(courseUrl(STAGE + 1)) },

@@ -4,6 +4,7 @@
  *   KidodoQuestions.build(q, values)   אותו דבר במספרים נתונים, לפי סדר המאגר (answer, wrong…)
  *   KidodoQuestions.combos(q)          כל צירופי המספרים שמותרים בשאלה
  *   KidodoQuestions.draw(q, rnd)       צירוף אחד מהם, בהגרלה
+ *   KidodoQuestions.round(list, stars, seen)  חמש שאלות לקרב, מהקל לקשה. seen: מה נשאל בקרבות האחרונים (key), מהישן לחדש
  *   KidodoQuestions.speech(text)       משפט להקראה בקול הדפדפן בלבד: לא נרשם כהקלטה חסרה
  * עובד בדפדפן (window.KidodoQuestions) וב-Node (require), בלי eval.
  */
@@ -104,6 +105,30 @@
     return out
   }
 
+  /*
+   * קרב: ארבע שאלות מהרמה שמנסים לעבור (כוכב לכל רמה שעברו), ואחת מהרמה שלידה. אחרי שלושה כוכבים: מכל הרמות.
+   * קודם שאלות שלא נשאלו, ואחריהן אלה שנשאלו הכי מזמן. שאלה שחוזרת מגיעה עם מספרים אחרים.
+   */
+  var PLANS = [[1, 1, 1, 1, 2], [1, 2, 2, 2, 2], [2, 3, 3, 3, 3], [1, 2, 2, 3, 3]]
+  function key(m) { return m.id + '|' + m.text + '|' + JSON.stringify(m.figure || '') }
+  function round(list, stars, seen, rnd) {
+    rnd = rnd || Math.random; seen = seen || []
+    var used = {}
+    function last(q) { return seen.reduce(function (at, k, i) { return k.indexOf(q.id + '|') === 0 ? i : at }, -1) }
+    var levels = PLANS[Math.min(stars, 3)]
+    var picked = levels.map(function (l) {
+      var best = list.filter(function (q) { return q.level === l && !used[q.id] })
+        .map(function (q) { return { q: q, at: last(q), r: rnd() } })
+        .sort(function (a, b) { return a.at - b.at || a.r - b.r })[0].q
+      used[best.id] = true
+      return { q: best, l: l, r: rnd() }
+    })
+    return picked.sort(function (a, b) { return a.l - b.l || a.r - b.r }).map(function (p) {
+      for (var n = 0, m; n < 30; n++) { m = make(p.q, rnd); m.key = key(m); if (seen.indexOf(m.key) < 0) break }
+      return m
+    })
+  }
+
   /* kidodoDevice: kidodo-practice.js לא פונה לשרת ההקלטות, ולכן `npm run voice` לא יקליט את המאגר */
   function speech(text) {
     var u = new SpeechSynthesisUtterance(text)
@@ -112,5 +137,5 @@
     return u
   }
 
-  return { calc: calc, combos: combos, draw: draw, build: build, make: make, speech: speech }
+  return { calc: calc, combos: combos, draw: draw, build: build, make: make, round: round, speech: speech }
 })

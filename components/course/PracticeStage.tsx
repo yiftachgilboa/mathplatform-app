@@ -20,9 +20,12 @@ type GameWindow = Window & { KidodoPause?: { pause: () => void; play: () => void
 /** מה שהמשחק מספר בסיום: התנסות — האם התרגיל האחרון נפתר בלי טעות; מבחן — כמה נכונות וכמה טעויות */
 export type PracticeResult = { lastOk?: boolean; correct?: number; wrong?: number }
 
-export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, bg = '#fff', paused = false, autoPlay = false, hold = false, onRunning, onComplete, onNext, onAnswer, onWeak, onCheck }: {
+export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, bg = '#fff', full = false, paused = false, autoPlay = false, hold = false, onRunning, onComplete, onNext, onExit, onAnswer, onWeak, onCheck }: {
   /** מתחיל מיד, בלי מסך Play (הלחיצה שפתחה את השלב היא ההתחלה — עמוד הילד) */
   autoPlay?: boolean
+  /** על כל המסך בכל רוחב, כמו בטלפון. המשחק מציג ✕ משלו, והוא קורא ל-onExit */
+  full?: boolean
+  onExit?: () => void
   /** נטען מראש: מוסתר ועצור, ומתחיל ברגע שזה יורד */
   hold?: boolean
   /** מה רואים עד שהמשחק מצויר */
@@ -41,7 +44,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   // טלפון: ההתנסות כולה בשכבה על כל המסך (פורטל ל-body, כדי שאף אב בלוח לא יחתוך או יגביל אותה). נקבע פעם אחת, כדי שה-iframe לא ייטען מחדש
-  const [portal] = useState(() => autoPlay && typeof window !== 'undefined' && window.matchMedia('(max-width:699px)').matches)
+  const [portal] = useState(() => full || autoPlay && typeof window !== 'undefined' && window.matchMedia('(max-width:699px)').matches)
   const [big, setBig] = useState(portal)
   const [cornerFree, setCornerFree] = useState(true)   // false = the game's end screen puts its own button in that slot
   const [corner, setCorner] = useState(false)   // the game asked for our button in its top-left slot
@@ -121,6 +124,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
 
   function onLoad() {
     const doc = frameRef.current?.contentDocument
+    if (full) frameRef.current?.focus()
     if (ownsPause || !doc || game()?.KidodoPause) { sync(); return }
     const s = doc.createElement('script')
     s.src = '/practices/kidodo-practice.js'
@@ -165,10 +169,11 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   // הודעות מההתנסות
   const onCompleteRef = useRef(onComplete)
   const onNextRef = useRef(onNext)
+  const onExitRef = useRef(onExit)
   const onAnswerRef = useRef(onAnswer)
   const onWeakRef = useRef(onWeak)
   const onCheckRef = useRef(onCheck)
-  useEffect(() => { onCompleteRef.current = onComplete; onNextRef.current = onNext; onAnswerRef.current = onAnswer; onWeakRef.current = onWeak; onCheckRef.current = onCheck })
+  useEffect(() => { onCompleteRef.current = onComplete; onNextRef.current = onNext; onExitRef.current = onExit; onAnswerRef.current = onAnswer; onWeakRef.current = onWeak; onCheckRef.current = onCheck })
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return
@@ -181,7 +186,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
         onCheckRef.current?.({ level: Number(d.level) || 1, known: Array.isArray(d.known) ? d.known.filter((x): x is string => typeof x === 'string') : [], stopped: d.stopped === true })
       }
       else if (a === 'next') { shrink(); onNextRef.current() }
-      else if (a === 'exit') shrink()
+      else if (a === 'exit') { shrink(); onExitRef.current?.() }
       else if (a === 'corner') setCorner(true)
       else if (a === 'cornerBusy') setCornerFree(!(e.data as { on?: unknown }).on)
     }

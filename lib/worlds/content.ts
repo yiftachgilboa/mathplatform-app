@@ -12,7 +12,7 @@ export type Station = {
   domain: Domain
   /** מה שהדמות אומרת כשפוגשים אותה. תרגיל בתוך {} מוצג משמאל לימין */
   line: string
-  /** המשחקים בסבב של התחנה; בלי משחק היא ״בקרוב״ */
+  /** המשחקים בסבב של התחנה. wordduel = קרב המילים, רק כשיש מאגר ב-public/practices/questions */
   games: string[]
   /** סוג המפגש עם הדמות */
   encounter: 'duel'
@@ -27,6 +27,8 @@ export type Area = { id: string; name: string; domain: Domain; stations: string[
 export type World = { grade: number; biome: string; areas: Area[]; stations: Station[] }
 /** כוכבים לפי מזהה התחנה */
 export type Stars = Record<string, number>
+/** played = התחנות שהמעבר שלהן נפתח */
+export type Progress = { stars: Stars; played: string[] }
 
 export const WORLD_UI = ui
 export const MAX_STARS = 3
@@ -39,4 +41,10 @@ export const getWorld = (grade: number): World | null => WORLDS[grade] ?? null
 
 export const stationsOf = (world: World, area: Area) => area.stations.map(id => world.stations.find(s => s.id === id)!)
 export const starsIn = (area: Area, stars: Stars) => area.stations.reduce((n, id) => n + (stars[id] ?? 0), 0)
+export const hasDuel = (s: Station) => s.games.includes('wordduel')
+/** אחרי קרב שלם המעבר פתוח בכל תוצאה, ורמה שעברו מוסיפה כוכב */
+export const afterDuel = ({ stars, played }: Progress, id: string, passed: boolean): Progress => ({
+  stars: passed ? { ...stars, [id]: Math.min(MAX_STARS, (stars[id] ?? 0) + 1) } : stars,
+  played: played.includes(id) ? played : [...played, id],
+})
 export const isDone = (area: Area, stars: Stars) => starsIn(area, stars) === area.stations.length * MAX_STARS

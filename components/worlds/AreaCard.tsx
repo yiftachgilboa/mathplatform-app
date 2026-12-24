@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { fill } from '@/lib/course/content'
 import { MAX_STARS, WORLD_UI, starsIn, stationsOf, type Area, type Stars, type World } from '@/lib/worlds/content'
+import StarRow, { Star } from './StarRow'
 
 /** כרטיס המידע: האזור שנבחר, תתי־הנושאים שלו עם הכוכבים, וכניסה. בטלפון הרשימה נפתחת בכפתור */
 export default function AreaCard({ world, area, number, stars, onStart }: { world: World; area: Area; number: number; stars: Stars; onStart: () => void }) {
@@ -19,7 +20,7 @@ export default function AreaCard({ world, area, number, stars, onStart }: { worl
       <ul className="w-topics" tabIndex={0} aria-label={WORLD_UI.topics}>
         {stationsOf(world, area).map(s => (
           <li key={s.id}><span>{s.name}</span>
-            <span className="w-stars" role="img" aria-label={fill(WORLD_UI.stars, { n: stars[s.id] ?? 0, max: MAX_STARS })}>{Array.from({ length: MAX_STARS }, (_, i) => <Star key={i} on={i < (stars[s.id] ?? 0)} />)}</span>
+            <StarRow n={stars[s.id]} />
           </li>
         ))}
       </ul>
@@ -32,5 +33,3 @@ export default function AreaCard({ world, area, number, stars, onStart }: { worl
     </section>
   )
 }
-
-const Star = ({ on }: { on: boolean }) => <svg viewBox="0 0 24 24" data-on={on || undefined} aria-hidden><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.3-6 3.3 1.3-6.7-5-4.6 6.8-.8z" /></svg>

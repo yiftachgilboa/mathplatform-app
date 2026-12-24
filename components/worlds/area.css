@@ -23,6 +23,7 @@
 .a-sign{position:absolute;left:0;top:var(--top);transform:translate(-50%,-100%) translateY(-6px);transform-origin:50% 100%;width:max-content;max-width:172px}
 .a-no{display:none}
 .a-guard[data-near] .a-sign{transform:translate(-50%,-100%) translateY(-6px) scale(1.06)}
+.a-sign .w-stars{justify-content:center;margin-top:4px}
 .a-sign i{position:absolute;left:-8px;top:-8px;width:26px;height:26px;border-radius:50%;background:var(--success);display:grid;place-items:center}
 .a-sign i svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 
