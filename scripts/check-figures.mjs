@@ -313,13 +313,14 @@ let seed = 7
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 const list = (only.length && !only.includes('examples') ? [] : examples).flatMap(g => [...g.sizes, ...g.more].map(f => [f]).concat(g.answers.map(f => [f, 'answer']))), dir = join(root, 'public/practices/questions'), seen = {}
 for (const file of files) for (const q of JSON.parse(readFileSync(join(dir, file), 'utf8')).questions) {
-  if (!q.figure && ![q.answer, ...(q.wrong ?? []), ...(q.choices ?? [])].some(c => c && typeof c === 'object')) continue
+  if (!q.figure && !q.explain && ![q.answer, ...(q.wrong ?? []), ...(q.choices ?? [])].some(c => c && typeof c === 'object')) continue
   const n = 60, size = Object.values(q.vars ?? {}).reduce((k, v) => k * (v.in ? v.in.length : v[1] - v[0] + 1), 1)
   const all = size > 20000 ? Array.from({ length: n }, () => Q.draw(q, rnd)) : Q.combos(q)
   for (let i = 0; i < Math.min(n, all.length); i++) {
     const b = Q.build(q, all[Math.floor(i * all.length / Math.min(n, all.length))])
     if (b.figure) list.push([b.figure])
     for (const c of b.choices) if (typeof c === 'object') list.push([c, 'answer'])
+    for (const s of b.explain ?? []) if (s.figure) list.push([s.figure, 'step'])
   }
 }
 let failed = 0

@@ -23,7 +23,7 @@ export default function FiguresTestPage() {
           <div className="q-grid">{[...g.sizes, ...g.more].map((f, i) => <div key={i} className="q-card"><Drawing figure={f} /></div>)}</div>
           {g.answers.length > 0 && <>
             <h3 className="q-h3">בגודל של תשובה</h3>
-            <div className="q-small">{g.answers.map((f, i) => <div key={i} className="q-chip"><Drawing figure={f} answer /></div>)}</div>
+            <div className="q-small">{g.answers.map((f, i) => <div key={i} className="q-chip"><Drawing figure={f} size="answer" /></div>)}</div>
           </>}
           {questions.some(q => typeOf(q) === g.type) && <>
             <h3 className="q-h3">בתוך שאלה</h3>

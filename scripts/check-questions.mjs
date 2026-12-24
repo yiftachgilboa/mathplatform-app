@@ -14,11 +14,11 @@ const require = createRequire(import.meta.url)
 const Q = require('../public/practices/kidodo-questions.js'), F = require('../public/practices/kidodo-figures.js')
 
 const PER_LEVEL = 4, LEVELS = [1, 2, 3], MAX_COMBOS = 5000, MIN_COMBOS = 5
-const MAX_TEXT = 92, MAX_HINT = 70, MAX_CHOICE = 14   // 3 שורות, 2 שורות ורוחב כפתור ב-360
+const MAX_TEXT = 92, MAX_HINT = 70, MAX_STEP = 62, MAX_CHOICE = 14   // 3 שורות, 2 שורות, 2 שורות ורוחב כפתור ב-360
 const MAX_WORDS = 30, MAX_WORD = 9   // תשובה במילים בלבד נשברת לשורות בתוך הכפתור
 // תחום המספרים: בתחנות של מספרים עד 1,000, ובפעולות ובמדידות עד 100
 const RANGE = { 2: { num: 1000, other: 100 } }
-const FIELDS = ['id', 'level', 'text', 'say', 'vars', 'let', 'where', 'choices', 'pick', 'answer', 'wrong', 'unit', 'then', 'hint', 'figure']
+const FIELDS = ['id', 'level', 'text', 'say', 'vars', 'let', 'where', 'choices', 'pick', 'answer', 'wrong', 'unit', 'then', 'hint', 'explain', 'figure']
 
 const numbers = s => (String(s).match(/\d+/g) ?? []).map(Number)
 const same = (a, b = []) => a.length === b.length && a.every((n, i) => n === b[i])
@@ -57,6 +57,55 @@ function checkThen(q, b, v, bad) {
   if (typeof right === 'boolean' ? !right : String(right) !== String(b.answer)) bad(typeof right === 'boolean' ? `מה שרואים בשרטוט לא מתאים לתשובה: ${q.then}` : `התשובה ${b.answer}, ולפי השרטוט ${right}`)
 }
 
+/*
+ * explain: 2 או 3 צעדים. לכל הגרלה:
+ *   1. כל חישוב (במשפט או ב-math) נכון, ומתחיל ממספרים שהילד כבר מכיר.
+ *   2. כל מספר במשפט ובשרטוט כבר ידוע: כתוב בשאלה, מצויר, או חושב. שרטוט חדש מתחיל ממספר ידוע, או מהשכן שלו בספירה.
+ *   3. אף צעד לא מגלה את התשובה.
+ *   4. מה שנשאר לילד בצעד האחרון (ה-? או then) הוא התשובה, ורק היא.
+ */
+const LANDS = /^([a-d]_)?(ask|land)/   // עובדות שהן מה ששואלים עליו
+const SUMS = /(\d+(?: [+−×:] \d+)+) ([=<>]) (\d+|\?)/g
+function checkExplain(q, b, v, bad) {
+  const steps = b.explain, last = steps.length - 1
+  const facts = f => Object.entries(F.facts(f)).filter(([k]) => !LANDS.test(k)).map(e => e[1])
+  const known = new Set([1, 10, 100, ...numbers(b.text), ...(b.figure ? [...facts(b.figure), ...F.numbers(b.figure)] : [])])
+  for (const c of b.choices) if (!isFigure(c) && numbers(c).length > 1) for (const n of numbers(c)) known.add(n)   // מספרים בתוך אפשרויות כמו ״198, 199 ו־200״
+  const given = new Set([...numbers(b.text), ...(b.figure ? F.numbers(b.figure) : [])])
+  const secret = isFigure(b.answer) ? [] : numbers(b.answer).filter(n => !given.has(n) && !b.choices.every(c => numbers(c).includes(n)))
+  steps.forEach((s, i) => {
+    const at = m => bad(`צעד ${i + 1}: ${m}`), f = s.figure
+    if (s.text.length > MAX_STEP) at(`טקסט ארוך: ${s.text.length} תווים`)
+    if (/["']|\s-|-\s|[א-ת]-/.test(s.text)) at('מרכאות או מקף לא עבריים')
+    if (/\d: [\d?]/.test(s.text)) at('נקודתיים בין שני מספרים מוצגות כתרגיל חילוק')
+    const broken = f ? F.problems(f, 'step') : []
+    for (const m of broken) at(`שרטוט: ${m}`)
+    if (broken.length) return
+    const shown = f ? F.numbers(f, 'step') : [], found = new Set()
+    for (const [all, left, , right] of [s.text, ...(f?.type === 'math' ? f.lines ?? [f.text] : [])].flatMap(t => [...t.matchAll(SUMS)])) {
+      for (const n of numbers(left)) if (!known.has(n) && !found.has(n)) at(`החישוב ${all} מתחיל ממספר שעוד לא הופיע: ${n}`)
+      if (right === '?') continue
+      if (!holds(all, 0)) at(`חישוב שגוי: ${all}`)
+      found.add(Number(right))
+    }
+    if (f && f.type !== 'math') {
+      const start = ['blocks', 'digits'].includes(f.type) ? [F.facts(f).n] : shown.filter(n => n > 10)
+      if (start.length && !start.some(n => known.has(n) || known.has(n - 1) || known.has(n + 1))) at(`השרטוט לא קשור למספרים של השאלה: ${start.join(', ')}`)
+      for (const n of [...shown, ...facts(f)]) found.add(n)
+    }
+    for (const n of found) known.add(n)
+    for (const n of numbers(s.text)) if (!known.has(n)) at(`המספר ${n} לא מופיע בשאלה ולא חושב`)
+    for (const n of secret) if (numbers(s.text).includes(n) || shown.includes(n)) at(`מגלה את התשובה: ${n}`)
+    if (!isFigure(b.answer) && !secret.length && /[א-ת]/.test(b.answer) && s.text.includes(b.answer)) at(`מגלה את התשובה: ${b.answer}`)
+    if (i < last) { if (q.explain[i].then) at('then נכתב רק בצעד האחרון'); return }
+    const then = q.explain[i].then, open = f?.type === 'math' && (f.lines ?? [f.text]).some(t => t.includes('?'))
+    if (then) checkThen({ then }, { ...b, figure: open ? undefined : f }, v, at)
+    else if (open && b.choices.every(c => typeof c === 'number')) checkThen({}, { ...b, figure: f }, v, at)
+    else if (f?.ask?.length === 1 && ['line', 'numbers'].includes(f.type)) { if (String(b.answer) !== String(f.ask[0])) at(`מוביל ל-${f.ask[0]}, והתשובה ${b.answer}`) }
+    else at('הצעד האחרון צריך להיגמר ב-? או ב-then שמוביל לתשובה')
+  })
+}
+
 /* המיומנות של כל תחנה: פותרים מהשרטוט, בלי להסתכל על answer. תחנה חדשה מוסיפה כלל ב-question-skills.mjs */
 const SKILLS = {
   ...STATIONS,
@@ -81,9 +130,12 @@ function checkQuestion(q, topic, max, min) {
   for (const k in q) if (!FIELDS.includes(k)) bad(`שדה לא מוכר: ${k}`)
   if (!LEVELS.includes(q.level)) bad('רמה לא מוכרת')
   if (!q.text) return [...found, 'חסר טקסט']
-  if (!q.hint) bad('חסר רמז')
-  else if (q.hint.length > MAX_HINT) bad(`רמז ארוך: ${q.hint.length} תווים`)
-  if (/["']|\s-|-\s|[א-ת]-/.test(q.text + ' ' + q.hint)) bad('מרכאות או מקף לא עבריים')
+  if (!q.hint && !q.explain) bad('חסר הסבר (explain) או רמז (hint)')
+  if (q.hint && q.explain) bad('או explain או hint, לא שניהם')
+  if (q.explain && ![2, 3].includes(q.explain.length)) return [...found, 'הסבר הוא 2 או 3 צעדים']
+  if (q.explain?.some(s => !s.text || Object.keys(s).some(k => !['text', 'figure', 'then'].includes(k)))) return [...found, 'צעד בהסבר: text, ואפשר גם figure ו-then']
+  if (q.hint?.length > MAX_HINT) bad(`רמז ארוך: ${q.hint.length} תווים`)
+  if (/["']|\s-|-\s|[א-ת]-/.test(`${q.text} ${q.hint ?? ''}`)) bad('מרכאות או מקף לא עבריים')
   if (!q.choices && q.wrong?.length !== 2) bad('צריך שתי תשובות שגויות')
   if (q.pick && (!q.choices || q.answer != null)) bad('pick נכתב עם choices ובלי answer')
   if (q.choices?.some(isFigure)) bad('תשובות מצוירות נכתבות ב-answer וב-wrong, לא ב-choices')
@@ -126,6 +178,7 @@ function checkQuestion(q, topic, max, min) {
         if (!p.length && /NaN|undefined/.test(F.svg(f))) at('השרטוט לא מצטייר')
       }
       if (![...found].some(m => /שרטוט|שדה|מצויר/.test(m))) checkThen(q, b, v, at)
+      if (b.explain) checkExplain(q, b, v, at)
       SKILLS[topic]?.(b, q, v, at)
       if (found.size > 40) break
     }
@@ -146,6 +199,7 @@ function checkBank(bank, name, seen) {
   const range = RANGE[examples ? 2 : grade], num = examples || station.domain === 'num', max = num ? range.num : range.other, min = num ? 0 : 1
   for (const q of questions) {
     for (const k of [q.id, q.text]) { if (seen.has(k)) out.push(`${q.id}: חוזר פעמיים: ${k}`); seen.add(k) }
+    if (bank.touched && q !== bank.touched) continue   // --self-test: השאר נבדקו בהרצה הרגילה
     const p = checkQuestion(q, topic, max, min)
     for (const m of p.slice(0, 4)) out.push(`${q.id}: ${m}`)
     if (p.length > 4) out.push(`${q.id}: ועוד ${p.length - 4}`)
@@ -156,8 +210,8 @@ function checkBank(bank, name, seen) {
 const load = name => JSON.parse(readFileSync(join(dir, `${name}.json`), 'utf8'))
 
 if (process.argv.includes('--self-test')) {
-  const change = (topic, n, edit) => { const b = load(topic); edit(b.questions[n - 1], b); if (topic === '_examples') b.questions = [b.questions[n - 1]]; return checkBank(b, topic, new Set()) }
-  const L = 'g2-line-fill', P = 'g2-per-given', E = '_examples', of = q => q.figure
+  const change = (topic, n, edit) => { const b = load(topic); b.touched = b.questions[n - 1]; edit(b.touched, b); if (topic === '_examples') b.questions = [b.questions[n - 1]]; return checkBank(b, topic, new Set()) }
+  const L = 'g2-line-fill', P = 'g2-per-given', E = '_examples', C = 'g2-count-up', of = q => q.figure
   const CASES = [
     ['תשובה שגויה על הישר', L, 2, q => { q.answer = 's+20'; q.wrong = ['s+21', 's+40'] }, /לא המספר שחסר/],
     ['תשובה שגויה בהיקף', P, 5, q => { q.answer = '2*a+b+1' }, /לפי הצלעות/],
@@ -178,7 +232,7 @@ if (process.argv.includes('--self-test')) {
     ['מזהה שחוזר', P, 2, q => { q.id = `${P}-01` }, /חוזר פעמיים/],
     ['משתנה בלי ערך', P, 1, q => { q.text += '{z}' }, /לא מוכר/],
     ['משתנה מיותר', P, 1, q => { q.vars.z = [1, 2] }, /לא בשימוש/],
-    ['חסר רמז', P, 1, q => { delete q.hint }, /חסר רמז/],
+    ['חסר רמז', P, 1, q => { delete q.hint }, /חסר הסבר/],
     ['מרכאות אנגליות', P, 1, q => { q.text = q.text.replace('״', '"') }, /לא עבריים/],
     ['רמה עם 3 שאלות', P, 1, (q, b) => { b.questions.shift() }, /במקום 4/],
     // שרטוטים
@@ -274,6 +328,24 @@ if (process.argv.includes('--self-test')) {
     ['pick יחד עם answer', 'g2-compare2', 1, q => { q.answer = 'לנועה' }, /pick נכתב/],
     ['ניסוח שהכלל לא מכיר', 'g2-money', 4, q => { q.text = 'כמה זה {a}?' }, /לא יודע לפתור/],
     ['1 לפני שם עצם ברבים', 'g2-place-hundreds', 5, q => { q.vars.t = [1, 9] }, /ברבים/],
+    // ההסברים (explain)
+    ['חישוב שגוי בצעד', C, 12, q => { q.explain[0].figure.lines[1] = '{s+1} + 1 = {s+12}' }, /חישוב שגוי/],
+    ['חישוב שגוי במשפט', C, 7, q => { q.explain[1].text = '{100*h+99} + 1 = {100*h+101}' }, /חישוב שגוי/],
+    ['צעד אחרון שמוביל לתשובה אחרת', C, 1, q => { q.explain[2].figure.text = '{10*t+8} + 1 = ?' }, /לא פותרת|גם .* פותר/],
+    ['ישר שנוחת על מספר אחר', C, 2, q => { q.explain[2].figure.ask = ['s+k-1'] }, /מוביל ל-/],
+    ['then אחר בצעד האחרון', C, 9, q => { q.explain[1].figure.cols = 'k' }, /צעד 2: .*לפי השרטוט/],
+    ['הסבר שמגלה את התשובה במשפט', C, 4, q => { q.explain[1].text = 'סופרים עד {s+k}.' }, /מגלה את התשובה/],
+    ['הסבר שמגלה את התשובה בציור', C, 2, q => { q.explain[2].figure = { type: 'line', from: 's', to: 's+k', step: 1 }; q.explain[2].then = 'to' }, /מגלה את התשובה/],
+    ['מספר שלא קשור לשאלה', C, 4, q => { q.explain[0].text = 'מתחילים ב־{s+20}.' }, /לא מופיע בשאלה/],
+    ['ציור של מספרים אחרים', C, 5, q => { q.explain[0].figure.n = '100*h+79' }, /לא קשור|לא מופיע/],
+    ['כמות אחרת במשפט', C, 9, q => { q.explain[0].text = 'בין המספרים יש {k+20} קפיצות.' }, /לא מופיע בשאלה/],
+    ['ציור מקולקל בצעד', C, 2, q => { q.explain[1].figure.to = 's' }, /שרטוט: /],
+    ['צעד ארוך', C, 1, q => { q.explain[0].text += q.explain[0].text + q.explain[0].text }, /טקסט ארוך/],
+    ['צעד אחרון בלי שאלה', C, 1, q => { delete q.explain[2].figure }, /צריך להיגמר/],
+    ['צעד אחד', C, 1, q => { q.explain.length = 1 }, /2 או 3 צעדים/],
+    ['גם הסבר וגם רמז', C, 1, q => { q.hint = 'סופרים.' }, /לא שניהם/],
+    ['סופרים פעמיים את הראשון', C, 10, q => { q.answer = 's+k'; q.wrong[0] = 's+k-1' }, /לפי מה שרואים/],
+    ['ספירה שלא עוברת עשרת', C, 4, q => { q.where = []; q.vars.u = [1, 3]; q.wrong[1] = 's+k+1' }, /לא עוברים/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

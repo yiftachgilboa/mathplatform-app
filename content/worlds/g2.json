@@ -78,7 +78,7 @@
   {"id":"g2-sub-one-break","name":"חיסור מספר חד־ספרתי ממספר דו־ספרתי עם שבירת עשר","domain":"ops","line":"תרגילים כמו {52 − 4}: יורדים לעשרת וממשיכים לרדת.","games":[],"encounter":"duel","character":"superhero"},
   {"id":"g2-sub-two","name":"חיסור במאוזן של מספרים דו־ספרתיים ללא שבירת עשר","domain":"ops","line":"תרגילים כמו {78 − 35}: עשרות פחות עשרות, יחידות פחות יחידות.","games":[],"encounter":"duel","character":"unicorn"},
   {"id":"g2-sub-two-break","name":"חיסור במאוזן של מספרים דו־ספרתיים עם שבירת עשר","domain":"ops","line":"תרגילים כמו {72 − 35}: פותחים עשרת כשאין מספיק יחידות.","games":[],"encounter":"duel","character":"warlock"},
-  {"id":"g2-count-up","name":"ספירה קדימה ממספר שונה מ-1","domain":"num","line":"מתחילים לספור מ-198 וממשיכים הלאה.","games":[],"encounter":"duel","character":"wizard"},
+  {"id":"g2-count-up","name":"ספירה קדימה ממספר שונה מ-1","domain":"num","line":"מתחילים לספור מ-198 וממשיכים הלאה.","games":["wordduel"],"encounter":"duel","character":"wizard"},
   {"id":"g2-count-down","name":"ספירה אחורה ממספר שונה מ-1","domain":"num","line":"מתחילים מ-203 וסופרים אחורה.","games":[],"encounter":"duel","character":"huntress"},
   {"id":"g2-count-ones","name":"מנייה ביחידות","domain":"num","line":"סופרים אחד־אחד ומגלים כמה יש.","games":[],"encounter":"duel","character":"footballer"},
   {"id":"g2-count-pairs","name":"מנייה בזוגות","domain":"num","line":"סופרים זוגות של גרביים ונעליים: {2, 4, 6}.","games":[],"encounter":"duel","character":"dancer"},

@@ -1,7 +1,7 @@
 /*
  * השרטוטים של שאלות העולמות: SVG שנבנה מהמספרים של השאלה, בקנה מידה. קובץ המקור, נערך ביד.
  * כל הסוגים, השדות והדוגמאות: docs/worlds/figures.md. לראות: /worlds-test/figures
- *   KidodoFigures.svg(figure, size)      ← מחרוזת SVG שנמתחת לרוחב ההורה. size: בלי = שרטוט של שאלה, 'answer' = תשובה מצוירת
+ *   KidodoFigures.svg(figure, size)      ← מחרוזת SVG שנמתחת לרוחב ההורה. size: בלי = שרטוט של שאלה, 'answer' = תשובה מצוירת, 'step' = צעד בהסבר
  *   KidodoFigures.problems(figure, size) ← מה לא תקין בשרטוט, לבודק
  *   KidodoFigures.facts(figure)          ← מה רואים בשרטוט, במספרים: { hour, min } בשעון, { p, side1… } במלבן. לבודק
  *   KidodoFigures.numbers(figure, size)  ← כל המספרים שכתובים בו
@@ -14,8 +14,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict'
   var FONT = 16, SMALL = 13
-  // הגודל הכי גדול ביחידות של השרטוט. שאלה: כל הלוח בטלפון, תשובה: כפתור
-  var SIZES = { question: [300, 182], answer: [100, 84] }
+  // הגודל הכי גדול ביחידות של השרטוט. שאלה: כל הלוח בטלפון, תשובה: כפתור, צעד בהסבר: נמוך, כי מעליו השאלה והמשפט
+  var SIZES = { question: [300, 182], answer: [100, 84], step: [300, 100] }
   // design/README.md: ink, הזוג הכחול לצורה, הזוג הצהוב למה ששואלים עליו, והכתום לחלק שמצביעים עליו
   var INK = '#33373B', FILL = '#DFF3FF', EDGE = '#176FBE', ASK = '#FFF0B8', ASK_INK = '#9B6A00', MARK = '#FF9E42'
   var GREEN = '#DFF6EE', GREEN_INK = '#23866E', PURPLE = '#E9DFFF', PURPLE_INK = '#7656B4', CREAM = '#F7F3EC', STONE = '#D4CDC3', LIGHT = '#F4F8FF', SOFT = '#D6E3ED', DUSK = '#B0A79C'

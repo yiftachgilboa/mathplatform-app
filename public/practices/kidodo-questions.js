@@ -1,6 +1,6 @@
 /*
  * מנוע השאלות של העולמות (docs/worlds/README.md ← ״מאגר השאלות״). קובץ המקור, נערך ביד.
- *   KidodoQuestions.make(q, rnd)       שאלה מהמאגר ← { id, level, text, choices, answer, unit, hint, figure }
+ *   KidodoQuestions.make(q, rnd)       שאלה מהמאגר ← { id, level, text, choices, answer, unit, hint או explain, figure }
  *   KidodoQuestions.build(q, values)   אותו דבר במספרים נתונים, לפי סדר המאגר (answer, wrong…)
  *   KidodoQuestions.combos(q)          כל צירופי המספרים שמותרים בשאלה
  *   KidodoQuestions.draw(q, rnd)       צירוף אחד מהם, בהגרלה
@@ -9,6 +9,7 @@
  *   KidodoQuestions.parts(text)        [{ s, ltr }]: תרגיל בתוך משפט (ltr) נכתב תמיד משמאל לימין
  * say (רשות): מה מוקרא במקום text, כשההקראה הייתה מגלה את התשובה
  * pick (רשות): עם choices, במקום answer. ביטוי שיוצא ממנו מספר התשובה הנכונה, 1 = הראשונה: כשהנכונה תלויה במספרים
+ * explain (במקום hint): 2 או 3 צעדים שמראים את הדרך, [{ text, figure }]. האחרון נגמר ב-? והילד משלים
  * תשובה יכולה להיות גם שרטוט: { type: 'clock', … }, ואז answer ו-choices הם השרטוטים עצמם
  * עובד בדפדפן (window.KidodoQuestions) וב-Node (require), בלי eval.
  */
@@ -114,7 +115,9 @@
       choices: fixed ? choices : [answer].concat(q.wrong.map(function (w) { return value(w, vars) })),
     }
     if (q.say) out.say = fill(q.say, vars)
-    if (q.figure) { out.figure = figure(q.figure, vars); if (q.unit) out.figure.unit = q.unit }
+    function drawing(f) { var o = figure(f, vars); if (q.unit) o.unit = q.unit; return o }
+    if (q.figure) out.figure = drawing(q.figure)
+    if (q.explain) out.explain = q.explain.map(function (s) { return s.figure ? { text: fill(s.text, vars), figure: drawing(s.figure) } : { text: fill(s.text, vars) } })
     return out
   }
 

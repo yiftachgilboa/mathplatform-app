@@ -459,3 +459,21 @@ SKILLS['g2-skip2'] = byText([
   [/לא נגיע/, (b, [s], bad) => only(b, c => c < s || odd(c - s), bad)],
   [/כמה דילוגים/, (b, [x, y, by], bad) => { need(by === 2 && b.figure.from === x && b.figure.to === y && b.figure.step === 2, bad, 'הישר לא מתאים לטקסט'); expect(b, (y - x) / 2, bad) }],
 ])
+
+/* ---- ספירה ומנייה ---- */
+/* סופרים 1 ועוד 1 מ-n */
+const onward = (n, times) => { for (; times > 0; times--) n++; return n }
+/* המיומנות היא המעבר לעשרת (עד 100) או למאה חדשה */
+const crosses = (from, to, bad) => { const by = to > 100 ? 100 : 10; need(Math.floor(from / by) < Math.floor(to / by), bad, `לא עוברים עשרת או מאה בין ${from} ל-${to}`) }
+SKILLS['g2-count-up'] = byText([
+  [/נוחתים/, (b, [s], bad) => { const [from, by, times] = b.figure.jumps; need(from === s && by === 1, bad, 'הקפיצות בציור לא מתאימות לטקסט'); expect(b, onward(s, times), bad) }],
+  [/באים עכשיו/, (b, [x, y], bad) => { need(y === x + 1, bad, 'לא סופרים 1 בכל פעם'); crosses(y, y + 1, bad); expect(b, `${y + 1} ו־${y + 2}`, bad) }],
+  [/בא עכשיו/, (b, n, bad) => { need(n.every((x, i) => !i || x === n[i - 1] + 1), bad, 'לא סופרים 1 בכל פעם'); crosses(n.at(-1), n.at(-1) + 1, bad); expect(b, n.at(-1) + 1, bad) }],
+  [/עם סימן השאלה/, (b, _n, bad) => { const f = b.figure; need((f.step ?? 1) === 1 && f.ask.length === 1, bad, 'צריך שורה בקפיצות של 1 ומספר חסר אחד'); crosses(f.from, f.ask[0], bad); expect(b, f.ask[0], bad) }],
+  [/^מעלית|^דנה/, (b, [s, k], bad) => { crosses(s, onward(s, k), bad); expect(b, onward(s, k), bad) }],
+  [/^איזו ספירה/, (b, _n, bad) => only(b, c => numbers(c).every((x, i, all) => !i || x === all[i - 1] + 1), bad)],
+  [/^נועה/, (b, [x, y], bad) => { crosses(x, y, bad); expect(b, between(x, y).length, bad) }],
+  [/^רון/, (b, [k, s], bad) => { crosses(s, onward(s, k - 1), bad); expect(b, onward(s, k - 1), bad) }],
+  [/^בחניון/, (b, [s, , e], bad) => { crosses(s, e, bad); let k = 0; for (let n = s; n < e; n++) k++; expect(b, k, bad) }],
+  [/^דור/, (b, n, bad) => { crosses(n[0], n[2], bad); expect(b, n.find((x, i) => i && x !== n[i - 1] + 1), bad) }],
+])

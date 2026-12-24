@@ -70,7 +70,22 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 @media(min-width:700px){.ans{min-width:120px;height:78px;font-size:42px}.exer{font-size:46px}.say{top:178px}.talk{font-size:24px}.hpbar{height:20px;border-radius:9px}}
 /* the worlds' duel: a wide board with the question and its figure, answers with a unit */
 .exer.ask{display:flow-root;direction:rtl;font-size:19px;line-height:1.3;padding:8px 12px;text-align:right;white-space:normal;text-wrap:pretty}
-.ask .rep{float:right;margin-left:10px;pointer-events:auto}
+.ask button{pointer-events:auto}
+.ask .btns{float:right;margin-left:10px;display:flex;flex-direction:column;gap:8px}
+.ask .btns [aria-pressed=true]{background:var(--kblue);color:#fff}
+/* the explanation: in the place of the question's drawing, one step at a time */
+.ask .expl{clear:both;max-width:480px;margin:0 auto;padding-top:8px;text-align:center;font-size:17px}
+.expl p{min-height:2.6em;display:flex;align-items:center;justify-content:center;text-wrap:balance}
+.expl p>span{unicode-bidi:isolate}
+.sfig{height:var(--sh);margin:4px 0}
+.sfig svg{height:100%}
+.snav{display:flex;align-items:center;justify-content:space-between;height:48px}
+.snav .iconbtn:disabled{visibility:hidden}
+.dots{display:flex;gap:8px}
+.dots i{width:10px;height:10px;border-radius:50%;background:#D6E3ED}
+.dots i.on{background:var(--kblue)}
+.toq{height:48px;padding:0 16px 4px;font-size:17px;font-weight:500;color:#fff;background:var(--kblue);box-shadow:inset 0 -4px 0 #0B5FA9;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
+.snav small{flex:1;font-size:15px;font-weight:400;line-height:1.3;text-wrap:balance}
 .ask .fig{clear:both;max-width:480px;margin:0 auto;padding-top:4px}
 .ask .fig svg{max-height:var(--fh)}
 .flyer.word.off{translate:0 calc(-100% - 30px)}
@@ -101,8 +116,8 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 @media(min-width:700px) and (min-height:760px){.levels{gap:20px}.lvl{max-width:210px;padding:0 8px 8px}.lvl b{font-size:26px;padding:10px 0 9px}.lvl .in{padding:16px 8px 18px;gap:16px}.ls svg{width:42px;height:40px}.lc i{font-size:28px;min-width:92px;margin-top:-28px}}
 @media(max-height:500px){.levels{gap:12px;padding:0 66px}.lvl{max-width:150px}.lvl b{font-size:17px;padding:3px 0}.lvl .in{padding:5px 4px 6px;gap:4px}.ls svg{width:22px;height:21px}.lc i{font-size:17px;min-width:54px;padding:1px 8px;margin-top:-16px}}
 .endline{font-size:21px;font-weight:500;line-height:1.35;max-width:420px;text-wrap:balance}
-@media(min-width:700px){.exer.ask{font-size:24px;padding:12px 20px}.say.hint{bottom:112px;font-size:21px}}
-@media(max-height:500px){.exer{font-size:26px;padding:3px 14px;min-width:150px;border-width:4px}.say{top:92px;font-size:16px}.talk{font-size:16px;padding:7px 12px}.hpbar{height:12px}.answers{bottom:8px}.ans{height:52px;font-size:28px}.exer.ask{display:flex;align-items:center;gap:12px;font-size:17px;padding:6px 12px}.ask>*{flex:1}.say.hint{bottom:68px;font-size:15px}}
+@media(min-width:700px){.exer.ask{font-size:24px;padding:12px 20px}.ask .expl{font-size:21px}.say.hint{bottom:112px;font-size:21px}}
+@media(max-height:500px){.exer{font-size:26px;padding:3px 14px;min-width:150px;border-width:4px}.say{top:92px;font-size:16px}.talk{font-size:16px;padding:7px 12px}.hpbar{height:12px}.answers{bottom:8px}.ans{height:52px;font-size:28px}.exer.ask{display:flex;align-items:center;gap:12px;font-size:17px;padding:6px 12px}.ask>*{flex:1}.ask .expl{flex:1.5;font-size:15px;padding:0}.sfig{margin:0}.say.hint{bottom:68px;font-size:15px}}
 .quake{animation:quake .7s}
 @keyframes quake{10%,50%,90%{transform:translate(-9px,4px)}30%,70%{transform:translate(9px,-4px)}100%{transform:none}}
 .pt{position:fixed;pointer-events:none;z-index:999;will-change:transform,opacity}
@@ -595,13 +610,28 @@ const isPic=v=>!!v&&typeof v==='object';   // an answer that is a drawing (kidod
 const wordSize=q=>{const n=Math.max(...q.opts.map(v=>String(v).length));return n<5?30:n<8?22:17};
 /* the worlds' duel: what happened in the fight, by how many were right at the first try */
 const WON=['ניצחתם בקרב ועניתם על כל 5 השאלות.','ניצחתם בקרב. על שאלה אחת עניתם נכון כבר בניסיון הראשון.',...[2,3,4].map(n=>`ניצחתם בקרב. על ${n} מתוך 5 שאלות עניתם נכון כבר בניסיון הראשון.`),'ניצחתם בקרב. על כל 5 השאלות עניתם נכון בניסיון הראשון.'];
+const many=n=>n===1?'שאלה אחת':n+' שאלות';
+const wonLine=({first,helped})=>!helped?WON[first]:`ניצחתם בקרב. ${first?many(first)+' פתרתם לבד בניסיון הראשון, ו'+(helped>1?'־':''):''}${many(helped)}${first?'':' פתרתם'} בעזרת ההסבר.`;
 /* the height of a child without a hat, in px: with a hat and the power bar it still fits under the tallest board there is (on a phone: three lines and a drawing) */
 let plain=null;const plainHero=()=>plain||(plain=lpBox([LP.hero({},{size:100,pose:'stand',t:0,rot:-TURN})],A_OBJ,0,0));
 const wordKidH=(W,H,short)=>Math.round(short?H*.17:Math.max(60,W<700?Math.min(110,H*.43-179):Math.min(130,H*.39-165)));
-/* the board of the worlds' duel. fh: the most height the drawing may take */
-const Board=({q,w,fh,onSay})=>(<div className="exer ask" style={{width:w}}>
-  <div><button className="iconbtn rep" aria-label="הקראת השאלה" onClick={onSay}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5"/></svg></button>{KidodoQuestions.parts(q.text).map((p,i)=>p.ltr?<bdi key={i} dir="ltr" style={{whiteSpace:'nowrap'}}>{p.s}</bdi>:p.s)}</div>
-  {q.figure&&<div className="fig" style={{'--fh':fh+'px'}} dangerouslySetInnerHTML={{__html:KidodoFigures.svg(q.figure)}}/>}
+const Words=({text})=>KidodoQuestions.parts(text).map((p,i)=>p.ltr?<bdi key={i} dir="ltr" style={{whiteSpace:'nowrap'}}>{p.s}</bdi>:p.s);
+const Arrow=({d})=><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d}/></svg>;
+/* one step of an explanation, and the way to the next one. The last step leaves the answer to the child */
+const Explain=({list,at,sh,note,onStep,onClose})=>(<div className="expl" style={{'--sh':sh+'px'}}>
+  <p><span><Words text={list[at].text}/></span></p>
+  {list.some(s=>s.figure)&&<div className="sfig" dangerouslySetInnerHTML={{__html:list[at].figure?KidodoFigures.svg(list[at].figure,'step'):''}}/>}
+  <div className="snav">{note?<small>{NOTE}</small>:<><button className="iconbtn" aria-label="הצעד הקודם" disabled={!at} onClick={()=>onStep(at-1)}><Arrow d="M5 12h14M13 6l6 6-6 6"/></button>
+    <span className="dots" role="img" aria-label={`צעד ${at+1} מתוך ${list.length}`}>{list.map((_,i)=><i key={i} className={i===at?'on':''}/>)}</span></>}
+    {at<list.length-1?<button className="iconbtn" aria-label="הצעד הבא" onClick={()=>onStep(at+1)}><Arrow d="M19 12H5M11 6l-6 6 6 6"/></button>:<button className="toq" onClick={onClose}>חזרה לשאלה</button>}</div>
+</div>);
+const NOTE='כוכבים מקבלים על שאלות שפותרים בלי ההסבר.';   // said once in a fight, when an explanation is opened before the answer
+/* the board of the worlds' duel. fh: the most height the drawing may take. help: the hint or the explanation is open */
+const Board=({q,w,fh,help,onSay,onHelp,children})=>(<div className="exer ask" style={{width:w}}>
+  <div><span className="btns"><button className="iconbtn" aria-label="הקראת השאלה" onClick={onSay}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5"/></svg></button>
+    <button className="iconbtn" aria-label={q.explain?'הסבר':'רמז'} aria-pressed={help} onClick={onHelp}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8 8.5a4 4 0 1 1 5.6 3.7c-1 .5-1.6 1.2-1.6 2.3M12 19v.01"/></svg></button></span><Words text={q.text}/></div>
+  {children}
+  {q.figure&&!children&&<div className="fig" style={{'--fh':fh+'px'}} dangerouslySetInnerHTML={{__html:KidodoFigures.svg(q.figure)}}/>}
 </div>);
 
 function App(){
@@ -614,8 +644,9 @@ function App(){
   const [lidOpen,setLidOpen]=useState(false),[chestHand,setChestHand]=useState(false),chestRef=useRef(null);
   const [caption,setCaption]=useState(''),[leaving,setLeaving]=useState(false),[lookV,setLookV]=useState(0);
   const [sound,setSound]=useState(true),[musicV,setMusicV]=useState(true);
-  const [qs,setQs]=useState([]),[picking,setPicking]=useState(false),[choosing,setChoosing]=useState(false),[best,setBest]=useState(()=>nums('best'));   // the worlds' duel: its five questions; picking = the rival stands in the middle, choosing = the three levels are on the screen; best = the stars at each level
+  const [qs,setQs]=useState([]),[picking,setPicking]=useState(false),[choosing,setChoosing]=useState(false),[best,setBest]=useState(()=>nums('best')),[help,setHelpS]=useState(null);   // the worlds' duel: its five questions; picking = the rival stands in the middle, choosing = the three levels are on the screen; best = the stars at each level; help = null, or the open step of the hint or the explanation
   const G=useRef({run:0,used:{},level:+URLQ.get('level')||0}), canvas=useRef(null), backCanvas=useRef(null), heroRef=useRef(null), foeRef=useRef(null), heroSh=useRef(null), foeSh=useRef(null), heroBar=useRef(null), foeBar=useRef(null), doneReq=useRef(null);
+  const setHelp=v=>{G.current.help=v;setHelpS(v)};
   const setAct=(who,a)=>setActs(x=>({...x,[who]:a}));
   const foe=game&&game.foe;
   const W=size.w,H=size.h, short=H<500;
@@ -716,7 +747,7 @@ function App(){
     const g=G.current,qq=g.q;if(!qq||g.tried.includes(v))return;
     if(g.busy){if(g.hot&&g.early==null){g.early=v;setEarly(v);audio();sfx.tap()}return}
     audio();sfx.tap();g.busy=true;setBusy(true);setCaption('');hush();
-    const ok=v===qq.ans,run=g.run,first=!g.tried.length;KP.answer(ok);if(ok&&first)g.stats.first++;log('ANSWER',{exercise:qq.toks.join(''),chosen:v,correct:ok,tries:g.tried.length+1});
+    const ok=v===qq.ans,run=g.run,first=!g.tried.length;KP.answer(ok);if(ok&&first)first&&(g.helped||g.stats.first++);log('ANSWER',{exercise:qq.toks.join(''),chosen:v,correct:ok,tries:g.tried.length+1});
     g.stats.answers++;
     if(!ok){
       g.stats.wrong++;g.tried=[...g.tried,v];setTried(g.tried);sfx.wrong();sfx.fall();g.hot=true;setHot(true);
@@ -724,10 +755,10 @@ function App(){
       const d=Math.max(0,Math.min(rand(...CFG.FOE_BAD),g.hp.hero-CFG.HERO_MIN));
       if(!await attack('foe',d,d?null:pick(SHIELDS),run))return;
       g.hot=false;setHot(false);g.busy=false;setBusy(false);
-      const e=g.early;g.early=null;setEarly(null);if(e!=null)choose(e);else if(WORD&&READS&&first)read(qq.hint);
+      const e=g.early;g.early=null;setEarly(null);if(e!=null)choose(e);else if(WORD){const shut=g.help==null;if(shut)setHelp(0);if(READS&&(first||shut&&qq.explain))read(helpText(qq,g.help))}
       return;
     }
-    g.stats.correct++;g.stats.asked.push({id:qq.id,tries:g.tried.length+1});setSolved(true);tone(784,.12,'triangle',.1);tone(1175,.2,'triangle',.1,undefined,.1);
+    g.stats.correct++;g.stats.asked.push({id:qq.id,tries:Math.max(g.tried.length+1,g.helped?2:1)});if(g.helped)g.stats.helped++;setSolved(true);tone(784,.12,'triangle',.1);tone(1175,.2,'triangle',.1,undefined,.1);
     await wait(700);if(g.run!==run)return;
     setTimeout(()=>{if(g.run===run){setSign(false);setAnsOn(false)}},700);   // the bird takes the solved exercise away while the spells fly
     const last=g.round===CFG.ROUNDS-1,left=CFG.ROUNDS-1-g.round;
@@ -742,9 +773,16 @@ function App(){
     ask(g.round+1,run);
   }
   /* the bird brings the sign in from above, and then the answers come up */
-  async function ask(i,run){const g=G.current;g.round=i;g.q=WORD?g.qs[i]:makeQ(i);if(WORD)try{localStorage.setItem(ASKED,JSON.stringify([...asked(),g.q.key].slice(-3*CFG.ROUNDS)))}catch(e){}g.tried=[];g.early=null;g.hot=false;g.busy=true;setQ(g.q);setTried([]);setEarly(null);setHot(false);setSolved(false);setBusy(true);setAnsOn(false);
+  async function ask(i,run){const g=G.current;g.round=i;g.q=WORD?g.qs[i]:makeQ(i);if(WORD)try{localStorage.setItem(ASKED,JSON.stringify([...asked(),g.q.key].slice(-3*CFG.ROUNDS)))}catch(e){}g.tried=[];g.helped=false;setHelp(null);g.early=null;g.hot=false;g.busy=true;setQ(g.q);setTried([]);setEarly(null);setHot(false);setSolved(false);setBusy(true);setAnsOn(false);
     setSign(true);await wait(850);if(g.run!==run)return;
-    setAnsOn(true);sfx.hop(1);await wait(250);if(g.run!==run)return;g.busy=false;setBusy(false);if(WORD&&READS)read(g.q.say||g.q.text)}
+    setAnsOn(true);sfx.hop(1);await wait(250);if(g.run!==run)return;g.busy=false;setBusy(false);if(WORD&&READS&&g.help==null)read(g.q.say||g.q.text)}
+  /* the question mark: the hint or the explanation of the question. An explanation that is opened before any answer: the question is not counted for the stars */
+  const helpText=(q,at)=>q.explain?q.explain[at].text+(G.current.note===q.id&&!at?' '+NOTE:''):q.hint;
+  function showStep(at){const g=G.current;audio();sfx.tap();setHelp(at);read(helpText(g.q,at))}
+  function closeHelp(){audio();sfx.tap();hush();setHelp(null)}
+  function toggleHelp(){const g=G.current;if(!g.q||solved)return;if(g.help!=null)return closeHelp();
+    if(g.q.explain&&!g.tried.length){g.helped=true;g.note=g.note||g.q.id}
+    showStep(0)}
   /* a fighter comes in: walks from its side of the screen, lands from above, or appears in a puff of its colours */
   async function enter(who,run){
     const {sizeOf,W:w,spot:sp,foe:f,floor:fl}=geo.current,id=who==='hero'?'hero':f,s=sizeOf(id),p=sp(id),el=ref(who).current,sh=(who==='hero'?heroSh:foeSh).current,kind=who==='hero'?'walk':ENTER[id]||'walk';if(!el)return;
@@ -797,7 +835,7 @@ function App(){
   function pickLevel(n){const g=G.current,r=g.pick;if(!r)return;g.pick=null;g.level=n;audio();hush();sfx.tap();r()}
   async function start(){
     audio();hush();const g=G.current,run=++g.run,id=fresh('foe',Object.keys(FOES));
-    Object.assign(g,{force:URLQ.get('spell'),bags:{hero:[],foe:[]},stats:{answers:0,correct:0,wrong:0,first:0,asked:[]},q:null,tried:[],busy:true,hot:false,early:null,round:0,up:false,skip:null,pick:null});const pickIt=WORD&&!URLQ.get('level');setPicking(pickIt);setChoosing(false);setHere({});setFight(false);setSign(false);setAnsOn(false);setTalk(null);setCaption('');
+    Object.assign(g,{force:URLQ.get('spell'),bags:{hero:[],foe:[]},stats:{answers:0,correct:0,wrong:0,first:0,helped:0,asked:[]},note:null,q:null,tried:[],busy:true,hot:false,early:null,round:0,up:false,skip:null,pick:null});const pickIt=WORD&&!URLQ.get('level');setPicking(pickIt);setChoosing(false);setHere({});setFight(false);setSign(false);setAnsOn(false);setTalk(null);setCaption('');
     setEndStage(null);setLidOpen(false);setChestHand(false);doneReq.current=null;log('game_start');
     setGame({n:run,foe:id,bg:WORLDS[URLQ.get('bg')]?URLQ.get('bg'):fresh('bg',AGAINST[id])});setActs({});setGone(false);setHp({hero:100,foe:100});setTried([]);setBusy(true);setQ(null);
     const ready=Promise.all([warm([...Object.values(FOES[id].spells),...Object.values(heroSpells())]),WORD&&loadBank()]);
@@ -867,7 +905,8 @@ function App(){
     </div>
     {(!KP.embedded||WORD)&&<button data-hop="self" className="iconbtn exit" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
     <div className={'flyer'+(WORD?' word':'')+(sign&&!end?'':' off')} style={{top:flyTop}} aria-live={WORD?'polite':undefined}><div className="bob">{foe&&<Bird c={BIRDS[foe]} h={birdH}/>}
-      {WORD?<div style={{marginTop:-hang}}>{eq&&<Board q={eq} w={boardW} fh={fh} onSay={()=>read(tried.length?(eq.say||eq.text)+' '+eq.hint:eq.say||eq.text)}/>}</div>:<div className="exer" style={{marginTop:-hang}}>{eq&&<span key={eq.id}>{eq.toks.includes('?')?eq.toks.map((t,i)=>t!=='?'?<span key={i}>{t}</span>:<span key={i} className={solved?'a':'q'}>{solved?eq.ans:'?'}</span>)
+      {WORD?<div style={{marginTop:-hang}}>{eq&&<Board q={eq} w={boardW} fh={fh} help={help!=null} onSay={()=>read((eq.say||eq.text)+(help!=null?' '+helpText(eq,help):''))} onHelp={toggleHelp}>
+        {eq.explain&&help!=null&&<Explain list={eq.explain} at={help} sh={short?52:Math.round(Math.max(64,Math.min(W<700?100:150,H*.156)))} note={!help&&G.current.note===eq.id} onStep={showStep} onClose={closeHelp}/>}</Board>}</div>:<div className="exer" style={{marginTop:-hang}}>{eq&&<span key={eq.id}>{eq.toks.includes('?')?eq.toks.map((t,i)=>t!=='?'?<span key={i}>{t}</span>:<span key={i} className={solved?'a':'q'}>{solved?eq.ans:'?'}</span>)
       :<>{eq.toks.map((t,i)=><span key={i}>{t}</span>)}<span>=</span><span className={solved?'a':'q'}>{solved?eq.ans:'?'}</span></>}</span>}</div>}</div></div>
     {talk&&foe&&(()=>{const id=talk.who==='hero'?'hero':foe,cx=spot(id).cx,bw=Math.min(W-24,360),est=Math.min(bw,talk.text.length*(W<700?10:13)+34),left=Math.max(12,Math.min(W-12-est,cx-est/2));
       return <div className="talk" key={talk.text} aria-live="polite" style={{left,width:est,bottom:H-headOf(id)+16,'--tx':Math.max(22,Math.min(est-22,cx-left))+'px'}}>{talk.text}</div>})()}
@@ -878,7 +917,7 @@ function App(){
           <span className="lc"><Chest s={cs}/><i>{PAYS[i]}</i></span></span>
       </button>)})}</div>}
     {caption&&<div className="say" aria-live="polite">{caption}</div>}
-    {WORD&&q&&tried.length>0&&!busy&&!solved&&<div className="say hint" style={isPic(q.ans)?{bottom:picH+32}:undefined} aria-live="polite">{q.hint}</div>}
+    {WORD&&q&&q.hint&&help!=null&&!busy&&!solved&&<div className="say hint" style={isPic(q.ans)?{bottom:picH+32}:undefined} aria-live="polite">{q.hint}</div>}
     {dmg.map(d=><div key={d.id} className="dmg" style={{left:d.x,top:d.y}}>−{d.n}</div>)}
     {q&&(ansOn||solved)&&!end&&<div className={'answers'+(WORD?' word':'')+(ansOn?'':' bye')}>{q.opts.map((v,i)=>{const out=tried.includes(v)||(solved&&v!==q.ans);   // a right answer: the two others fall
       return <button data-hop={out?undefined:'self'} data-v={isPic(v)?i:v} key={q.id+'-'+(isPic(v)?i:v)} style={{'--i':i*70+'ms','--c':BTN[i][0],'--d':BTN[i][1],'--ph':picH+'px',fontSize:WORD?wordSize(q):undefined,direction:WORD&&!/[א-ת]/.test(v)?'ltr':undefined}} disabled={out||(busy&&!hot)}
@@ -887,7 +926,7 @@ function App(){
     {end&&(()=>{const n=stars();return(
       <div className="center endscreen" style={{justifyContent:'flex-start',paddingTop:'max(70px,13dvh)'}}>
         <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
-        {WORD&&<p className="endline rise" style={{animationDelay:'.8s'}}>{WON[G.current.stats.first]}</p>}
+        {WORD&&<p className="endline rise" style={{animationDelay:'.8s'}}>{wonLine(G.current.stats)}</p>}
         <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div ref={KP.coinBadge}/></div>
         <button data-hop="self" className="iconbtn endagain" onClick={start} aria-label="להתחיל מחדש">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>
