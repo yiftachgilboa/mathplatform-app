@@ -32,8 +32,8 @@ type HeroProps = {
   call?: boolean
 }
 
-/** מחשב: כרטיס הדמות מעל תפריט השיעורים — דמות, מטבעות וכפתור חנות (באותו גודל) */
-export function HeroCard({ shop, act, talking, calm, onShop, onHero, bubble, call }: HeroProps) {
+/** מחשב: כרטיס הדמות מעל תפריט השיעורים — דמות, מטבעות וכפתור חנות (באותו גודל). children = שורה נוספת מתחת (עולמות: שם ובחירת כיתה) */
+export function HeroCard({ shop, act, talking, calm, onShop, onHero, bubble, call, children }: HeroProps & { children?: React.ReactNode }) {
   return (
     <div className="c-herocard">
       <button type="button" className="press c-herobtn" onClick={onHero} aria-label={SHOP_UI.myHero}><LiveHero look={shop.look} act={act} talking={talking} calm={calm} className="c-hero" /></button>
@@ -42,6 +42,7 @@ export function HeroCard({ shop, act, talking, calm, onShop, onHero, bubble, cal
         <CoinPill coins={shop.coins} id="c-coins-desk" />
         <ShopButton onClick={onShop} call={call} />
       </div>
+      {children}
     </div>
   )
 }
