@@ -4,7 +4,7 @@
 //   PGLITE=<תיקייה> node scripts/check-worlds-server.mjs           הבדיקות (פחות מדקה)
 //   PGLITE=<תיקייה> node scripts/check-worlds-server.mjs --serve   נשאר פתוח לבדיקה בדפדפן כילד מחובר, בלי טבלאות.
 //     http://localhost:54329/as/a    כניסה כהורה א׳ (גם b, ו-out ליציאה)
-//     http://localhost:54329/migrate מריץ את המיגרציה, כמו שיפתח יריץ
+//     http://localhost:54329/migrate מריץ את המיגרציה האחרונה, כמו שיפתח יריץ. ‎/migrate/old את הראשונה
 // PGLITE = תיקייה מחוץ לריפו שהריצו בה: npm i @electric-sql/pglite
 import { spawn, execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -22,8 +22,10 @@ const sql = name => readFileSync(join(ROOT, 'supabase/migrations', name), 'utf8'
 const id = (kind, n) => `${kind}0000000-0000-4000-8000-00000000000${n}`
 const PARENT = { a: id('a', 1), b: id('a', 2), none: id('a', 3), late: id('a', 4) }
 const KID = { a: id('c', 1), b: id('c', 2), none: id('c', 3), late: id('c', 4) }
-const db = new PGlite()
-await db.exec(`
+/** מסד כמו באתר לפני העולמות */
+async function fresh() {
+  const db = new PGlite()
+  await db.exec(`
   CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
   CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY);
   CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
@@ -42,7 +44,11 @@ await db.exec(`
   INSERT INTO parent_access VALUES ('${PARENT.a}', 'product:games', NULL), ('${PARENT.b}', 'product:games', now() + interval '1 day'), ('${PARENT.late}', 'product:games', now() - interval '1 day');
   INSERT INTO course_enrollments (parent_id, child_id, course_id) VALUES ('${PARENT.b}', '${KID.b}', 'kidodo-g1');
 `)
-const migrate = () => db.exec(sql('20261224_worlds.sql'))
+  return db
+}
+const db = await fresh()
+/** old = המיגרציה של מ6, bosses = של סבב הערות 1. יפתח אולי הריץ את הראשונה ואולי לא */
+const migrate = (which = 'bosses', to = db) => to.exec(sql({ old: '20261224_worlds.sql', bosses: '20261225_worlds_bosses.sql' }[which]))
 const rows = async (q, p) => (await db.query(q, p)).rows
 const one = async (q, p) => Object.values((await rows(q, p))[0])[0]
 
@@ -72,6 +78,7 @@ const fake = createServer(async (req, res) => {
   try {
     const go = u.pathname.match(/^\/as\/(\w+)$/)?.[1]
     if (go) return reply(302, undefined, { 'Set-Cookie': go === 'out' ? 'sb-localhost-auth-token=; Path=/; Max-Age=0' : cookieOf(go) + '; Path=/', Location: `${APP}/worlds/2` })
+    if (u.pathname === '/migrate/old') { await migrate('old'); return reply(200, 'migrated') }
     if (u.pathname === '/migrate') { await migrate(); return reply(200, 'migrated') }
     if (u.pathname === '/auth/v1/user') {
       const who = req.headers.authorization?.match(/^Bearer test\.(\w+)\.x$/)?.[1]
@@ -127,43 +134,70 @@ const page = async (who, path) => { const r = await fetch(APP + path, { headers:
 const post = async (who, path, body) => { const r = await fetch(APP + path, { method: 'POST', headers: head(who), body: typeof body === 'string' ? body : JSON.stringify(body) }); return { status: r.status, ...await r.json().catch(() => ({})) } }
 const play = (who, body) => post(who, '/api/worlds/play', body)
 const T = 'g2-line-fill', T2 = 'g2-per-given'
-/** קרב: כמה מתוך 5 נכונות בניסיון הראשון */
-const duel = (stars, right, more = {}) => ({ childId: KID.a, topicId: T, roundId: crypto.randomUUID(), stars, answers: [1, 2, 3, 4, 5].map((n, i) => ({ id: `${more.topicId ?? T}-0${n}`, tries: i < right ? 1 : 2 })), ...more })
+/** קרב מול בוס: כמה מתוך 5 נכונות בניסיון הראשון */
+const duel = (level, right, more = {}) => ({ childId: KID.a, topicId: T, roundId: crypto.randomUUID(), level, answers: [1, 2, 3, 4, 5].map((n, i) => ({ id: `${more.topicId ?? T}-0${n}`, tries: i < right ? 1 : 2 })), ...more })
 const coinsOf = kid => one('SELECT coins FROM children WHERE id = $1', [kid])
 const count = (t, kid = KID.a) => one(`SELECT count(*)::int FROM ${t} WHERE child_id = $1`, [kid])
-const pay = r => r.coins >= 34 && r.coins <= 45
 
 try {
   console.log('\nלפני המיגרציה')
   const early = await page('a', '/worlds/2')
   ok('העמוד נפתח', [early.status, early.html.includes('ילד a')], [200, true])
-  const lost = duel(0, 5)
+  const lost = duel(1, 5)
   for (let i = 0; i < 3; i++) ok(`קרב לא נשמר (${i + 1})`, await play('a', lost), { status: 200, saved: false })
   ok('ולא שולמו מטבעות', [await coinsOf(KID.a), await count('coin_ledger')], [0, 0])
   ok('הלוג אומר למה', [/\[worlds\] load 42P01/.test(log), /\[worlds\] save 42883/.test(log)], [true, true])
 
-  await migrate(); await migrate()
-  console.log('\nהמיגרציה רצה (פעמיים)')
+  await migrate('old')
+  console.log('\nרק המיגרציה הראשונה רצה, ויש בה התקדמות לפי הכלל הישן')
+  const OLD = 'g2-line-exact', answers = JSON.stringify(duel(1, 4, { topicId: OLD }).answers)
+  for (const stars of [0, 1]) await db.query('SELECT record_topic($1, $2, gen_random_uuid(), $3, $4, true, $5)', [KID.a, OLD, 'wordduel', stars, answers])
+  const shown = async () => (await page('a', '/worlds/2')).html.includes(`\\"${OLD}\\":[2,2,0]`)
+  ok('ההתקדמות הישנה מוצגת', await shown())
+  ok('קרב חדש מחכה בתור', await play('a', lost), { status: 200, saved: false })
+  ok('ולא שולמו מטבעות', await coinsOf(KID.a), 0)
+
+  await migrate(); await migrate(); await migrate('old'); await migrate()
+  console.log('\nהמיגרציה השנייה רצה, פעמיים, ועוד פעם אחרי הראשונה')
+  ok('השורה הישנה נשארה, וכל רמה שעברו היא שני כוכבים', await rows('SELECT stars, played, best_1, best_2, best_3 FROM topic_progress WHERE topic_id = $1', [OLD]), [{ stars: 2, played: true, best_1: 2, best_2: 2, best_3: 0 }])
+  ok('גם התשובות הישנות', await one('SELECT count(*)::int FROM topic_answers WHERE topic_id = $1 AND level IS NULL', [OLD]), 10)
+  ok('והיא מוצגת אותו דבר', await shown())
+  await db.query('DELETE FROM topic_progress WHERE topic_id = $1', [OLD]); await db.query('DELETE FROM topic_answers WHERE topic_id = $1', [OLD])
+
+  console.log('\nבלי המיגרציה הראשונה, ובסדר הפוך')
+  const shape = async d => [(await d.query(`SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_name LIKE 'topic_%' ORDER BY 1, 2`)).rows,
+    (await d.query(`SELECT conrelid::regclass::text AS t, pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conrelid::regclass::text LIKE 'topic_%' ORDER BY 1, 2`)).rows,
+    (await d.query(`SELECT tablename, policyname, cmd, qual FROM pg_policies WHERE tablename LIKE 'topic_%' ORDER BY 1`)).rows]
+  const full = await shape(db)
+  ok('יש מה להשוות', full.map(x => x.length > 0), [true, true, true])
+  for (const order of [['bosses'], ['bosses', 'bosses'], ['bosses', 'old'], ['old', 'bosses']]) {
+    const d = await fresh()
+    for (const m of order) await migrate(m, d)
+    const got = []
+    for (const [level, stars] of [[1, 2], [1, 1], [3, 3]]) got.push(Object.values((await d.query('SELECT record_duel($1, $2, gen_random_uuid(), $3, $4, $5, $6)', [KID.a, T, 'wordduel', level, stars, JSON.stringify(duel(1, 5).answers)])).rows[0])[0].best)
+    ok(`${order.join(' ← ')}: אותן טבלאות, והשמירה עובדת`, [JSON.stringify(await shape(d)) === JSON.stringify(full), got], [true, [[2, 0, 0], [2, 0, 0], [2, 0, 3]]])
+    await d.close()
+  }
 
   console.log('\nמי נכנס')
-  ok('לא מחובר: קרב', (await play(null, duel(0, 5))).status, 401)
+  ok('לא מחובר: קרב', (await play(null, duel(1, 5))).status, 401)
   ok('לא מחובר: חנות', (await post(null, '/api/shop', { childId: KID.a, world: true, action: 'start' })).status, 403)
   const out = await page(null, `/worlds/2?child=${KID.a}`)
   ok('לא מחובר: העמוד מפנה לכניסה וחוזר', [out.status, out.to], [307, `/login?next=${encodeURIComponent(`/worlds/2?child=${KID.a}`)}`])
-  ok('ילד של הורה אחר: קרב', (await play('b', duel(0, 5))).status, 403)
+  ok('ילד של הורה אחר: קרב', (await play('b', duel(1, 5))).status, 403)
   ok('ילד של הורה אחר: חנות', (await post('b', '/api/shop', { childId: KID.a, world: true, action: 'bonus' })).status, 403)
   ok('ילד של הורה אחר: העמוד', (await page('b', `/worlds/2?child=${KID.a}`)).to, '/select-child')
-  ok('בלי גישה למתיקה', [(await play('none', duel(0, 5, { childId: KID.none }))).status, (await page('none', '/worlds/2')).to], [403, '/access/games'])
-  ok('גישה שפגה', (await play('late', duel(0, 5, { childId: KID.late }))).status, 403)
+  ok('בלי גישה למתיקה', [(await play('none', duel(1, 5, { childId: KID.none }))).status, (await page('none', '/worlds/2')).to], [403, '/access/games'])
+  ok('גישה שפגה', (await play('late', duel(1, 5, { childId: KID.late }))).status, 403)
   ok('כיתה שלא נבנתה', (await page('a', '/worlds/3')).status, 404)
   ok('שום דבר לא נכתב', [await one('SELECT count(*)::int FROM topic_progress'), await one('SELECT count(*)::int FROM coin_ledger')], [0, 0])
 
   console.log('\nמה שלא תקין')
   const wrong = {
-    'תחנה לא מוכרת': duel(0, 5, { topicId: 'g2-nope' }), 'מזהה עם תווים זרים': duel(0, 5, { topicId: "x' OR 1=1" }), 'שאלות של תחנה אחרת': { ...duel(0, 5), topicId: T2 },
-    'ארבע שאלות': { ...duel(0, 5), answers: duel(0, 5).answers.slice(1) }, 'אותה שאלה פעמיים': { ...duel(0, 5), answers: Array(5).fill({ id: `${T}-01`, tries: 1 }) },
-    'ניסיון 0': { ...duel(0, 5), answers: duel(0, 5).answers.map(a => ({ ...a, tries: 0 })) }, 'תשובות ריקות': { ...duel(0, 5), answers: Array(5).fill(null) },
-    'קרב בלי תשובות': { ...duel(0, 5), answers: [] }, 'קרב בלי מזהה': { ...duel(0, 5), roundId: 'x' }, 'ארבעה כוכבים': duel(4, 5), 'כוכבים כטקסט': duel('0', 5),
+    'תחנה לא מוכרת': duel(1, 5, { topicId: 'g2-nope' }), 'מזהה עם תווים זרים': duel(1, 5, { topicId: "x' OR 1=1" }), 'שאלות של תחנה אחרת': { ...duel(1, 5), topicId: T2 },
+    'ארבע שאלות': { ...duel(1, 5), answers: duel(1, 5).answers.slice(1) }, 'אותה שאלה פעמיים': { ...duel(1, 5), answers: Array(5).fill({ id: `${T}-01`, tries: 1 }) },
+    'ניסיון 0': { ...duel(1, 5), answers: duel(1, 5).answers.map(a => ({ ...a, tries: 0 })) }, 'תשובות ריקות': { ...duel(1, 5), answers: Array(5).fill(null) },
+    'קרב בלי תשובות': { ...duel(1, 5), answers: [] }, 'קרב בלי מזהה': { ...duel(1, 5), roundId: 'x' }, 'בוס רביעי': duel(4, 5), 'בוס 0': duel(0, 5), 'בוס כטקסט': duel('1', 5), 'בלי בוס': duel(undefined, 5),
   }
   for (const [name, b] of Object.entries(wrong)) ok(name, (await play('a', b)).status, 400)
   ok('גוף שאינו JSON', [(await play('a', 'x')).status, (await play('a', 'null')).status], [403, 403])
@@ -171,29 +205,29 @@ try {
 
   console.log('\nכוכבים ומטבעות')
   let r = await play('a', lost)
-  ok('הקרב שחיכה נשמר עכשיו', [r.saved, r.stars, pay(r), r.shop.coins === r.coins], [true, 1, true, true])
-  const had = await coinsOf(KID.a)
+  ok('הקרב שחיכה נשמר עכשיו: מושלם, הבוס הקטן', [r.saved, r.best, r.coins, r.shop.coins], [true, [3, 0, 0], 40, 40])
   r = await play('a', lost)
-  ok('אותו קרב שוב: בלי כוכב, בלי מטבעות, בלי תשובות כפולות', [r.saved, r.stars, r.coins, await coinsOf(KID.a), await count('topic_answers')], [true, 1, 0, had, 5])
-  ok('רמה לא מדולגת', (await play('a', duel(2, 5))).stars, 1)
-  ok('קרב ישן ממכשיר אחר', (await play('a', duel(0, 5))).stars, 1)
-  const same = duel(1, 4), three = await Promise.all([same, same, same].map(b => play('a', b)))
-  ok('אותו קרב שלוש פעמים יחד: כוכב אחד ותשלום אחד', [three.map(x => x.stars), three.filter(x => x.coins > 0).length], [[2, 2, 2], 1])
+  ok('אותו קרב שוב: בלי מטבעות ובלי תשובות כפולות', [r.saved, r.best, r.coins, await coinsOf(KID.a), await count('topic_answers')], [true, [3, 0, 0], 0, 40, 5])
+  const same = duel(3, 3), three = await Promise.all([same, same, same].map(b => play('a', b)))
+  ok('הבוס הגדול ראשון, 3 מתוך 5, שלוש פעמים יחד: שני כוכבים ותשלום אחד פי 3', [three.map(x => x.best), three.map(x => x.coins).sort()], [Array(3).fill([3, 0, 2]), [0, 0, 120]])
+  r = await play('a', duel(2, 0))
+  ok('הבוס הבינוני, כולו טעויות: כוכב אחד ומטבעות פי 2', [r.best, r.coins], [[3, 1, 2], 80])
+  ok('שיא לא יורד', (await play('a', duel(1, 0))).best, [3, 1, 2])
   ok('נרשמו ארבעה תשלומים לתחנה (פעם ראשונה ועוד 3 ביום)', await one(`SELECT count(*)::int FROM coin_ledger WHERE ref LIKE 'topic:${T}%'`), 4)
   const capped = await coinsOf(KID.a)
-  r = await play('a', duel(2, 3))
-  ok('3 מתוך 5: הכוכבים לא יורדים, ומעל התקרה אין מטבעות', [r.saved, r.stars, r.coins, await coinsOf(KID.a)], [true, 2, 0, capped])
-  ok('כוכב שלישי', (await play('a', duel(2, 5))).stars, 3)
-  ok('אין רביעי', (await play('a', duel(3, 5))).stars, 3)
-  r = await play('a', duel(0, 0, { topicId: T2 }))
-  ok('תחנה אחרת, כולה טעויות: המעבר נפתח, בלי כוכב, עם מטבעות משלה', [r.stars, pay(r)], [0, true])
-  ok('tries ו-correct נשמרו', await rows(`SELECT correct, tries, game FROM topic_answers WHERE topic_id = '${T2}' LIMIT 1`), [{ correct: false, tries: 2, game: 'wordduel' }])
+  r = await play('a', duel(3, 4))
+  ok('4 מתוך 5: שני כוכבים, ומעל התקרה אין מטבעות מול אף בוס', [r.saved, r.best, r.coins, await coinsOf(KID.a)], [true, [3, 1, 2], 0, capped])
+  ok('2 מתוך 5 הם כוכב, 5 מתוך 5 הם שלושה', [(await play('a', duel(2, 2))).best, (await play('a', duel(3, 5))).best], [[3, 1, 2], [3, 1, 3]])
+  ok('קרב מהמכשיר לפני סבב ההערות (stars במקום level)', (await play('a', duel(undefined, 3, { stars: 1 }))).best, [3, 2, 3])
+  r = await play('a', duel(1, 0, { topicId: T2 }))
+  ok('תחנה אחרת, כולה טעויות: המעבר נפתח, כוכב אחד, ומטבעות משלה', [r.best, r.coins], [[1, 0, 0], 40])
+  ok('tries, correct והבוס נשמרו', await rows(`SELECT correct, tries, game, level FROM topic_answers WHERE topic_id = '${T2}' LIMIT 1`), [{ correct: false, tries: 2, game: 'wordduel', level: 1 }])
   const empty = JSON.parse(readFileSync(join(ROOT, 'content/worlds/g2.json'), 'utf8')).stations.find(s => !s.games.includes('wordduel')).id
   const before = await coinsOf(KID.a)
-  r = await play('a', { childId: KID.a, topicId: empty, roundId: crypto.randomUUID(), stars: 0, answers: [] })
-  ok('תחנה בלי שאלות: רק המעבר', [r.saved, r.stars, r.coins, await coinsOf(KID.a)], [true, 0, 0, before])
+  r = await play('a', { childId: KID.a, topicId: empty, roundId: crypto.randomUUID(), level: 1, answers: [] })
+  ok('תחנה בלי שאלות: רק המעבר', [r.saved, r.best, r.coins, await coinsOf(KID.a)], [true, [0, 0, 0], 0, before])
   const again = await page('a', '/worlds/2')
-  ok('רענון מציג את מה שנשמר', [again.html.includes(`\\"${T}\\":3`), again.html.includes(`\\"${empty}\\"`)], [true, true])
+  ok('רענון מציג את מה שנשמר', [again.html.includes(`\\"${T}\\":[3,2,3]`), again.html.includes(`\\"${empty}\\"`)], [true, true])
   ok('הילד השני לא הושפע', [await count('topic_progress', KID.b), await coinsOf(KID.b)], [0, 0])
 
   console.log('\nהחנות')
@@ -213,7 +247,7 @@ try {
     const rule = async n => (await rows('SELECT cmd, roles::text, permissive, with_check, qual FROM pg_policies WHERE tablename = $1', [n])).map(p => ({ ...p, qual: p.qual.replaceAll(n, 'T') }))
     ok(`${t}: אותו כלל כמו course_progress`, await rule(t), await rule('course_progress'))
   }
-  ok('הורה לא מוסיף לעצמו כוכבים', [await as('authenticated', PARENT.a, `INSERT INTO topic_progress (child_id, topic_id, stars) VALUES ('${KID.a}', 'x', 3)`), await as('authenticated', PARENT.a, `SELECT record_topic('${KID.a}', 'x', gen_random_uuid(), 'x', 0, true, '[]')`)], [DENIED, DENIED])
+  ok('הורה לא מוסיף לעצמו כוכבים', [await as('authenticated', PARENT.a, `INSERT INTO topic_progress (child_id, topic_id, best_3) VALUES ('${KID.a}', 'x', 3)`), await as('authenticated', PARENT.a, `SELECT record_duel('${KID.a}', 'x', gen_random_uuid(), 'x', 3, 3, '[]')`)], [DENIED, DENIED])
   await db.query('DELETE FROM children WHERE id = $1', [KID.a])
   ok('מחיקת ילד מוחקת את השורות שלו', [await count('topic_progress'), await count('topic_answers')], [0, 0])
 } catch (e) { bad++; console.error(e) }

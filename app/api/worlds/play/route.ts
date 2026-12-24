@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
-import { loadShop, reward } from '@/lib/shop/wallet'
+import { loadShop, rewardDuel } from '@/lib/shop/wallet'
 import { authorizeLearner, cleanPlay, recordPlay } from '@/lib/worlds/server'
 
 /**
- * POST { childId, topicId, roundId, stars, answers: [{ id, tries }] } → { saved, stars, coins, shop }
- * קרב שנגמר בעולמות. בטוח לשלוח שוב: אותו roundId לא מוסיף כוכב ולא מטבעות.
- * מטבעות רק על קרב שנשמר עכשיו, כמו משחק במתיקה (platformGame): פעם ראשונה ועוד עד 3 ביום לכל תת־נושא.
+ * POST { childId, topicId, roundId, level, answers: [{ id, tries }] } → { saved, best, coins, shop }
+ * קרב שנגמר בעולמות. level = הבוס, והשרת מחשב ממנו את המטבעות ומהתשובות את הכוכבים.
+ * בטוח לשלוח שוב: אותו roundId לא משנה כוכבים ולא מוסיף מטבעות. תקרה יומית: rewardDuel.
  * saved: false = הטבלאות עוד לא קיימות, או תקלה. הדפדפן שומר את הקרב ושולח שוב.
  */
 export async function POST(req: Request) {
@@ -17,6 +17,6 @@ export async function POST(req: Request) {
 
   const done = await recordPlay(auth.child.id, play)
   if (!done) return NextResponse.json({ saved: false })
-  const coins = done.fresh ? await reward(auth.child.id, 'platformGame', `topic:${play.topicId}`) ?? 0 : 0
-  return NextResponse.json({ saved: true, stars: done.stars, coins, shop: await loadShop(auth.child.id) })
+  const coins = done.fresh ? await rewardDuel(auth.child.id, play.topicId, play.level) ?? 0 : 0
+  return NextResponse.json({ saved: true, best: done.best, coins, shop: await loadShop(auth.child.id) })
 }

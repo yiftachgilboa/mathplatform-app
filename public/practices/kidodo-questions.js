@@ -4,7 +4,7 @@
  *   KidodoQuestions.build(q, values)   אותו דבר במספרים נתונים, לפי סדר המאגר (answer, wrong…)
  *   KidodoQuestions.combos(q)          כל צירופי המספרים שמותרים בשאלה
  *   KidodoQuestions.draw(q, rnd)       צירוף אחד מהם, בהגרלה
- *   KidodoQuestions.round(list, stars, seen)  חמש שאלות לקרב, מהקל לקשה. seen: מה נשאל בקרבות האחרונים (key), מהישן לחדש
+ *   KidodoQuestions.round(list, level, seen)  חמש שאלות לקרב מול בוס ברמה 1, 2 או 3, מהקל לקשה. seen: מה נשאל בקרבות האחרונים (key), מהישן לחדש
  *   KidodoQuestions.speech(text)       משפט להקראה בקול הדפדפן בלבד: לא נרשם כהקלטה חסרה
  *   KidodoQuestions.parts(text)        [{ s, ltr }]: תרגיל בתוך משפט (ltr) נכתב תמיד משמאל לימין
  * say (רשות): מה מוקרא במקום text, כשההקראה הייתה מגלה את התשובה
@@ -136,16 +136,16 @@
   }
 
   /*
-   * קרב: ארבע שאלות מהרמה שמנסים לעבור (כוכב לכל רמה שעברו), ואחת מהרמה שלידה. אחרי שלושה כוכבים: מכל הרמות.
+   * קרב: ארבע שאלות מהרמה של הבוס שבחרו, ואחת מהרמה שלידה (יש ארבע בכל רמה, ובקרב לא חוזרים על שאלה).
    * קודם שאלות שלא נשאלו, ואחריהן אלה שנשאלו הכי מזמן. שאלה שחוזרת מגיעה עם מספרים אחרים.
    */
-  var PLANS = [[1, 1, 1, 1, 2], [1, 2, 2, 2, 2], [2, 3, 3, 3, 3], [1, 2, 2, 3, 3]]
+  var PLANS = { 1: [1, 1, 1, 1, 2], 2: [1, 2, 2, 2, 2], 3: [2, 3, 3, 3, 3] }
   function key(m) { return m.id + '|' + m.text + '|' + JSON.stringify(m.figure || '') }
-  function round(list, stars, seen, rnd) {
+  function round(list, level, seen, rnd) {
     rnd = rnd || Math.random; seen = seen || []
     var used = {}
     function last(q) { return seen.reduce(function (at, k, i) { return k.indexOf(q.id + '|') === 0 ? i : at }, -1) }
-    var levels = PLANS[Math.min(stars, 3)]
+    var levels = PLANS[level]
     var picked = levels.map(function (l) {
       var best = list.filter(function (q) { return q.level === l && !used[q.id] })
         .map(function (q) { return { q: q, at: last(q), r: rnd() } })

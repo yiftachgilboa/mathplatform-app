@@ -19,13 +19,26 @@
 .a-body{position:absolute;display:block}
 .a-shadow{position:absolute;overflow:visible;pointer-events:none}
 
-/* השלט: לוח עץ על מוט מאחורי הדמות (--top = ראש הדמות) */
-.a-sign{position:absolute;left:0;top:var(--top);transform:translate(-50%,-100%) translateY(-6px);transform-origin:50% 100%;width:max-content;max-width:172px}
+/* השלט: לוח עץ על מוט, לפני הבוסים */
+.a-post{position:absolute;width:0;height:0;pointer-events:none}
+.a-sign{position:absolute;left:0;bottom:44px;transform:translateX(-50%);transform-origin:50% 100%;width:max-content;max-width:172px}
 .a-no{display:none}
-.a-guard[data-near] .a-sign{transform:translate(-50%,-100%) translateY(-6px) scale(1.06)}
-.a-sign .w-stars{justify-content:center;margin-top:4px}
+.a-post[data-near] .a-sign{transform:translateX(-50%) scale(1.06)}
 .a-sign i{position:absolute;left:-8px;top:-8px;width:26px;height:26px;border-radius:50%;background:var(--success);display:grid;place-items:center}
 .a-sign i svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* מעל כל בוס (--top = הראש שלו): כמה מטבעות, ואחרי קרב גם כמה הצליחו מולו */
+.a-tag{--lp-c:6px;position:absolute;left:0;top:var(--top);transform:translate(-50%,-100%) translateY(-4px);padding:4px 8px;background:#FFFEFA;color:var(--ink);display:grid;justify-items:center;gap:2px;
+  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
+.a-tag .w-stars svg{width:16px;height:16px}
+.a-pay{display:flex;align-items:center;gap:4px;font-size:17px;line-height:1.2}
+.a-pay b{font-weight:500}
+.a-coins{display:flex}
+.a-coins svg+svg{margin-left:-12px}
+.a-guard[data-on] .a-tag{background:#FFF0B8}
+.course .a-guard:focus-visible .a-tag{background:#FFF0B8;box-shadow:inset 0 0 0 3px var(--primary)}
+.a-boss{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:17px;color:var(--ink)}
+.a-best{display:flex;align-items:center;gap:8px}
 
 .course .a-portal{position:absolute;padding:0;border:0;background:none;cursor:pointer;transform:translate(-50%,-100%)}
 .a-portal svg{display:block;width:100%;overflow:visible}
@@ -44,13 +57,13 @@
 @keyframes aMeet{from{opacity:0;transform:translateY(12px)}}
 
 @media (max-width:699px){
-  /* טלפון: מספר על השלט, והשם המלא כשמתקרבים */
+  /* טלפון: מספר על השלט, והשם המלא כשמתקרבים למעבר סגור. ליד מעבר פתוח השם היה מכסה את הבוס הקטן, והוא כתוב בכרטיס */
   .a-sign{min-width:50px;min-height:50px;padding:4px 10px 8px}
   .a-no{display:block;font-size:17px}
   .a-name{display:none}
-  .a-guard[data-near] .a-sign{padding:6px 14px 10px}
-  .a-guard[data-near] .a-no{display:none}
-  .a-guard[data-near] .a-name{display:block}
+  .a-post[data-near]:not([data-open]) .a-sign{padding:6px 14px 10px}
+  .a-post[data-near]:not([data-open]) .a-no{display:none}
+  .a-post[data-near]:not([data-open]) .a-name{display:block}
 }
 @media (min-width:700px){
   .a-bar{padding:0 24px;gap:16px}

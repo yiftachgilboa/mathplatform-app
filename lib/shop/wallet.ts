@@ -2,7 +2,7 @@
 import { adminClient } from '@/lib/course/admin'
 import { randomUUID } from 'crypto'
 import { FIRST_ITEM } from '@/lib/course/story'
-import { BOXES, GIFT_BOX, SHOP, boxPrice, repeatAmount, repeatsPerDay, rewardAmount, rollItem, type Look, type PendingItem, type RewardKind, type ShopState } from './config'
+import { BOXES, GIFT_BOX, SHOP, boxPrice, duelCoins, repeatAmount, repeatsPerDay, rewardAmount, rollItem, type Look, type PendingItem, type RewardKind, type ShopState } from './config'
 
 const FIRST_REF = 'gift:story'
 
@@ -47,11 +47,20 @@ const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jer
  */
 export async function reward(childId: string, kind: RewardKind, base: string, collected?: number): Promise<number | null> {
   const first = rewardAmount(kind, collected), again = repeatAmount(kind, first)
-  const boxes = (SHOP.giftBoxes as Record<string, number>)[kind] ?? 0
+  return pay(childId, first, again, base, repeatsPerDay(kind), (SHOP.giftBoxes as Record<string, number>)[kind] ?? 0)
+}
+
+/** קרב בעולמות, לפי הבוס. התקרה היומית היא של התחנה כולה: פעם ראשונה ועוד כמה ביום, כמו משחק במתיקה, מול איזה בוס שיהיה */
+export function rewardDuel(childId: string, topicId: string, level: number): Promise<number | null> {
+  const coins = duelCoins(level)
+  return pay(childId, coins, coins, `topic:${topicId}`, repeatsPerDay('platformGame'))
+}
+
+async function pay(childId: string, first: number, again: number, base: string, perDay: number, boxes = 0): Promise<number | null> {
   try {
     if (await award(childId, first, base, boxes)) return first
     const day = `${base}:${today()}`
-    for (let n = 1; n <= repeatsPerDay(kind); n++) {
+    for (let n = 1; n <= perDay; n++) {
       if (await award(childId, again, `${day}:${n}`)) return again
     }
     return 0

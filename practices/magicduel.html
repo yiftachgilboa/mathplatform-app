@@ -73,7 +73,6 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .ask .rep{float:right;margin-left:10px;pointer-events:auto}
 .ask .fig{clear:both;max-width:480px;margin:0 auto;padding-top:4px}
 .ask .fig svg{max-height:var(--fh)}
-.sizer{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none}
 .flyer.word.off{translate:0 -110%}
 .word .bob{animation:none}
 .side.row{flex-direction:row}
@@ -155,16 +154,18 @@ function addQ(i){
 }
 const makeQ=i=>({...(EX_KEY?window.KidodoExercises.ask(i,EX_KEY):addQ(i)),id:Math.random()});
 /* wordduel.html = the duel of the worlds (docs/worlds/README.md): the same fight, with the word questions of a topic instead of exercises.
-   ?topicId= the topic, ?stars= the levels the child already passed, ?foe= the one the child met on the way. For a check: ?fig=0 = without the drawings, ?ask=<five ids> = these questions */
-const WORD=/wordduel/.test(location.pathname), TOPIC=URLQ.get('topicId')||'', PASS=4, MAX_STARS=3;   // PASS: right at the first try = the level is passed
+   ?topicId= the topic, ?level= the boss the child chose (1 small, 2 medium, 3 big) = the level of the questions, ?foe= its character, ?coins= what it pays (kidodo-practice.js). For a check: ?fig=0 = without the drawings, ?ask=<five ids> = these questions */
+const WORD=/wordduel/.test(location.pathname), TOPIC=URLQ.get('topicId')||'', LEVEL=Math.max(1,Math.min(3,+URLQ.get('level')||1));
+/* the size of each boss next to the child (the same as BOSS_SIZE in lib/worlds/content.ts), and the stars = how many were right at the first try (starsFor there) */
+const BOSS=[1,1.25,1.5], starsFor=first=>first===CFG.ROUNDS?3:first>=3?2:1;
 const READS=/^g[12]-/.test(TOPIC);   // the young ones hear the question without asking
 const ASKED='kidodo-asked-'+TOPIC+'-'+(URLQ.get('childId')||'anon');
 const asked=()=>{try{return JSON.parse(localStorage.getItem(ASKED))||[]}catch(e){return []}};
 let bank=null;
-async function nextQuestions(stars){
+async function nextQuestions(){
   const js=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
   if(!bank)[bank]=await Promise.all([fetch(`/practices/questions/${encodeURIComponent(TOPIC)}.json`).then(r=>r.json()),js('/practices/kidodo-questions.js'),js('/practices/kidodo-figures.js')]);
-  const five=URLQ.get('ask')?URLQ.get('ask').split(',').map(id=>({...KidodoQuestions.make(bank.questions.find(q=>q.id===id)),key:id})):KidodoQuestions.round(bank.questions,stars,asked());
+  const five=URLQ.get('ask')?URLQ.get('ask').split(',').map(id=>({...KidodoQuestions.make(bank.questions.find(q=>q.id===id)),key:id})):KidodoQuestions.round(bank.questions,LEVEL,asked());
   return five.map(m=>({...m,figure:URLQ.get('fig')==='0'?null:m.figure,toks:[m.text],ans:m.answer,opts:m.choices}));
 }
 const BTN=[['#EF5C55','#A8322C'],['#F2B705','#A87C00'],['#2EB6EA','#1478A8']];
@@ -560,6 +561,12 @@ function TapHand({x,y}){
 /* the answers of one question share a size: a short number is big, words are smaller */
 const isPic=v=>!!v&&typeof v==='object';   // an answer that is a drawing (kidodo-figures.js)
 const wordSize=q=>{const n=Math.max(...q.opts.map(v=>String(v).length));return n<5?30:n<8?22:17};
+/* the worlds' duel: what happened in the fight, by how many were right at the first try */
+const WON=['ניצחתם בקרב ועניתם על כל 5 השאלות.','ניצחתם בקרב. על שאלה אחת עניתם נכון כבר בניסיון הראשון.',...[2,3,4].map(n=>`ניצחתם בקרב. על ${n} מתוך 5 שאלות עניתם נכון כבר בניסיון הראשון.`),'ניצחתם בקרב. על כל 5 השאלות עניתם נכון בניסיון הראשון.'];
+/* the height of a child without a hat, in px. The biggest boss (1.5) and its power bar fit under the tallest board there is:
+   on a phone three lines and a drawing. A hat of the child goes on top of it, and there is room, as the boss is taller */
+let plain=null;const plainHero=()=>plain||(plain=lpBox([LP.hero({},{size:100,pose:'stand',t:0,rot:-TURN})],A_OBJ,0,0));
+const wordKidH=(W,H,short)=>Math.round(short?H*.17:Math.max(60,W<700?Math.min(110,H*.43-179):Math.min(130,H*.39-165)));
 /* the board of the worlds' duel. fh: the most height the drawing may take */
 const Board=({q,w,fh,onSay})=>(<div className="exer ask" style={{width:w}}>
   <div><button className="iconbtn rep" aria-label="הקראת השאלה" onClick={onSay}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11h-8l-4 4v-4H4zM8 9h8M8 12h5"/></svg></button>{KidodoQuestions.parts(q.text).map((p,i)=>p.ltr?<bdi key={i} dir="ltr" style={{whiteSpace:'nowrap'}}>{p.s}</bdi>:p.s)}</div>
@@ -576,26 +583,27 @@ function App(){
   const [lidOpen,setLidOpen]=useState(false),[chestHand,setChestHand]=useState(false),chestRef=useRef(null);
   const [caption,setCaption]=useState(''),[leaving,setLeaving]=useState(false),[lookV,setLookV]=useState(0);
   const [sound,setSound]=useState(true),[musicV,setMusicV]=useState(true);
-  const [qs,setQs]=useState([]),[boardH,setBoardH]=useState(0),sizer=useRef(null);   // the worlds' duel: its five questions, and the height of the tallest board
-  const G=useRef({run:0,used:{},stars:Math.min(MAX_STARS,+URLQ.get('stars')||0)}), canvas=useRef(null), backCanvas=useRef(null), heroRef=useRef(null), foeRef=useRef(null), heroSh=useRef(null), foeSh=useRef(null), heroBar=useRef(null), foeBar=useRef(null), doneReq=useRef(null);
+  const [qs,setQs]=useState([]);   // the worlds' duel: its five questions
+  const G=useRef({run:0,used:{}}), canvas=useRef(null), backCanvas=useRef(null), heroRef=useRef(null), foeRef=useRef(null), heroSh=useRef(null), foeSh=useRef(null), heroBar=useRef(null), foeBar=useRef(null), doneReq=useRef(null);
   const setAct=(who,a)=>setActs(x=>({...x,[who]:a}));
   const foe=game&&game.foe;
   const W=size.w,H=size.h, short=H<500;
   const pics=WORD&&qs.some(x=>isPic(x.ans)), picH=short?60:W<700?94:122;   // a fight with drawn answers: taller buttons, and the ground is above them
   const floor=Math.round(H-Math.max(short?70:112,short?0:H*.17,pics?picH+(short?14:44):0));
   const barH=short?12:W<700?18:20, birdH=WORD?(short?34:W<700?48:72):short?48:W<700?78:100, hang=short?5:9, flyTop=WORD&&W<700&&!short?16:4;   // on a phone the board hangs under the row of buttons
-  // the worlds' duel: the board is as tall as its longest question for the whole fight, and the fighters get the room that is left under it
   const boardW=Math.min(640,W-(W<700&&!short?16:132)), fh=Math.round(short?H*.4:Math.min(260,H*.28));
-  const room=floor-(flyTop+birdH-hang+boardH+6)-barH-18, tall=Math.max(-standOf('hero')[1],foe?-standOf(foe)[1]:0);
-  const hs=Math.round(Math.max(80,Math.min(W*.47,WORD?room/tall*boxOf('hero')[3]:(floor-(short?120:200))*.62,290)));   // the hero's height on screen
-  const unit=hs/boxOf('hero')[3];
-  const spot=id=>{const vb=boxOf(id),w=vb[2]*unit,h=vb[3]*unit,cx=id==='hero'?Math.min(W*.76,W/2+330):Math.max(W*.24,W/2-330);return {w,h,cx,left:cx-w/2,top:floor+vb[1]*unit}};
-  const bar=id=>{const cx=spot(id).cx,w=Math.min(radOf(id)*4*hs,2*Math.min(cx,W-cx)-14,W/2-12);return {w,cx,left:cx-w/2,y:floor+standOf(id)[1]*unit-barH-12}};
-  const geo=useRef({});geo.current={foe,hs,floor,spot,W,bar};
+  // the worlds' duel: the child has one height on a screen, whatever the question is; the boss is 1, 1.25 or 1.5 of it (a hat counts as half: the same as scaleOf in components/worlds/areaArt.ts)
+  const kidH=WORD&&wordKidH(W,H,short);
+  const hs=WORD?Math.round(kidH/-plainHero()[1]*boxOf('hero')[3]):Math.round(Math.max(80,Math.min(W*.47,(floor-(short?120:200))*.62,290)));   // the hero's height on screen
+  const unitOf=id=>WORD&&id!=='hero'?kidH*BOSS[LEVEL-1]*2/-(standOf(id)[1]+plainHero()[1]):hs/boxOf('hero')[3], sizeOf=id=>WORD&&id!=='hero'?unitOf(id)*boxOf('hero')[3]:hs;   // sizeOf: the size the spells are drawn in
+  const headOf=id=>floor+standOf(id)[1]*unitOf(id);
+  const spot=id=>{const u=unitOf(id),vb=boxOf(id),w=vb[2]*u,h=vb[3]*u,cx=id==='hero'?Math.min(W*.76,W/2+330):Math.max(W*.24,W/2-330);return {w,h,cx,left:cx-w/2,top:floor+vb[1]*u}};
+  const bar=id=>{const cx=spot(id).cx,w=Math.min(radOf(id)*4*sizeOf(id),2*Math.min(cx,W-cx)-14,W/2-12);return {w,cx,left:cx-w/2,y:headOf(id)-barH-12}};
+  const geo=useRef({});geo.current={foe,sizeOf,floor,spot,W,bar};
 
   /* the points of a fighter that the spells use */
   function body(who){
-    const g=geo.current, id=who==='hero'?'hero':g.foe, sp=g.spot(id), s=g.hs, dir=who==='hero'?-1:1, x=sp.cx, f=g.floor, edge=s*radOf(id), tall=s*(id==='giantess'?1.2:1);
+    const g=geo.current, id=who==='hero'?'hero':g.foe, sp=g.spot(id), s=g.sizeOf(id), dir=who==='hero'?-1:1, x=sp.cx, f=g.floor, edge=s*radOf(id), tall=s*(id==='giantess'?1.2:1);
     return {s,dir,floor:f,x,edge,hand:[x+dir*s*.58,f-tall*.44],over:[x,f-tall*1.12],mid:[x,f-tall*.45],top:[x,f-tall],foot:[x+dir*s*.3,f]};
   }
   const ref=who=>who==='hero'?heroRef:foeRef;
@@ -609,7 +617,7 @@ function App(){
   const eyesOf=who=>{const q=eyePts(who==='hero'?'hero':geo.current.foe).map(v=>toScreen(who,v));return q.length?q:[body(who).hand]};
   const toScreen=(who,v)=>{const g=geo.current,id=who==='hero'?'hero':g.foe,sp=g.spot(id),vb=boxOf(id),u=sp.w/vb[2],[dx,dy]=shift(who);return [sp.left+dx+(v[0]-vb[0])*u,sp.top+dy+(v[1]-vb[1])*u]};
   const tipOf=who=>{const id=who==='hero'?'hero':geo.current.foe,v=holds(id)&&tipPt(id);return v?toScreen(who,v):null};
-  function move(who,kind){const el=ref(who).current;if(!el)return;const s=geo.current.hs;
+  function move(who,kind){const el=ref(who).current;if(!el)return;const s=geo.current.sizeOf(who==='hero'?'hero':geo.current.foe);
     const out=who==='hero'?1:-1;const K={hit:[{translate:'0 0'},{translate:`${out*18}px 0`,rotate:`${out*9}deg`,filter:'brightness(1.6)'},{translate:'0 0',rotate:'0deg',filter:'none'}],
       float:[{translate:'0 0'},{translate:`0 ${-s*.45}px`,rotate:'-10deg'}],
       spin:[{translate:'0 0'},{translate:`${s*.04}px ${-s*LIFT}px`,offset:.24},...[-.05,.05,-.05,.05].map((x,i)=>({translate:`${x*s}px ${-s*(LIFT+(i%2?.03:-.02))}px`,offset:.42+i*.18})),{translate:`0 ${-s*LIFT}px`}],
@@ -626,7 +634,7 @@ function App(){
   }
   /* a spell that hits: the fighter flies back in an arc, lands, gets up and walks back to the place. up = how high it already is */
   async function knock(who,run,up=0){
-    const el=ref(who).current,sh=(who==='hero'?heroSh:foeSh).current,{hs:s,W:w,spot:sp,foe:f}=geo.current,out=who==='hero'?1:-1,cx=sp(who==='hero'?'hero':f).cx;
+    const el=ref(who).current,sh=(who==='hero'?heroSh:foeSh).current,{sizeOf,W:w,spot:sp,foe:f}=geo.current,out=who==='hero'?1:-1,id=who==='hero'?'hero':f,s=sizeOf(id),cx=sp(id).cx;
     const far=out*Math.max(s*.34,Math.min(s*.85,(who==='hero'?w-cx:cx)-s*.42)),T=1500,land=.3,walk=.46;
     setAct(who,{pose:'scared',expression:'surprised'});if(!el)return;
     [el,(who==='hero'?heroBar:foeBar).current].forEach(x=>x&&x.getAnimations().forEach(a=>{if(a.effect.getTiming().fill==='forwards')a.cancel()}));
@@ -653,7 +661,7 @@ function App(){
     const pose=o.cast||val(E.cast,o);setAct(who,{pose,expression:o.from==='face'?'happy':'joy',empty:o.empty});if(pose!=='kick'&&pose!=='bow'&&o.from!=='face')move(who,pose==='jump'?'jump':E.up&&!o.from?'raise':'lunge');
     if(pose==='jump')await wait(300);
     const a=body(who),b=body(tgt),hit=hitOf(o,shieldKind),first=firstOf(o,shieldKind),edge=shieldKind?SHIELD_R[shieldKind]*b.s:b.edge;
-    const fx=cast(o,{get hand(){return tipOf(who)||a.hand},get over(){return tipOf(who)||a.over},wand:!!tipOf(who),eyes:()=>eyesOf(who),edge,shield:shieldKind,foot:a.foot,mid:b.mid,top:b.top,feet:[b.x,b.floor],floor:a.floor,s:a.s,dir:a.dir,move:m=>{if(!shieldKind&&g.run===run)move(tgt,m)},shake});
+    const fx=cast(o,{get hand(){return tipOf(who)||a.hand},get over(){return tipOf(who)||a.over},wand:!!tipOf(who),eyes:()=>eyesOf(who),edge,shield:shieldKind,foot:a.foot,mid:b.mid,top:b.top,feet:[b.x,b.floor],floor:a.floor,s:Math.max(a.s,b.s),dir:a.dir,move:m=>{if(!shieldKind&&g.run===run)move(tgt,m)},shake});
     if(shieldKind){const t=Math.max(0,first-450);await wait(t);if(g.run!==run)return false;setAct(tgt,{pose:'push',expression:'happy'});shield(shieldKind,b,hit-t+850);await wait(hit-t)}
     else await wait(hit);
     if(g.run!==run)return false;
@@ -708,7 +716,7 @@ function App(){
     setAnsOn(true);sfx.hop(1);await wait(250);if(g.run!==run)return;g.busy=false;setBusy(false);if(WORD&&READS)read(g.q.say||g.q.text)}
   /* a fighter comes in: walks from its side of the screen, lands from above, or appears in a puff of its colours */
   async function enter(who,run){
-    const {hs:s,W:w,spot:sp,foe:f,floor:fl}=geo.current,id=who==='hero'?'hero':f,p=sp(id),el=ref(who).current,sh=(who==='hero'?heroSh:foeSh).current,kind=who==='hero'?'walk':ENTER[id]||'walk';if(!el)return;
+    const {sizeOf,W:w,spot:sp,foe:f,floor:fl}=geo.current,id=who==='hero'?'hero':f,s=sizeOf(id),p=sp(id),el=ref(who).current,sh=(who==='hero'?heroSh:foeSh).current,kind=who==='hero'?'walk':ENTER[id]||'walk';if(!el)return;
     const cols=LP.heroColors(who==='hero'?LOOK:LP.cast[id].look);
     if(kind==='puff'){for(let i=0;i<3;i++){burst(p.cx,fl-s*.45,cols,10,1.2);sfx.tap();await wait(170);if(G.current.run!==run)return}}
     setHere(x=>({...x,[who]:true}));
@@ -726,7 +734,7 @@ function App(){
   }
   /* the rival is out of power: bursts into pieces in its colours, the child cheers */
   async function ko(run){
-    if(WORD){const g=G.current;g.passed=g.stars<MAX_STARS&&g.stats.first>=PASS;if(g.passed)g.stars++;finish()}   // a whole fight: the result is kept already, also if the child leaves now
+    if(WORD)finish();   // a whole fight: the result is kept already, also if the child leaves now
     const b=body('foe'),look=LP.cast[foe].look;G.current.q=null;setQ(null);setSign(false);
     if(G.current.up)setAct('foe',{pose:'scared',expression:'surprised',spin:true});else move('foe','spin');sfx.charge();await wait(900);if(G.current.run!==run)return;
     setGone(true);sfx.pop();const cols=LP.heroColors(look);burst(b.mid[0],b.mid[1]-b.s*LIFT,cols,40,2);burst(b.mid[0],b.top[1]-b.s*LIFT*.8,cols,24,2);
@@ -750,7 +758,7 @@ function App(){
     Object.assign(g,{force:URLQ.get('spell'),bags:{hero:[],foe:[]},stats:{answers:0,correct:0,wrong:0,first:0,asked:[]},q:null,tried:[],busy:true,hot:false,early:null,round:0,up:false,skip:null});setHere({});setFight(false);setSign(false);setAnsOn(false);setTalk(null);setCaption('');
     setEndStage(null);setLidOpen(false);setChestHand(false);doneReq.current=null;log('game_start');
     setGame({n:run,foe:id,bg:WORLDS[URLQ.get('bg')]?URLQ.get('bg'):fresh('bg',AGAINST[id])});setActs({});setGone(false);setHp({hero:100,foe:100});setTried([]);setBusy(true);setQ(null);
-    const ready=Promise.all([warm([...Object.values(FOES[id].spells),...Object.values(heroSpells())]),WORD&&nextQuestions(g.stars).then(list=>{g.qs=list;setQs(list)})]);
+    const ready=Promise.all([warm([...Object.values(FOES[id].spells),...Object.values(heroSpells())]),WORD&&nextQuestions().then(list=>{g.qs=list;setQs(list)})]);
     ready.catch(()=>{if(g.run===run)KP.exit()});   // no questions (the network is down): back to where the child came from
     // the place is empty; the rival comes in and boasts, the child answers, and then the bird brings the first exercise
     const man=MEN.includes(id),boast=LINES[man?'man':'woman'][+fresh('line',['0','1','2','3'])];
@@ -775,15 +783,14 @@ function App(){
   /* a question or its hint: only the voice of the device, never the recordings (KidodoQuestions.speech) */
   function read(text){if(soundOn&&hasTTS)try{speechSynthesis.cancel();const u=KidodoQuestions.speech(text);u.voice=heVoice;u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
   const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){}};
-  const stars=()=>WORD?G.current.stars:starCount(G.current.stats?G.current.stats.wrong:0);
-  function finish(){const s=G.current.stats;if(!doneReq.current)doneReq.current=KP.complete(WORD?{correct:s.first,wrong:CFG.ROUNDS-s.first,passed:G.current.passed,stars:stars(),asked:s.asked}:{answers:s.answers,correct:s.correct,wrong:s.wrong,stars:stars()});return doneReq.current}
+  const stars=()=>WORD?starsFor(G.current.stats?G.current.stats.first:0):starCount(G.current.stats?G.current.stats.wrong:0);
+  function finish(){const s=G.current.stats;if(!doneReq.current)doneReq.current=KP.complete(WORD?{correct:s.first,wrong:CFG.ROUNDS-s.first,stars:stars(),asked:s.asked}:{answers:s.answers,correct:s.correct,wrong:s.wrong,stars:stars()});return doneReq.current}
   async function goNext(){if(leaving)return;setLeaving(true);hush();await finish();KP.next()}
   function toggleMusic(){const v=!musicV;setMusicV(v);window.KidodoMusic&&KidodoMusic.set(v);audio()}
   function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v)hush()}
 
   useEffect(()=>FX.mount(canvas.current,backCanvas.current),[]);
   useEffect(()=>{if(KP.claimCorner)KP.claimCorner();if(KP.onLook)KP.onLook(l=>{LOOK=l;setLookV(n=>n+1)});start();return()=>{G.current.run++;hush()}},[]);
-  useLayoutEffect(()=>{if(!qs.length)return;const list=[...sizer.current.children],o=new ResizeObserver(()=>setBoardH(Math.max(...list.map(x=>x.offsetHeight))));list.forEach(x=>o.observe(x));return()=>o.disconnect()},[qs]);
   useEffect(()=>{const onKey=e=>{const v=q&&(WORD?q.opts[e.key-1]:+e.key);if(q&&q.opts.includes(v))choose(v)};addEventListener('keydown',onKey);return()=>removeEventListener('keydown',onKey)});
   useEffect(()=>{if(!end)return;const n=stars();for(let i=0;i<3;i++)setTimeout(()=>i<n?tone(784+i*196,.3,'sine',.12):tone(260,.15,'triangle',.05),150+i*350)},[end]);
   if(/[?&]debug=1/.test(location.search))window.__duel={hear:(ctx,o,sh)=>{const old=actx;actx=ctx;hitSound(o,sh);actx=old},hitKind,heroSpells,measure:()=>Object.fromEntries(Object.keys(FOES).map(id=>[id,measureBox(id).map(v=>+v.toFixed(2))])),g:G.current,setAct,tipOf,choose,end:()=>endStage,tapChest,SHIELDS,eyesOf,game:()=>game,FX,ENG,FOES,heroSpells,body,cast,move,WORLDS,setGame,put,attack:(who,id,sh)=>{G.current.force=id;return attack(who,5,sh||null,G.current.run)}};
@@ -801,7 +808,7 @@ function App(){
       <canvas ref={backCanvas} className="fxc fxb"/>
       <div ref={heroSh} className="shadow" style={{left:sh.cx-hs*.3,top:floor,width:hs*.6,opacity:here.hero?1:0}}/>
       <div ref={heroRef} className={'who'+(here.hero?'':' out')} style={{left:sh.left,top:sh.top}}><Fighter id="hero" w={sh.w} h={sh.h} dir={-1} act={acts.hero} redraw={lookV}/></div>
-      {sf&&<><div ref={foeSh} className="shadow" style={{left:sf.cx-hs*.3,top:floor,width:hs*.6,opacity:gone||!here.foe?0:1}}/>
+      {sf&&<><div ref={foeSh} className="shadow" style={{left:sf.cx-sizeOf(foe)*.3,top:floor,width:sizeOf(foe)*.6,opacity:gone||!here.foe?0:1}}/>
         <div ref={foeRef} key={game.n+foe} className={'who'+(gone?' gone':here.foe?'':' out')} style={{left:sf.left,top:sf.top}}><Fighter id={foe} w={sf.w} h={sf.h} dir={1} act={acts.foe}/></div></>}
       {endStage&&sf&&(()=>{const cs=Math.round(Math.max(74,Math.min(150,hs*.62)));return <button data-hop="self" ref={chestRef} className={'wchest'+(endStage==='chest'?' idle':'')} aria-label="לפתוח את תיבת האוצר"
         style={{position:'absolute',left:Math.round(sf.cx-cs/2),top:floor+8-cs*CHEST_VB[3]/CHEST_VB[2]}} onClick={tapChest}><Chest open={lidOpen} s={cs}/></button>})()}
@@ -813,12 +820,11 @@ function App(){
       <button data-hop="self" className="iconbtn" aria-label="מוזיקה" aria-pressed={musicV} onClick={toggleMusic}><MusicIcon on={musicV}/></button></>}
     </div>
     {(!KP.embedded||WORD)&&<button data-hop="self" className="iconbtn exit" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
-    {WORD&&<div ref={sizer} className="sizer" aria-hidden="true">{qs.map(x=><Board key={x.key} q={x} w={boardW} fh={fh}/>)}</div>}
     <div className={'flyer'+(WORD?' word':'')+(sign&&!end?'':' off')} style={{top:flyTop}} aria-live={WORD?'polite':undefined}><div className="bob">{foe&&<Bird c={BIRDS[foe]} h={birdH}/>}
       {WORD?<div style={{marginTop:-hang}}>{eq&&<Board q={eq} w={boardW} fh={fh} onSay={()=>read(tried.length?(eq.say||eq.text)+' '+eq.hint:eq.say||eq.text)}/>}</div>:<div className="exer" style={{marginTop:-hang}}>{eq&&<span key={eq.id}>{eq.toks.includes('?')?eq.toks.map((t,i)=>t!=='?'?<span key={i}>{t}</span>:<span key={i} className={solved?'a':'q'}>{solved?eq.ans:'?'}</span>)
       :<>{eq.toks.map((t,i)=><span key={i}>{t}</span>)}<span>=</span><span className={solved?'a':'q'}>{solved?eq.ans:'?'}</span></>}</span>}</div>}</div></div>
     {talk&&foe&&(()=>{const id=talk.who==='hero'?'hero':foe,cx=spot(id).cx,bw=Math.min(W-24,360),est=Math.min(bw,talk.text.length*(W<700?10:13)+34),left=Math.max(12,Math.min(W-12-est,cx-est/2));
-      return <div className="talk" key={talk.text} aria-live="polite" style={{left,width:est,bottom:H-(floor+standOf(id)[1]*unit)+16,'--tx':Math.max(22,Math.min(est-22,cx-left))+'px'}}>{talk.text}</div>})()}
+      return <div className="talk" key={talk.text} aria-live="polite" style={{left,width:est,bottom:H-headOf(id)+16,'--tx':Math.max(22,Math.min(est-22,cx-left))+'px'}}>{talk.text}</div>})()}
     {caption&&<div className="say" aria-live="polite">{caption}</div>}
     {WORD&&q&&tried.length>0&&!busy&&!solved&&<div className="say hint" style={isPic(q.ans)?{bottom:picH+32}:undefined} aria-live="polite">{q.hint}</div>}
     {dmg.map(d=><div key={d.id} className="dmg" style={{left:d.x,top:d.y}}>−{d.n}</div>)}
@@ -829,7 +835,7 @@ function App(){
     {end&&(()=>{const n=stars();return(
       <div className="center endscreen" style={{justifyContent:'flex-start',paddingTop:'max(70px,13dvh)'}}>
         <div className="stars" dir="ltr">{[0,1,2].map(i=><div key={i} className="star" style={{animationDelay:.15+i*.35+'s'}}><StarIcon on={i<n}/></div>)}</div>
-        {WORD&&<p className="endline rise" style={{animationDelay:'.8s'}}>{G.current.passed?n===MAX_STARS?'כוכב שלישי. עכשיו כל הכוכבים אצלכם.':'כוכב חדש. בקרב הבא מחכות שאלות מהרמה הבאה.':n===MAX_STARS?'כל הכוכבים כבר אצלכם.':'עניתם על כל 5 השאלות. כוכב מקבלים כש־4 מהן נכונות בניסיון הראשון.'}</p>}
+        {WORD&&<p className="endline rise" style={{animationDelay:'.8s'}}>{WON[G.current.stats.first]}</p>}
         <div className="rise" style={{marginTop:14,animationDelay:'1s'}}><div ref={KP.coinBadge}/></div>
         <button data-hop="self" className="iconbtn endagain" onClick={start} aria-label="להתחיל מחדש">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg></button>

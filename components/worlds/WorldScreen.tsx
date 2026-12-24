@@ -3,7 +3,7 @@ import { useCallback, useLayoutEffect, useState } from 'react'
 import { fill } from '@/lib/course/content'
 import type { ShopState } from '@/lib/shop/config'
 import { shareLook, type ShopReply } from '@/lib/shop/client'
-import { WORLD_UI, gradeLetter, type Stars, type World } from '@/lib/worlds/content'
+import { WORLD_UI, gradeLetter, type Progress, type World } from '@/lib/worlds/content'
 import { useIdleAct } from '@/components/course/Hero'
 import { HeroCard, HeroStrip, useHeroPose } from '@/components/course/HeroCard'
 import Shop from '@/components/course/Shop'
@@ -17,11 +17,10 @@ import './worlds.css'
  * מסך הכיתה: המפה משמאל, כרטיס הילד מימין ומתחתיו כרטיס המידע של האזור שנבחר.
  * טלפון: פס עליון (דמות, מטבעות, חנות, כיתה), המפה, וכרטיס המידע בתחתית.
  */
-export default function WorldScreen({ world, childId, childName, stars, lastArea, shop, signOutTo, onShop, onGrade, onStart }: {
+export default function WorldScreen({ world, childId, childName, best, played, lastArea, shop, signOutTo, onShop, onGrade, onStart }: Progress & {
   world: World
   childId: string
   childName: string
-  stars: Stars
   /** האזור האחרון ששיחקו בו: המפה נפתחת עליו, והדמות עומדת לידו */
   lastArea?: string
   shop: ShopState
@@ -65,11 +64,11 @@ export default function WorldScreen({ world, childId, childName, stars, lastArea
               {picker}
             </div>
           </HeroCard>
-          <AreaCard world={world} area={area} number={selected + 1} stars={stars} onStart={() => onStart(area.id)} />
+          <AreaCard world={world} area={area} number={selected + 1} best={best} played={played} onStart={() => onStart(area.id)} />
         </div>
         <main className="c-main">
           <section className="c-stage m-stage w-stage">
-            <GradeMap world={world} selected={selected} stars={stars} look={shop.look} home={home} calm={shopOpen} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />
+            <GradeMap world={world} selected={selected} played={played} look={shop.look} home={home} calm={shopOpen} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />
           </section>
         </main>
       </div>

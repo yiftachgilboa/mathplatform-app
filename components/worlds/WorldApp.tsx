@@ -3,19 +3,19 @@ import { useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import type { ShopState } from '@/lib/shop/config'
 import type { ShopReply } from '@/lib/shop/client'
-import { stationsOf, type Answer, type Progress, type World } from '@/lib/worlds/content'
+import { stationsOf, type Answer, type Level, type Progress, type World } from '@/lib/worlds/content'
 import AreaScene from './AreaScene'
 import WorldScreen from './WorldScreen'
 
 /** העולם של כיתה: המפה, והאזור שנכנסו אליו. מי שמציג אותו (/worlds/<כיתה>, /worlds-test) מחליט איפה ההתקדמות נשמרת */
-export default function WorldApp({ world, childId, childName, stars, played, lastArea, shop, signOutTo, onPlayed, onShop, onGrade }: Progress & {
+export default function WorldApp({ world, childId, childName, best, played, lastArea, shop, signOutTo, onPlayed, onShop, onGrade }: Progress & {
   world: World
   childId: string
   childName: string
   lastArea?: string
   shop: ShopState
   signOutTo?: string
-  onPlayed: (stationId: string, answers?: Answer[]) => Promise<number>
+  onPlayed: (stationId: string, level: Level, answers?: Answer[]) => Promise<number>
   onShop: (a: { action: string; box?: string; take?: boolean }) => Promise<ShopReply | null>
   onGrade: (grade: number) => void
 }) {
@@ -31,11 +31,11 @@ export default function WorldApp({ world, childId, childName, stars, played, las
   const exit = () => { if (pushed.current) window.history.back(); else window.history.replaceState(null, '', url()); pushed.current = false }
 
   if (area) return (
-    <AreaScene key={area.id} area={area} stations={stationsOf(world, area)} turn={turn} biome={world.biome} childId={childId} look={shop.look} coins={shop.coins} stars={stars} played={played}
+    <AreaScene key={area.id} area={area} stations={stationsOf(world, area)} turn={turn} biome={world.biome} childId={childId} look={shop.look} coins={shop.coins} best={best} played={played}
       onPlayed={onPlayed} onExit={exit} />
   )
   return (
-    <WorldScreen key={world.grade} world={world} childId={childId} childName={childName} stars={stars} lastArea={last}
+    <WorldScreen key={world.grade} world={world} childId={childId} childName={childName} best={best} played={played} lastArea={last}
       shop={shop} signOutTo={signOutTo} onShop={onShop} onGrade={onGrade} onStart={enter} />
   )
 }

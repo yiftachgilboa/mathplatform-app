@@ -11,9 +11,9 @@ const LOOK = {}
 
 export default function AreaTestPage() {
   const router = useRouter()
-  const { stars, played, coins, onPlayed } = useTestProgress()
+  const { best, played, coins, onPlayed } = useTestProgress()
   return (
-    <AreaScene area={area} stations={stations} turn={turn} biome={world.biome} childId="worlds-test" look={LOOK} coins={coins} stars={stars} played={played}
+    <AreaScene area={area} stations={stations} turn={turn} biome={world.biome} childId="worlds-test" look={LOOK} coins={coins} best={best} played={played}
       onPlayed={onPlayed} onExit={() => router.push('/worlds-test')} />
   )
 }

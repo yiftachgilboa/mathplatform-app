@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import { fill } from '@/lib/course/content'
-import { MAX_STARS, WORLD_UI, starsIn, stationsOf, type Area, type Stars, type World } from '@/lib/worlds/content'
-import StarRow, { Star } from './StarRow'
+import { WORLD_UI, openIn, stationsOf, topStars, type Area, type Progress, type World } from '@/lib/worlds/content'
+import StarRow, { Check } from './StarRow'
 
-/** כרטיס המידע: האזור שנבחר, תתי־הנושאים שלו עם הכוכבים, וכניסה. בטלפון הרשימה נפתחת בכפתור */
-export default function AreaCard({ world, area, number, stars, onStart }: { world: World; area: Area; number: number; stars: Stars; onStart: () => void }) {
+/** כרטיס המידע: האזור שנבחר, תתי־הנושאים שלו עם התוצאה הכי טובה בכל אחד, וכניסה. בטלפון הרשימה נפתחת בכפתור */
+export default function AreaCard({ world, area, number, best, played, onStart }: Progress & { world: World; area: Area; number: number; onStart: () => void }) {
   const [open, setOpen] = useState(false)
-  const sum = starsIn(area, stars), max = area.stations.length * MAX_STARS
+  const n = openIn(area, played), max = area.stations.length
   return (
     <section className="lp-lesson w-card" data-open={open || undefined}>
       <div aria-live="polite">
         <div className="w-cardtop">
           <p className="lp-num">{fill(WORLD_UI.area, { n: number })}</p>
-          <span className="w-sum" role="img" aria-label={fill(WORLD_UI.stars, { n: sum, max })}><bdi dir="ltr">{sum} / {max}</bdi><Star on /></span>
+          <span className="w-sum" role="img" aria-label={fill(WORLD_UI.opened, { n, max })}><bdi dir="ltr">{n} / {max}</bdi><Check /></span>
         </div>
         <h1 className="w-title">{area.name}</h1>
       </div>
@@ -20,7 +20,7 @@ export default function AreaCard({ world, area, number, stars, onStart }: { worl
       <ul className="w-topics" tabIndex={0} aria-label={WORLD_UI.topics}>
         {stationsOf(world, area).map(s => (
           <li key={s.id}><span>{s.name}</span>
-            <StarRow n={stars[s.id]} />
+            {topStars(best, s.id) ? <StarRow n={topStars(best, s.id)} /> : played.includes(s.id) && <span role="img" aria-label={WORLD_UI.played}><Check /></span>}
           </li>
         ))}
       </ul>

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fill } from '@/lib/course/content'
 import type { Look } from '@/lib/shop/config'
-import { WORLD_UI, gradeLetter, isDone, type Stars, type World } from '@/lib/worlds/content'
+import { WORLD_UI, gradeLetter, isDone, type World } from '@/lib/worlds/content'
 import { KID_H, PORTAL_W, SIGN_W, mapLayout } from '@/lib/worlds/mapLayout'
 import { useArt } from '@/components/course/LowPoly'
 import { LiveHero } from '@/components/course/Hero'
@@ -18,11 +18,12 @@ const FLAG_H = 50
 const whole = (name: string) => name.replaceAll('־', '\u2060־\u2060')
 
 /** מפת העולם: שביל עם פורטל, מבנה ושלט לכל אזור. גוללים חופשי. לחיצה בוחרת, ולחיצה נוספת נכנסת */
-export default function GradeMap({ world, selected, stars, look, home, calm, onSelect, onEnter }: {
+export default function GradeMap({ world, selected, played, look, home, calm, onSelect, onEnter }: {
   world: World
   /** מיקום האזור ברשימה */
   selected: number
-  stars: Stars
+  /** אזור שכל המעברים בו נפתחו מקבל דגל */
+  played: string[]
   look: Look
   /** האזור האחרון ששיחקו בו: הדמות עומדת לידו */
   home: number
@@ -40,7 +41,7 @@ export default function GradeMap({ world, selected, stars, look, home, calm, onS
     return () => ro.disconnect()
   }, [])
   const map = useMemo(() => (width ? mapLayout(world.areas.length, width) : null), [width, world])
-  const done = world.areas.map(a => isDone(a, stars)), doneKey = done.map(Number).join('')
+  const done = world.areas.map(a => isDone(a, played)), doneKey = done.map(Number).join('')
 
   // ---- הנוף: תמונות על canvas, קודם מה שמול הילד ---- (אחרי הגלילה הראשונה, שקובעת מה זה)
   const placed = useRef(false)

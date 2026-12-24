@@ -8,7 +8,7 @@ import { useTestProgress } from '@/lib/worlds/testProgress'
 /** זמני: העולם בלי כניסה ובלי שרת, ההתקדמות נשמרת בדפדפן הזה בלבד. להסיר לפני השקה. */
 function World() {
   const [grade, setGrade] = useState(2)
-  const { stars, played, coins, onPlayed, setCoins } = useTestProgress()
+  const { best, played, coins, onPlayed, setCoins } = useTestProgress()
   const [bought, setBought] = useState<ShopState>({ coins: SHOP.startCoins, look: {}, pending: null, gifts: 0, started: true })
   const shop = useMemo(() => ({ ...bought, coins }), [bought, coins])
   const onShop = useCallback(async (a: { action: string; box?: string; take?: boolean }) => {
@@ -17,7 +17,7 @@ function World() {
     return { result, shop: next }
   }, [shop, setCoins])
   return (
-    <WorldApp world={getWorld(grade)!} childId="worlds-test" childName="בודק" stars={stars} played={played} lastArea="g2-area-place"
+    <WorldApp world={getWorld(grade)!} childId="worlds-test" childName="בודק" best={best} played={played} lastArea="g2-area-place"
       shop={shop} onPlayed={onPlayed} onShop={onShop} onGrade={setGrade} />
   )
 }

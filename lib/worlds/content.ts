@@ -25,14 +25,19 @@ export type Area = { id: string; name: string; domain: Domain; stations: string[
 
 /** biome: העולם של הכיתה (LP.biomes) */
 export type World = { grade: number; biome: string; areas: Area[]; stations: Station[] }
-/** כוכבים לפי מזהה התחנה */
-export type Stars = Record<string, number>
+/** שלושת הבוסים שסוגרים כל מעבר. הגודל הוא רמת השאלות: 1 קטן, 2 בינוני, 3 גדול */
+export type Level = 1 | 2 | 3
+export const LEVELS: readonly Level[] = [1, 2, 3]
+/** הגובה של כל בוס ביחס לילד. אותם מספרים בקרב: BOSS ב-practices/magicduel.html */
+export const BOSS_SIZE: Record<Level, number> = { 1: 1, 2: 1.25, 3: 1.5 }
+/** השיא מול כל בוס לפי מזהה התחנה: [קטן, בינוני, גדול], מ-1 עד 3 כוכבים. 0 = עוד לא שיחקו מולו */
+export type Best = Record<string, number[]>
 /** played = התחנות שהמעבר שלהן נפתח */
-export type Progress = { stars: Stars; played: string[] }
+export type Progress = { best: Best; played: string[] }
 /** שאלה אחת בקרב: באיזה ניסיון ענו נכון */
 export type Answer = { id: string; tries: number }
-/** קרב שנגמר. stars = הכוכבים שאיתם הוא התחיל. בלי answers: תחנה בלי שאלות, והמעבר נפתח */
-export type Play = { topicId: string; stars: number; answers: Answer[] }
+/** קרב שנגמר מול אחד הבוסים. בלי answers: תחנה בלי שאלות, והמעבר נפתח */
+export type Play = { topicId: string; level: Level; answers: Answer[] }
 
 export const WORLD_UI = ui
 export const MAX_STARS = 3
@@ -46,14 +51,24 @@ export const getWorld = (grade: number): World | null => WORLDS[grade] ?? null
 /** תחנה לפי המזהה, מכל הכיתות שנבנו */
 export const getStation = (id: string) => Object.values(WORLDS).flatMap(w => w.stations).find(s => s.id === id)
 export const stationsOf = (world: World, area: Area) => area.stations.map(id => world.stations.find(s => s.id === id)!)
-export const starsIn = (area: Area, stars: Stars) => area.stations.reduce((n, id) => n + (stars[id] ?? 0), 0)
 export const hasDuel = (s: Station) => s.games.includes('wordduel')
 export const DUEL_QUESTIONS = 5
-/** עוברים רמה עם 4 תשובות נכונות בניסיון הראשון (PASS ב-practices/magicduel.html) */
-export const passes = (answers: Answer[]) => answers.filter(a => a.tries === 1).length >= 4
-/** אחרי קרב שלם המעבר פתוח בכל תוצאה, ורמה שעברו מוסיפה כוכב. אותו כלל בשרת: record_topic במיגרציה */
-export const afterPlay = ({ stars, played }: Progress, { topicId: id, stars: from, answers }: Play): Progress => ({
-  stars: passes(answers) && from === (stars[id] ?? 0) && from < MAX_STARS ? { ...stars, [id]: from + 1 } : stars,
+/** הכוכבים הם ההצלחה בקרב, לפי מה שנענה נכון בניסיון הראשון: 5 = שלושה, 3 או 4 = שניים, פחות = אחד (starsFor ב-practices/magicduel.html) */
+export function starsFor(answers: Answer[]) {
+  const first = answers.filter(a => a.tries === 1).length
+  return first === DUEL_QUESTIONS ? 3 : first >= 3 ? 2 : 1
+}
+/** אחרי קרב שלם המעבר פתוח בכל תוצאה, והשיא מול אותו בוס רק עולה. אותו כלל במסד: record_duel במיגרציה */
+export const afterPlay = ({ best, played }: Progress, { topicId: id, level, answers }: Play): Progress => ({
+  best: answers.length ? { ...best, [id]: LEVELS.map(l => Math.max(best[id]?.[l - 1] ?? 0, l === level ? starsFor(answers) : 0)) } : best,
   played: played.includes(id) ? played : [...played, id],
 })
-export const isDone = (area: Area, stars: Stars) => starsIn(area, stars) === area.stations.length * MAX_STARS
+/** התוצאה הכי טובה בתחנה, מול איזה בוס שיהיה */
+export const topStars = (best: Best, id: string) => Math.max(0, ...best[id] ?? [])
+export const openIn = (area: Area, played: string[]) => area.stations.filter(id => played.includes(id)).length
+export const isDone = (area: Area, played: string[]) => openIn(area, played) === area.stations.length
+
+/** עד סבב הערות 1 נשמר מספר אחד לתחנה: כמה רמות עברו, כל אחת עם 4 נכונות לפחות. אותה המרה במיגרציה */
+export const fromLevels = (passed: number) => LEVELS.map(l => (l <= passed ? 2 : 0))
+/** קרב שנשמר במכשיר לפני סבב הערות 1 אומר כמה כוכבים היו, ולא מול איזה בוס */
+export const levelOf = (p: { level?: unknown; stars?: unknown }) => (p.level ?? Math.min(3, Number(p.stars) + 1)) as Level
