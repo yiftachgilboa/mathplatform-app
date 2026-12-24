@@ -17,8 +17,8 @@ type GameWindow = Window & { KidodoPause?: { pause: () => void; play: () => void
  * משחק SDK ישן (/games) לא יודע להיטען קפוא: הוא נטען רק ב-Play, ומקבל את אותו קובץ עצירה.
  * ההתנסות מדברת עם העמוד דרך postMessage (kidodo-practice.js): complete / next / exit.
  */
-/** מה שהמשחק מספר בסיום: התנסות — האם התרגיל האחרון נפתר בלי טעות; מבחן — כמה נכונות וכמה טעויות; קרב המילים — כל שאלה ובאיזה ניסיון נענתה */
-export type PracticeResult = { lastOk?: boolean; correct?: number; wrong?: number; asked?: { id: string; tries: number }[] }
+/** מה שהמשחק מספר בסיום: התנסות — האם התרגיל האחרון נפתר בלי טעות; מבחן — כמה נכונות וכמה טעויות; קרב המילים — הרמה שנבחרה, וכל שאלה ובאיזה ניסיון נענתה */
+export type PracticeResult = { lastOk?: boolean; correct?: number; wrong?: number; level?: 1 | 2 | 3; asked?: { id: string; tries: number }[] }
 
 export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, bg = '#fff', full = false, paused = false, autoPlay = false, hold = false, onRunning, onComplete, onNext, onExit, onAnswer, onWeak, onCheck }: {
   /** מתחיל מיד, בלי מסך Play (הלחיצה שפתחה את השלב היא ההתחלה — עמוד הילד) */

@@ -14,7 +14,7 @@ export type Scenery = { flat: { pic: Pic; x: number; y: number }[]; live: Thing[
 
 const SHADOW = '#1d2a10', SHADOW_A = .26
 /** כמה הקרקע נמשכת מתחת לחלון: המצלמה יורדת כשהחלון של הדמות פתוח */
-export const BELOW = 280
+export const BELOW = 200
 
 export function picture(LP: any, obj: any, k: number, ground = true): Pic {
   const cam = LP.camera({ a: TILT }), list = LP.facets(obj, cam), b = LP.bounds(list)
@@ -179,8 +179,5 @@ export function frameOf(LP: any, obj: any, k: number) {
   const cam = LP.camera({ a: TILT }), b = LP.bounds(LP.facets(obj, cam)), vb = [b.x - 4, b.y - 4, b.w + 8, b.h + 8]
   return { vb, w: vb[2] * k, h: vb[3] * k, left: vb[0] * k, top: vb[1] * k, shadow: `<g fill="${SHADOW}" opacity="${SHADOW_A}">${LP.castShadow(obj, shadowCam(cam))}</g>` }
 }
-/** יחידות עולם ליחידת ספרייה, לדמות בגובה h ליד הילד. כובע נחשב חצי: בלי זה הקוסם ענק, ועם כולו הגוף שלו קטן מהילד. אותו כלל בקרב (unitOf ב-practices/magicduel.html) */
-export function scaleOf(LP: any, make: (p: any) => any, h: number) {
-  const tall = (m: (p: any) => any) => LP.bounds(LP.facets(m({ pose: 'stand', t: 0 }), LP.camera({ a: TILT }))).h
-  return 2 * h / (tall(make) + tall(p => LP.hero({}, { size: 100, ...p })))
-}
+/** יחידות עולם ליחידת ספרייה: הילד בגובה h */
+export const heroScale = (LP: any, h: number) => h / LP.bounds(LP.facets(LP.hero({}, { size: 100, pose: 'stand', t: 0 }), LP.camera({ a: TILT }))).h

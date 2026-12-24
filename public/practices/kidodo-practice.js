@@ -744,7 +744,8 @@
 
   /* the coins earned, on every end screen: a coin and +N, counting up. 0 = today's coins were already taken */
   var earned = null, collected = null   // collected: a game where the child gathers coins (complete({coins})) is paid what it gathered
-  function fallback() { return topic ? Number(p.get('coins')) || 0 : reward() }   // a duel of the worlds: what is written next to the boss
+  var prize = 0   // a duel of the worlds: what is written on the chest of the level (complete({prize}))
+  function fallback() { return topic ? prize : reward() }
   var COIN = '<svg width="38" height="38" viewBox="0 0 24 24" style="display:block"><polygon points="12,1 17.5,2.5 21.5,6.5 23,12 21.5,17.5 17.5,21.5 12,23 6.5,21.5 2.5,17.5 1,12 2.5,6.5 6.5,2.5" fill="#cf981b"/><polygon points="12,3.6 18,6 20.4,12 18,18 12,20.4 6,18 3.6,12 6,6" fill="#f1c43e"/><polygon points="12,3.6 18,6 20.4,12 12,12" fill="#fff0a0"/><polygon points="3.6,12 12,12 12,20.4 6,18" fill="#e0ae2c"/></svg>'
   // the art library's coin (as in the games) when the page has the library; otherwise a flat coin
   function coinArt() {
@@ -793,6 +794,7 @@
     },
     complete: function (extra) {
       if (extra && extra.coins != null && isFinite(extra.coins)) collected = Math.max(0, Math.min(100, Math.round(extra.coins)))
+      prize = extra && extra.prize || 0
       // stage 5 = a test that is a game: its score goes to the test route (pass / mastery), like the question test
       var x = extra || {}, isTest = STAGE === 5 && !platformGame
       var r = platformGame ? platformOver(extra) : isTest ? post('/api/course/test', { correct: Number(x.correct) || 0, total: (Number(x.correct) || 0) + (Number(x.wrong) || 0) }) : post('/api/course/progress', extra)
@@ -800,7 +802,7 @@
         window.addEventListener('message', function (e) { if (e.source === window.parent && e.origin === location.origin && e.data && e.data.kidodo === 'earned') res(Number(e.data.coins) || 0) })
       })
       else earned = (r.full || r).then(function (j) { return j && typeof j.coins === 'number' ? j.coins : fallback() })
-      if (embedded) r.then(function (j) { tell('complete', isTest || topic ? { passed: j && typeof j.passed === 'boolean' ? j.passed : !!x.passed, correct: Number(x.correct) || 0, wrong: Number(x.wrong) || 0, asked: x.asked } : lastOk == null ? null : { lastOk: lastOk }) })
+      if (embedded) r.then(function (j) { tell('complete', isTest || topic ? { passed: j && typeof j.passed === 'boolean' ? j.passed : !!x.passed, correct: Number(x.correct) || 0, wrong: Number(x.wrong) || 0, asked: x.asked, level: x.level } : lastOk == null ? null : { lastOk: lastOk }) })
       return r
     },
     next: function () { if (embedded) tell('next'); else location.replace(courseUrl(STAGE + 1)) },

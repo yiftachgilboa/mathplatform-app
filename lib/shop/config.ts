@@ -44,7 +44,7 @@ export const repeatsPerDay = (kind: RewardKind) => REWARDS[kind].repeatPerDay
 const middle = (kind: RewardKind) => Math.round((rewardRange(kind)[0] + rewardRange(kind)[1]) / 2)
 /** מטבעות לסיום תרגול — אמצע הטווח (מוצג במשחק רק כשהשרת לא ענה בזמן) */
 export const practiceReward = middle('practice')
-/** מטבעות לקרב בעולמות: הבוס הקטן נותן כמו משחק במתיקה, הבינוני פי 2 והגדול פי 3. סכום קבוע, כי הוא כתוב ליד הבוס */
+/** מטבעות לקרב בעולמות: רמה 1 נותנת כמו משחק במתיקה, 2 פי 2 ו-3 פי 3. סכום קבוע, כי הוא כתוב על התיבה של הרמה */
 export const duelCoins = (level: number) => level * middle('platformGame')
 /** מטבעות לשלב, לפי מספרו (2 התנסות, 3 תרגול, 4 העשרה) */
 export const stageRewards = { 2: middle('interactive'), 3: practiceReward, 4: middle('enrichment') }

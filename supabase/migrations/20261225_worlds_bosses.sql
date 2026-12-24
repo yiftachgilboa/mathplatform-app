@@ -1,5 +1,5 @@
 -- ============================================================
--- העולמות של MATHPLATFORM: שלושה בוסים בכל מעבר, והתוצאה הכי טובה מול כל אחד
+-- העולמות של MATHPLATFORM: שלוש רמות בכל קרב, והתוצאה הכי טובה בכל אחת
 -- ============================================================
 -- הרץ ב-Supabase SQL Editor. הקובץ הזה לבדו מספיק, בין אם 20261224_worlds.sql כבר הורץ ובין אם לא.
 -- אפשר להריץ שוב בבטחה, וגם אם הקובץ הקודם יורץ אחריו שום דבר לא נשבר. לא מוחק שורות.
@@ -31,12 +31,12 @@ CREATE TABLE IF NOT EXISTS public.topic_answers (
   UNIQUE (child_id, round_id, question_id)
 );
 
--- השיא מול הבוס הקטן, הבינוני והגדול. 0 = עוד לא שיחקו מולו
+-- השיא ברמה הקלה, הבינונית והקשה. 0 = עוד לא שיחקו בה
 ALTER TABLE public.topic_progress
   ADD COLUMN IF NOT EXISTS best_1 int NOT NULL DEFAULT 0 CHECK (best_1 BETWEEN 0 AND 3),
   ADD COLUMN IF NOT EXISTS best_2 int NOT NULL DEFAULT 0 CHECK (best_2 BETWEEN 0 AND 3),
   ADD COLUMN IF NOT EXISTS best_3 int NOT NULL DEFAULT 0 CHECK (best_3 BETWEEN 0 AND 3);
--- מול איזה בוס נענתה השאלה. ריק = לפני שהיו בוסים
+-- באיזו רמה נענתה השאלה. ריק = לפני שבחרו רמה
 ALTER TABLE public.topic_answers
   ADD COLUMN IF NOT EXISTS level int CHECK (level BETWEEN 1 AND 3);
 
@@ -69,7 +69,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.topic_progress, public.topic_answ
 
 -- ============================================================
 -- קרב שנגמר, או מעבר שנפתח בלי קרב (p_answers ריק): הכול נרשם יחד או לא נרשם בכלל.
--- p_level = הבוס, p_stars = הכוכבים בקרב הזה. השיא מול אותו בוס רק עולה.
+-- p_level = הרמה, p_stars = הכוכבים בקרב הזה. השיא באותה רמה רק עולה.
 -- מחזיר { fresh, best: [קטן, בינוני, גדול] }. fresh = קרב שנרשם עכשיו לראשונה (רק עליו משלמים מטבעות).
 -- ============================================================
 CREATE OR REPLACE FUNCTION public.record_duel(

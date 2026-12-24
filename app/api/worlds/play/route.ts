@@ -4,7 +4,7 @@ import { authorizeLearner, cleanPlay, recordPlay } from '@/lib/worlds/server'
 
 /**
  * POST { childId, topicId, roundId, level, answers: [{ id, tries }] } → { saved, best, coins, shop }
- * קרב שנגמר בעולמות. level = הבוס, והשרת מחשב ממנו את המטבעות ומהתשובות את הכוכבים.
+ * קרב שנגמר בעולמות. level = הרמה שנבחרה, והשרת מחשב ממנו את המטבעות ומהתשובות את הכוכבים.
  * בטוח לשלוח שוב: אותו roundId לא משנה כוכבים ולא מוסיף מטבעות. תקרה יומית: rewardDuel.
  * saved: false = הטבלאות עוד לא קיימות, או תקלה. הדפדפן שומר את הקרב ושולח שוב.
  */

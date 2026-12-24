@@ -73,7 +73,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .ask .rep{float:right;margin-left:10px;pointer-events:auto}
 .ask .fig{clear:both;max-width:480px;margin:0 auto;padding-top:4px}
 .ask .fig svg{max-height:var(--fh)}
-.flyer.word.off{translate:0 -110%}
+.flyer.word.off{translate:0 calc(-100% - 30px)}
 .word .bob{animation:none}
 .side.row{flex-direction:row}
 .answers.word{gap:8px;padding:0 12px}
@@ -84,6 +84,22 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .pic i{display:block;height:100%;border-radius:14px;background:#fff;overflow:hidden}
 .pic svg{height:100%}
 .say.hint{top:auto;left:12px;right:12px;bottom:100px;font-size:17px}
+/* the levels: a card for each, with its stars and its treasure */
+.levels{position:absolute;left:0;right:0;z-index:40;display:flex;justify-content:center;gap:8px;padding:0 10px}
+.lvl{flex:1;max-width:210px;padding:0 5px 5px;border-radius:22px;background:var(--c);box-shadow:0 6px 0 var(--d);display:flex;flex-direction:column;animation:lvlIn .45s cubic-bezier(.3,1.5,.5,1) var(--i) both}
+@keyframes lvlIn{from{transform:scale(.4);opacity:0}}
+.lvl:active{translate:0 4px;box-shadow:0 2px 0 var(--d)}
+.lvl:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.lvl b{font-weight:500;font-size:20px;line-height:1.2;padding:7px 0 6px;color:var(--t)}
+.lvl .in{flex:1;background:#FFFEFA;border-radius:14px;padding:10px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.ls{display:flex;gap:2px}
+.ls svg{width:27px;height:26px}
+.lc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+/* the prize: an ellipse on the front of the chest */
+.lc i{position:relative;margin-top:-20px;min-width:62px;padding:4px 12px;border-radius:50%;background:#FFF0B8;border:2px solid #E9A913;color:#9B6A00;font-style:normal;font-weight:500;font-size:20px;line-height:1.2;text-align:center}
+@media(min-width:700px){.levels{gap:14px}.lvl{max-width:140px}}
+@media(min-width:700px) and (min-height:760px){.levels{gap:20px}.lvl{max-width:210px;padding:0 8px 8px}.lvl b{font-size:26px;padding:10px 0 9px}.lvl .in{padding:16px 8px 18px;gap:16px}.ls svg{width:42px;height:40px}.lc i{font-size:28px;min-width:92px;margin-top:-28px}}
+@media(max-height:500px){.levels{gap:12px;padding:0 66px}.lvl{max-width:150px}.lvl b{font-size:17px;padding:3px 0}.lvl .in{padding:5px 4px 6px;gap:4px}.ls svg{width:22px;height:21px}.lc i{font-size:17px;min-width:54px;padding:1px 8px;margin-top:-16px}}
 .endline{font-size:21px;font-weight:500;line-height:1.35;max-width:420px;text-wrap:balance}
 @media(min-width:700px){.exer.ask{font-size:24px;padding:12px 20px}.say.hint{bottom:112px;font-size:21px}}
 @media(max-height:500px){.exer{font-size:26px;padding:3px 14px;min-width:150px;border-width:4px}.say{top:92px;font-size:16px}.talk{font-size:16px;padding:7px 12px}.hpbar{height:12px}.answers{bottom:8px}.ans{height:52px;font-size:28px}.exer.ask{display:flex;align-items:center;gap:12px;font-size:17px;padding:6px 12px}.ask>*{flex:1}.say.hint{bottom:68px;font-size:15px}}
@@ -114,7 +130,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .endbtn:disabled{opacity:.6}
 .endbtn.next{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%2372c09a%22 stroke=%22%2372c09a%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%235db78c%22 stroke=%22%235db78c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23288c5c%22 stroke=%22%23288c5c%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%23257f53%22 stroke=%22%23257f53%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%2322774e%22 stroke=%22%2322774e%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%232c9965%22 stroke=%22%232c9965%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%234cb080%22 stroke=%22%234cb080%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%2361b98f%22 stroke=%22%2361b98f%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%232fa36b%22/%3E%3C/svg%3E")}
 .endbtn.again{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E%3Cpolygon points=%2212,0 88,0 74,19 26,19%22 fill=%22%237b9dea%22 stroke=%22%237b9dea%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,0 100,12 81,26 74,19%22 fill=%22%23688fe7%22 stroke=%22%23688fe7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,12 100,88 81,74 81,26%22 fill=%22%23345fc1%22 stroke=%22%23345fc1%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%22100,88 88,100 74,81 81,74%22 fill=%22%233057af%22 stroke=%22%233057af%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2288,100 12,100 26,81 74,81%22 fill=%22%232d51a4%22 stroke=%22%232d51a4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2212,100 0,88 19,74 26,81%22 fill=%22%233968d3%22 stroke=%22%233968d3%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,88 0,12 19,26 19,74%22 fill=%22%235883e4%22 stroke=%22%235883e4%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%220,12 12,0 26,19 19,26%22 fill=%22%236c92e7%22 stroke=%22%236c92e7%22 stroke-width=%22.6%22/%3E%3Cpolygon points=%2226,19 74,19 81,26 81,74 74,81 26,81 19,74 19,26%22 fill=%22%233D6FE0%22/%3E%3C/svg%3E")}
-@media(prefers-reduced-motion:reduce){.cloud,.wchest.idle .chest{animation:none}}
+@media(prefers-reduced-motion:reduce){.cloud,.wchest.idle .chest,.lvl{animation:none}}
 
 
 </style>
@@ -154,21 +170,24 @@ function addQ(i){
 }
 const makeQ=i=>({...(EX_KEY?window.KidodoExercises.ask(i,EX_KEY):addQ(i)),id:Math.random()});
 /* wordduel.html = the duel of the worlds (docs/worlds/README.md): the same fight, with the word questions of a topic instead of exercises.
-   ?topicId= the topic, ?level= the boss the child chose (1 small, 2 medium, 3 big) = the level of the questions, ?foe= its character, ?coins= what it pays (kidodo-practice.js). For a check: ?fig=0 = without the drawings, ?ask=<five ids> = these questions */
-const WORD=/wordduel/.test(location.pathname), TOPIC=URLQ.get('topicId')||'', LEVEL=Math.max(1,Math.min(3,+URLQ.get('level')||1));
-/* the size of each boss next to the child (the same as BOSS_SIZE in lib/worlds/content.ts), and the stars = how many were right at the first try (starsFor there) */
-const BOSS=[1,1.25,1.5], starsFor=first=>first===CFG.ROUNDS?3:first>=3?2:1;
+   ?topicId= the topic, ?foe= the rival, ?best=0,2,3 the stars the child has at each level, ?coins=40,80,120 what each level pays. The child chooses the level at the start. For a check: ?level=1..3 = without the choice, ?fig=0 = without the drawings, ?ask=<five ids> = these questions */
+const WORD=/wordduel/.test(location.pathname), TOPIC=URLQ.get('topicId')||'', nums=k=>(URLQ.get(k)||'').split(',').map(Number), PAYS=nums('coins');
+/* the stars = how many were right at the first try (the same as starsFor in lib/worlds/content.ts) */
+const starsFor=first=>first===CFG.ROUNDS?3:first>=3?2:1;
 const READS=/^g[12]-/.test(TOPIC);   // the young ones hear the question without asking
 const ASKED='kidodo-asked-'+TOPIC+'-'+(URLQ.get('childId')||'anon');
 const asked=()=>{try{return JSON.parse(localStorage.getItem(ASKED))||[]}catch(e){return []}};
 let bank=null;
-async function nextQuestions(){
+async function loadBank(){
   const js=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
   if(!bank)[bank]=await Promise.all([fetch(`/practices/questions/${encodeURIComponent(TOPIC)}.json`).then(r=>r.json()),js('/practices/kidodo-questions.js'),js('/practices/kidodo-figures.js')]);
-  const five=URLQ.get('ask')?URLQ.get('ask').split(',').map(id=>({...KidodoQuestions.make(bank.questions.find(q=>q.id===id)),key:id})):KidodoQuestions.round(bank.questions,LEVEL,asked());
+}
+function nextQuestions(level){
+  const five=URLQ.get('ask')?URLQ.get('ask').split(',').map(id=>({...KidodoQuestions.make(bank.questions.find(q=>q.id===id)),key:id})):KidodoQuestions.round(bank.questions,level,asked());
   return five.map(m=>({...m,figure:URLQ.get('fig')==='0'?null:m.figure,toks:[m.text],ans:m.answer,opts:m.choices}));
 }
 const BTN=[['#EF5C55','#A8322C'],['#F2B705','#A87C00'],['#2EB6EA','#1478A8']];
+const LEVELS=[{name:'קל',c:['#23866E','#1B6655']},{name:'בינוני',c:BTN[1],ink:'#33373b'},{name:'קשה',c:BTN[0]}];   // a name and not only a colour: not every child tells green from red
 
 /* ---------- drawing helpers of the art library ---------- */
 LP.useTheme('day');
@@ -563,8 +582,7 @@ const isPic=v=>!!v&&typeof v==='object';   // an answer that is a drawing (kidod
 const wordSize=q=>{const n=Math.max(...q.opts.map(v=>String(v).length));return n<5?30:n<8?22:17};
 /* the worlds' duel: what happened in the fight, by how many were right at the first try */
 const WON=['ניצחתם בקרב ועניתם על כל 5 השאלות.','ניצחתם בקרב. על שאלה אחת עניתם נכון כבר בניסיון הראשון.',...[2,3,4].map(n=>`ניצחתם בקרב. על ${n} מתוך 5 שאלות עניתם נכון כבר בניסיון הראשון.`),'ניצחתם בקרב. על כל 5 השאלות עניתם נכון בניסיון הראשון.'];
-/* the height of a child without a hat, in px. The biggest boss (1.5) and its power bar fit under the tallest board there is:
-   on a phone three lines and a drawing. A hat of the child goes on top of it, and there is room, as the boss is taller */
+/* the height of a child without a hat, in px: with a hat and the power bar it still fits under the tallest board there is (on a phone: three lines and a drawing) */
 let plain=null;const plainHero=()=>plain||(plain=lpBox([LP.hero({},{size:100,pose:'stand',t:0,rot:-TURN})],A_OBJ,0,0));
 const wordKidH=(W,H,short)=>Math.round(short?H*.17:Math.max(60,W<700?Math.min(110,H*.43-179):Math.min(130,H*.39-165)));
 /* the board of the worlds' duel. fh: the most height the drawing may take */
@@ -583,8 +601,8 @@ function App(){
   const [lidOpen,setLidOpen]=useState(false),[chestHand,setChestHand]=useState(false),chestRef=useRef(null);
   const [caption,setCaption]=useState(''),[leaving,setLeaving]=useState(false),[lookV,setLookV]=useState(0);
   const [sound,setSound]=useState(true),[musicV,setMusicV]=useState(true);
-  const [qs,setQs]=useState([]);   // the worlds' duel: its five questions
-  const G=useRef({run:0,used:{}}), canvas=useRef(null), backCanvas=useRef(null), heroRef=useRef(null), foeRef=useRef(null), heroSh=useRef(null), foeSh=useRef(null), heroBar=useRef(null), foeBar=useRef(null), doneReq=useRef(null);
+  const [qs,setQs]=useState([]),[picking,setPicking]=useState(false),[choosing,setChoosing]=useState(false),[best,setBest]=useState(()=>nums('best'));   // the worlds' duel: its five questions; picking = the rival stands in the middle, choosing = the three levels are on the screen; best = the stars at each level
+  const G=useRef({run:0,used:{},level:+URLQ.get('level')||0}), canvas=useRef(null), backCanvas=useRef(null), heroRef=useRef(null), foeRef=useRef(null), heroSh=useRef(null), foeSh=useRef(null), heroBar=useRef(null), foeBar=useRef(null), doneReq=useRef(null);
   const setAct=(who,a)=>setActs(x=>({...x,[who]:a}));
   const foe=game&&game.foe;
   const W=size.w,H=size.h, short=H<500;
@@ -592,12 +610,12 @@ function App(){
   const floor=Math.round(H-Math.max(short?70:112,short?0:H*.17,pics?picH+(short?14:44):0));
   const barH=short?12:W<700?18:20, birdH=WORD?(short?34:W<700?48:72):short?48:W<700?78:100, hang=short?5:9, flyTop=WORD&&W<700&&!short?16:4;   // on a phone the board hangs under the row of buttons
   const boardW=Math.min(640,W-(W<700&&!short?16:132)), fh=Math.round(short?H*.4:Math.min(260,H*.28));
-  // the worlds' duel: the child has one height on a screen, whatever the question is; the boss is 1, 1.25 or 1.5 of it (a hat counts as half: the same as scaleOf in components/worlds/areaArt.ts)
+  // the worlds' duel: the child has one height on a screen, whatever the question and the level are, and the rival is as tall (a hat counts as half, or the body of the wizard is smaller than the child)
   const kidH=WORD&&wordKidH(W,H,short);
   const hs=WORD?Math.round(kidH/-plainHero()[1]*boxOf('hero')[3]):Math.round(Math.max(80,Math.min(W*.47,(floor-(short?120:200))*.62,290)));   // the hero's height on screen
-  const unitOf=id=>WORD&&id!=='hero'?kidH*BOSS[LEVEL-1]*2/-(standOf(id)[1]+plainHero()[1]):hs/boxOf('hero')[3], sizeOf=id=>WORD&&id!=='hero'?unitOf(id)*boxOf('hero')[3]:hs;   // sizeOf: the size the spells are drawn in
+  const unitOf=id=>WORD&&id!=='hero'?kidH*2/-(standOf(id)[1]+plainHero()[1]):hs/boxOf('hero')[3], sizeOf=id=>WORD&&id!=='hero'?unitOf(id)*boxOf('hero')[3]:hs;   // sizeOf: the size the spells are drawn in
   const headOf=id=>floor+standOf(id)[1]*unitOf(id);
-  const spot=id=>{const u=unitOf(id),vb=boxOf(id),w=vb[2]*u,h=vb[3]*u,cx=id==='hero'?Math.min(W*.76,W/2+330):Math.max(W*.24,W/2-330);return {w,h,cx,left:cx-w/2,top:floor+vb[1]*u}};
+  const spot=id=>{const u=unitOf(id),vb=boxOf(id),w=vb[2]*u,h=vb[3]*u,cx=id==='hero'?Math.min(W*.76,W/2+330):picking?W/2:Math.max(W*.24,W/2-330);return {w,h,cx,left:cx-w/2,top:floor+vb[1]*u}};
   const bar=id=>{const cx=spot(id).cx,w=Math.min(radOf(id)*4*sizeOf(id),2*Math.min(cx,W-cx)-14,W/2-12);return {w,cx,left:cx-w/2,y:headOf(id)-barH-12}};
   const geo=useRef({});geo.current={foe,sizeOf,floor,spot,W,bar};
 
@@ -734,7 +752,7 @@ function App(){
   }
   /* the rival is out of power: bursts into pieces in its colours, the child cheers */
   async function ko(run){
-    if(WORD)finish();   // a whole fight: the result is kept already, also if the child leaves now
+    if(WORD){finish();const n=stars(),l=G.current.level-1;setBest(b=>[0,1,2].map(i=>i===l?Math.max(b[i]||0,n):b[i]||0))}   // a whole fight: the result is kept already, also if the child leaves now
     const b=body('foe'),look=LP.cast[foe].look;G.current.q=null;setQ(null);setSign(false);
     if(G.current.up)setAct('foe',{pose:'scared',expression:'surprised',spin:true});else move('foe','spin');sfx.charge();await wait(900);if(G.current.run!==run)return;
     setGone(true);sfx.pop();const cols=LP.heroColors(look);burst(b.mid[0],b.mid[1]-b.s*LIFT,cols,40,2);burst(b.mid[0],b.top[1]-b.s*LIFT*.8,cols,24,2);
@@ -753,16 +771,29 @@ function App(){
     const t0=performance.now(),el=chestRef.current,iv=setInterval(()=>{coinBurst(el,9);if(Math.random()<.5)sfx.coin();if(performance.now()-t0>3000)clearInterval(iv)},200);
     finish();setTimeout(()=>{clearInterval(iv);if(G.current.run!==run)return;setAct('hero',null);setEndStage('done')},3200);
   }
+  /* the worlds' duel: the rival asks which level, and waits. Then it goes to its place on the side */
+  async function chooseLevel(run){
+    const g=G.current,text='איזו רמה אתם רוצים?';
+    setTalk({who:'foe',text});setChoosing(true);sfx.hop(1);setAct('foe',{pose:'wave',expression:'joy'});read(text);setTimeout(()=>{if(g.run===run&&g.pick)setAct('foe',null)},1600);
+    await new Promise(r=>{g.pick=r});if(g.run!==run)return;
+    const el=foeRef.current,from=spotOf(el);ReactDOM.flushSync(()=>{setChoosing(false);setTalk(null);setPicking(false)});   // at once, so that the rival is not seen on the side before it walks there
+    const o={duration:700,easing:'ease-in-out'},K=[{translate:from-spotOf(el)+'px 0'},{translate:'0 0'}];
+    setAct('foe',{pose:'walk',expression:'happy'});el.animate(K,o);foeSh.current.animate(K,o);await wait(700);if(g.run===run)setAct('foe',null);
+  }
+  const spotOf=el=>parseFloat(el.style.left);
+  function pickLevel(n){const g=G.current,r=g.pick;if(!r)return;g.pick=null;g.level=n;audio();hush();sfx.tap();r()}
   async function start(){
     audio();hush();const g=G.current,run=++g.run,id=fresh('foe',Object.keys(FOES));
-    Object.assign(g,{force:URLQ.get('spell'),bags:{hero:[],foe:[]},stats:{answers:0,correct:0,wrong:0,first:0,asked:[]},q:null,tried:[],busy:true,hot:false,early:null,round:0,up:false,skip:null});setHere({});setFight(false);setSign(false);setAnsOn(false);setTalk(null);setCaption('');
+    Object.assign(g,{force:URLQ.get('spell'),bags:{hero:[],foe:[]},stats:{answers:0,correct:0,wrong:0,first:0,asked:[]},q:null,tried:[],busy:true,hot:false,early:null,round:0,up:false,skip:null,pick:null});const pickIt=WORD&&!URLQ.get('level');setPicking(pickIt);setChoosing(false);setHere({});setFight(false);setSign(false);setAnsOn(false);setTalk(null);setCaption('');
     setEndStage(null);setLidOpen(false);setChestHand(false);doneReq.current=null;log('game_start');
     setGame({n:run,foe:id,bg:WORLDS[URLQ.get('bg')]?URLQ.get('bg'):fresh('bg',AGAINST[id])});setActs({});setGone(false);setHp({hero:100,foe:100});setTried([]);setBusy(true);setQ(null);
-    const ready=Promise.all([warm([...Object.values(FOES[id].spells),...Object.values(heroSpells())]),WORD&&nextQuestions().then(list=>{g.qs=list;setQs(list)})]);
+    const ready=Promise.all([warm([...Object.values(FOES[id].spells),...Object.values(heroSpells())]),WORD&&loadBank()]);
     ready.catch(()=>{if(g.run===run)KP.exit()});   // no questions (the network is down): back to where the child came from
     // the place is empty; the rival comes in and boasts, the child answers, and then the bird brings the first exercise
     const man=MEN.includes(id),boast=LINES[man?'man':'woman'][+fresh('line',['0','1','2','3'])];
     await Promise.all([wait(900),ready]);if(g.run!==run)return;await enter('foe',run);if(g.run!==run)return;
+    if(pickIt){await chooseLevel(run);if(g.run!==run)return}
+    if(WORD){g.qs=nextQuestions(g.level);setQs(g.qs)}
     await line('foe',boast,man,run);if(g.run!==run)return;
     await enter('hero',run);if(g.run!==run)return;
     await line('hero',LINES.hero[0],false,run);if(g.run!==run)return;
@@ -784,19 +815,21 @@ function App(){
   function read(text){if(soundOn&&hasTTS)try{speechSynthesis.cancel();const u=KidodoQuestions.speech(text);u.voice=heVoice;u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
   const hush=()=>{if(hasTTS)try{speechSynthesis.cancel()}catch(e){}};
   const stars=()=>WORD?starsFor(G.current.stats?G.current.stats.first:0):starCount(G.current.stats?G.current.stats.wrong:0);
-  function finish(){const s=G.current.stats;if(!doneReq.current)doneReq.current=KP.complete(WORD?{correct:s.first,wrong:CFG.ROUNDS-s.first,stars:stars(),asked:s.asked}:{answers:s.answers,correct:s.correct,wrong:s.wrong,stars:stars()});return doneReq.current}
+  function finish(){const s=G.current.stats;if(!doneReq.current)doneReq.current=KP.complete(WORD?{correct:s.first,wrong:CFG.ROUNDS-s.first,stars:stars(),asked:s.asked,level:G.current.level,prize:PAYS[G.current.level-1]||0}:{answers:s.answers,correct:s.correct,wrong:s.wrong,stars:stars()});return doneReq.current}
   async function goNext(){if(leaving)return;setLeaving(true);hush();await finish();KP.next()}
   function toggleMusic(){const v=!musicV;setMusicV(v);window.KidodoMusic&&KidodoMusic.set(v);audio()}
   function toggleSound(){const v=!sound;setSound(v);soundOn=v;window.KidodoMusic&&KidodoMusic.sound(v);if(!v)hush()}
 
   useEffect(()=>FX.mount(canvas.current,backCanvas.current),[]);
   useEffect(()=>{if(KP.claimCorner)KP.claimCorner();if(KP.onLook)KP.onLook(l=>{LOOK=l;setLookV(n=>n+1)});start();return()=>{G.current.run++;hush()}},[]);
-  useEffect(()=>{const onKey=e=>{const v=q&&(WORD?q.opts[e.key-1]:+e.key);if(q&&q.opts.includes(v))choose(v)};addEventListener('keydown',onKey);return()=>removeEventListener('keydown',onKey)});
+  useEffect(()=>{const onKey=e=>{if(choosing&&LEVELS[e.key-1])return pickLevel(+e.key);const v=q&&(WORD?q.opts[e.key-1]:+e.key);if(q&&q.opts.includes(v))choose(v)};addEventListener('keydown',onKey);return()=>removeEventListener('keydown',onKey)});
   useEffect(()=>{if(!end)return;const n=stars();for(let i=0;i<3;i++)setTimeout(()=>i<n?tone(784+i*196,.3,'sine',.12):tone(260,.15,'triangle',.05),150+i*350)},[end]);
-  if(/[?&]debug=1/.test(location.search))window.__duel={hear:(ctx,o,sh)=>{const old=actx;actx=ctx;hitSound(o,sh);actx=old},hitKind,heroSpells,measure:()=>Object.fromEntries(Object.keys(FOES).map(id=>[id,measureBox(id).map(v=>+v.toFixed(2))])),g:G.current,setAct,tipOf,choose,end:()=>endStage,tapChest,SHIELDS,eyesOf,game:()=>game,FX,ENG,FOES,heroSpells,body,cast,move,WORLDS,setGame,put,attack:(who,id,sh)=>{G.current.force=id;return attack(who,5,sh||null,G.current.run)}};
+  if(/[?&]debug=1/.test(location.search))window.__duel={hear:(ctx,o,sh)=>{const old=actx;actx=ctx;hitSound(o,sh);actx=old},hitKind,heroSpells,measure:()=>Object.fromEntries(Object.keys(FOES).map(id=>[id,measureBox(id).map(v=>+v.toFixed(2))])),g:G.current,setAct,tipOf,choose,pickLevel,end:()=>endStage,tapChest,SHIELDS,eyesOf,game:()=>game,FX,ENG,FOES,heroSpells,body,cast,move,WORLDS,setGame,put,attack:(who,id,sh)=>{G.current.force=id;return attack(who,5,sh||null,G.current.run)}};
 
   const sh=spot('hero'),sf=foe&&spot(foe);
   const exLast=useRef(null);if(q)exLast.current=q;const eq=exLast.current;   // the bird leaves with the last exercise
+  /* the three cards: in the middle of what is left between the buttons and the bubble of the rival */
+  const roomy=W>=700&&H>=760, levelsTop=()=>{const lo=short?8:W<700?68:24,bubble=headOf(foe)-16-(short?40:W<700?46:56);return Math.max(lo,lo+(bubble-lo-(short?152:roomy?410:195))/2)};
   const power=(who,name,v,c)=>{const b=bar(who==='hero'?'hero':foe);return <div ref={who==='hero'?heroBar:foeBar} className="hpw on" style={{left:b.left,top:b.y,width:b.w}}>
     <div className="hpbar" role="img" aria-label={`${name}: ${v}`}><i className="lag" style={{width:v+'%'}}/><i style={{width:v+'%',background:c}}/></div></div>};
   return(<div className={'app'+(game&&WORLDS[game.bg].light?' light':'')} onPointerDownCapture={e=>{audio();if(G.current.skip&&!e.target.closest('button'))G.current.skip()}}>
@@ -825,6 +858,12 @@ function App(){
       :<>{eq.toks.map((t,i)=><span key={i}>{t}</span>)}<span>=</span><span className={solved?'a':'q'}>{solved?eq.ans:'?'}</span></>}</span>}</div>}</div></div>
     {talk&&foe&&(()=>{const id=talk.who==='hero'?'hero':foe,cx=spot(id).cx,bw=Math.min(W-24,360),est=Math.min(bw,talk.text.length*(W<700?10:13)+34),left=Math.max(12,Math.min(W-12-est,cx-est/2));
       return <div className="talk" key={talk.text} aria-live="polite" style={{left,width:est,bottom:H-headOf(id)+16,'--tx':Math.max(22,Math.min(est-22,cx-left))+'px'}}>{talk.text}</div>})()}
+    {choosing&&<div className="levels" style={{top:levelsTop()}}>{LEVELS.map((l,i)=>{const cs=short?56+i*5:roomy?104+i*12:68+i*7,n=best[i]||0;return (
+      <button key={i} data-hop="self" data-level={i+1} className="lvl" style={{'--c':l.c[0],'--d':l.c[1],'--t':l.ink||'#fff','--i':i*90+'ms'}} onClick={()=>pickLevel(i+1)} aria-label={`${l.name}, ${n} כוכבים מתוך 3, ${PAYS[i]} מטבעות`}>
+        <b>{l.name}</b>
+        <span className="in"><span className="ls" dir="ltr">{[0,1,2].map(k=><StarIcon key={k} on={k<n}/>)}</span>
+          <span className="lc"><Chest s={cs}/><i>{PAYS[i]}</i></span></span>
+      </button>)})}</div>}
     {caption&&<div className="say" aria-live="polite">{caption}</div>}
     {WORD&&q&&tried.length>0&&!busy&&!solved&&<div className="say hint" style={isPic(q.ans)?{bottom:picH+32}:undefined} aria-live="polite">{q.hint}</div>}
     {dmg.map(d=><div key={d.id} className="dmg" style={{left:d.x,top:d.y}}>−{d.n}</div>)}

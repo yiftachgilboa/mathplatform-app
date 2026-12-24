@@ -25,18 +25,16 @@ export type Area = { id: string; name: string; domain: Domain; stations: string[
 
 /** biome: העולם של הכיתה (LP.biomes) */
 export type World = { grade: number; biome: string; areas: Area[]; stations: Station[] }
-/** שלושת הבוסים שסוגרים כל מעבר. הגודל הוא רמת השאלות: 1 קטן, 2 בינוני, 3 גדול */
+/** הרמה שבוחרים בתחילת הקרב: 1 קל, 2 בינוני, 3 קשה */
 export type Level = 1 | 2 | 3
 export const LEVELS: readonly Level[] = [1, 2, 3]
-/** הגובה של כל בוס ביחס לילד. אותם מספרים בקרב: BOSS ב-practices/magicduel.html */
-export const BOSS_SIZE: Record<Level, number> = { 1: 1, 2: 1.25, 3: 1.5 }
-/** השיא מול כל בוס לפי מזהה התחנה: [קטן, בינוני, גדול], מ-1 עד 3 כוכבים. 0 = עוד לא שיחקו מולו */
+/** השיא בכל רמה לפי מזהה התחנה: [קל, בינוני, קשה], מ-1 עד 3 כוכבים. 0 = עוד לא שיחקו בה */
 export type Best = Record<string, number[]>
 /** played = התחנות שהמעבר שלהן נפתח */
 export type Progress = { best: Best; played: string[] }
 /** שאלה אחת בקרב: באיזה ניסיון ענו נכון */
 export type Answer = { id: string; tries: number }
-/** קרב שנגמר מול אחד הבוסים. בלי answers: תחנה בלי שאלות, והמעבר נפתח */
+/** קרב שנגמר. בלי answers: תחנה בלי שאלות, והמעבר נפתח */
 export type Play = { topicId: string; level: Level; answers: Answer[] }
 
 export const WORLD_UI = ui
@@ -58,17 +56,17 @@ export function starsFor(answers: Answer[]) {
   const first = answers.filter(a => a.tries === 1).length
   return first === DUEL_QUESTIONS ? 3 : first >= 3 ? 2 : 1
 }
-/** אחרי קרב שלם המעבר פתוח בכל תוצאה, והשיא מול אותו בוס רק עולה. אותו כלל במסד: record_duel במיגרציה */
+/** אחרי קרב שלם המעבר פתוח בכל תוצאה, והשיא באותה רמה רק עולה. אותו כלל במסד: record_duel במיגרציה */
 export const afterPlay = ({ best, played }: Progress, { topicId: id, level, answers }: Play): Progress => ({
   best: answers.length ? { ...best, [id]: LEVELS.map(l => Math.max(best[id]?.[l - 1] ?? 0, l === level ? starsFor(answers) : 0)) } : best,
   played: played.includes(id) ? played : [...played, id],
 })
-/** התוצאה הכי טובה בתחנה, מול איזה בוס שיהיה */
+/** התוצאה הכי טובה בתחנה, באיזו רמה שתהיה */
 export const topStars = (best: Best, id: string) => Math.max(0, ...best[id] ?? [])
 export const openIn = (area: Area, played: string[]) => area.stations.filter(id => played.includes(id)).length
 export const isDone = (area: Area, played: string[]) => openIn(area, played) === area.stations.length
 
 /** עד סבב הערות 1 נשמר מספר אחד לתחנה: כמה רמות עברו, כל אחת עם 4 נכונות לפחות. אותה המרה במיגרציה */
 export const fromLevels = (passed: number) => LEVELS.map(l => (l <= passed ? 2 : 0))
-/** קרב שנשמר במכשיר לפני סבב הערות 1 אומר כמה כוכבים היו, ולא מול איזה בוס */
+/** קרב שנשמר במכשיר לפני סבב הערות 1 אומר כמה כוכבים היו, ולא באיזו רמה */
 export const levelOf = (p: { level?: unknown; stars?: unknown }) => (p.level ?? Math.min(3, Number(p.stars) + 1)) as Level

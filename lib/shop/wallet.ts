@@ -50,7 +50,7 @@ export async function reward(childId: string, kind: RewardKind, base: string, co
   return pay(childId, first, again, base, repeatsPerDay(kind), (SHOP.giftBoxes as Record<string, number>)[kind] ?? 0)
 }
 
-/** קרב בעולמות, לפי הבוס. התקרה היומית היא של התחנה כולה: פעם ראשונה ועוד כמה ביום, כמו משחק במתיקה, מול איזה בוס שיהיה */
+/** קרב בעולמות, לפי הרמה. התקרה היומית היא של התחנה כולה: פעם ראשונה ועוד כמה ביום, כמו משחק במתיקה, באיזו רמה שתהיה */
 export function rewardDuel(childId: string, topicId: string, level: number): Promise<number | null> {
   const coins = duelCoins(level)
   return pay(childId, coins, coins, `topic:${topicId}`, repeatsPerDay('platformGame'))

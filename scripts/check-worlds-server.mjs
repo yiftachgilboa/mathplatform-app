@@ -134,7 +134,7 @@ const page = async (who, path) => { const r = await fetch(APP + path, { headers:
 const post = async (who, path, body) => { const r = await fetch(APP + path, { method: 'POST', headers: head(who), body: typeof body === 'string' ? body : JSON.stringify(body) }); return { status: r.status, ...await r.json().catch(() => ({})) } }
 const play = (who, body) => post(who, '/api/worlds/play', body)
 const T = 'g2-line-fill', T2 = 'g2-per-given'
-/** קרב מול בוס: כמה מתוך 5 נכונות בניסיון הראשון */
+/** קרב ברמה: כמה מתוך 5 נכונות בניסיון הראשון */
 const duel = (level, right, more = {}) => ({ childId: KID.a, topicId: T, roundId: crypto.randomUUID(), level, answers: [1, 2, 3, 4, 5].map((n, i) => ({ id: `${more.topicId ?? T}-0${n}`, tries: i < right ? 1 : 2 })), ...more })
 const coinsOf = kid => one('SELECT coins FROM children WHERE id = $1', [kid])
 const count = (t, kid = KID.a) => one(`SELECT count(*)::int FROM ${t} WHERE child_id = $1`, [kid])
@@ -197,7 +197,7 @@ try {
     'תחנה לא מוכרת': duel(1, 5, { topicId: 'g2-nope' }), 'מזהה עם תווים זרים': duel(1, 5, { topicId: "x' OR 1=1" }), 'שאלות של תחנה אחרת': { ...duel(1, 5), topicId: T2 },
     'ארבע שאלות': { ...duel(1, 5), answers: duel(1, 5).answers.slice(1) }, 'אותה שאלה פעמיים': { ...duel(1, 5), answers: Array(5).fill({ id: `${T}-01`, tries: 1 }) },
     'ניסיון 0': { ...duel(1, 5), answers: duel(1, 5).answers.map(a => ({ ...a, tries: 0 })) }, 'תשובות ריקות': { ...duel(1, 5), answers: Array(5).fill(null) },
-    'קרב בלי תשובות': { ...duel(1, 5), answers: [] }, 'קרב בלי מזהה': { ...duel(1, 5), roundId: 'x' }, 'בוס רביעי': duel(4, 5), 'בוס 0': duel(0, 5), 'בוס כטקסט': duel('1', 5), 'בלי בוס': duel(undefined, 5),
+    'קרב בלי תשובות': { ...duel(1, 5), answers: [] }, 'קרב בלי מזהה': { ...duel(1, 5), roundId: 'x' }, 'רמה רביעית': duel(4, 5), 'רמה 0': duel(0, 5), 'רמה כטקסט': duel('1', 5), 'בלי רמה': duel(undefined, 5),
   }
   for (const [name, b] of Object.entries(wrong)) ok(name, (await play('a', b)).status, 400)
   ok('גוף שאינו JSON', [(await play('a', 'x')).status, (await play('a', 'null')).status], [403, 403])
@@ -205,23 +205,23 @@ try {
 
   console.log('\nכוכבים ומטבעות')
   let r = await play('a', lost)
-  ok('הקרב שחיכה נשמר עכשיו: מושלם, הבוס הקטן', [r.saved, r.best, r.coins, r.shop.coins], [true, [3, 0, 0], 40, 40])
+  ok('הקרב שחיכה נשמר עכשיו: מושלם, רמה 1', [r.saved, r.best, r.coins, r.shop.coins], [true, [3, 0, 0], 40, 40])
   r = await play('a', lost)
   ok('אותו קרב שוב: בלי מטבעות ובלי תשובות כפולות', [r.saved, r.best, r.coins, await coinsOf(KID.a), await count('topic_answers')], [true, [3, 0, 0], 0, 40, 5])
   const same = duel(3, 3), three = await Promise.all([same, same, same].map(b => play('a', b)))
-  ok('הבוס הגדול ראשון, 3 מתוך 5, שלוש פעמים יחד: שני כוכבים ותשלום אחד פי 3', [three.map(x => x.best), three.map(x => x.coins).sort()], [Array(3).fill([3, 0, 2]), [0, 0, 120]])
+  ok('רמה 3 ראשונה, 3 מתוך 5, שלוש פעמים יחד: שני כוכבים ותשלום אחד פי 3', [three.map(x => x.best), three.map(x => x.coins).sort()], [Array(3).fill([3, 0, 2]), [0, 0, 120]])
   r = await play('a', duel(2, 0))
-  ok('הבוס הבינוני, כולו טעויות: כוכב אחד ומטבעות פי 2', [r.best, r.coins], [[3, 1, 2], 80])
+  ok('רמה 2, כולו טעויות: כוכב אחד ומטבעות פי 2', [r.best, r.coins], [[3, 1, 2], 80])
   ok('שיא לא יורד', (await play('a', duel(1, 0))).best, [3, 1, 2])
   ok('נרשמו ארבעה תשלומים לתחנה (פעם ראשונה ועוד 3 ביום)', await one(`SELECT count(*)::int FROM coin_ledger WHERE ref LIKE 'topic:${T}%'`), 4)
   const capped = await coinsOf(KID.a)
   r = await play('a', duel(3, 4))
-  ok('4 מתוך 5: שני כוכבים, ומעל התקרה אין מטבעות מול אף בוס', [r.saved, r.best, r.coins, await coinsOf(KID.a)], [true, [3, 1, 2], 0, capped])
+  ok('4 מתוך 5: שני כוכבים, ומעל התקרה אין מטבעות באף רמה', [r.saved, r.best, r.coins, await coinsOf(KID.a)], [true, [3, 1, 2], 0, capped])
   ok('2 מתוך 5 הם כוכב, 5 מתוך 5 הם שלושה', [(await play('a', duel(2, 2))).best, (await play('a', duel(3, 5))).best], [[3, 1, 2], [3, 1, 3]])
   ok('קרב מהמכשיר לפני סבב ההערות (stars במקום level)', (await play('a', duel(undefined, 3, { stars: 1 }))).best, [3, 2, 3])
   r = await play('a', duel(1, 0, { topicId: T2 }))
   ok('תחנה אחרת, כולה טעויות: המעבר נפתח, כוכב אחד, ומטבעות משלה', [r.best, r.coins], [[1, 0, 0], 40])
-  ok('tries, correct והבוס נשמרו', await rows(`SELECT correct, tries, game, level FROM topic_answers WHERE topic_id = '${T2}' LIMIT 1`), [{ correct: false, tries: 2, game: 'wordduel', level: 1 }])
+  ok('tries, correct והרמה נשמרו', await rows(`SELECT correct, tries, game, level FROM topic_answers WHERE topic_id = '${T2}' LIMIT 1`), [{ correct: false, tries: 2, game: 'wordduel', level: 1 }])
   const empty = JSON.parse(readFileSync(join(ROOT, 'content/worlds/g2.json'), 'utf8')).stations.find(s => !s.games.includes('wordduel')).id
   const before = await coinsOf(KID.a)
   r = await play('a', { childId: KID.a, topicId: empty, roundId: crypto.randomUUID(), level: 1, answers: [] })
