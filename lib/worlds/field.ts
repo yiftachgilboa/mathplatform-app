@@ -13,8 +13,8 @@ export const STEP = 340
 const START = 300, END = 380
 /** חצי הרוחב של המחסום וחצי הגובה של המעבר */
 export const HALF = 34, GAP = 36
-/** עד כמה מתקרבים לדמות שעומדת במעבר סגור */
-const GUARD = 88
+/** עד כמה מתקרבים לדמות שעומדת במעבר סגור: משמאל, ומימין (מגיעים לשם רק בקפיצה מהכרטיס) */
+const GUARD = 88, BEHIND = 76
 const OUT = HALF + 8
 const EDGE = 40
 
@@ -34,12 +34,25 @@ export function layout(ids: string[], top: number, bottom: number, turn = 0): Fi
 
 const inGap = (b: Barrier, y: number) => Math.abs(y - b.gap) < GAP
 
+/** המחסום תופס את הנקודה הזאת? */
+function blocks(b: Barrier, open: boolean, p: P): boolean {
+  const dx = p.x - b.x, gap = inGap(b, p.y)
+  return open ? Math.abs(dx) < HALF && !gap : dx > -(gap ? GUARD : HALF) && dx < (gap ? BEHIND : HALF)
+}
+
 /** אפשר לעמוד כאן? open = המעברים שנפתחו */
 export function free(f: Field, open: ReadonlySet<string>, p: P): boolean {
   if (p.x < EDGE || p.x > f.length - EDGE || p.y < f.top || p.y > f.bottom) return false
-  return f.barriers.every(b => open.has(b.id)
-    ? Math.abs(p.x - b.x) >= HALF || inGap(b, p.y)
-    : p.x <= b.x - (inGap(b, p.y) ? GUARD : HALF) || p.x >= b.x + HALF)
+  return !f.barriers.some(b => blocks(b, open.has(b.id), p))
+}
+
+/** גובה הרצועה השתנה (מסך מלא, סיבוב הטלפון), והמקום הישן אולי בתוך מחסום: המקום הפנוי הקרוב, באותו צד */
+export function settle(f: Field, open: ReadonlySet<string>, from: P): P {
+  const p = { x: Math.max(EDGE, Math.min(f.length - EDGE, from.x)), y: Math.max(f.top, Math.min(f.bottom, from.y)) }
+  const b = f.barriers.find(b => blocks(b, open.has(b.id), p))
+  if (!b) return p
+  if (open.has(b.id)) return { x: p.x, y: b.gap + Math.sign(p.y - b.gap) * (GAP - 1) }
+  return { x: p.x < b.x ? b.x - GUARD : b.x + BEHIND, y: p.y }
 }
 
 /** צעד: כל ציר לבד, כדי להחליק לאורך מחסום ולא להיתקע בו. צעד ארוך מתחלק, כדי לא לדלג מעל מחסום */
@@ -54,38 +67,41 @@ export function walk(f: Field, open: ReadonlySet<string>, from: P, dx: number, d
 
 /** איפה הדמות עומדת: במעבר, וכשהוא פתוח לידו */
 export const guardAt = (f: Field, b: Barrier, open: boolean): P => open ? { x: b.x - 84, y: Math.max(f.top, b.gap - 104) } : { x: b.x - 6, y: b.gap }
-/** איפה הילד עומד מולה */
-export const meetAt = (f: Field, b: Barrier, open: boolean): P => {
+/** איפה הילד עומד מולה. במעבר סגור: בצד שהוא בא ממנו */
+export const meetAt = (f: Field, b: Barrier, open: boolean, from?: P): P => {
   const g = guardAt(f, b, open)
-  return open ? { x: g.x - 82, y: g.y + 6 } : { x: b.x - GUARD - 2, y: b.gap }
+  return open ? { x: g.x - 82, y: g.y + 6 } : { x: from && from.x > b.x ? b.x + BEHIND + 2 : b.x - GUARD - 2, y: b.gap }
 }
 
 /** הצד של נקודה ביחס למחסום: 0 = בתוך המעבר */
 const side = (b: Barrier, x: number) => (Math.abs(x - b.x) < HALF ? 0 : Math.sign(x - b.x))
 
-/** הדרך אל נקודה, דרך המעברים. blocked = המחסום הסגור שעצר: הדרך נגמרת מול הדמות שלו */
+/** צמוד לדמות שבמעבר סגור, ומשנים גובה מולה: קודם מתרחקים ממנה, כדי לא להיתקע בה */
+function round(f: Field, b: Barrier, from: P, to: P): P[] {
+  const { x } = meetAt(f, b, false, from), a = from.y - b.gap, z = to.y - b.gap
+  const close = from.x > b.x ? Math.min(from.x, to.x) < x : Math.max(from.x, to.x) > x
+  return close && (a * z < 0 || inGap(b, from.y) !== inGap(b, to.y)) ? [{ x, y: from.y }, { x, y: to.y }, to] : [to]
+}
+
+/** הדרך אל נקודה, דרך המעברים. blocked = המחסום הסגור שעצר, משני הכיוונים: הדרך נגמרת מול הדמות שלו */
 export function route(f: Field, open: ReadonlySet<string>, from: P, target: P): { path: P[]; blocked?: Barrier } {
   const to = { x: Math.max(EDGE, Math.min(f.length - EDGE, target.x)), y: Math.max(f.top, Math.min(f.bottom, target.y)) }
-  for (const b of f.barriers) {
-    const near = open.has(b.id) ? OUT : GUARD + 2
-    if (!free(f, open, to) && Math.abs(to.x - b.x) < near) to.x = to.x < b.x ? b.x - near : b.x + OUT
+  for (const b of f.barriers) if (blocks(b, open.has(b.id), to)) {
+    if (open.has(b.id)) to.x = b.x + (to.x < b.x ? -OUT : OUT)
+    else to.x = to.x < b.x ? b.x - GUARD - 2 : b.x + BEHIND + 2
   }
   const dir = Math.sign(to.x - from.x), path: P[] = []
   for (const b of dir < 0 ? [...f.barriers].reverse() : f.barriers) {
     const a = side(b, from.x), z = side(b, to.x)
     if (a === z || a === dir || z === -dir) continue
     if (!open.has(b.id)) {
-      if (dir < 0) continue
-      path.push(meetAt(f, b, false))
-      return { path, blocked: b }
+      return { path: [...path, ...round(f, b, path.at(-1) ?? from, meetAt(f, b, false, from))], blocked: b }
     }
     if (a) path.push({ x: b.x - dir * OUT, y: b.gap })
     if (z) path.push({ x: b.x + dir * OUT, y: b.gap })
   }
-  // צמוד לדמות שבמעבר סגור, מצד אחד שלה לצד השני: מקיפים אותה
-  const last = path.at(-1) ?? from, x = (b: Barrier) => b.x - GUARD - 2
-  const round = f.barriers.find(b => !open.has(b.id) && Math.max(last.x, to.x) > x(b) && Math.min(last.x, to.x) < b.x && (last.y - b.gap) * (to.y - b.gap) < 0)
-  if (round) path.push({ x: x(round), y: last.y }, { x: x(round), y: to.y })
-  path.push(to)
+  const last = path.at(-1) ?? from
+  const near = f.barriers.find(b => !open.has(b.id) && round(f, b, last, to).length > 1)
+  path.push(...(near ? round(f, near, last, to) : [to]))
   return { path }
 }

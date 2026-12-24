@@ -1,17 +1,14 @@
 'use client'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Look } from '@/lib/shop/config'
 import { LEVELS, WORLD_UI, hasDuel, topStars, type Answer, type Area, type Best, type Level, type Station } from '@/lib/worlds/content'
-import { STEP, guardAt, layout, meetAt, route, walk, type Barrier, type P } from '@/lib/worlds/field'
+import { STEP, guardAt, layout, meetAt, route, settle, walk, type Barrier, type P } from '@/lib/worlds/field'
 import { useArt } from '@/components/course/LowPoly'
 import { TILT } from '@/components/course/mapBuildings'
 import { PORTAL, footstep } from '@/components/course/mapArt'
-import { CoinPill } from '@/components/course/Shop'
-import Hero from '@/components/course/Hero'
-import PracticeStage from '@/components/course/PracticeStage'
+import PracticeStage, { EnlargeIcon, ShrinkIcon } from '@/components/course/PracticeStage'
 import { PRACTICE_ASSETS, prefetch } from '@/lib/course/practice'
 import { fill } from '@/lib/course/content'
-import { shareLook } from '@/lib/shop/client'
 import { duelCoins } from '@/lib/shop/config'
 import MeetCard from './MeetCard'
 import StarRow from './StarRow'
@@ -29,12 +26,15 @@ const NEAR = 150        // מכאן השלט המלא מופיע והדמות מ
 const KEYS: Record<string, P> = { ArrowRight: { x: 1, y: 0 }, ArrowLeft: { x: -1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } }
 
 type Goal = { path: P[]; then?: () => void }
+/** הכרטיס שליד האזור קופץ לשיעור */
+export type AreaHandle = { jump: (id: string) => void }
 
 /**
  * אזור: מטיילים ימינה בין דמויות, ועוברים רק דרכן. החישוב (מה חוסם, איך מגיעים) ב-lib/worlds/field.ts.
+ * עומד בתוך השלב של WorldScreen, במקום המפה. במסך מלא הוא מכסה את הכרטיסים.
  * React בונה את האלמנטים; לולאה אחת מזיזה אותם ב-transform, בלי רינדור בכל פריים.
  */
-export default function AreaScene({ area, stations, turn, biome, childId, look, coins, best, played, onPlayed, onExit }: {
+export default function AreaScene({ area, stations, turn, biome, childId, look, best, played, paused, ref, onHere, onBusy, onPlayed, onExit }: {
   area: Area
   stations: Station[]
   /** מספר האזור בכיתה: קובע באיזה מחסום מתחילים */
@@ -42,10 +42,16 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
   biome: string
   childId: string
   look: Look
-  coins: number
   best: Best
   /** התחנות ששיחקו בהן פעם אחת: המעבר פתוח */
   played: string[]
+  /** החנות פתוחה מעל: הכול עומד */
+  paused: boolean
+  ref: React.Ref<AreaHandle>
+  /** השיעור שהילד עומד הכי קרוב אליו */
+  onHere: (stationId: string) => void
+  /** קרב נפתח או נסגר */
+  onBusy: (busy: boolean) => void
   /** answers = קרב שלם שנגמר. בלעדיו: תחנה שאין לה עדיין שאלות, והמעבר נפתח. מחזיר כמה מטבעות נוספו */
   onPlayed: (stationId: string, level: Level, answers?: Answer[]) => Promise<number>
   onExit: () => void
@@ -60,8 +66,9 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
   /** הקרב הפתוח. הוא מכסה את האזור, והאזור נשאר מתחתיו ועומד: כך חוזרים בדיוק לאותו מקום */
   const [duel, setDuel] = useState<{ id: string; src: string } | null>(null)
   const fought = useRef(false)
+  const [full, setFull] = useState(false)
   /** נגיעה לפני שהסצנה מוכנה: מחכה לפריים הראשון */
-  const early = useRef<{ x: number; y: number } | null>(null)
+  const early = useRef<{ x: number; y: number } | null>(null), wanted = useRef<string | null>(null)
 
   useLayoutEffect(() => {
     const el = box.current!
@@ -79,12 +86,13 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
     return { scale, H, VW: size.w / scale, field: layout(area.stations, top, H - 44, turn) }
   }, [size, area, turn])
 
-  const live = useRef({ played, meeting, duel, onExit, look })
-  useLayoutEffect(() => { live.current = { played, meeting, duel, onExit, look } })
-  useEffect(() => { shareLook(childId, look) }, [childId, look])
+  const live = useRef({ played, meeting, stop: !!duel || paused, onExit, onHere, look })
+  useLayoutEffect(() => { live.current = { played, meeting, stop: !!duel || paused, onExit, onHere, look } })
+  // פריט חדש מהחנות: הדמות נבנית מחדש. השוואה לפי התוכן, כי השמירה מחזירה אובייקט חדש
+  const dressed = JSON.stringify(look)
   /** המקום של הילד נשמר כשגודל החלון משתנה (y ביחס לרצועה) */
   const kept = useRef<{ x: number; k: number } | null>(null)
-  const act = useRef<{ go: (id: string) => void; portal: () => void; cheer: () => void } | null>(null)
+  const act = useRef<{ go: (id: string) => void; jump: (id: string) => void; portal: () => void; cheer: () => void } | null>(null)
 
   // ---- הנוף ----
   useEffect(() => {
@@ -142,7 +150,7 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
     // ---- הילד ----
     const first = field.barriers.find(b => !open.has(b.id)) ?? null
     const pos: P = kept.current
-      ? { x: kept.current.x, y: field.top + (field.bottom - field.top) * kept.current.k }
+      ? settle(field, open, { x: kept.current.x, y: field.top + (field.bottom - field.top) * kept.current.k })
       : { x: startX(field.barriers, live.current.played), y: (first ?? field.barriers[0]).gap }
     let walking = false, face = .5, cheerUntil = 0, goal: Goal | null = null, held: { x: number; y: number } | null = null
     const mind = LP.mind({})
@@ -185,15 +193,29 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
       goal = { path: r.path, then: r.blocked ? () => { personOf(r.blocked!.id).waveUntil = performance.now() + 1700 } : then }
     }
     const goMeet = (id: string) => {
-      const b = field.barriers.find(b => b.id === id)!, r = route(field, open, pos, meetAt(field, b, open.has(id)))
+      const b = field.barriers.find(b => b.id === id)!, r = route(field, open, pos, meetAt(field, b, open.has(id), pos))
       if (r.blocked && r.blocked !== b) goTo({ x: b.x, y: b.gap })
       else goal = { path: r.path, then: () => meet(b) }
     }
-    act.current = { go: id => { setMeeting(null); goMeet(id) }, portal: () => { setMeeting(null); goTo(field.portal) }, cheer: () => { cheerUntil = performance.now() + 1500 } }
+    const ring = (p: P) => {
+      const m = mark.current
+      if (m) { m.style.left = p.x * sc + 'px'; m.style.top = p.y * sc + 'px'; m.classList.remove('on'); void m.offsetWidth; m.classList.add('on') }
+    }
+    /** קפיצה מהכרטיס: הילד והמצלמה ליד הדמות, גם מעבר למחסום סגור. משם ההליכה נחסמת כרגיל, לשני הכיוונים */
+    const jump = (id: string) => {
+      const g = personOf(id), to = meetAt(field, g.b, open.has(id))
+      setMeeting(null); goal = null; held = null; cheerUntil = 0
+      pos.x = to.x; pos.y = to.y; face = .8
+      camX = clampCam(pos.x)
+      ring(pos); g.waveUntil = performance.now() + 1700
+      g.el.focus({ preventScroll: true })
+    }
+    act.current = { go: id => { setMeeting(null); goMeet(id) }, jump, portal: () => { setMeeting(null); goTo(field.portal) }, cheer: () => { cheerUntil = performance.now() + 1500 } }
 
     const down = new Set<string>()
     const onKey = (e: KeyboardEvent) => {
-      if (!KEYS[e.key] || live.current.duel) return
+      // בתוך רשימת השיעורים החצים גוללים אותה
+      if (!KEYS[e.key] || live.current.stop || (e.type === 'keydown' && (e.target as HTMLElement).closest?.('.w-topics'))) return
       if (e.type === 'keyup') { down.delete(e.key); return }
       if (e.ctrlKey || e.altKey || e.metaKey) return
       e.preventDefault(); down.add(e.key); goal = null; held = null
@@ -206,9 +228,8 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
       if (live.current.meeting) setMeeting(null)
       stage.setPointerCapture(e.pointerId)
       held = { x: e.clientX, y: e.clientY }
-      const p = aim(), m = mark.current
-      goTo(p)
-      if (m) { m.style.left = p.x * sc + 'px'; m.style.top = p.y * sc + 'px'; m.classList.remove('on'); void m.offsetWidth; m.classList.add('on') }
+      const p = aim()
+      goTo(p); ring(p)
     }
     const onMove = (e: PointerEvent) => { if (held) held = { x: e.clientX, y: e.clientY } }
     const onUp = () => { held = null }
@@ -221,11 +242,11 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
     let camX = clampCam(pos.x), camY = 0
     const aim = (): P => { const r = stage.getBoundingClientRect(); return { x: (held!.x - r.left) / sc + camX, y: (held!.y - r.top) / sc + camY } }
 
-    let raf = 0, last = performance.now(), heldAt = last, stepN = 0, nearNow: string | null = null, left = false
+    let raf = 0, last = performance.now(), heldAt = last, stepN = 0, nearNow: string | null = null, hereNow = '', left = false
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
-      // בזמן קרב הכול עומד: המכשיר עובד רק על הקרב
-      if (live.current.duel) {
+      // בזמן קרב הכול עומד: המכשיר עובד רק על הקרב. גם כשהחנות פתוחה
+      if (live.current.stop) {
         stopHero?.(); stopHero = null; last = now; drop()
         for (const g of people) { g.stop?.(); g.stop = null }
         return
@@ -256,7 +277,7 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
           if (n !== stepN) { stepN = n; footstep(n) }
         } else {
           goal = null
-          const g = people.find(g => !open.has(g.b.id) && dir.x > 0 && Math.abs(g.b.x - pos.x) < 80)   // נתקעו במחסום סגור עם החצים
+          const g = people.find(g => !open.has(g.b.id) && dir.x * (g.b.x - pos.x) > 0 && Math.abs(g.b.x - pos.x) < 100)   // נתקעו במחסום סגור עם החצים
           if (g && now > g.waveUntil + 800) g.waveUntil = now + 1700
         }
       }
@@ -274,7 +295,7 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
       layer.style.transform = `translate3d(${(-camX * sc).toFixed(2)}px,${(-camY * sc).toFixed(2)}px,0)`
 
       // הדמויות
-      let best = NEAR, id: string | null = null
+      let best = NEAR, id: string | null = null, closest = Infinity, here = ''
       for (const g of people) {
         const to = guardAt(field, g.b, open.has(g.b.id)), dx = to.x - g.p.x, dy = to.y - g.p.y, d = Math.hypot(dx, dy)
         g.moving = d > .5
@@ -284,8 +305,11 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
         else if (!seen && g.stop) { g.stop(); g.stop = null }
         const far = Math.hypot(g.p.x - pos.x, g.p.y - pos.y)
         if (far < best) { best = far; id = g.b.id }
+        if (far < closest) { closest = far; here = g.b.id }
       }
       if (id !== nearNow) { nearNow = id; setNear(id) }
+      if (here !== hereNow) { hereNow = here; live.current.onHere(here) }
+      if (wanted.current) { jump(wanted.current); wanted.current = null }
       if (early.current) {
         const { x, y } = early.current, hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('.a-guard,.a-portal')
         early.current = null
@@ -300,7 +324,9 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
       stage.removeEventListener('pointerdown', onDown); stage.removeEventListener('pointermove', onMove)
       stage.removeEventListener('pointerup', onUp); stage.removeEventListener('pointercancel', onUp)
     }
-  }, [LP, view, stations])
+  }, [LP, view, stations, dressed])
+
+  useImperativeHandle(ref, () => ({ jump: id => { if (act.current) act.current.jump(id); else wanted.current = id } }), [])
 
   const close = useCallback(() => {
     setMeeting(null)
@@ -322,21 +348,36 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [duel])
+  const busy = !!duel
+  useEffect(() => { onBusy(busy) }, [busy, onBusy])
+
+  // ---- מסך מלא: כמו במשחקי הקורס. אמיתי איפה שאפשר, ובאייפון שכבה על כל המסך ----
+  // מבקשים על כל הדף ולא על הסצנה, כי הקרב נפתח מחוץ לה
+  const toggleFull = () => {
+    setFull(!full)
+    if (!full) document.documentElement.requestFullscreen?.().catch(() => {})
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  }
+  useEffect(() => {
+    const onFs = () => { if (!document.fullscreenElement) setFull(false) }
+    document.addEventListener('fullscreenchange', onFs)
+    return () => {
+      document.removeEventListener('fullscreenchange', onFs)
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    }
+  }, [])
+
   const met = meeting ? stations.find(s => s.id === meeting) : null
   const ahead = met && hasDuel(met) ? duelSrc(met) : null
   useEffect(() => { if (ahead) prefetch([ahead, ...PRACTICE_ASSETS]) }, [ahead])
 
   return (
-    <div className="ui-lp a-screen">
-      <header className="a-bar">
-        <button type="button" className="press a-back" aria-label={WORLD_UI.back} title={WORLD_UI.back} onClick={onExit}>
-          <svg viewBox="0 0 24 24" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
+    <>
+      <div className="a-stage" ref={box} dir="ltr" data-full={full || undefined} onPointerDown={e => { if (!act.current) early.current = { x: e.clientX, y: e.clientY } }}>
+        <button type="button" className="press c-practice-corner a-full" aria-label={full ? WORLD_UI.shrink : WORLD_UI.enlarge} title={full ? WORLD_UI.shrink : WORLD_UI.enlarge} onClick={toggleFull}>
+          {full ? <ShrinkIcon /> : <EnlargeIcon />}
         </button>
-        <h1 className="a-title">{area.name}</h1>
-        <Hero look={look} className="a-hero" />
-        <CoinPill coins={coins} />
-      </header>
-      <div className="a-stage" ref={box} dir="ltr" onPointerDown={e => { if (!act.current) early.current = { x: e.clientX, y: e.clientY } }}>
+        <button type="button" className="press c-practice-corner a-map" aria-label={WORLD_UI.back} title={WORLD_UI.back} onClick={onExit}><MapIcon /></button>
         <div className="a-world" ref={world} style={woodVars(LP)}>
           <div ref={ground} className="a-ground" style={view ? { width: view.field.length * view.scale, height: (view.H + BELOW) * view.scale } : undefined} aria-hidden />
           <div ref={mark} className="a-mark" aria-hidden />
@@ -364,9 +405,12 @@ export default function AreaScene({ area, stations, turn, biome, childId, look, 
       </div>
       {duel && <PracticeStage key={duel.src} src={duel.src} full autoPlay bg="#DFF3FF" enlargeLabel={fill(WORLD_UI.duelOf, { name: stations.find(s => s.id === duel.id)!.name })} startLabel={WORLD_UI.duel}
         onComplete={(_passed, r) => { fought.current = true; return onPlayed(duel.id, r!.level!, r!.asked) }} onNext={leaveDuel} onExit={leaveDuel} />}
-    </div>
+    </>
   )
 }
+
+/** מפה מקופלת לשלושה */
+const MapIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4L3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20" /></svg>
 
 /** מתחילים לפני הדמות הראשונה שעוד לא שיחקו איתה; כששיחקו עם כולן, בתחילת האזור */
 const startX = (barriers: Barrier[], played: string[]) => Math.max(70, (barriers.find(b => !played.includes(b.id)) ?? barriers[0]).x - 190)

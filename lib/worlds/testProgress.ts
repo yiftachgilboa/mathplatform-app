@@ -12,9 +12,11 @@ const load = ({ stars, ...p }: Partial<typeof EMPTY> & { stars?: Record<string, 
   ({ ...EMPTY, best: Object.fromEntries(Object.entries(stars ?? {}).map(([id, n]) => [id, fromLevels(n)])), ...p })
 
 function read() {
-  if (new URLSearchParams(location.search).has('reset')) {
+  const url = new URL(location.href)
+  if (url.searchParams.has('reset')) {
     localStorage.removeItem(KEY)
-    history.replaceState(null, '', location.pathname)
+    url.searchParams.delete('reset')
+    history.replaceState(null, '', url)
   }
   const raw = localStorage.getItem(KEY) ?? ''
   if (raw !== memo.raw) memo = { raw, value: raw ? load(JSON.parse(raw)) : EMPTY }

@@ -161,10 +161,11 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
 
   // יציאה ממסך מלא (Esc / כפתור חזרה) → חוזרים לקטן
   useEffect(() => {
+    if (portal) return   // תמיד על כל המסך, גם כשהדפדפן יוצא ממסך מלא (עולמות)
     const onFs = () => { if (!document.fullscreenElement) setBig(false) }
     document.addEventListener('fullscreenchange', onFs)
     return () => document.removeEventListener('fullscreenchange', onFs)
-  }, [])
+  }, [portal])
 
   // הודעות מההתנסות
   const onCompleteRef = useRef(onComplete)
@@ -241,7 +242,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   return portal ? createPortal(<div className="course" style={{ position: 'fixed', inset: 0, zIndex: 60, minHeight: 0, ...(hold ? { visibility: 'hidden', pointerEvents: 'none' } : {}) }}>{node}</div>, document.body) : node
 }
 
-function ShrinkIcon() {
+export function ShrinkIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
@@ -249,7 +250,7 @@ function ShrinkIcon() {
   )
 }
 
-function EnlargeIcon() {
+export function EnlargeIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />

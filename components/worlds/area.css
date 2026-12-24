@@ -1,12 +1,15 @@
-/* האזור (AreaScene.tsx): פס עליון דק, והעולם בכל שאר המסך */
+/* האזור (AreaScene.tsx): הטיול ממלא את השלב, במקום המפה */
 @import './worlds.css';
-.a-screen{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-.a-bar{flex:none;height:60px;padding:0 12px;display:flex;align-items:center;gap:8px;background:var(--bg);border-bottom:1px solid var(--line)}
-.a-back,.a-close{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--future);display:grid;place-items:center}
-.a-back svg,.a-close svg{width:24px;height:24px;fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.a-title{flex:1;min-width:0;margin:0;font-size:17px;font-weight:500;line-height:1.2;text-wrap:balance}
-.a-hero{flex:none;width:44px}
-.a-stage{position:relative;flex:1;min-height:0;overflow:clip;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.a-close{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--future);display:grid;place-items:center}
+.a-close svg{width:24px;height:24px;fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.a-stage{position:absolute;inset:0;overflow:clip;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+/* מסך מלא: הסצנה יוצאת מהשלב ומכסה את הכותרת והכרטיסים */
+.w-screen:has(.a-stage[data-full]) :is(.c-header,.c-side){display:none}
+.w-screen .w-stage:has(.a-stage[data-full]){position:fixed;inset:0;z-index:20;height:auto;min-height:0;clip-path:none}
+/* הכפתורים בפינות: מסך מלא משמאל, כמו במשחקים, ומפה מימין */
+.a-full,.a-map{top:12px;width:48px;height:48px;z-index:4}
+.a-full{left:12px}
+.a-map{right:12px}
 .a-world{position:absolute;inset:0;will-change:transform}
 .a-ground,.a-live{position:absolute;left:0;top:0}
 .a-live{isolation:isolate}
@@ -51,9 +54,5 @@
   .a-guard[data-near] .a-sign{padding:6px 14px 10px}
   .a-guard[data-near] .a-no{display:none}
   .a-guard[data-near] .a-name{display:block}
-}
-@media (min-width:700px){
-  .a-bar{padding:0 24px;gap:16px}
-  .a-title{font-size:21px}
 }
 @media (prefers-reduced-motion:reduce){.a-portal .turn,.a-meet,.a-mark.on{animation:none}.a-sign{transition:none}}

@@ -1,13 +1,12 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import type { ShopState } from '@/lib/shop/config'
 import type { ShopReply } from '@/lib/shop/client'
-import { stationsOf, type Answer, type Level, type Progress, type World } from '@/lib/worlds/content'
-import AreaScene from './AreaScene'
+import { type Answer, type Level, type Progress, type World } from '@/lib/worlds/content'
 import WorldScreen from './WorldScreen'
 
-/** העולם של כיתה: המפה, והאזור שנכנסו אליו. מי שמציג אותו (/worlds/<כיתה>, /worlds-test) מחליט איפה ההתקדמות נשמרת */
+/** העולם של כיתה: המסך, והאזור שנכנסו אליו. מי שמציג אותו (/worlds/<כיתה>, /worlds-test) מחליט איפה ההתקדמות נשמרת */
 export default function WorldApp({ world, childId, childName, best, played, lastArea, shop, signOutTo, onPlayed, onShop, onGrade }: Progress & {
   world: World
   childId: string
@@ -20,22 +19,22 @@ export default function WorldApp({ world, childId, childName, best, played, last
   onGrade: (grade: number) => void
 }) {
   // האזור הפתוח הוא חלק מהכתובת, ולכן גם ״חזרה״ של הטלפון מחזירה למפה. pushState: בלי לחכות לשרת
-  const open = useSearchParams().get('area'), turn = world.areas.findIndex(a => a.id === open), area = world.areas[turn]
-  const [last, setLast] = useState(area?.id ?? lastArea), pushed = useRef(false)
-  const url = (id?: string) => {
+  const open = useSearchParams().get('area'), area = world.areas.find(a => a.id === open)
+  const [last, setLast] = useState(lastArea), pushed = useRef(false)
+  if (area && area.id !== last) setLast(area.id)   // גם ב״קדימה״ של הדפדפן
+  const enter = (id: string) => {
     const u = new URL(window.location.href)
-    if (id) u.searchParams.set('area', id); else u.searchParams.delete('area')
-    return u
+    u.searchParams.set('area', id)
+    pushed.current = true; window.history.pushState(null, '', u)
   }
-  const enter = (id: string) => { setLast(id); pushed.current = true; window.history.pushState(null, '', url(id)) }
-  const exit = () => { if (pushed.current) window.history.back(); else window.history.replaceState(null, '', url()); pushed.current = false }
+  const exit = useCallback(() => {
+    if (pushed.current) window.history.back()
+    else { const u = new URL(window.location.href); u.searchParams.delete('area'); window.history.replaceState(null, '', u) }
+    pushed.current = false
+  }, [])
 
-  if (area) return (
-    <AreaScene key={area.id} area={area} stations={stationsOf(world, area)} turn={turn} biome={world.biome} childId={childId} look={shop.look} coins={shop.coins} best={best} played={played}
-      onPlayed={onPlayed} onExit={exit} />
-  )
   return (
-    <WorldScreen key={world.grade} world={world} childId={childId} childName={childName} best={best} played={played} lastArea={last}
-      shop={shop} signOutTo={signOutTo} onShop={onShop} onGrade={onGrade} onStart={enter} />
+    <WorldScreen key={world.grade} world={world} childId={childId} childName={childName} best={best} played={played} open={area} lastArea={area?.id ?? last}
+      shop={shop} signOutTo={signOutTo} onPlayed={onPlayed} onShop={onShop} onGrade={onGrade} onStart={enter} onExit={exit} />
   )
 }

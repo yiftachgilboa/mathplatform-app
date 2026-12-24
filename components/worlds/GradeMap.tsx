@@ -13,12 +13,14 @@ import { mapScenery } from './gradeArt'
 
 const TILE = 480    // גובה פרוסה של הקרקע
 const FLAG_H = 50
+/** איפה המפה עמדה כשנכנסו לאזור */
+export type MapSpot = { selected: number; height: number; top: number }
 
 /** מילה עם מקף (״אי־שוויונות״) לא נשברת לשתי שורות */
 const whole = (name: string) => name.replaceAll('־', '\u2060־\u2060')
 
 /** מפת העולם: שביל עם פורטל, מבנה ושלט לכל אזור. גוללים חופשי. לחיצה בוחרת, ולחיצה נוספת נכנסת */
-export default function GradeMap({ world, selected, played, look, home, calm, onSelect, onEnter }: {
+export default function GradeMap({ world, selected, played, look, home, calm, spot, onSelect, onEnter }: {
   world: World
   /** מיקום האזור ברשימה */
   selected: number
@@ -28,6 +30,8 @@ export default function GradeMap({ world, selected, played, look, home, calm, on
   /** האזור האחרון ששיחקו בו: הדמות עומדת לידו */
   home: number
   calm: boolean
+  /** נשמר ביציאה מהמפה, כדי לחזור בדיוק לאותו מקום */
+  spot: React.RefObject<MapSpot | null>
   onSelect: (index: number) => void
   onEnter: (index: number) => void
 }) {
@@ -55,8 +59,10 @@ export default function GradeMap({ world, selected, played, look, home, calm, on
   }, [map])
   useLayoutEffect(() => {
     if (!map) return
-    // בכניסה, וכשמספר הטורים משתנה: האזור שנבחר במרכז
-    reveal(selected, true)
+    // בכניסה, וכשמספר הטורים משתנה: האזור שנבחר במרכז. בחזרה מאזור: כמו שהמפה הייתה
+    const el = box.current!, was = spot.current, height = map.H * map.scale
+    if (was && was.selected === selected && Math.abs(was.height - height) < 1) el.scrollTop = was.top
+    else reveal(selected, true)
     // מהמקלדת ממשיכים מהאזור שנבחר: חצים גוללים, Tab עובר לאזור הבא ו-Enter נכנס
     if (!placed.current) { placed.current = true; box.current!.querySelector<HTMLElement>('[aria-current]')!.focus({ preventScroll: true, focusVisible: false } as FocusOptions) }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- בחירה של אזור לא מרכזת אותו
@@ -92,6 +98,11 @@ export default function GradeMap({ world, selected, played, look, home, calm, on
     const pic = picture(LP, sized(LP, size => flagArt(LP, size), FLAG_H), map.scale * Math.min(2, window.devicePixelRatio || 1))
     flags.current.replaceChildren(...map.stops.filter((_, i) => doneKey[i] === '1').map(s => thingEl({ pic, x: s.portal.x + s.dir * PORTAL_W * .36, y: s.portal.y + 4, foot: 0 }, map.scale)))
   }, [LP, map, doneKey])
+
+  useLayoutEffect(() => {
+    const el = box.current!
+    if (map) return () => { spot.current = { selected, height: map.H * map.scale, top: el.scrollTop } }
+  }, [map, selected, spot])
 
   const px = (n: number) => map!.scale * n
   const kid = map?.stops[home]
