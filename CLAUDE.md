@@ -8,6 +8,7 @@
 
 | עובדים על | קוראים |
 |---|---|
+| **MATHPLATFORM (מתיקה): עולמות לפי כיתה, תתי־נושאים, מאגר השאלות** | `docs/worlds/README.md` (אפיון, סדר משימות, איזה מודל) · תחנות לכל כיתה: `docs/worlds/curriculum.md` |
 | הקורס, המפה, משחקים בתוך הקורס | `docs/course/README.md` · תוכן: `content/README-course.md` |
 | משחק או התנסות ב-`practices/` | `practices/README.md` · תיאור משחק מסוים: `practices/GAMES.md` |
 | ארט | `art/README.md` |
@@ -16,7 +17,7 @@
 | סיפור המסגרת של הקורס | `docs/course/story-plan.md` |
 | טבלאות, RLS, OAuth, SDK, כניסת ילד, לוח הילד, ספרון | `docs/platform.md` |
 | משחק SDK חדש | skill `new-game` · רשימה: `docs/GAMES_CATALOG.md` |
-| עמוד במתיקה (לוח, הורה) | `THEME_RULES.md` |
+| עמוד ישן במתיקה (לוח, הורה), עד שיוחלף | `THEME_RULES.md` |
 | קלט קולי | `docs/SPEECH_RECOGNITION_LESSONS.md` |
 | בגרות 471/472, דפי עבודה, כיתות ז׳ ו-ח׳ | `docs/bagrut.md` · `docs/grade-7.md` · `docs/grade-8.md` |
 
