@@ -251,3 +251,211 @@ SKILLS['g2-money'] = byText([
   [/שטרות של 20/, (b, [, a], bad) => expect(b, a / 20, bad)],
   [/בשלושה/, (b, [s], bad) => only(b, c => payable(c) && numbers(c).length === 3 && sum(numbers(c)) === s, bad)],
 ])
+
+/* ---- רצף, סדר והשוואה ---- */
+const need = (ok, bad, m) => { if (!ok) bad(m) }
+const count = (n, len, bad) => need(n.every(x => String(x).length === len), bad, `בתחנה הזו המספרים בני ${len} ספרות: ${n.join(', ')}`)
+/* תשובה בשם: [שם, כמות] לפי הסדר בשאלה */
+const winner = (b, names, [x, y], more, equal, bad) => expect(b, x === y ? equal : (x > y) === more ? names[0] : names[1], bad)
+const up = list => [...list].sort((x, y) => x - y), down = list => up(list).reverse()
+
+SKILLS['g2-sequence'] = byText([
+  [/בא מיד אחרי \d+\?|מיד אחריכם|העמוד הבא|נכנס עוד ילד אחד|מיד אחריו|הכרטיס הבא/, (b, [n], bad) => expect(b, n + 1, bad)],
+  [/^איזה מספר בא מיד לפני|לפני הצעד האחרון|^המספר שלי בא מיד לפני|הקלף שלפניו/, (b, [n], bad) => expect(b, n - 1, bad)],
+  [/^מיד אחרי המספר שלי בא/, (b, [n], bad) => expect(b, n - 2, bad)],
+  [/איזה מספר חסר בה/, (b, _n, bad) => { const f = b.figure; need((f.step ?? 1) === 1 && f.ask.length === 1, bad, 'צריך שורה בקפיצות של 1 ומספר חסר אחד'); expect(b, f.ask[0], bad) }],
+])
+
+SKILLS['g2-compare2'] = byText([
+  [/^לנועה/, (b, n, bad) => { count(n, 2, bad); winner(b, ['לנועה', 'לרון'], n, true, 'אותו מספר', bad) }],
+  [/^מאיה/, (b, n, bad) => { count(n, 2, bad); winner(b, ['מאיה', 'תומר'], n, true, 'אותו מספר', bad) }],
+  [/^לעומר/, (b, n, bad) => { count([n[0], n[2]], 2, bad); winner(b, ['לעומר', 'לדניאל'], [n[0], n[2]], true, 'אותו מספר', bad) }],
+  [/^בשקית של אור/, (b, n, bad) => { count(n, 2, bad); winner(b, ['של אור', 'של ליה'], n, false, 'אותו מספר', bad) }],
+  [/באיזה ציור המספר גדול יותר/, (b, _n, bad) => { const n = b.figure.of.map(value); count(n, 2, bad); winner(b, LETTERS, n, true, 'אותו מספר', bad) }],
+  [/הכי קטן/, (b, _n, bad) => { count(b.choices, 2, bad); expect(b, Math.min(...b.choices), bad) }],
+  [/הכי גדול/, (b, _n, bad) => { count(b.choices, 2, bad); expect(b, Math.max(...b.choices), bad) }],
+  [/וספרת היחידות שלו קטנה/, (b, [n, u], bad) => { count([n, ...b.choices], 2, bad); only(b, c => c > n && c % 10 < u, bad) }],
+  [/גדול מ־|לגלי יש/, (b, [n], bad) => { count([n, ...b.choices], 2, bad); only(b, c => c > n, bad) }],
+  [/קטן מ־/, (b, [n], bad) => { count([n, ...b.choices], 2, bad); only(b, c => c < n, bad) }],
+  [/אותה ספרת עשרות/, (b, [t, x, y], bad) => expect(b, 10 * t + Math.max(x, y), bad)],
+])
+
+SKILLS['g2-compare3'] = byText([
+  [/^בבית הספר/, (b, n, bad) => { count(n, 3, bad); winner(b, ['אצל יעל', 'אצל אדם'], n, true, 'אותו מספר', bad) }],
+  [/^בספר של שחר/, (b, n, bad) => { count(n, 3, bad); winner(b, ['של שחר', 'של הדס'], n, true, 'אותו מספר', bad) }],
+  [/^לסרט/, (b, n, bad) => { count([n[0], n[2]], 3, bad); winner(b, ['בסרט', 'בהצגה'], [n[0], n[2]], true, 'אותו מספר', bad) }],
+  [/^אורך השביל/, (b, n, bad) => { count(n, 3, bad); winner(b, ['הכחול', 'האדום'], n, false, 'אותו אורך', bad) }],
+  [/באיזה ציור המספר קטן יותר/, (b, _n, bad) => { const n = b.figure.of.map(value); count(n, 3, bad); winner(b, LETTERS, n, false, 'אותו מספר', bad) }],
+  [/הגדול מבין השלושה/, (b, _n, bad) => { count(b.choices, 3, bad); expect(b, Math.max(...b.choices), bad) }],
+  [/קטן משני האחרים/, (b, _n, bad) => { need(b.choices.filter(c => c > 99).length === 2, bad, 'צריך שני מספרים תלת־ספרתיים'); expect(b, Math.min(...b.choices), bad) }],
+  [/במקום סימן השאלה/, (b, [m], bad) => { const { n, hide: [at] } = b.figure; count([m, n], 3, bad); only(b, c => n + at * (c - digit(n, at)) > m, bad) }],
+  [/ספרת העשרות שלו היא 0/, (b, [n], bad) => { count([n, ...b.choices], 3, bad); only(b, c => c > n && digit(c, 10) === 0, bad) }],
+  [/גדול מ־/, (b, [n], bad) => { count([n, ...b.choices], 3, bad); only(b, c => c > n, bad) }],
+  [/קטן מ־/, (b, [n], bad) => { count([n, ...b.choices], 3, bad); only(b, c => c < n, bad) }],
+  [/^במספר אחד/, (b, [h, x, i, y], bad) => expect(b, Math.max(100 * h + x, 100 * i + 10 * y), bad)],
+])
+
+/* שורה כמו ״37 < 52״: האם היא נכונה */
+const sayTrue = s => { const [, x, op, y] = String(s).match(/^(\d+) ([<>=]) (\d+)$/) ?? []; return op === '<' ? +x < +y : op === '>' ? +x > +y : op === '=' && +x === +y }
+const mathRows = b => b.figure.lines ?? [b.figure.text]
+const RELATION = { 'קטן מ־': '<', 'גדול מ־': '>', 'שווה ל־': '=' }
+const missingSign = (b, _n, bad) => only(b, c => mathRows(b).every(r => sayTrue(r.replace('?', c))), bad)
+SKILLS['g2-signs'] = byText([
+  [/^איזה סימן מתאים|התנין|איזה סימן חסר|^איזה מספר (מתאים|אפשר)/, missingSign],
+  [/^איך קוראים/, (b, _n, bad) => only(b, c => { const [, x, r, y] = c.match(/^(\d+) (.*?־)(\d+)$/); return `${x} ${RELATION[r]} ${y}` === b.figure.text && sayTrue(b.figure.text) }, bad)],
+  [/^איך כותבים בסימנים/, (b, [x, y], bad) => { need(x < y, bad, `${x} לא קטן מ־${y}`); expect(b, `${x} < ${y}`, bad) }],
+  [/^איזו שורה נכונה/, (b, _n, bad) => only(b, sayTrue, bad)],
+  [/לא נכונה/, (b, _n, bad) => only(b, c => !sayTrue(c), bad)],
+  [/^לטל/, (b, [x, , y], bad) => only(b, c => sayTrue(c) && up(numbers(c)).join() === up([x, y]).join(), bad)],
+  [/^מחליפים את המקומות/, (b, _n, bad) => { const [x, y] = numbers(b.figure.text); need(sayTrue(b.figure.text), bad, 'השורה שכתובה לא נכונה'); only(b, c => sayTrue(`${y} ${c} ${x}`), bad) }],
+])
+
+/* סידור: כל המספרים שבטקסט, לפי הכיוון של התחנה, ואז המקום ששואלים עליו */
+const PLACE = [[/ראשון\?/, 0], [/שני\?|השני\?|בשנייה\?/, 1], [/שלישי\?/, 2], [/רביעי\?/, 3], [/אחרון\?/, -1]]
+const ordering = (sort, words) => (b, _q, _v, bad) => {
+  const text = b.text, n = numbers(text)
+  need(words.test(text), bad, 'הכיוון של הסידור לא כתוב בשאלה, או לא של התחנה הזו')
+  need(new Set(n).size === n.length || /כמה מספרים יעמדו/.test(text), bad, 'מספר שחוזר פעמיים בסידור')
+  if (/לאן ייכנס/.test(text)) {
+    const x = n.at(-1), row = n.slice(0, -1), i = sort(n).indexOf(x)
+    need(sort(row).join() === row.join(), bad, 'השורה שכתובה לא מסודרת')
+    return expect(b, i === 0 ? `לפני ${row[0]}` : i === row.length ? `אחרי ${row.at(-1)}` : `בין ${row[i - 1]} ל־${row[i]}`, bad)
+  }
+  if (/כמה מספרים יעמדו/.test(text)) { const x = n.at(-1), i = sort(n.slice(0, -1)).indexOf(x); return expect(b, /אחרי \d+\?/.test(text) ? n.length - 2 - i : i, bad) }
+  if (/להחליף ביניהם/.test(text)) return only(b, c => { const [x, y] = numbers(c), r = n.map(k => k === x ? y : k === y ? x : k); return sort(r).join() === r.join() }, bad)
+  if (/לא במקום/.test(text)) return only(b, c => { const r = n.filter(k => k !== c); return sort(r).join() === r.join() }, bad)
+  const list = /קרונות/.test(text) ? n.slice(1) : n, sorted = sort(list)
+  if (/סדר נכון|מה הסדר/.test(text)) return expect(b, `${sorted[0]}, ${sorted[1]} ו־${sorted[2]}`, bad)
+  if (/באמצע/.test(text)) return expect(b, sorted[(sorted.length - 1) / 2], bad)
+  const place = PLACE.find(([re]) => re.test(text))
+  if (!place) return bad(`הכלל לא יודע לפתור את השאלה: ${text}`)
+  expect(b, sorted.at(place[1]), bad)
+}
+SKILLS['g2-order-up'] = ordering(up, /מהקטן לגדול|מהצעיר למבוגר|מהנמוך לגבוה|מהמעט להרבה/)
+SKILLS['g2-order-down'] = ordering(down, /מהגדול לקטן|מהגבוה לנמוך|מהיקר לזול/)
+
+const inside = (c, x, y) => c > Math.min(x, y) && c < Math.max(x, y)
+SKILLS['g2-between'] = byText([
+  [/לא נמצא בין/, (b, [x, y], bad) => only(b, c => !inside(c, x, y), bad)],
+  [/ספרת העשרות שלו\?/, (b, [x, y], bad) => { need(y - x === 10 && x % 10 === 0, bad, 'צריך שתי עשרות סמוכות'); expect(b, digit(x + 1, 10), bad) }],
+  [/וספרת היחידות שלו היא/, (b, [x, y, u], bad) => only(b, c => inside(c, x, y) && c % 10 === u, bad)],
+  [/העשרות שלו קטנה מספרת המאות/, (b, [x, y], bad) => only(b, c => inside(c, x, y) && digit(c, 10) < digit(c, 100), bad)],
+  [/^כמה מספרים יש בין/, (b, [x, y], bad) => expect(b, y - x - 1, bad)],
+  [/^איזה מספר|יותר מ־|הסימנייה|^לאלון/, (b, [x, y], bad) => only(b, c => inside(c, x, y), bad)],
+])
+
+/* ---- ישר המספרים ---- */
+const onTick = (f, n) => (n - f.from) % f.step === 0
+const letterOf = (b, fits, bad) => { const hit = b.figure.dots.map((d, i) => fits(d) ? LETTERS[i] : null).filter(Boolean); need(hit.length === 1, bad, `מתאימות ${hit.length} אותיות`); expect(b, hit[0], bad) }
+const lineRule = (onTicks, table) => (b, q, v, bad) => {
+  if (b.figure?.type !== 'line' || !b.figure.dots) return bad('צריך ישר מספרים עם אותיות')
+  if (onTicks != null) for (const d of b.figure.dots) need(onTick(b.figure, d) === onTicks, bad, onTicks ? `בתחנה הזו כל אות על קו: ${d}` : `בתחנה הזו אף אות לא על קו: ${d}`)
+  byText(table)(b, q, v, bad)
+}
+const readDot = (b, _n, bad) => expect(b, b.figure.dots[0], bad)
+SKILLS['g2-line-exact'] = lineRule(true, [
+  [/איזו אות (עומדת|מתאימה)/, (b, n, bad) => letterOf(b, d => d === n.at(-1), bad)],
+  [/קווים ימינה/, (b, [m], bad) => expect(b, b.figure.dots[0] + m * b.figure.step, bad)],
+  [/עומדת האות א|היא יושבת|ליד איזה מספר זה/, readDot],
+])
+/* מיקום מקורב: התשובה היא המקום של הנקודה, והשגויות רחוקות ממנו מספיק כדי להכריע בעין */
+const readNear = (b, _n, bad) => {
+  readDot(b, _n, bad)
+  const gap = (b.figure.to - b.figure.from) / 25
+  for (const c of b.choices) if (c !== b.answer) need(Math.abs(c - b.figure.dots[0]) >= gap, bad, `התשובה ${c} קרובה מדי לנקודה`)
+}
+SKILLS['g2-line-approx'] = lineRule(false, [
+  [/^בין אילו שני מספרים/, (b, _n, bad) => { const f = b.figure, low = f.from + Math.floor((f.dots[0] - f.from) / f.step) * f.step; expect(b, `${low} ו־${low + f.step}`, bad) }],
+  [/הכי קרובה/, (b, [n], bad) => { const least = Math.min(...b.figure.dots.map(d => Math.abs(d - n))); letterOf(b, d => Math.abs(d - n) === least, bad) }],
+  [/לא מתאים לאף/, (b, _n, bad) => { const gap = (b.figure.to - b.figure.from) / 10; only(b, c => b.figure.dots.every(d => Math.abs(d - c) > gap), bad) }],
+  [/איזו אות/, (b, [n], bad) => letterOf(b, d => d === n, bad)],
+  [/./, readNear],
+])
+/* המקום בין עשרות (10) או מאות (100) שלמות */
+const nearRound = size => {
+  const low = n => Math.floor(n / size) * size, pair = n => `${low(n)} ו־${low(n) + size}`
+  const dotted = (b, n, bad) => { if (b.figure) need(b.figure.dots[0] === n, bad, `האות לא על ${n}`) }
+  const ends = ([x, y], bad) => need(y - x === size && x % size === 0, bad, `צריך שני קצוות סמוכים: ${x}, ${y}`)
+  return byText([
+    [/בין אילו (עשרות|מאות) שלמות נמצא|שתי עשרות סמוכות|בין אילו שלטים/, (b, n, bad) => { need(n.at(-1) % size > 0, bad, 'המספר הוא בעצמו עשרת או מאה שלמה'); expect(b, pair(n.at(-1)), bad) }],
+    [/בין שתי מאות שלמות/, (b, _n, bad) => { need(b.figure.dots[0] % size > 0, bad, 'האות על מאה שלמה'); expect(b, pair(b.figure.dots[0]), bad) }],
+    [/על החלק הזה של הישר|נמצא עליו/, (b, _n, bad) => { ends([b.figure.from, b.figure.to], bad); only(b, c => inside(c, b.figure.from, b.figure.to), bad) }],
+    [/באה מיד אחרי/, (b, [n], bad) => expect(b, low(n) + size, bad)],
+    [/שמאלה/, (b, [n], bad) => { dotted(b, n, bad); expect(b, low(n), bad) }],
+    [/הוא קרוב יותר\?/, (b, [n], bad) => { dotted(b, n, bad); need(n % size !== size / 2, bad, 'בדיוק באמצע'); expect(b, Math.round(n / size) * size, bad) }],
+    [/לא נמצא בין/, (b, [x, y], bad) => { ends([x, y], bad); only(b, c => !inside(c, x, y), bad) }],
+    [/כמה (צעדים|קפיצות)/, (b, [n, step, end], bad) => { dotted(b, n, bad); need(end === low(n) + size && step === size / 10, bad, 'לא עד הקצה הבא'); expect(b, (end - n) / step, bad) }],
+    [/^המספר שלי בין/, (b, [x, y, near], bad) => { ends([x, y], bad); only(b, c => inside(c, x, y) && Math.abs(c - near) < size / 2, bad) }],
+    [/הגדול ביותר בין/, (b, [x, y], bad) => { ends([x, y], bad); expect(b, y - 1, bad) }],
+    [/הקטן ביותר בין/, (b, [x, y], bad) => { ends([x, y], bad); expect(b, x + 1, bad) }],
+    [/בין אותן מאות/, (b, [n], bad) => only(b, c => c % size > 0 && low(c) === low(n), bad)],
+  ])
+}
+SKILLS['g2-line-tens'] = nearRound(10)
+SKILLS['g2-line-hundreds'] = nearRound(100)
+
+const mostOf = d => Math.max(...d), leastOf = d => Math.min(...d)
+SKILLS['g2-line-compare'] = (b, q, v, bad) => /מימין ל־/.test(b.text)
+  ? (need(b.figure?.type === 'line', bad, 'צריך ישר מספרים'), only(b, c => c > numbers(b.text)[0], bad))
+  : lineRule(true, [
+    [/הגדול ביותר|הארוכה ביותר/, (b, _n, bad) => letterOf(b, d => d === mostOf(b.figure.dots), bad)],
+    [/הקטן ביותר/, (b, _n, bad) => letterOf(b, d => d === leastOf(b.figure.dots), bad)],
+    [/או קטן ממנו/, (b, [m], bad) => { const [d] = b.figure.dots; expect(b, d > m ? 'גדול ממנו' : d < m ? 'קטן ממנו' : 'שווה לו', bad) }],
+    [/גדול מ־\d+ וקטן מ־/, (b, [x, y], bad) => letterOf(b, d => inside(d, x, y), bad)],
+    [/מספר קטן מ־/, (b, [m], bad) => letterOf(b, d => d < m, bad)],
+    [/^באות א נמצא/, (b, [n], bad) => { const [x, y] = b.figure.dots; need(x === n, bad, `האות א לא על ${n}`); only(b, c => c !== n && c > n === y > x, bad) }],
+    [/איזה משפט נכון/, (b, _n, bad) => { const [x, y] = b.figure.dots; expect(b, x > y ? 'א גדול מ־ב' : x < y ? 'א קטן מ־ב' : 'א שווה ל־ב', bad) }],
+    [/באמצע/, (b, _n, bad) => letterOf(b, d => d !== mostOf(b.figure.dots) && d !== leastOf(b.figure.dots), bad)],
+    [/באות א וקטן|שבאות א וקטן/, (b, _n, bad) => { const [x, y] = b.figure.dots; need(x < y, bad, 'א לא קטן מ־ב'); only(b, c => c > x && c < y, bad) }],
+    [/הישר מראה נקודות/, (b, _n, bad) => expect(b, ['לליאם', 'לנגה', 'לאורי'][b.figure.dots.indexOf(mostOf(b.figure.dots))], bad)],
+  ])(b, q, v, bad)
+
+/* ---- זוגיים ואי־זוגיים ---- */
+const even = n => n % 2 === 0, odd = n => n % 2 === 1
+const sizeOf = c => typeof c === 'object' ? c.count : c
+const between = (x, y) => Array.from({ length: y - x + 1 }, (_, i) => x + i)
+/* בתחנות של הזוגות המספרים קטנים, כדי שאפשר יהיה לסדר אותם. הכלל של ספרת היחידות שייך ל-g2-parity-digit */
+const small = (b, bad) => { for (const n of [...numbers(b.text), ...b.choices.map(sizeOf).filter(Number.isInteger)]) need(n <= 40, bad, `מספר גדול מכדי לסדר בזוגות: ${n}`); need(!/ספר(ת|ה)/.test(b.text + b.hint), bad, 'ספרת היחידות שייכת לתחנה אחרת') }
+const pairStation = table => (b, q, v, bad) => { small(b, bad); byText(table)(b, q, v, bad) }
+SKILLS['g2-even'] = pairStation([
+  [/באיזה ציור|^איזה מספר הוא זוגי|^כל הנעליים|^איזה מהמספרים האלה|^איזה מספר אפשר לקבל|^במשחק יש שתי קבוצות/, (b, _n, bad) => only(b, c => even(sizeOf(c)), bad)],
+  [/^סידרנו את הכוכבים/, (b, _n, bad) => expect(b, even(b.figure.count) ? 'כן' : 'לא', bad)],
+  [/הזוגי הראשון שבא אחרי/, (b, [n], bad) => expect(b, between(n + 1, n + 3).find(even), bad)],
+  [/^לטליה/, (b, [n], bad) => only(b, c => even(n + c), bad)],
+  [/^כמה מספרים זוגיים/, (b, [x, y], bad) => expect(b, between(x, y).filter(even).length, bad)],
+  [/^לחוג/, (b, [n], bad) => expect(b, even(n) ? 'כולם בזוגות' : 'אחד יישאר לבד', bad)],
+  [/^במשחק זיכרון/, (b, [n], bad) => { need(odd(n), bad, 'אחרי שאבד קלף אחד נשאר מספר אי־זוגי'); expect(b, n + 1, bad) }],
+])
+SKILLS['g2-odd'] = pairStation([
+  [/באיזה ציור|^איזה מספר הוא אי־זוגי|^הילדים הסתדרו|אי אפשר לחלק|של הרחוב|^מחברים מספר לעצמו/, (b, _n, bad) => only(b, c => odd(sizeOf(c)), bad)],
+  [/^סידרנו את הדגים/, (b, _n, bad) => expect(b, b.figure.count % 2, bad)],
+  [/האי־זוגי הראשון שבא אחרי/, (b, [n], bad) => expect(b, between(n + 1, n + 3).find(odd), bad)],
+  [/^במגירה/, (b, [n], bad) => { need(odd(n), bad, 'גרב אחד בלי בן זוג, והמספר זוגי'); expect(b, Math.floor(n / 2), bad) }],
+  [/נמצא בין/, (b, [x, y], bad) => only(b, c => odd(c) && inside(c, x, y), bad)],
+  [/^כמה מספרים אי־זוגיים/, (b, [x, y], bad) => expect(b, between(x, y).filter(odd).length, bad)],
+  [/^לגילי/, (b, [n], bad) => { need(odd(n), bad, 'המספר בהתחלה לא אי־זוגי'); only(b, c => odd(n + c), bad) }],
+])
+const parityWord = (n, she) => even(n) ? she ? 'זוגית' : 'זוגי' : she ? 'אי־זוגית' : 'אי־זוגי'
+SKILLS['g2-parity-digit'] = byText([
+  [/איזה מספר זוגי\?|^איזה מהמספרים האלה זוגי|^במספר זוגי יש/, (b, _n, bad) => only(b, even, bad)],
+  [/נגמר בספרה אי־זוגית|^איזה מהמספרים האלה אי־זוגי/, (b, _n, bad) => only(b, odd, bad)],
+  [/הצהובה/, (b, _n, bad) => { need(b.figure.mark.join() === '1', bad, 'הספרה הצבועה היא לא ספרת היחידות'); expect(b, parityWord(b.figure.n), bad) }],
+  [/^יואב/, (b, [n], bad) => expect(b, parityWord(n), bad)],
+  [/מחליפים את ספרת היחידות/, (b, [n], bad) => { need(odd(n), bad, 'המספר כבר זוגי'); only(b, c => c < 10 && even(n - n % 10 + c), bad) }],
+  [/מוסתרת/, (b, _n, bad) => expect(b, b.figure.hide.includes(1) ? 'אי אפשר לדעת' : parityWord(b.figure.n), bad)],
+  [/^מהספרות/, (b, n, bad) => only(b, c => even(c) && String(c).split('').sort().join() === [...n].sort().join(), bad)],
+  [/וגם גדול מ־/, (b, [n], bad) => only(b, c => odd(c) && c > n, bad)],
+  [/מוסיפים/, (b, [n, d], bad) => expect(b, parityWord(n + d, true), bad)],
+])
+SKILLS['g2-skip2'] = byText([
+  [/נוחת/, (b, _n, bad) => { const [from, by, times] = b.figure.jumps; need(Math.abs(by) === 2 && (by < 0) === /אחורה/.test(b.text), bad, 'הקפיצות בציור לא מתאימות לטקסט'); expect(b, from + by * times, bad) }],
+  [/אחורה/, (b, n, bad) => { need(n[1] - n[2] === 2 && n[2] - n[3] === 2, bad, 'לא דילוגים של 2'); expect(b, n.at(-1) - 2, bad) }],
+  [/מקום סימן השאלה/, (b, [by, x, y, z], bad) => { need(by === 2 && y - x === 2 && z - y === 4, bad, 'לא דילוגים של 2'); expect(b, y + 2, bad) }],
+  [/^דור/, (b, [, ...n], bad) => expect(b, n.find((x, i) => i && x - n[i - 1] !== 2), bad)],
+  [/מה אומרים עכשיו|מספר בא עכשיו/, (b, n, bad) => { need(n.slice(2).every((x, i) => x - n[i + 1] === 2), bad, 'לא דילוגים של 2'); expect(b, n.at(-1) + 2, bad) }],
+  [/^לאולם/, (b, [n, k], bad) => expect(b, n + 2 * k, bad)],
+  [/^לענבל/, (b, [n, , k], bad) => expect(b, n - 2 * k, bad)],
+  [/נגיד בדרך/, (b, [, s], bad) => only(b, c => c > s && even(c - s), bad)],
+  [/לא נגיע/, (b, [s], bad) => only(b, c => c < s || odd(c - s), bad)],
+  [/כמה דילוגים/, (b, [x, y, by], bad) => { need(by === 2 && b.figure.from === x && b.figure.to === y && b.figure.step === 2, bad, 'הישר לא מתאים לטקסט'); expect(b, (y - x) / 2, bad) }],
+])

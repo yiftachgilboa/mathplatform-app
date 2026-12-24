@@ -18,7 +18,7 @@ const MAX_TEXT = 92, MAX_HINT = 70, MAX_CHOICE = 14   // 3 שורות, 2 שור�
 const MAX_WORDS = 30, MAX_WORD = 9   // תשובה במילים בלבד נשברת לשורות בתוך הכפתור
 // תחום המספרים: בתחנות של מספרים עד 1,000, ובפעולות ובמדידות עד 100
 const RANGE = { 2: { num: 1000, other: 100 } }
-const FIELDS = ['id', 'level', 'text', 'say', 'vars', 'let', 'where', 'choices', 'answer', 'wrong', 'unit', 'then', 'hint', 'figure']
+const FIELDS = ['id', 'level', 'text', 'say', 'vars', 'let', 'where', 'choices', 'pick', 'answer', 'wrong', 'unit', 'then', 'hint', 'figure']
 
 const numbers = s => (String(s).match(/\d+/g) ?? []).map(Number)
 const same = (a, b = []) => a.length === b.length && a.every((n, i) => n === b[i])
@@ -85,6 +85,7 @@ function checkQuestion(q, topic, max, min) {
   else if (q.hint.length > MAX_HINT) bad(`רמז ארוך: ${q.hint.length} תווים`)
   if (/["']|\s-|-\s|[א-ת]-/.test(q.text + ' ' + q.hint)) bad('מרכאות או מקף לא עבריים')
   if (!q.choices && q.wrong?.length !== 2) bad('צריך שתי תשובות שגויות')
+  if (q.pick && (!q.choices || q.answer != null)) bad('pick נכתב עם choices ובלי answer')
   if (q.choices?.some(isFigure)) bad('תשובות מצוירות נכתבות ב-answer וב-wrong, לא ב-choices')
   const pics = [q.answer, ...(q.wrong ?? [])].filter(isFigure).length
   if (pics && pics !== 3) return [...found, 'או ששלוש התשובות מצוירות או שאף אחת']
@@ -117,6 +118,7 @@ function checkQuestion(q, topic, max, min) {
       }
       for (const n of numbers(b.text)) if (n > max) at(`מספר מחוץ לתחום בטקסט: ${n}`)
       if (/(?<!\d)1 (קוביות|מוטות|לוחות|מאות|עשרות|יחידות|מדפים|ארונות|ארגזים|חבילות|בלונים|קופסאות|שקיות|שטרות|מטבעות|ערימות)(?![א-ת])/.test(b.text)) at('״1״ לפני שם עצם ברבים')
+      if (/\d: [\d?]/.test(b.text)) at('נקודתיים בין שני מספרים מוצגות כתרגיל חילוק, משמאל לימין')
       if (b.figure) {
         const f = b.figure, p = F.problems(f)
         for (const m of p) at(m)
@@ -245,6 +247,31 @@ if (process.argv.includes('--self-test')) {
     ['שינוי בספרה הלא נכונה', 'g2-digit-change', 1, q => { q.answer = '10*x+u'; q.wrong[0] = '10*t+x' }, /לפי מה שרואים/],
     ['החלפה של מקומות אחרים', 'g2-digit-move', 6, q => { q.answer = '100*h+10*u+t'; q.wrong[0] = '100*u+10*t+h' }, /לפי מה שרואים/],
     ['סכום שגוי בכסף', 'g2-money', 1, q => { q.answer = 'c+10+a'; q.wrong[1] = 'c+10+a+b'; delete q.then }, /לפי מה שרואים/],
+    ['המספר שאחרי במקום שלפני', 'g2-sequence', 2, q => { q.answer = 'n+1'; q.wrong[0] = 'n-1' }, /לפי מה שרואים/],
+    ['מי שיש לו פחות', 'g2-compare2', 1, q => { q.pick = '1+(a>b)' }, /לפי מה שרואים/],
+    ['מספר תלת־ספרתי בתחנה של שתי ספרות', 'g2-compare2', 6, q => { q.vars.t = [8, 9] }, /בני 2 ספרות/],
+    ['מספר קטן במקום גדול', 'g2-compare3', 5, q => { q.answer = '100*h+10*(t-1)+u+1'; q.wrong[1] = '100*h+10*(t+1)+u-2' }, /לפי מה שרואים/],
+    ['סימן הפוך', 'g2-signs', 1, q => { q.pick = '1+(a<b)' }, /לפי מה שרואים/],
+    ['שתי שורות נכונות', 'g2-signs', 7, q => { q.answer = '{x} {<x:z} {z}' }, /אף אחת/],
+    ['סדר הפוך', 'g2-order-up', 1, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer] }, /לפי מה שרואים/],
+    ['סידור בכיוון של תחנה אחרת', 'g2-order-down', 2, q => { q.text = q.text.replace('מהגדול לקטן', 'מהקטן לגדול'); q.answer = 'a'; q.wrong = ['b', 'c'] }, /לא של התחנה/],
+    ['מקום שני במקום ראשון', 'g2-order-down', 2, q => { q.answer = 'b'; q.wrong = ['a', 'c'] }, /לפי מה שרואים/],
+    ['מספר מחוץ לתחום ששואלים עליו', 'g2-between', 1, q => { [q.answer, q.wrong[1]] = [q.wrong[1], q.answer] }, /לפי מה שרואים/],
+    ['קו אחד הלאה על הישר', 'g2-line-exact', 2, q => { q.answer = '10*k+10'; q.wrong[0] = '10*k'; delete q.then }, /לפי מה שרואים/],
+    ['אות בין הקווים בתחנה של מיקום מדויק', 'g2-line-exact', 2, q => { q.figure.dots = ['10*k+5']; q.answer = '10*k+5'; q.wrong[1] = '10*k' }, /כל אות על קו/],
+    ['אות על קו בתחנה של מיקום מקורב', 'g2-line-approx', 6, q => { q.vars.u = [0, 0] }, /אף אות לא על קו/],
+    ['תשובה קרובה מדי לנקודה', 'g2-line-approx', 6, q => { q.wrong[0] = 'n+3' }, /קרובה מדי לנקודה/],
+    ['העשרות שלפני', 'g2-line-tens', 1, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer] }, /לפי מה שרואים/],
+    ['המאות שאחרי', 'g2-line-hundreds', 1, q => { [q.answer, q.wrong[1]] = [q.wrong[1], q.answer] }, /לפי מה שרואים/],
+    ['האות הקטנה במקום הגדולה', 'g2-line-compare', 1, q => { q.let.w = '(4-p)%3+1'; delete q.then }, /לפי מה שרואים/],
+    ['אי־זוגי במקום זוגי', 'g2-even', 2, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer] }, /לפי מה שרואים/],
+    ['ספרת היחידות בתחנה של זוגות', 'g2-even', 2, q => { q.hint = 'מסתכלים על ספרת היחידות.' }, /שייכת לתחנה אחרת/],
+    ['זוגי במקום אי־זוגי', 'g2-odd', 5, q => { q.answer = 'n+2-n%2'; q.wrong[0] = 'n+1+n%2' }, /לפי מה שרואים/],
+    ['זוגיות לפי ספרת המאות', 'g2-parity-digit', 7, q => { q.pick = '1+h%2' }, /לפי מה שרואים/],
+    ['ספרת היחידות מוסתרת ויש תשובה', 'g2-parity-digit', 9, q => { q.pick = '1+x%2' }, /אי אפשר לדעת/],
+    ['דילוג של 3', 'g2-skip2', 2, q => { q.answer = 's+7' }, /לפי מה שרואים/],
+    ['נקודתיים שנראות כמו חילוק', 'g2-skip2', 2, q => { q.text = q.text.replace(' ואומרים', ':') }, /תרגיל חילוק/],
+    ['pick יחד עם answer', 'g2-compare2', 1, q => { q.answer = 'לנועה' }, /pick נכתב/],
     ['ניסוח שהכלל לא מכיר', 'g2-money', 4, q => { q.text = 'כמה זה {a}?' }, /לא יודע לפתור/],
     ['1 לפני שם עצם ברבים', 'g2-place-hundreds', 5, q => { q.vars.t = [1, 9] }, /ברבים/],
   ]

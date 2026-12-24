@@ -8,6 +8,7 @@
  *   KidodoQuestions.speech(text)       משפט להקראה בקול הדפדפן בלבד: לא נרשם כהקלטה חסרה
  *   KidodoQuestions.parts(text)        [{ s, ltr }]: תרגיל בתוך משפט (ltr) נכתב תמיד משמאל לימין
  * say (רשות): מה מוקרא במקום text, כשההקראה הייתה מגלה את התשובה
+ * pick (רשות): עם choices, במקום answer. ביטוי שיוצא ממנו מספר התשובה הנכונה, 1 = הראשונה: כשהנכונה תלויה במספרים
  * תשובה יכולה להיות גם שרטוט: { type: 'clock', … }, ואז answer ו-choices הם השרטוטים עצמם
  * עובד בדפדפן (window.KidodoQuestions) וב-Node (require), בלי eval.
  */
@@ -62,9 +63,10 @@
     return list.join(' ')
   }
 
-  /* {ביטוי} בתוך טקסט. {#ביטוי}: האות של שרטוט בשורה, 1 = א. {@ביטוי}: המספר במילים */
+  /* {ביטוי} בתוך טקסט. {#ביטוי}: האות של שרטוט בשורה, 1 = א. {@ביטוי}: המספר במילים. {<a:b}: הסימן שבין a ל-b */
+  function sign(a, b) { return a < b ? '<' : a > b ? '>' : '=' }
   function fill(text, vars) {
-    return text.replace(/\{([#@]?)([^}]*)\}/g, function (_m, as, e) { var n = calc(e, vars); return as === '#' ? 'אבגדהו'.charAt(n - 1) : as === '@' ? words(n) : String(n) })
+    return text.replace(/\{([#@<]?)([^}]*)\}/g, function (_m, as, e) { if (as === '<') { var s = e.split(':'); return sign(calc(s[0], vars), calc(s[1], vars)) } var n = calc(e, vars); return as === '#' ? 'אבגדהו'.charAt(n - 1) : as === '@' ? words(n) : String(n) })
   }
   /* תשובה: ביטוי שיוצא ממנו מספר, טקסט עם {}, או שרטוט */
   function value(v, vars) { return v && typeof v === 'object' ? figure(v, vars) : typeof v === 'string' && v.indexOf('{') >= 0 ? fill(v, vars) : calc(v, vars) }
@@ -105,10 +107,11 @@
   }
 
   function build(q, vars) {
-    var fixed = !!q.choices, answer = fixed ? q.answer : value(q.answer, vars)
+    var fixed = !!q.choices, choices = fixed && q.choices.map(function (c) { return typeof c === 'string' ? fill(c, vars) : c })
+    var answer = q.pick ? choices[calc(q.pick, vars) - 1] : fixed ? q.answer : value(q.answer, vars)
     var out = {
       id: q.id, level: q.level, text: fill(q.text, vars), answer: answer, unit: q.unit || '', hint: q.hint,
-      choices: fixed ? q.choices.slice() : [answer].concat(q.wrong.map(function (w) { return value(w, vars) })),
+      choices: fixed ? choices : [answer].concat(q.wrong.map(function (w) { return value(w, vars) })),
     }
     if (q.say) out.say = fill(q.say, vars)
     if (q.figure) { out.figure = figure(q.figure, vars); if (q.unit) out.figure.unit = q.unit }

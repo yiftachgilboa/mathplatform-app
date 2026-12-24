@@ -1,6 +1,7 @@
 // קריאה עצמאית של השרטוטים: פותח את ה-SVG המוכן, מודד אותו כמו ילד עם סרגל, ומשווה למספרים שביקשו.
 // לא משתמש בחישובים של kidodo-figures.js, ולכן תופס גם טעות בציור עצמו. (check-questions.mjs בודק את השאלות)
 //   node scripts/check-figures.mjs               הדוגמאות (content/worlds/figure-examples.json) ומדגם מכל מאגרי השאלות
+//   node scripts/check-figures.mjs g2-clock _examples   רק המאגרים האלה, או examples לדוגמאות. ככה מריצים חלקים במקביל
 //   node scripts/check-figures.mjs --self-test   משנה SVG בכוונה ומוודא שההבדל נתפס
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -151,6 +152,8 @@ const READ = {
       if (list.length !== (want ?? 0)) bad(`${list.length} בדידים של ${n} במקום ${want ?? 0}`)
       if (list.some(p => !near(box(p)[0], w * u, .8) || !near(box(p)[1], h * u, .8) || p.p.length !== w + h - 1)) bad(`בדיד של ${n} לא מחולק נכון`)
     }
+    const big = all.find(p => p.data.block !== '1')
+    return big ? box(big)[1] / 10 : u
   },
   digits(e, f, bad) {
     const d = texts(e).filter(t => /^[\d?]$/.test(t.text)).sort((a, b) => a.x - b.x), n = String(f.n), heads = texts(e).filter(t => /[א-ת]/.test(t.text)).sort((a, b) => a.x - b.x).map(t => t.text)
@@ -290,6 +293,7 @@ const examples = JSON.parse(readFileSync(join(root, 'content/worlds/figure-examp
 if (process.argv.includes('--self-test')) {
   const first = (t, n = 0) => examples.find(g => g.type === t).sizes[n], turnHand = s => s.replace(/(data-hand="hour" d="M\S+ \S+L)(\S+) (\S+)"/, (_, a, x, y) => `${a}${+x + 9} ${y}"`)
   const CASES = [
+    ['בדידים בקנה מידה אחר', { type: 'row', letters: 1, of: [{ type: 'blocks', hundreds: 3, tens: 2 }, { type: 'blocks', hundreds: 2, tens: 4 }] }, s => s.replace(/data-cell="1" transform="translate\([^)]*\)/, '$& scale(.8)')],
     ['המחוג הקצר זז', first('clock', 1), turnHand], ['שנתה בישר זזה', first('line'), s => s.replace(/M(\S+) 42v16/, (_, x) => `M${+x + 6} 42v16`)],
     ['מספר במקום אחר בסרגל', first('ruler', 1), s => s.replace('>5<', '>6<')], ['קטע ארוך מדי', first('ruler', 1), s => s.replace(/H(\S+)" data-seg/, (_, x) => `H${+x + 5}" data-seg`)],
     ['צלע ארוכה מדי', first('rect'), s => s.replace(/L(\S+) (\S+)L/, (_, x, y) => `L${+x + 12} ${y}L`)], ['שני אורכים התחלפו', first('poly', 1), s => s.replace('>12 ', '>@ ').replace('>15 ', '>12 ').replace('>@ ', '>15 ')],
@@ -304,9 +308,14 @@ if (process.argv.includes('--self-test')) {
   process.exit(missed ? 1 : 0)
 }
 
-const list = examples.flatMap(g => [...g.sizes, ...g.more].map(f => [f]).concat(g.answers.map(f => [f, 'answer']))), dir = join(root, 'public/practices/questions'), seen = {}
-for (const file of readdirSync(dir)) for (const q of JSON.parse(readFileSync(join(dir, file), 'utf8')).questions) {
-  const all = Q.combos(q), n = 60
+const only = process.argv.slice(2), files = readdirSync(join(root, 'public/practices/questions')).filter(f => !only.length || only.includes(f.replace('.json', '')))
+let seed = 7
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+const list = (only.length && !only.includes('examples') ? [] : examples).flatMap(g => [...g.sizes, ...g.more].map(f => [f]).concat(g.answers.map(f => [f, 'answer']))), dir = join(root, 'public/practices/questions'), seen = {}
+for (const file of files) for (const q of JSON.parse(readFileSync(join(dir, file), 'utf8')).questions) {
+  if (!q.figure && ![q.answer, ...(q.wrong ?? []), ...(q.choices ?? [])].some(c => c && typeof c === 'object')) continue
+  const n = 60, size = Object.values(q.vars ?? {}).reduce((k, v) => k * (v.in ? v.in.length : v[1] - v[0] + 1), 1)
+  const all = size > 20000 ? Array.from({ length: n }, () => Q.draw(q, rnd)) : Q.combos(q)
   for (let i = 0; i < Math.min(n, all.length); i++) {
     const b = Q.build(q, all[Math.floor(i * all.length / Math.min(n, all.length))])
     if (b.figure) list.push([b.figure])

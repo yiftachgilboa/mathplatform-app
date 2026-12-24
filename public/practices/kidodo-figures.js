@@ -493,14 +493,14 @@
   }
 
   /* ---- בדידי עשר: לוח של מאה, עמודה של עשר וקובייה של אחת, באותו קנה מידה ---- */
-  function blockPlan(f, W, H) {
+  function blockPlan(f, W, H, k) {
     var h = f.hundreds || 0, t = f.tens || 0, o = f.ones || 0, best = { u: 0 }, g = W < 200 ? 3 : 5, part = W < 200 ? 8 : 16
     ;[1, 2, 3, 4, 5].forEach(function (a) {
       ;[5, 10].forEach(function (b) {
         ;[2, 3, 5].forEach(function (d) {
           var ca = Math.min(a, h), ra = Math.ceil(h / a), cb = Math.min(b, t), rb = Math.ceil(t / b), cd = Math.min(d, o), rd = Math.ceil(o / d)
           var parts = (h > 0) + (t > 0) + (o > 0), gaps = (Math.max(0, ca - 1) + Math.max(0, cb - 1) + Math.max(0, cd - 1)) * g + (parts - 1) * part
-          var u = Math.min((W - 8 - gaps) / (10 * ca + cb + cd), (H - 8 - g * (Math.max(ra, rb, 1) - 1)) / (10 * Math.max(ra, rb)), rd ? (H - 8 - g * (rd - 1)) / rd : 1e9, 13)
+          var u = Math.min((W - 8 - gaps) / (10 * ca + cb + cd), (H - 8 - g * (Math.max(ra, rb, 1) - 1)) / (10 * Math.max(ra, rb)), rd ? (H - 8 - g * (rd - 1)) / rd : 1e9, k || 13)
           if (u > best.u + .01) best = { u: u, g: g, part: part, a: a, b: b, d: d, w: (10 * ca + cb + cd) * u + gaps, h: Math.max(10 * ra * u + g * (ra - 1), 10 * rb * u + g * (rb - 1), rd * u + g * (rd - 1)) }
         })
       })
@@ -509,8 +509,9 @@
   }
   var blocks = {
     fields: ['hundreds', 'tens', 'ones'],
+    scale: function (f, W, H) { return blockPlan(f, W, H).u },
     draw: function (c, f) {
-      var m = blockPlan(f, c.w, c.h), u = m.u, x = (c.w - m.w) / 2, y = 4
+      var m = blockPlan(f, c.w, c.h, c.k), u = m.u, x = (c.w - m.w) / 2, y = 4
       function block(x, y, w, h, kind, fill, ink) {
         var d = 'M' + r1(x) + ' ' + r1(y) + 'h' + r1(w * u) + 'v' + r1(h * u) + 'h' + r1(-w * u) + 'Z', i
         for (i = 1; i < w; i++) d += 'M' + r1(x + i * u) + ' ' + r1(y) + 'v' + r1(h * u)
