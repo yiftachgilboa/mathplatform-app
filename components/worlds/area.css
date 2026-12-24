@@ -1,0 +1,63 @@
+/* האזור (AreaScene.tsx): פס עליון דק, והעולם בכל שאר המסך */
+@import './worlds.css';
+.a-screen{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.a-bar{flex:none;height:60px;padding:0 12px;display:flex;align-items:center;gap:8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.a-back,.a-close{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--future);display:grid;place-items:center}
+.a-back svg,.a-close svg{width:24px;height:24px;fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.a-title{flex:1;min-width:0;margin:0;font-size:17px;font-weight:500;line-height:1.2;text-wrap:balance}
+.a-hero{flex:none;width:44px}
+.a-stage{position:relative;flex:1;min-height:0;overflow:clip;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.a-world{position:absolute;inset:0;will-change:transform}
+.a-ground,.a-live{position:absolute;left:0;top:0}
+.a-live{isolation:isolate}
+.a-live canvas{pointer-events:none}
+
+.a-kid,.course .a-guard{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;transform-origin:0 0;will-change:transform}
+.a-kid{pointer-events:none}
+.a-guard{cursor:pointer}
+.a-guard:focus-visible{outline:0}
+.a-body{position:absolute;display:block}
+.a-shadow{position:absolute;overflow:visible;pointer-events:none}
+
+/* השלט: לוח עץ על מוט מאחורי הדמות (--top = ראש הדמות) */
+.a-sign{--lp-c:10px;position:absolute;left:0;top:var(--top);transform:translate(-50%,-100%) translateY(-6px);transform-origin:50% 100%;width:max-content;max-width:172px;min-height:44px;padding:6px 14px 10px;display:flex;align-items:center;justify-content:center;
+  color:var(--ink);font-size:15px;font-weight:500;line-height:1.25;text-align:center;text-wrap:balance;transition:transform .2s}
+.a-sign::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--wood3);box-shadow:inset 0 -4px 0 var(--wood1);
+  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
+.a-sign::after{content:'';position:absolute;z-index:-2;left:calc(50% - 4px);top:90%;width:8px;height:52px;background:var(--wood1)}
+.a-no{display:none}
+.a-guard[data-near] .a-sign{transform:translate(-50%,-100%) translateY(-6px) scale(1.06)}
+.a-guard:focus-visible .a-sign::before{box-shadow:inset 0 0 0 3px var(--primary)}
+.a-sign i{position:absolute;left:-8px;top:-8px;width:26px;height:26px;border-radius:50%;background:var(--success);display:grid;place-items:center}
+.a-sign i svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+.course .a-portal{position:absolute;padding:0;border:0;background:none;cursor:pointer;transform:translate(-50%,-100%)}
+.a-portal svg{display:block;width:100%;overflow:visible}
+.a-portal .turn{animation:m-turn 2.4s linear infinite}
+.a-portal .back{animation-duration:1.6s;animation-direction:reverse}
+.a-portal:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+
+/* לאן הולכים: טבעת קצרה במקום שנגעו בו */
+.a-mark{position:absolute;width:44px;height:16px;margin:-8px 0 0 -22px;border:3px solid #fff;border-radius:50%;opacity:0;pointer-events:none}
+.a-mark.on{animation:aMark .6s ease-out}
+@keyframes aMark{from{opacity:.95;transform:scale(.4)}to{opacity:0;transform:scale(1.15)}}
+
+.a-meet{position:absolute;z-index:5;left:0;right:0;bottom:12px;margin:0 auto;width:min(460px,calc(100% - 24px));padding:16px 20px 24px;cursor:default;animation:aMeet .25s ease-out}
+.a-meet .w-title{padding-left:44px}
+.a-close{position:absolute;left:12px;top:12px;background:#fff}
+@keyframes aMeet{from{opacity:0;transform:translateY(12px)}}
+
+@media (max-width:699px){
+  /* טלפון: מספר על השלט, והשם המלא כשמתקרבים */
+  .a-sign{min-width:50px;min-height:50px;padding:4px 10px 8px}
+  .a-no{display:block;font-size:17px}
+  .a-name{display:none}
+  .a-guard[data-near] .a-sign{padding:6px 14px 10px}
+  .a-guard[data-near] .a-no{display:none}
+  .a-guard[data-near] .a-name{display:block}
+}
+@media (min-width:700px){
+  .a-bar{padding:0 24px;gap:16px}
+  .a-title{font-size:21px}
+}
+@media (prefers-reduced-motion:reduce){.a-portal .turn,.a-meet,.a-mark.on{animation:none}.a-sign{transition:none}}

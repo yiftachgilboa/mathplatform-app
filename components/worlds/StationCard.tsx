@@ -1,5 +1,6 @@
 import { fill } from '@/lib/course/content'
 import { MAX_STARS, WORLD_UI, type Station } from '@/lib/worlds/content'
+import { Line } from './MeetCard'
 
 /** כרטיס המידע: התחנה שנבחרה, מה לומדים בה, כוכבים וכניסה */
 export default function StationCard({ station, number, stars, onStart }: { station: Station; number: number; stars: number; onStart: () => void }) {
@@ -12,7 +13,7 @@ export default function StationCard({ station, number, stars, onStart }: { stati
       </div>
       <div className="w-text">
         <h1 className="w-title">{station.name}</h1>
-        <p className="w-line">{station.line.split(/\{([^}]*)\}/).map((t, i) => (i % 2 ? <bdi key={i} dir="ltr">{t}</bdi> : t))}</p>
+        <p className="w-line"><Line text={station.line} /></p>
       </div>
       <button type="button" className="press c-primary w-start" disabled={!ready} onClick={onStart}>{ready ? WORLD_UI.start : WORLD_UI.soon}</button>
     </section>

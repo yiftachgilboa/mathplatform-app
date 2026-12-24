@@ -3,6 +3,7 @@
 // קולנוע לסרטון, תחנת משטרה להתנסות, מקדש לחזרה, בית עם כדורגל למבחן,
 // אגם עם ספינה לפיראטים, מגדל לטיפוס, איים מרחפים עם פורטל לשאר המשחקים.
 import type { Building } from '@/lib/course/buildings'
+import { shadowCam } from './mapArt'
 
 export const TILT = .3
 export type Box = { x0: number; y0: number; x1: number; y1: number }
@@ -30,11 +31,6 @@ export type BSpec = {
 
 type Part = { obj: any; dx?: number; dy?: number; mover?: 'ship' | 'bob'; phase?: number; face?: boolean; door?: boolean }
 
-/** אור גבוה לצל בלבד: צל קצר שנופל קצת הצידה ואחורה */
-function shadowCam(cam: any) {
-  const [a, b, c] = cam.L, k = .45, n = Math.hypot(a * k, b * k, c)
-  return { ...cam, L: [a * k / n, b * k / n, c / n] }
-}
 const merge = (a: Box, b: Box): Box => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) })
 const camOf = (LP: any, p: Part) => LP.camera({ a: TILT, ox: p.dx ?? 0, oy: p.dy ?? 0 })
 

@@ -1,6 +1,6 @@
 // רשימת התחנות של כיתה: docs/worlds/curriculum.md ← content/worlds/g<כיתה>.json
 //   node scripts/worlds.mjs 2
-// המזהה, השם, התחום והסדר באים מהמסמך. המשפט לכרטיס (line) והמשחקים (games) נערכים ב-JSON ונשמרים לפי המזהה.
+// האזורים, המזהים, השמות, התחום והסדר באים מהמסמך. line (מה שהדמות אומרת), games, encounter ו-character נערכים ב-JSON ונשמרים לפי המזהה.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -14,14 +14,19 @@ const kept = new Map(existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).s
 
 const doc = readFileSync(join(root, 'docs', 'worlds', 'curriculum.md'), 'utf8').replace(/\r/g, '')
 const section = doc.split(/^## /m).find(s => s.startsWith(`כיתה ${LETTERS[grade - 1]}׳`)) ?? ''
-const stations = []
+const stations = [], areas = []
+// הדמויות של LP.cast לפי התור, בלי חזרה בתוך אזור של עד 8. אפרור הוא היריב של הסיפור ולא עומד בדרך
+const CAST = ['wizard', 'huntress', 'footballer', 'dancer', 'giantess', 'superhero', 'unicorn', 'warlock']
 let domain = ''
 for (const row of section.split('\n')) {
-  domain = row.match(/^\*\*\d+\. .*\*\* · `(\w+)`/)?.[1] ?? domain
+  const head = row.match(/^\*\*\d+\. (.*)\*\* · `(\w+)`(?: · `(g\d-area-[\w-]+)`)?/)
+  if (head) { domain = head[2]; areas.push({ id: head[3] ?? '', name: head[1], domain, stations: [] }) }
   const m = row.match(/^\| (\d+) \| `(g\d-[\w-]+)` \| (.+?) \|/)
   if (!m) continue
   const old = kept.get(m[2])
-  stations.push({ id: m[2], name: m[3].replace(/\s*✱/, ''), domain, line: old?.line ?? '', games: old?.games ?? [] })
+  stations.push({ id: m[2], name: m[3].replace(/\s*✱/, ''), domain, line: old?.line ?? '', games: old?.games ?? [],
+    encounter: old?.encounter ?? 'duel', character: old?.character ?? CAST[stations.length % CAST.length] })
+  areas.at(-1)?.stations.push(m[2])
 }
 
 const problems = []
@@ -29,6 +34,11 @@ if (!stations.length) problems.push('לא נמצאו תחנות (הכיתה עו
 const ids = new Set(stations.map(s => s.id))
 if (ids.size !== stations.length) problems.push('מזהה שחוזר פעמיים')
 for (const id of kept.keys()) if (!ids.has(id)) problems.push(`${id}: ב-JSON ולא במסמך (המזהה קבוע)`)
+for (const a of areas) {
+  if (!a.id) problems.push(`אזור ״${a.name}״: חסר מזהה קבוע`)
+  if (!a.stations.length) problems.push(`אזור ״${a.name}״: בלי תחנות`)
+}
+if (new Set(areas.map(a => a.id)).size !== areas.length) problems.push('מזהה אזור שחוזר פעמיים')
 for (const s of stations) {
   if (!s.domain) problems.push(`${s.id}: בלי תחום`)
   if (!s.line) problems.push(`${s.id}: חסר משפט לכרטיס`)
@@ -37,7 +47,7 @@ for (const s of stations) {
 }
 if (problems.length) console.error(problems.join('\n'))
 if (stations.length && ids.size >= kept.size) {
-  writeFileSync(file, `{\n "grade": ${grade},\n "stations": [\n${stations.map(s => '  ' + JSON.stringify(s)).join(',\n')}\n ]\n}\n`)
-  console.log(`g${grade}.json: ${stations.length} תחנות`)
+  writeFileSync(file, `{\n "grade": ${grade},\n "areas": [\n${areas.map(a => '  ' + JSON.stringify(a)).join(',\n')}\n ],\n "stations": [\n${stations.map(s => '  ' + JSON.stringify(s)).join(',\n')}\n ]\n}\n`)
+  console.log(`g${grade}.json: ${areas.length} אזורים, ${stations.length} תחנות`)
 }
 process.exitCode = problems.length ? 1 : 0

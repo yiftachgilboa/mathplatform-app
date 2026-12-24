@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { fill } from '@/lib/course/content'
 import { MAX_STARS, WORLD_UI, gradeLetter, type World } from '@/lib/worlds/content'
 
-/** זמני: רשימה במקום המפה המצוירת (משימה מ2 מחליפה את הקובץ הזה, עם אותם props) */
+/** זמני: רשימה במקום המפה המצוירת (משימה מ3 מחליפה את הקובץ הזה, עם אותם props) */
 export default function GradeMap({ world, selected, stars, onSelect }: {
   world: World
   /** מיקום התחנה ברשימה */

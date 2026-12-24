@@ -1,0 +1,329 @@
+'use client'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { Look } from '@/lib/shop/config'
+import { WORLD_UI, type Area, type Station } from '@/lib/worlds/content'
+import { STEP, guardAt, layout, meetAt, route, walk, type Barrier, type P } from '@/lib/worlds/field'
+import { useArt } from '@/components/course/LowPoly'
+import { TILT } from '@/components/course/mapBuildings'
+import { PORTAL, footstep } from '@/components/course/mapArt'
+import { CoinPill } from '@/components/course/Shop'
+import Hero from '@/components/course/Hero'
+import MeetCard from './MeetCard'
+import { BELOW, depth, frameOf, groundTile, heroScale, scenery, thingEl } from './areaArt'
+import './area.css'
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
+
+const HERO_H = 104      // גובה הילד ביחידות העולם
+const SPEED = 235       // יחידות בשנייה
+const WALK_T = 1.15     // קצב הרגליים ביחס לזמן
+const WALK_CYCLE = 1 / 1.3   // אורך מחזור הליכה בספרייה (LP.poses.walk): הפריימים חוזרים ונשמרים
+const TILE = 640        // רוחב פרוסה של הקרקע
+const NEAR = 150        // מכאן השלט המלא מופיע והדמות מסתכלת על הילד
+const KEYS: Record<string, P> = { ArrowRight: { x: 1, y: 0 }, ArrowLeft: { x: -1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } }
+
+type Goal = { path: P[]; then?: () => void }
+
+/**
+ * אזור: מטיילים ימינה בין דמויות, ועוברים רק דרכן. החישוב (מה חוסם, איך מגיעים) ב-lib/worlds/field.ts.
+ * React בונה את האלמנטים; לולאה אחת מזיזה אותם ב-transform, בלי רינדור בכל פריים.
+ */
+export default function AreaScene({ area, stations, turn, biome, look, coins, played, onPlayed, onExit }: {
+  area: Area
+  stations: Station[]
+  /** מספר האזור בכיתה: קובע באיזה מחסום מתחילים */
+  turn: number
+  biome: string
+  look: Look
+  coins: number
+  /** התחנות ששיחקו בהן פעם אחת: המעבר פתוח */
+  played: string[]
+  onPlayed: (stationId: string) => void
+  onExit: () => void
+}) {
+  const LP = useArt()
+  const box = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), ground = useRef<HTMLDivElement>(null), things = useRef<HTMLDivElement>(null)
+  const heroEl = useRef<HTMLDivElement>(null), mark = useRef<HTMLDivElement>(null)
+  const guards = useRef(new Map<string, HTMLButtonElement>())
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null)
+  const [near, setNear] = useState<string | null>(null)
+  const [meeting, setMeeting] = useState<string | null>(null)
+
+  useLayoutEffect(() => {
+    const el = box.current!
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // דמות וחצי ברוחב של טלפון, 3.6 במחשב
+  const view = useMemo(() => {
+    if (!size?.w || !size.h) return null
+    const n = 1.5 + 2.1 * Math.min(1, Math.max(0, (size.w - 360) / 740))
+    const scale = Math.min(size.w / (n * STEP), size.h / 540), H = size.h / scale
+    const top = Math.max(200, Math.min(290, H * .36))
+    return { scale, H, VW: size.w / scale, field: layout(area.stations, top, H - 44, turn) }
+  }, [size, area, turn])
+
+  const live = useRef({ played, meeting, onPlayed, onExit, look })
+  useLayoutEffect(() => { live.current = { played, meeting, onPlayed, onExit, look } })
+  /** המקום של הילד נשמר כשגודל החלון משתנה (y ביחס לרצועה) */
+  const kept = useRef<{ x: number; k: number } | null>(null)
+  const act = useRef<{ go: (id: string) => void; portal: () => void; cheer: () => void } | null>(null)
+
+  // ---- הנוף ----
+  useEffect(() => {
+    const host = things.current, land = ground.current
+    if (!LP || !view || !host || !land) return
+    const { scale, H, VW, field } = view, k = scale * Math.min(size!.w < 700 ? 1.5 : 2, window.devicePixelRatio || 1)
+    const s = scenery(LP, field, H, biome, k, turn + 1)
+    land.style.background = s.colors.base
+    host.replaceChildren(...s.live.map(t => thingEl(t, scale)))
+    land.replaceChildren()
+    // קודם הפרוסות שמול הילד, והשאר אחת בכל פעם
+    const from = kept.current?.x ?? startX(field.barriers, live.current.played)
+    const tiles = Array.from({ length: Math.ceil(field.length / TILE) }, (_, i) => i).sort((a, b) => Math.abs((a + .5) * TILE - from) - Math.abs((b + .5) * TILE - from))
+    let timer = 0
+    const paint = () => {
+      const i = tiles.shift()
+      if (i == null) return
+      const cv = groundTile(s, i * TILE, TILE, H + BELOW, k)
+      cv.style.cssText = `position:absolute;top:0;left:${i * TILE * scale}px;width:${TILE * scale + .5}px;height:${(H + BELOW) * scale}px`
+      land.appendChild(cv)
+      if (Math.abs((i + .5) * TILE - from) < (VW + TILE) / 2 + TILE) paint(); else timer = window.setTimeout(paint, 60)
+    }
+    paint()
+    return () => {
+      clearTimeout(timer)
+      for (const cv of [...land.querySelectorAll('canvas'), ...host.querySelectorAll('canvas')]) cv.width = cv.height = 0
+    }
+  }, [LP, view, size, biome, turn])
+
+  // ---- הדמויות, התנועה והמצלמה ----
+  useEffect(() => {
+    const el = heroEl.current, stage = box.current, layer = world.current
+    if (!LP || !view || !el || !stage || !layer) return
+    const { scale: sc, H, VW, field } = view
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const unit = heroScale(LP, HERO_H)
+    let open = new Set(live.current.played), openOf = live.current.played
+    const at = (el: HTMLElement, p: P, lift = 0) => {
+      // מי שלמטה קרוב יותר, וקצת גדול יותר
+      const z = .9 + .2 * (p.y - field.top) / (field.bottom - field.top)
+      el.style.transform = `translate3d(${(p.x * sc).toFixed(1)}px,${((p.y - lift) * sc).toFixed(1)}px,0) scale(${z.toFixed(3)})`
+      el.style.zIndex = String(depth(p.y))
+    }
+    /** הגשר מוגבה מעט */
+    const liftAt = (p: P) => { const b = field.barriers.find(b => b.kind === 'river' && Math.abs(b.x - p.x) < 60 && Math.abs(b.gap - p.y) < 50); return b ? Math.min(1, (64 - Math.abs(b.x - p.x)) / 14) * 9 : 0 }
+    const mount = (host: HTMLElement, make: (p: any) => any, input: () => any, mind: any) => {
+      const f = frameOf(LP, make({ pose: 'stand', t: 0, rot: 0 }), unit)
+      const css = `left:${f.left * sc}px;top:${f.top * sc}px;width:${f.w * sc}px;height:${f.h * sc}px`
+      const shadow = host.querySelector<SVGSVGElement>('.a-shadow')!, body = host.querySelector<HTMLElement>('.a-body')!
+      shadow.setAttribute('viewBox', f.vb.join(' ')); shadow.innerHTML = f.shadow; shadow.style.cssText = css; body.style.cssText = css
+      host.style.setProperty('--top', `${(f.top * sc).toFixed(1)}px`)
+      return () => LP.perform(body, { vb: f.vb, a: TILT, fps: 22, cache: 240, make, input, mind }) as () => void
+    }
+
+    // ---- הילד ----
+    const first = field.barriers.find(b => !open.has(b.id)) ?? null
+    const pos: P = kept.current
+      ? { x: kept.current.x, y: field.top + (field.bottom - field.top) * kept.current.k }
+      : { x: startX(field.barriers, live.current.played), y: (first ?? field.barriers[0]).gap }
+    let walking = false, face = .5, cheerUntil = 0, goal: Goal | null = null, held: { x: number; y: number } | null = null
+    const mind = LP.mind({})
+    const q = (n: number, s: number) => Math.round(n / s) * s
+    const stopHero = mount(el, p => LP.hero(live.current.look, { size: 100, ...p }), () => ({ idle: !live.current.meeting }), (now: number, inp: any) => {
+      const cheer = now < cheerUntil, p = mind(now, { ...inp, pose: cheer ? 'cheer' : undefined, rot: Math.max(-.6, Math.min(.6, face)) })
+      if (walking) return { ...p, pose: 'walk', expression: 'happy', rot: q(face, .25), t: (now / 1000 * WALK_T) % WALK_CYCLE }
+      return { ...p, rot: q(p.rot, .1) }
+    })()
+
+    // ---- הדמויות: חיות רק כשהן על המסך ----
+    const people = field.barriers.map(b => {
+      const el = guards.current.get(b.id)!, station = stations.find(s => s.id === b.id)!
+      const g = { b, el, p: guardAt(field, b, open.has(b.id)), waveUntil: 0, talkUntil: 0, moving: false, stop: null as null | (() => void), start: () => () => {} }
+      const input = () => {
+        const dx = pos.x - g.p.x, dy = pos.y - g.p.y, close = Math.hypot(dx, dy) < NEAR * 1.5, now = performance.now()
+        return {
+          look: close ? [Math.max(-1, Math.min(1, dx / 90)), Math.max(-.6, Math.min(.6, dy / 160))] : null, idle: !live.current.meeting,
+          pose: g.moving ? 'walk' : now < g.waveUntil ? 'wave' : undefined, talking: now < g.talkUntil, rot: g.moving ? -.75 : dx < 0 ? -.35 : .35,
+        }
+      }
+      g.start = mount(el, p => LP.character(station.character, p), input, LP.mind({}))
+      g.start()()       // פריים ראשון, גם למי שמחוץ למסך
+      at(el, g.p, liftAt(g.p))
+      return g
+    })
+    const personOf = (id: string) => people.find(g => g.b.id === id)!
+
+    // ---- לאן הולכים ----
+    const meet = (b: Barrier) => {
+      const g = personOf(b.id)
+      face = g.p.x > pos.x ? .8 : -.8
+      g.talkUntil = performance.now() + 2600
+      setMeeting(b.id)
+    }
+    const goTo = (to: P, then?: () => void) => {
+      const r = route(field, open, pos, to)
+      // מחסום סגור בדרך: הולכים עד הדמות, והיא מנופפת
+      goal = { path: r.path, then: r.blocked ? () => { personOf(r.blocked!.id).waveUntil = performance.now() + 1700 } : then }
+    }
+    const goMeet = (id: string) => {
+      const b = field.barriers.find(b => b.id === id)!, r = route(field, open, pos, meetAt(field, b, open.has(id)))
+      if (r.blocked && r.blocked !== b) goTo({ x: b.x, y: b.gap })
+      else goal = { path: r.path, then: () => meet(b) }
+    }
+    act.current = { go: id => { setMeeting(null); goMeet(id) }, portal: () => { setMeeting(null); goTo(field.portal) }, cheer: () => { cheerUntil = performance.now() + 1500 } }
+
+    const down = new Set<string>()
+    const onKey = (e: KeyboardEvent) => {
+      if (!KEYS[e.key]) return
+      if (e.type === 'keyup') { down.delete(e.key); return }
+      if (e.ctrlKey || e.altKey || e.metaKey) return
+      e.preventDefault(); down.add(e.key); goal = null; held = null
+      if (live.current.meeting) setMeeting(null)
+    }
+    const drop = () => { down.clear(); held = null }
+    const isUi = (t: EventTarget | null) => !!(t as HTMLElement).closest('button,.a-meet')
+    const onDown = (e: PointerEvent) => {
+      if (isUi(e.target) || e.button) return
+      if (live.current.meeting) setMeeting(null)
+      stage.setPointerCapture(e.pointerId)
+      held = { x: e.clientX, y: e.clientY }
+      const p = aim(), m = mark.current
+      goTo(p)
+      if (m) { m.style.left = p.x * sc + 'px'; m.style.top = p.y * sc + 'px'; m.classList.remove('on'); void m.offsetWidth; m.classList.add('on') }
+    }
+    const onMove = (e: PointerEvent) => { if (held) held = { x: e.clientX, y: e.clientY } }
+    const onUp = () => { held = null }
+    window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey); window.addEventListener('blur', drop)
+    stage.addEventListener('pointerdown', onDown); stage.addEventListener('pointermove', onMove)
+    stage.addEventListener('pointerup', onUp); stage.addEventListener('pointercancel', onUp)
+
+    // ---- המצלמה ----
+    const clampCam = (x: number) => Math.max(0, Math.min(field.length - VW, x - VW / 2))
+    let camX = clampCam(pos.x), camY = 0
+    const aim = (): P => { const r = stage.getBoundingClientRect(); return { x: (held!.x - r.left) / sc + camX, y: (held!.y - r.top) / sc + camY } }
+
+    let raf = 0, last = performance.now(), heldAt = last, stepN = 0, nearNow: string | null = null, left = false
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame)
+      const dt = Math.min(.12, (now - last) / 1000); last = now
+      if (live.current.played !== openOf) { openOf = live.current.played; open = new Set(openOf) }
+
+      // הילד: חצים, או הדרך אל הנקודה שנבחרה. אצבע שנשארת על המסך מובילה אותו
+      const arrows = { x: 0, y: 0 }
+      for (const key of down) { arrows.x += KEYS[key].x; arrows.y += KEYS[key].y }
+      if (held && now - heldAt > 120 && !goal?.then) { heldAt = now; const p = aim(); if (Math.hypot(p.x - pos.x, p.y - pos.y) > 24) goTo(p) }
+      let dir = arrows, stepLen = SPEED * dt
+      if (!arrows.x && !arrows.y && goal) {
+        while (goal.path.length && Math.hypot(goal.path[0].x - pos.x, goal.path[0].y - pos.y) < 1) goal.path.shift()
+        const to = goal.path[0]
+        if (to) { dir = { x: to.x - pos.x, y: to.y - pos.y }; stepLen = Math.min(stepLen, Math.hypot(dir.x, dir.y)) }
+        else { const done = goal.then; goal = null; done?.() }
+      }
+      const len = Math.hypot(dir.x, dir.y)
+      walking = false
+      if (len) {
+        const p = walk(field, open, pos, dir.x / len * stepLen, dir.y / len * stepLen), moved = Math.hypot(p.x - pos.x, p.y - pos.y)
+        walking = moved > stepLen * .2
+        if (walking) {
+          face = facing(p.x - pos.x, p.y - pos.y); pos.x = p.x; pos.y = p.y; cheerUntil = 0
+          const n = Math.floor(now / 1000 * WALK_T / WALK_CYCLE * 2)
+          if (n !== stepN) { stepN = n; footstep(n) }
+        } else {
+          goal = null
+          const g = people.find(g => !open.has(g.b.id) && dir.x > 0 && Math.abs(g.b.x - pos.x) < 80)   // נתקעו במחסום סגור עם החצים
+          if (g && now > g.waveUntil + 800) g.waveUntil = now + 1700
+        }
+      }
+      kept.current = { x: pos.x, k: (pos.y - field.top) / (field.bottom - field.top) }
+      at(el, pos, liftAt(pos))
+      if (!left && Math.hypot(pos.x - field.portal.x, (pos.y - field.portal.y) * 1.6) < 34) { left = true; live.current.onExit(); return }
+
+      // המצלמה. כשהחלון של הדמות מכסה את התחתית, העולם עולה
+      const card = live.current.meeting ? stage.querySelector<HTMLElement>('.a-meet') : null
+      const wantY = card ? Math.max(0, Math.min(BELOW, pos.y + 26 - (H - (card.offsetHeight + 24) / sc))) : 0, ease = still ? 1 : 1 - Math.exp(-dt * 7)
+      // מעבר במקלדת בין הדמויות: המצלמה מראה את מי שבפוקוס, עד שהילד הולך
+      const focus = !len && layer.contains(document.activeElement) && document.activeElement!.matches(':focus-visible') ? document.activeElement : null
+      const camAt = focus ? people.find(g => g.el === focus)?.p.x ?? field.portal.x : pos.x
+      camX += (clampCam(camAt) - camX) * ease; camY += (wantY - camY) * ease
+      layer.style.transform = `translate3d(${(-camX * sc).toFixed(2)}px,${(-camY * sc).toFixed(2)}px,0)`
+
+      // הדמויות
+      let best = NEAR, id: string | null = null
+      for (const g of people) {
+        const to = guardAt(field, g.b, open.has(g.b.id)), dx = to.x - g.p.x, dy = to.y - g.p.y, d = Math.hypot(dx, dy)
+        g.moving = d > .5
+        if (g.moving) { const m = still ? d : Math.min(d, SPEED * .5 * dt); g.p = { x: g.p.x + dx / d * m, y: g.p.y + dy / d * m }; at(g.el, g.p, liftAt(g.p)) }
+        const seen = Math.abs(g.p.x - camX - VW / 2) < VW / 2 + 90
+        if (seen && !g.stop) g.stop = g.start()
+        else if (!seen && g.stop) { g.stop(); g.stop = null }
+        const far = Math.hypot(g.p.x - pos.x, g.p.y - pos.y)
+        if (far < best) { best = far; id = g.b.id }
+      }
+      if (id !== nearNow) { nearNow = id; setNear(id) }
+    }
+    raf = requestAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(raf); stopHero(); people.forEach(g => g.stop?.()); act.current = null
+      window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', drop)
+      stage.removeEventListener('pointerdown', onDown); stage.removeEventListener('pointermove', onMove)
+      stage.removeEventListener('pointerup', onUp); stage.removeEventListener('pointercancel', onUp)
+    }
+  }, [LP, view, stations])
+
+  const close = useCallback(() => {
+    setMeeting(null)
+    if (meeting) guards.current.get(meeting)?.focus({ preventScroll: true })
+  }, [meeting])
+  const met = meeting ? stations.find(s => s.id === meeting) : null
+  const wood = LP && Object.fromEntries(LP.mat.wood.stops.map((c: number[], i: number) => [`--wood${i}`, LP.rgb2hex(c)]))
+
+  return (
+    <div className="ui-lp a-screen">
+      <header className="a-bar">
+        <button type="button" className="press a-back" aria-label={WORLD_UI.back} title={WORLD_UI.back} onClick={onExit}>
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+        <h1 className="a-title">{area.name}</h1>
+        <Hero look={look} className="a-hero" />
+        <CoinPill coins={coins} />
+      </header>
+      <div className="a-stage" ref={box} dir="ltr">
+        <div className="a-world" ref={world} style={wood || undefined}>
+          <div ref={ground} className="a-ground" style={view ? { width: view.field.length * view.scale, height: (view.H + BELOW) * view.scale } : undefined} aria-hidden />
+          <div ref={mark} className="a-mark" aria-hidden />
+          <div className="a-live">
+            <div ref={things} aria-hidden />
+            {LP && stations.map((s, i) => (
+              <button key={s.id} type="button" className="a-guard" data-near={near === s.id || undefined} data-played={played.includes(s.id) || undefined}
+                ref={el => { if (el) guards.current.set(s.id, el); else guards.current.delete(s.id) }}
+                aria-label={played.includes(s.id) ? `${s.name}, ${WORLD_UI.played}` : s.name} onClick={() => act.current?.go(s.id)}>
+                <svg className="a-shadow" aria-hidden />
+                <span className="a-sign" dir="rtl"><span className="a-no">{i + 1}</span><span className="a-name">{s.name}</span>
+                  {played.includes(s.id) && <i><svg viewBox="0 0 20 20" aria-hidden><path d="M5.5 10.3l3 3 6-6.3" /></svg></i>}</span>
+                <span className="a-body" data-lp="" />
+              </button>
+            ))}
+            {view && LP && (
+              <button type="button" className="a-portal" aria-label={WORLD_UI.portal} onClick={() => act.current?.portal()}
+                style={{ left: view.field.portal.x * view.scale, top: view.field.portal.y * view.scale, width: 92 * view.scale, zIndex: depth(view.field.portal.y) }}>{PORTAL}</button>
+            )}
+            <div ref={heroEl} className="a-kid" aria-hidden><svg className="a-shadow" /><div className="a-body" data-lp="" /></div>
+          </div>
+        </div>
+        {met && <MeetCard key={met.id} station={met} onClose={close} onFinish={() => { setMeeting(null); onPlayed(met.id); act.current?.cheer() }} />}
+      </div>
+    </div>
+  )
+}
+
+/** מתחילים לפני הדמות הראשונה שעוד לא שיחקו איתה; כששיחקו עם כולן, בתחילת האזור */
+const startX = (barriers: Barrier[], played: string[]) => Math.max(70, (barriers.find(b => !played.includes(b.id)) ?? barriers[0]).x - 190)
+
+/** הזווית של הדמות לכיוון ההליכה. הצידה עד 1.2 (מעבר לזה הפנים נעלמות), ולמעלה עם הגב אלינו */
+function facing(dx: number, dy: number) {
+  const a = Math.atan2(dx, dy / Math.sin(TILT)), n = Math.abs(a)
+  return Math.abs(dy) < Math.abs(dx) * .45 ? Math.sign(dx) * 1.2 : n > 1.2 && dy > 0 ? Math.sign(a) * 1.2 : a
+}
