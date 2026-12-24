@@ -10,7 +10,7 @@ export type Look = Partial<Record<Slot, Worn>>
 export type PendingItem = Worn & { slot: Slot; box: string }
 /** החפץ הראשון של הסיפור: הקופסה הבאה היא מתנה, וממנה יוצא הפריט הזה בצבע של הקופסה שנבחרה */
 export type FirstItem = { slot: Slot; kind?: string }
-export type ShopState = { coins: number; look: Look; pending: PendingItem | null; gifts: number; started: boolean; first?: FirstItem }
+export type ShopState = { coins: number; look: Look; pending: PendingItem | null; gifts: number; started: boolean; first?: FirstItem; firstGiven?: boolean }
 
 export const SHOP = shop
 export const SHOP_UI = shop.ui

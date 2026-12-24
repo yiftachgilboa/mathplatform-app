@@ -429,6 +429,7 @@ function App(){
     await line('aphror',T.lost,{to:'huntress',expression:'squint',after:100});if(!live())return;
     setZoom(null);await walk('aphror',s.SPOT.portal+s.hs*.75,700,{back:.4,expression:'squint'});if(!live())return;
     await enterPortal('aphror');if(!live())return;await wait(500);
+    if(Q.get('known')==='1')return ready(T.go);   // a child in the middle of the course: no shop and no first mission
     await line('huntress',T.right,{to:'hero'});if(!live())return;
     await line('huntress',T.shop,{to:'hero',shop:true});if(!live())return;
     await ready(T.go);

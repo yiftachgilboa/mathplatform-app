@@ -1,7 +1,10 @@
 // שרת בלבד — ארנק וחנות (טבלאות coin_ledger, child_shop; פונקציות ב-supabase/migrations/20261123_shop.sql).
 import { adminClient } from '@/lib/course/admin'
 import { randomUUID } from 'crypto'
-import { GIFT_BOX, SHOP, boxPrice, repeatAmount, repeatsPerDay, rewardAmount, rollItem, type Look, type PendingItem, type RewardKind, type ShopState } from './config'
+import { FIRST_ITEM } from '@/lib/course/story'
+import { BOXES, GIFT_BOX, SHOP, boxPrice, repeatAmount, repeatsPerDay, rewardAmount, rollItem, type Look, type PendingItem, type RewardKind, type ShopState } from './config'
+
+const FIRST_REF = 'gift:story'
 
 /** מצב הארנק והחנות של ילד. null = הטבלאות עוד לא קיימות / שגיאה (הקורס עובד בלי חנות). */
 export async function loadShop(childId: string): Promise<ShopState | null> {
@@ -9,7 +12,7 @@ export async function loadShop(childId: string): Promise<ShopState | null> {
   const [child, row, start] = await Promise.all([
     db.from('children').select('coins').eq('id', childId).maybeSingle(),
     db.from('child_shop').select('look, pending, gift_boxes').eq('child_id', childId).maybeSingle(),
-    db.from('coin_ledger').select('id').eq('child_id', childId).eq('ref', 'start').maybeSingle(),
+    db.from('coin_ledger').select('ref').eq('child_id', childId).in('ref', ['start', FIRST_REF]),
   ])
   const error = child.error ?? row.error ?? start.error
   if (error || !child.data) {
@@ -21,7 +24,8 @@ export async function loadShop(childId: string): Promise<ShopState | null> {
     look: (row.data?.look ?? {}) as Look,
     pending: (row.data?.pending ?? null) as PendingItem | null,
     gifts: row.data?.gift_boxes ?? 0,
-    started: !!start.data,   // מטבעות הפתיחה ניתנו = הילד כבר היה בחנות
+    firstGiven: !!start.data?.some(r => r.ref === FIRST_REF),   // החפץ הראשון של הסיפור כבר ניתן
+    started: !!start.data?.some(r => r.ref === 'start'),   // מטבעות הפתיחה ניתנו = הילד כבר היה בחנות
   }
 }
 
@@ -82,7 +86,7 @@ export async function startShop(childId: string) {
   return !error
 }
 
-export type BuyResult = 'ok' | 'pending' | 'poor' | 'nogift' | 'error'
+export type BuyResult = 'ok' | 'given' | 'pending' | 'poor' | 'nogift' | 'error'
 
 /**
  * פתיחת קופסה = התשלום (מחיר הצבע, boxes[].price). הפריט מוגרל ומחכה ב-pending עד וי / איקס.
@@ -103,6 +107,21 @@ export async function buyBox(childId: string, boxId: string, state: ShopState | 
   if (error) { console.error('[shop] buy', error.message); return { result: 'error', shop: state } }
   if (data !== 'ok') return { result: data as BuyResult, shop: await loadShop(childId) }
   return { result: 'ok', shop: { ...state, pending: item, coins: state.coins - price, gifts: state.gifts - (gift ? 1 : 0) } }
+}
+
+/** החפץ הראשון של הסיפור, בצבע הקופסה שנבחרה: מתנה, פעם אחת לילד (ref ב-coin_ledger). 'given' = כבר קיבל */
+export async function buyFirst(childId: string, boxId: string, state: ShopState | null): Promise<{ result: BuyResult; shop: ShopState | null }> {
+  const box = BOXES.find(b => b.id === boxId)
+  if (!state || !box) return { result: 'error', shop: state }
+  if (state.pending) return buyBox(childId, boxId, state)   // קופסה ששולמה ומחכה: היא קודמת
+  try {
+    if (!await award(childId, 0, FIRST_REF, 1)) return { result: 'given', shop: { ...state, firstGiven: true } }
+  } catch (e) { console.error('[shop] first', e); return { result: 'error', shop: state } }
+  const item: PendingItem = { ...FIRST_ITEM, color: box.shades[Math.floor(Math.random() * box.shades.length)], box: box.id }
+  const { data, error } = await adminClient().rpc('shop_buy', { p_child: childId, p_price: 0, p_item: item, p_gift: true })
+  // לא נפתחה: קופסת המתנה נשארת אצל הילד
+  if (error || data !== 'ok') { console.error('[shop] first', error?.message ?? data); return { result: 'given', shop: await loadShop(childId) } }
+  return { result: 'ok', shop: { ...state, firstGiven: true, pending: item } }
 }
 
 /** וי / איקס. מחזיר את המראה אחרי ההחלטה, או null בשגיאה */

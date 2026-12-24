@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { authorizeChild } from '@/lib/course/admin'
-import { buyBox, decide, loadShop, startShop, testBonus } from '@/lib/shop/wallet'
+import { buyBox, buyFirst, decide, loadShop, startShop, testBonus } from '@/lib/shop/wallet'
 
 /**
  * POST { childId, courseId, action, … } → { result, shop } (decide: { result, look })
  *   start           — כניסה ראשונה לחנות (מטבעות פתיחה, פעם אחת)
  *   buy    { box }  — פותח קופסה ומשלם את מחיר הצבע; הפריט מוגרל בשרת ומחכה ב-shop.pending
+ *   buy    { box, first: true } — החפץ הראשון של הסיפור: מתנה, פעם אחת (result: 'given' = כבר ניתן)
  *   decide { take } — וי (נלבש) / איקס (נעלם)
  *   bonus           — לבדיקות: מטבעות בדאבל־קליק (להסיר לפני השקה)
  */
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
   ])
   if (!auth) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
-  if (b.action === 'buy') return NextResponse.json(await buyBox(childId, String(b.box ?? ''), state))
+  if (b.action === 'buy') return NextResponse.json(await (b.first === true ? buyFirst : buyBox)(childId, String(b.box ?? ''), state))
   if (b.action === 'decide') {
     const look = await decide(childId, b.take === true)
     return NextResponse.json({ result: look ? 'ok' : 'error', shop: null, look })

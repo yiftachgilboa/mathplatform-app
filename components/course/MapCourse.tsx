@@ -7,7 +7,7 @@ import { gamePlayed, pickGame } from '@/lib/course/games'
 import { clearMap, loadMap, pathStages, saveMap, TEST, type MapSave } from '@/lib/course/path'
 import { gameDone, gamesProgress, leftMidway, markGames, practiceDone, recommend, shownDone, testDone } from '@/lib/course/track'
 import { practiceUrl, prefetch, PRACTICE_ASSETS, warmSpeech } from '@/lib/course/practice'
-import { FIRST_ITEM, SHOP_LINE, STORY, STORY_ID, STORY_SKY, stonePage, storyPage, type StoryPart } from '@/lib/course/story'
+import { FIRST_ITEM, KNOWN_PAGE, SHOP_LINE, STORY, STORY_ID, STORY_LIVE, STORY_SKY, stonePage, storyPage, type StoryPart } from '@/lib/course/story'
 import { SHOP, SHOP_UI, mockShop, type ShopState } from '@/lib/shop/config'
 import { speak } from '@/lib/course/speak'
 import { afterDecide, shareLook, shopAction, tone, type ShopReply } from '@/lib/shop/client'
@@ -60,6 +60,8 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     setLpui(on => { try { if (on) localStorage.setItem(CLASSIC_KEY, '1'); else localStorage.removeItem(CLASSIC_KEY) } catch { /* */ } return !on })
   }
   const [state, setState] = useState(initialState)
+  /** סיפור המסגרת (lib/course/story.ts). בלי חנות (הטבלאות לא ענו) אין סיפור: הפתיחה שלו עוברת דרכה */
+  const story = test || (STORY_LIVE && !!initialShop)
   // שיעור קודם / הבא (הורה, תמיכה, ילד גדול): בחירה ידנית עד שהשיעור הבא מושג
   const [lessonPick, setLessonPick] = useState<number | null>(null)
   const lessonIdx = lessonPick ?? currentLessonIndex(course, state)
@@ -185,6 +187,12 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     setState(prev => ({ ...prev, stageAccuracy: { ...prev.stageAccuracy, [lessonId]: { ...prev.stageAccuracy?.[lessonId], [stage]: acc } } }))
   }
 
+  // ---- סיפור המסגרת: מי בהתחלה ----
+  /** ילד שעוד לא עשה כלום: הסיפור מוביל אותו מהפתיחה דרך החנות ובדיקת הידע. לפני שהמפה נטענה — לפי מה שהגיע מהשרת */
+  const startsNow = (m: MapSave | null) => !m?.steps && !m?.check && !state.mastered.length && !Object.values(state.done).some(d => d?.length)
+  const atStart = story && startsNow(map ?? initialMap)
+  const [shopFromStory] = useState(atStart)
+
   // ---- ארנק, דמות וחנות ----
   const [shop, setShop] = useState<ShopState | null>(initialShop)
   const [shopOpen, setShopOpen] = useState(false)
@@ -204,8 +212,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const onShop = useCallback(async (a: Record<string, unknown>): Promise<ShopReply | null> => {
     if (!test) {
       if (a.action === 'decide') setShop(s => s && afterDecide(s, a.take === true))
-      const r = await shopAction(childId, course.courseId, a)
-      if (r?.shop) { coinsRef.current = r.shop.coins; setShop(r.shop) }
+      const gift = a.action === 'buy' && !!shop?.first   // החפץ הראשון של הסיפור: השרת נותן אותו פעם אחת
+      const r = await shopAction(childId, course.courseId, gift ? { ...a, first: true } : a)
+      if (r?.shop) { const got = r.shop, used = gift && r.result !== 'error'; coinsRef.current = got.coins; setShop(s => ({ ...got, first: used ? undefined : s?.first })) }
       else if (r?.look) setShop(s => s && { ...s, look: r.look!, pending: null })
       return r
     }
@@ -229,7 +238,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     stopNudge()
     try { localStorage.setItem(nudgeKey, '0') } catch { /* */ }
     if (toShopRef.current) {   // החפץ הראשון של הסיפור מחכה בחנות
-      setShop(s => s && (s.pending ? s : { ...s, first: FIRST_ITEM }))
+      setShop(s => s && (s.pending || s.firstGiven ? s : { ...s, first: FIRST_ITEM }))
     }
     setShopOpen(true)
   }, [stopNudge, nudgeKey])
@@ -268,9 +277,9 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   }, [openShop])
   useEffect(() => () => nudgeOff.current(), [])
 
-  // כניסה ראשונה: ישר לחנות (יצירת הדמות), כמו בעמוד הקורס
+  // כניסה ראשונה: ישר לחנות (יצירת הדמות), כמו בעמוד הקורס. עם הסיפור מטבעות הפתיחה ניתנים, והחנות נפתחת רק כשהוא שולח אליה
   useEffect(() => {
-    if (initialShop && !initialShop.started) { setShopOpen(true); onShop({ action: 'start' }) }
+    if (initialShop && !initialShop.started) { if (!shopFromStory) setShopOpen(true); onShop({ action: 'start' }) }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- רק בכניסה
   }, [])
 
@@ -435,7 +444,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
     if (act.stage === STORY) {   // הסיפור נגמר (או נסגר ב-X): יוצאים מהפורטל במפה — ומשם לחנות / למשימה הראשונה / בעולם הבא
       const part = act.story?.part
       setAct(null); setPortal(true)
-      if (part !== 'stone') setMap(m => m && { ...m, story: part === 'mission' ? 'ready' : part === 'path' ? 'done' : 'seen' })
+      if (part !== 'stone') setMap(m => m && { ...m, story: act.story?.page === KNOWN_PAGE ? 'done' : part === 'mission' ? 'ready' : part === 'path' ? 'done' : 'seen' })
       return
     }
     if (act.stage === WARM && warm?.check) {   // בדיקת הידע נגמרה: צעד במפה, והתוצאה נשמרת (לא מוצעת שוב). יצא באמצע = נשארת
@@ -443,7 +452,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
         const r = checkRes.current
         endWarm()
         setMap(m => m && { ...m, check: { at: Date.now(), ...(r ? { level: r.level, known: r.known, stopped: r.stopped } : {}) } })
-        if (test) {   // במקום מסך סיום ובועה: הסרטון על ארבעת האתגרים, והוא מוציא בתחנה הבאה
+        if (story) {   // במקום מסך סיום ובועה: הסרטון על ארבעת האתגרים, והוא מוציא בתחנה הבאה
           swapPending.current = false   // הכרטיס עוד ריק: מתחלף לשיעור בלי אנימציה
           setMap(m => m && { ...m, story: 'path' })
           openStory('path', pathPage)
@@ -580,47 +589,49 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   // פעילות חדשה התחילה לפני שהחנות נפתחה: ההזמנה נעצרת (המונה נשאר — היא תחזור בסיום הבא)
   useEffect(() => { if (act) stopNudge() }, [act, stopNudge])
 
-  // ---- סיפור המסגרת (lib/course/story.ts), קונספט — בינתיים רק בעמוד הבדיקה ----
+  // ---- סיפור המסגרת (lib/course/story.ts) ----
   // כניסה ראשונה: הסיפור נפתח בחלון המשחקים; בסופו הדמות יוצאת מפורטל במפה, ואז בועה ויד ליד החנות (היא לא נפתחת לבד)
   const [portal, setPortal] = useState(false)
   const openStory = useCallback((part: StoryPart, page = storyPage(part), sky?: string) => setAct({ lessonId: STORY_ID, stage: STORY, started: performance.now(), story: { part, page, sky } }), [])
   /** מבחן עבר: מקבלים את האבן בסיפור, והפורטל שלו מוציא בעולם הבא. אחרי האבן האחרונה אין עולם הבא — נשארת החגיגה */
   function stoneStory(lessonId: string, mastered: string[]) {
-    const s = test ? stonePage(course, lessonId, mastered) : null
+    const s = story ? stonePage(course, lessonId, mastered) : null
     if (s) openStory('stone', s.page, s.sky)
     return !!s
   }
   const storyTold = useRef(false)
   useEffect(() => {
-    if (!test || !map || map.story || storyTold.current || map.steps || state.mastered.length) return
+    if (!story || !map || map.story || storyTold.current) return
+    // כבר באמצע הקורס: הפתיחה פעם אחת, כדי להכיר את יערה ואפרור לפני הסרטונים של האבנים
+    if (!atStart && (test || !initialShop?.started || state.mastered.length >= course.lessons.length)) return
     storyTold.current = true
-    openStory('open')
-  }, [test, map, state.mastered.length, openStory])
+    if (atStart) openStory('open')
+    else openStory('open', KNOWN_PAGE)
+  }, [story, test, map, atStart, initialShop, state.mastered.length, course.lessons.length, openStory])
   // חזרו מהחנות עם החפץ הראשון
-  const mission = test && map?.story === 'shop' && !act && !shopOpen && !portal
+  const mission = story && map?.story === 'shop' && !act && !shopOpen && !portal
   /** ארבעת האתגרים, עם האבן הראשונה */
   const pathPage = storyPage('path', { key: course.lessons[0].key, icon: course.lessons[0].icon, n: 1 })
-  const pathDue = test && map?.story === 'path' && !act && !shopOpen && !portal
+  const pathDue = story && map?.story === 'path' && !act && !shopOpen && !portal
   useEffect(() => {   // הסרטון נפתח כבר בסגירת החנות / בסוף הבדיקה; כאן רק אחרי רענון של הדף
     if (mission) openStory('mission')
     else if (pathDue) openStory('path', pathPage)
   }, [mission, pathDue, pathPage, openStory])
-  const toShop = test && map?.story === 'seen' && !act && !shopOpen && !portal
+  const toShop = story && map?.story === 'seen' && !act && !shopOpen && !portal
   useEffect(() => { toShopRef.current = toShop })
   // הממשק נחשף רק כשהוא רלוונטי (יפתח, 23.12.2026). הכרטיסים האפורים שם מההתחלה, ריקים:
   // אחרי חלק א — הדמות, המטבעות והחנות · אחרי חלק ב — המבנה הראשון (והיד עליו) · אחרי הסרטון על ארבעת האתגרים — כרטיס השיעור.
   // כל אחד כשהדמות כבר יצאה מהפורטל
-  const atStart = test && (!map || (!map.steps && !state.mastered.length))
   // הסרטון על ארבעת האתגרים נראה, והשיעור הראשון עוד לא התחיל
-  const firstLesson = test && map?.story === 'done' && map.steps === 1 && !state.mastered.length
+  const firstLesson = story && map?.story === 'done' && map.steps === 1 && !state.mastered.length
   const hideHero = atStart && (!map?.story || (map.story === 'seen' && portal))
   const hideBuilding = portal ? atStart || firstLesson : atStart && map?.story !== 'ready'
-  const hideLesson = atStart || (test && map?.story === 'path') || (firstLesson && portal)
+  const hideLesson = atStart || (story && map?.story === 'path') || (firstLesson && portal)
   const hide = [hideHero && 'hero', hideLesson && 'lesson'].filter(Boolean).join(' ') || undefined
   // הסרטון הבא נטען מוסתר שלב לפני שצריך אותו: בדרך לחנות ובתוכה — חלק ב · בבדיקת הידע — ארבעת האתגרים · במבחן — האבן
   const testing = act?.stage === TEST && !state.mastered.includes(act.lessonId) ? course.lessons.find(l => l.id === act.lessonId) : undefined
   const storyShown = act?.stage === STORY ? act.story : undefined
-  const storyAhead = !test || !map || act?.stage === STORY || portal ? null
+  const storyAhead = !story || !map || act?.stage === STORY || portal ? null
     : map.story === 'seen' || map.story === 'shop' ? storyPage('mission')
     : act?.lessonId === CHECK_ID ? pathPage
     : testing ? stonePage(course, testing.id, [...state.mastered, testing.id])?.page ?? null : null
@@ -807,7 +818,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
                     onNext={() => { if (act.lessonId === lesson.id) succeed(act.stage); else ok.current = true; finish() }} />
                 )}
                 {act.stage === WARM && (
-                  <PracticeStage key={act.lessonId} src={act.lessonId === CHECK_ID ? checkUrl(course, childId) + (test ? '&story=1' : '') : warmupUrl(course, warmList.current, childId)} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
+                  <PracticeStage key={act.lessonId} src={act.lessonId === CHECK_ID ? checkUrl(course, childId) + (story ? '&story=1' : '') : warmupUrl(course, warmList.current, childId)} enlargeLabel={ui.enlarge} shrinkLabel={ui.shrink} startLabel={ui.letsStart}
                     tint={act.lessonId === CHECK_ID ? undefined : '#F7F3EC'} paused={shopOpen} autoPlay onWeak={k => { warmWeak.current = k }} onCheck={r => { checkRes.current = r }}
                     onComplete={() => { ok.current = true }} onNext={() => { ok.current = true; finish() }} />
                 )}
@@ -848,7 +859,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
           )}
         </main>
       </div>
-      {shopOpen && shop && <Shop shop={shop} first={!!shop.first || (!!initialShop && !initialShop.started)} onAction={onShop} onClose={() => { setShopOpen(false); setHappy(n => n + 1); if (map?.story === 'seen' && !shop.first && !shop.pending) { setMap(m => m && { ...m, story: 'shop' }); if (test) openStory('mission') } }} />}
+      {shopOpen && shop && <Shop shop={shop} first={!!shop.first || (!shopFromStory && !!initialShop && !initialShop.started)} onAction={onShop} onClose={() => { setShopOpen(false); setHappy(n => n + 1); if (map?.story === 'seen' && !shop.first && !shop.pending) { setMap(m => m && { ...m, story: 'shop' }); if (story) openStory('mission') } }} />}
       {toShop && <GuideHand point={SHOP_POINT} />}
     </div>
   )

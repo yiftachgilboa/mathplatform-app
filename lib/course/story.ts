@@ -27,11 +27,13 @@ export function stonePage(course: Course, lessonId: string, mastered: string[]):
   const page = storyPage('stone', { key: l.key, icon: l.icon, n }, { to: next.id, world: JSON.stringify(world), full: i === at + 1 && n === i ? '1' : '0' })
   return { page, sky: THEME_SKY[world.theme] ?? THEME_SKY.day }
 }
+/** הפתיחה לילד שכבר באמצע הקורס: בלי החנות והמשימה הראשונה, נגמרת כשאפרור נכנס לפורטל */
+export const KNOWN_PAGE = storyPage('open', undefined, { known: '1' })
 export const FIRST_ITEM: FirstItem = { slot: 'hat', kind: 'wizard' }
 /** מה הדמות אומרת ליד החנות, אחרי הפורטל */
 export const SHOP_LINE = 'הנה החנות. בואו נשיג חפץ קסום.'
 /** צבע השמיים (sky האמצעי של הערכה ב-art/lowpoly.js), עד שהסרטון מצויר: לפי העולם אחרי אבן, ולפי השעה בשאר החלקים */
 const THEME_SKY: Record<string, string> = { day: '#bfe8ec', sunset: '#c45a6e', noir: '#2c3260', desert: '#9fd6c6', spider: '#7c3a78', ice: '#bfe8ec', space: '#161040' }
 export const STORY_SKY: Record<StoryPart, string> = { open: THEME_SKY.day, mission: THEME_SKY.sunset, path: THEME_SKY.noir, stone: THEME_SKY.day }
-/** הסיפור פתוח לילדים? כל עוד לא, הכניסה לאפליקציה טוענת אותו מראש רק בדרך לעמוד הבדיקה */
-export const STORY_LIVE = false
+/** הסיפור פתוח לילדים (24.12.2026, יפתח). false = רק בעמוד הבדיקה, והכניסה לקורס כמו לפני הסיפור */
+export const STORY_LIVE = true
