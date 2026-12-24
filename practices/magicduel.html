@@ -705,7 +705,7 @@ function App(){
   /* the bird brings the sign in from above, and then the answers come up */
   async function ask(i,run){const g=G.current;g.round=i;g.q=WORD?g.qs[i]:makeQ(i);if(WORD)try{localStorage.setItem(ASKED,JSON.stringify([...asked(),g.q.key].slice(-3*CFG.ROUNDS)))}catch(e){}g.tried=[];g.early=null;g.hot=false;g.busy=true;setQ(g.q);setTried([]);setEarly(null);setHot(false);setSolved(false);setBusy(true);setAnsOn(false);
     setSign(true);await wait(850);if(g.run!==run)return;
-    setAnsOn(true);sfx.hop(1);await wait(250);if(g.run!==run)return;g.busy=false;setBusy(false);if(WORD&&READS)read(g.q.text)}
+    setAnsOn(true);sfx.hop(1);await wait(250);if(g.run!==run)return;g.busy=false;setBusy(false);if(WORD&&READS)read(g.q.say||g.q.text)}
   /* a fighter comes in: walks from its side of the screen, lands from above, or appears in a puff of its colours */
   async function enter(who,run){
     const {hs:s,W:w,spot:sp,foe:f,floor:fl}=geo.current,id=who==='hero'?'hero':f,p=sp(id),el=ref(who).current,sh=(who==='hero'?heroSh:foeSh).current,kind=who==='hero'?'walk':ENTER[id]||'walk';if(!el)return;
@@ -815,7 +815,7 @@ function App(){
     {(!KP.embedded||WORD)&&<button data-hop="self" className="iconbtn exit" aria-label="יציאה" onClick={()=>{hush();KP.exit()}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>}
     {WORD&&<div ref={sizer} className="sizer" aria-hidden="true">{qs.map(x=><Board key={x.key} q={x} w={boardW} fh={fh}/>)}</div>}
     <div className={'flyer'+(WORD?' word':'')+(sign&&!end?'':' off')} style={{top:flyTop}} aria-live={WORD?'polite':undefined}><div className="bob">{foe&&<Bird c={BIRDS[foe]} h={birdH}/>}
-      {WORD?<div style={{marginTop:-hang}}>{eq&&<Board q={eq} w={boardW} fh={fh} onSay={()=>read(tried.length?eq.text+' '+eq.hint:eq.text)}/>}</div>:<div className="exer" style={{marginTop:-hang}}>{eq&&<span key={eq.id}>{eq.toks.includes('?')?eq.toks.map((t,i)=>t!=='?'?<span key={i}>{t}</span>:<span key={i} className={solved?'a':'q'}>{solved?eq.ans:'?'}</span>)
+      {WORD?<div style={{marginTop:-hang}}>{eq&&<Board q={eq} w={boardW} fh={fh} onSay={()=>read(tried.length?(eq.say||eq.text)+' '+eq.hint:eq.say||eq.text)}/>}</div>:<div className="exer" style={{marginTop:-hang}}>{eq&&<span key={eq.id}>{eq.toks.includes('?')?eq.toks.map((t,i)=>t!=='?'?<span key={i}>{t}</span>:<span key={i} className={solved?'a':'q'}>{solved?eq.ans:'?'}</span>)
       :<>{eq.toks.map((t,i)=><span key={i}>{t}</span>)}<span>=</span><span className={solved?'a':'q'}>{solved?eq.ans:'?'}</span></>}</span>}</div>}</div></div>
     {talk&&foe&&(()=>{const id=talk.who==='hero'?'hero':foe,cx=spot(id).cx,bw=Math.min(W-24,360),est=Math.min(bw,talk.text.length*(W<700?10:13)+34),left=Math.max(12,Math.min(W-12-est,cx-est/2));
       return <div className="talk" key={talk.text} aria-live="polite" style={{left,width:est,bottom:H-(floor+standOf(id)[1]*unit)+16,'--tx':Math.max(22,Math.min(est-22,cx-left))+'px'}}>{talk.text}</div>})()}

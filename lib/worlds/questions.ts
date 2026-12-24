@@ -9,7 +9,7 @@ export type Choice = string | number | Figure
 /** שאלה כמו שהיא כתובה במאגר */
 export type BankQuestion = { id: string; level: number }
 /** שאלה עם מספרים, מוכנה להצגה */
-export type Question = { id: string; level: number; text: string; choices: Choice[]; answer: Choice; unit: string; hint: string; figure?: Figure }
+export type Question = { id: string; level: number; text: string; say?: string; choices: Choice[]; answer: Choice; unit: string; hint: string; figure?: Figure }
 
 export const makeQuestion = engine.make as unknown as (q: BankQuestion, rnd?: () => number) => Question
 export const speech = engine.speech as unknown as (text: string) => SpeechSynthesisUtterance

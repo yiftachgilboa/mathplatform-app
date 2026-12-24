@@ -7,6 +7,7 @@
  *   KidodoQuestions.round(list, stars, seen)  חמש שאלות לקרב, מהקל לקשה. seen: מה נשאל בקרבות האחרונים (key), מהישן לחדש
  *   KidodoQuestions.speech(text)       משפט להקראה בקול הדפדפן בלבד: לא נרשם כהקלטה חסרה
  *   KidodoQuestions.parts(text)        [{ s, ltr }]: תרגיל בתוך משפט (ltr) נכתב תמיד משמאל לימין
+ * say (רשות): מה מוקרא במקום text, כשההקראה הייתה מגלה את התשובה
  * תשובה יכולה להיות גם שרטוט: { type: 'clock', … }, ואז answer ו-choices הם השרטוטים עצמם
  * עובד בדפדפן (window.KidodoQuestions) וב-Node (require), בלי eval.
  */
@@ -46,9 +47,24 @@
     return out
   }
 
-  /* {ביטוי} בתוך טקסט. {#ביטוי}: האות של שרטוט בשורה, 1 = א */
+  /* מספר במילים, 0 עד 1,000, בלשון ספירה (נקבה): ״ארבע מאות וחמש״ */
+  var ONES = ['', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע']
+  var TEENS = ['עשר', 'אחת עשרה', 'שתים עשרה', 'שלוש עשרה', 'ארבע עשרה', 'חמש עשרה', 'שש עשרה', 'שבע עשרה', 'שמונה עשרה', 'תשע עשרה']
+  var TENS = ['', '', 'עשרים', 'שלושים', 'ארבעים', 'חמישים', 'שישים', 'שבעים', 'שמונים', 'תשעים']
+  var HUNDREDS = ['', 'מאה', 'מאתיים', 'שלוש מאות', 'ארבע מאות', 'חמש מאות', 'שש מאות', 'שבע מאות', 'שמונה מאות', 'תשע מאות']
+  function words(n) {
+    if (n === 0) return 'אפס'
+    if (n === 1000) return 'אלף'
+    if (!(n > 0 && n < 1000 && n % 1 === 0)) throw new Error('אין מילים למספר ' + n)
+    var t = Math.floor(n / 10) % 10, u = n % 10
+    var list = [HUNDREDS[Math.floor(n / 100)]].concat(t === 1 ? [TEENS[u]] : [TENS[t], ONES[u]]).filter(Boolean)
+    if (list.length > 1) list[list.length - 1] = 'ו' + list[list.length - 1]
+    return list.join(' ')
+  }
+
+  /* {ביטוי} בתוך טקסט. {#ביטוי}: האות של שרטוט בשורה, 1 = א. {@ביטוי}: המספר במילים */
   function fill(text, vars) {
-    return text.replace(/\{(#?)([^}]*)\}/g, function (_m, letter, e) { var n = calc(e, vars); return letter ? 'אבגדהו'.charAt(n - 1) : String(n) })
+    return text.replace(/\{([#@]?)([^}]*)\}/g, function (_m, as, e) { var n = calc(e, vars); return as === '#' ? 'אבגדהו'.charAt(n - 1) : as === '@' ? words(n) : String(n) })
   }
   /* תשובה: ביטוי שיוצא ממנו מספר, טקסט עם {}, או שרטוט */
   function value(v, vars) { return v && typeof v === 'object' ? figure(v, vars) : typeof v === 'string' && v.indexOf('{') >= 0 ? fill(v, vars) : calc(v, vars) }
@@ -94,6 +110,7 @@
       id: q.id, level: q.level, text: fill(q.text, vars), answer: answer, unit: q.unit || '', hint: q.hint,
       choices: fixed ? q.choices.slice() : [answer].concat(q.wrong.map(function (w) { return value(w, vars) })),
     }
+    if (q.say) out.say = fill(q.say, vars)
     if (q.figure) { out.figure = figure(q.figure, vars); if (q.unit) out.figure.unit = q.unit }
     return out
   }
@@ -159,5 +176,5 @@
     return u
   }
 
-  return { calc: calc, combos: combos, draw: draw, build: build, make: make, round: round, parts: parts, speech: speech }
+  return { calc: calc, words: words, combos: combos, draw: draw, build: build, make: make, round: round, parts: parts, speech: speech }
 })

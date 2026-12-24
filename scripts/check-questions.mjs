@@ -7,6 +7,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, join } from 'node:path'
+import { SKILLS as STATIONS } from './question-skills.mjs'
 
 const root = join(import.meta.dirname, '..'), dir = join(root, 'public', 'practices', 'questions')
 const require = createRequire(import.meta.url)
@@ -14,9 +15,10 @@ const Q = require('../public/practices/kidodo-questions.js'), F = require('../pu
 
 const PER_LEVEL = 4, LEVELS = [1, 2, 3], MAX_COMBOS = 5000, MIN_COMBOS = 5
 const MAX_TEXT = 92, MAX_HINT = 70, MAX_CHOICE = 14   // 3 שורות, 2 שורות ורוחב כפתור ב-360
+const MAX_WORDS = 30, MAX_WORD = 9   // תשובה במילים בלבד נשברת לשורות בתוך הכפתור
 // תחום המספרים: בתחנות של מספרים עד 1,000, ובפעולות ובמדידות עד 100
 const RANGE = { 2: { num: 1000, other: 100 } }
-const FIELDS = ['id', 'level', 'text', 'vars', 'let', 'where', 'choices', 'answer', 'wrong', 'unit', 'then', 'hint', 'figure']
+const FIELDS = ['id', 'level', 'text', 'say', 'vars', 'let', 'where', 'choices', 'answer', 'wrong', 'unit', 'then', 'hint', 'figure']
 
 const numbers = s => (String(s).match(/\d+/g) ?? []).map(Number)
 const same = (a, b = []) => a.length === b.length && a.every((n, i) => n === b[i])
@@ -55,8 +57,9 @@ function checkThen(q, b, v, bad) {
   if (typeof right === 'boolean' ? !right : String(right) !== String(b.answer)) bad(typeof right === 'boolean' ? `מה שרואים בשרטוט לא מתאים לתשובה: ${q.then}` : `התשובה ${b.answer}, ולפי השרטוט ${right}`)
 }
 
-/* המיומנות של כל תחנה: פותרים מהשרטוט, בלי להסתכל על answer. תחנה חדשה מוסיפה כאן כלל */
+/* המיומנות של כל תחנה: פותרים מהשרטוט, בלי להסתכל על answer. תחנה חדשה מוסיפה כלל ב-question-skills.mjs */
 const SKILLS = {
+  ...STATIONS,
   'g2-line-fill': (b, _q, _v, bad) => {
     if (b.figure?.type !== 'line') return bad('צריך ישר מספרים')
     if (!same(numbers(b.answer), b.figure.ask)) bad(`התשובה ${b.answer} לא המספר שחסר על הישר (${b.figure.ask})`)
@@ -107,11 +110,13 @@ function checkQuestion(q, topic, max, min) {
           if (!p.length) for (const n of F.numbers(c, 'answer')) if (n > max || n < 0) at(`מספר מחוץ לתחום בתשובה מצוירת: ${n}`)
           continue
         }
-        if (`${c} ${b.unit}`.trim().length > MAX_CHOICE) at(`תשובה ארוכה: ${c} ${b.unit}`)
+        const inWords = /^[א-ת ]+$/.test(c) && !b.unit && c.length <= MAX_WORDS && c.split(' ').every(w => w.length <= MAX_WORD)
+        if (!inWords && `${c} ${b.unit}`.trim().length > MAX_CHOICE) at(`תשובה ארוכה: ${c} ${b.unit}`)
         if (typeof c === 'number' && (!Number.isInteger(c) || c < min || c > max)) at(`תשובה מחוץ לתחום: ${c}`)
         else for (const n of numbers(c)) if (n > max) at(`תשובה מחוץ לתחום: ${c}`)
       }
       for (const n of numbers(b.text)) if (n > max) at(`מספר מחוץ לתחום בטקסט: ${n}`)
+      if (/(?<!\d)1 (קוביות|מוטות|לוחות|מאות|עשרות|יחידות|מדפים|ארונות|ארגזים|חבילות|בלונים|קופסאות|שקיות|שטרות|מטבעות|ערימות)(?![א-ת])/.test(b.text)) at('״1״ לפני שם עצם ברבים')
       if (b.figure) {
         const f = b.figure, p = F.problems(f)
         for (const m of p) at(m)
@@ -223,6 +228,25 @@ if (process.argv.includes('--self-test')) {
     ['משתנה בשם תפוס', E, 9, q => { q.vars.len1 = [1, 2]; q.text += ' {len1}' }, /תפוס/],
     ['מספר מחוץ לתחום בשרטוט', E, 25, q => { of(q).top = 'a+980' }, /מחוץ לתחום|שלמים/],
     ['תחנה שלא קיימת', P, 1, (q, b) => { b.topic = 'g2-nope' }, /אין תחנה/],
+    // הכלל של כל תחנה (question-skills.mjs): תשובה או שאלה שגויה
+    ['מילים של מספר אחר', 'g2-read-words', 5, q => { q.answer = '{@n+1}' }, /והמספר בטקסט/],
+    ['הקראה שמגלה את התשובה', 'g2-read-words', 1, q => { delete q.say }, /תגלה את התשובה/],
+    ['ספרות שלא מתאימות למילים', 'g2-read-digits', 1, q => { q.answer = 'n+1' }, /לפי מה שרואים/],
+    ['ה־0 במקום הלא נכון', 'g2-zero-digit', 9, q => { q.answer = '100*a+10*b' }, /לפי מה שרואים/],
+    ['שאלת אפס בלי אפס', 'g2-zero-digit', 1, q => { q.figure.tens = 1; q.answer = '100*h+10+u'; q.then = 'n' }, /לכלול 0/],
+    ['מספר בתור ספרה', 'g2-digit-number', 1, q => { q.answer = '10*t+d'; q.wrong[0] = 'd' }, /לפי מה שרואים/],
+    ['סוג מספר שגוי', 'g2-digits-count', 6, q => { q.answer = 'דו־ספרתי' }, /לפי מה שרואים/],
+    ['ספרה ממקום אחר', 'g2-place-names', 5, q => { q.answer = 'u'; q.wrong = ['h', 't'] }, /לפי מה שרואים/],
+    ['עשרות במקום יחידות', 'g2-place-tens', 2, q => { q.answer = 'u'; q.wrong = ['t', '10*t'] }, /לפי מה שרואים/],
+    ['מאות במקום עשרות', 'g2-place-hundreds', 7, q => { q.answer = 'h'; q.wrong = ['t', 'u'] }, /לפי מה שרואים/],
+    ['פירוק שלא לפי המקום', 'g2-decompose', 6, q => { q.answer = '{100*h} + {10*t+u}'; q.wrong[0] = '{100*h+10*t} + {u}' }, /לפי מה שרואים/],
+    ['הרכבה שגויה', 'g2-compose', 8, q => { q.answer = '100*h+10*u+t'; q.wrong[1] = '100*h+10*t+u' }, /לפי מה שרואים/],
+    ['ייצוג בלי עשרת להמרה', 'g2-two-forms', 1, q => { q.vars.o = [1, 9]; q.wrong = ['100*t+o', 't+o'] }, /ייצוג שני/],
+    ['שינוי בספרה הלא נכונה', 'g2-digit-change', 1, q => { q.answer = '10*x+u'; q.wrong[0] = '10*t+x' }, /לפי מה שרואים/],
+    ['החלפה של מקומות אחרים', 'g2-digit-move', 6, q => { q.answer = '100*h+10*u+t'; q.wrong[0] = '100*u+10*t+h' }, /לפי מה שרואים/],
+    ['סכום שגוי בכסף', 'g2-money', 1, q => { q.answer = 'c+10+a'; q.wrong[1] = 'c+10+a+b'; delete q.then }, /לפי מה שרואים/],
+    ['ניסוח שהכלל לא מכיר', 'g2-money', 4, q => { q.text = 'כמה זה {a}?' }, /לא יודע לפתור/],
+    ['1 לפני שם עצם ברבים', 'g2-place-hundreds', 5, q => { q.vars.t = [1, 9] }, /ברבים/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

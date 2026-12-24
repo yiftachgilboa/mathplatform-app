@@ -19,7 +19,7 @@ export function Card({ source }: { source: BankQuestion }) {
     <article className="q-card">
       <div className="q-top">
         <span className="q-id" dir="ltr">{q.id}</span>
-        <button type="button" className="press q-round" aria-label="הקראה" onClick={() => { speechSynthesis.cancel(); speechSynthesis.speak(speech(q.text)) }}>
+        <button type="button" className="press q-round" aria-label="הקראה" onClick={() => { speechSynthesis.cancel(); speechSynthesis.speak(speech(q.say || q.text)) }}>
           <svg viewBox="0 0 24 24" aria-hidden><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /></svg>
         </button>
       </div>
