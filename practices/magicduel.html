@@ -752,7 +752,7 @@ function App(){
     const g=G.current,qq=g.q;if(!qq||g.tried.includes(v))return;
     if(g.busy){if(g.hot&&g.early==null){g.early=v;setEarly(v);audio();sfx.tap()}return}
     audio();sfx.tap();g.busy=true;setBusy(true);setCaption('');hush();
-    const ok=v===qq.ans,run=g.run,first=!g.tried.length;KP.answer(ok);if(ok&&first)first&&(g.helped||g.stats.first++);log('ANSWER',{exercise:qq.toks.join(''),chosen:v,correct:ok,tries:g.tried.length+1});
+    const ok=v===qq.ans,run=g.run,first=!g.tried.length;KP.answer(ok,qq.id);if(ok&&first)first&&(g.helped||g.stats.first++);log('ANSWER',{exercise:qq.toks.join(''),chosen:v,correct:ok,tries:g.tried.length+1});
     g.stats.answers++;
     if(!ok){
       g.stats.wrong++;g.tried=[...g.tried,v];setTried(g.tried);sfx.wrong();sfx.fall();g.hot=true;setHot(true);

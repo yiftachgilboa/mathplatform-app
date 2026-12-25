@@ -39,8 +39,8 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   onStarted?: () => void
   /** המשחק רץ / נעצר. נקרא לפני שהמשחק מתחיל לדבר */
   onRunning?: (running: boolean) => void
-  /** כל תשובה במשחק (לבר של השלב) */
-  onAnswer?: (correct: boolean) => void
+  /** כל תשובה במשחק (לבר של השלב). id = השאלה, רק בקרב המילים */
+  onAnswer?: (correct: boolean, id?: string) => void
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -182,7 +182,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return
       const a = (e.data as { kidodo?: string } | null)?.kidodo
-      if (a === 'answer') onAnswerRef.current?.(!!(e.data as { correct?: boolean }).correct)
+      if (a === 'answer') { const d = e.data as { correct?: boolean; id?: string }; onAnswerRef.current?.(!!d.correct, d.id) }
       else if (a === 'started') onStartedRef.current?.()
       else if (a === 'complete') {
         const game = e.source as Window

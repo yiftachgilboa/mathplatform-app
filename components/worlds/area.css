@@ -74,6 +74,44 @@ body>.a-prize{translate:none}
 @media (hover:hover){.a-house:hover .a-tag{animation:aSway .9s ease-in-out}}
 @keyframes aSway{25%{transform:rotate(7deg)}65%{transform:rotate(-5deg)}}
 
+/* המקדש שמופיע כשמד הקסם מלא (templeArt.ts): מצויר על canvas, והכפתור הוא רק שטח המגע */
+.a-temple::before{left:calc(-118px*var(--sc));top:calc(-206px*var(--sc));width:calc(236px*var(--sc));height:calc(220px*var(--sc))}
+
+/* מד הקסם (MagicMeter.tsx): מלא בפאות צבעוניות, ובראשו כדור קסם. שוכב ליד כפתור המסך המלא, ובמסך צר עומד מתחתיו */
+.a-magic{--g:13px;position:absolute;left:72px;top:12px;z-index:4;display:flex;flex-direction:row;direction:ltr;align-items:center;height:48px;pointer-events:none}
+.a-stage[data-full] .a-magic:not([data-tall]){left:196px}
+.a-flask{box-sizing:border-box;height:24px;padding:4px;border-radius:9px;background:#fff;box-shadow:0 3px 0 rgba(23,111,190,.22)}
+.a-flow{position:relative;width:100%;height:100%;border-radius:8px;overflow:hidden;background:#E6EAF0}
+.a-flow>div{position:absolute;left:0;top:0;height:100%;width:calc(100%*var(--p));overflow:hidden;transition:width .5s cubic-bezier(.3,1.4,.5,1),height .5s cubic-bezier(.3,1.4,.5,1)}
+.a-flow svg{position:absolute;display:block;left:0;top:0;width:calc(2*var(--flow));height:100%;animation:aFlow 14s linear infinite}
+@keyframes aFlow{to{transform:translateX(calc(-1*var(--flow)))}}
+.a-orb{display:block;width:47px;height:52px;flex:none;background:50%/contain no-repeat;animation:aOrb .5s ease-out}
+.a-magic>.a-orb,.a-orbbtn{margin-left:-12px}
+@keyframes aOrb{40%{transform:scale(1.25) rotate(-6deg)}}
+.course .a-orbbtn{width:52px;height:56px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;pointer-events:auto;animation:aBeckon 1.6s ease-in-out infinite}
+.a-orbbtn:focus-visible{outline:3px solid var(--primary);outline-offset:2px;border-radius:14px}
+@keyframes aBeckon{50%{transform:translateY(-4px) scale(1.06)}}
+.a-magic[data-tall]{left:12px;top:70px;width:48px;height:auto;flex-direction:column}
+.a-magic[data-tall] .a-flask{width:22px;height:clamp(70px,16vh,130px)}
+.a-magic[data-tall] .a-flask{order:2}
+.a-magic[data-tall] :is(.a-orb,.a-orbbtn){margin:0 0 -10px;z-index:1}
+.a-magic[data-tall] .a-flow>div{top:auto;bottom:0;width:100%;height:calc(100%*var(--p))}
+.a-magic[data-tall] .a-flow svg{width:100%;height:calc(2*var(--flow));animation-name:aRise}
+@keyframes aRise{from{transform:translateY(calc(-1*var(--flow)))}to{transform:none}}
+/* ניצוץ של קסם שעף מהילד אל המד */
+.a-spark{position:fixed;left:0;top:0;z-index:70;pointer-events:none;clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
+
+/* בתוך המקדש (Temple.tsx): במקום הטיול, ובמסך מלא על כל המסך */
+.t-room{position:absolute;inset:0;z-index:6;overflow:hidden;background:var(--ink);outline:0;animation:fadeIn .3s}
+.t-wall{position:absolute;inset:0;width:100%;height:100%;display:block}
+.course .t-out{position:absolute;padding:0;border:0;background:none;cursor:pointer}
+.t-out:focus-visible{outline:3px solid var(--primary);outline-offset:-6px}
+.t-kid{position:absolute;width:0;height:0}
+.t-fig{position:absolute;pointer-events:none}
+.t-say{position:absolute;margin:0;text-wrap:balance;box-sizing:border-box;padding:12px 18px;border-radius:22px;background:#fff;color:var(--ink);font-size:20px;line-height:1.35;text-align:center;animation:fadeIn .3s}
+.t-say::after{content:'';position:absolute;left:calc(var(--tail) - 9px);top:calc(100% - 1px);border:9px solid transparent;border-top:12px solid #fff;border-bottom:0}
+.t-close{position:absolute;top:12px;right:12px}
+
 /* לאן הולכים: טבעת קצרה במקום שנגעו בו */
 .a-mark{position:absolute;width:44px;height:16px;margin:-8px 0 0 -22px;border:3px solid #fff;border-radius:50%;opacity:0;pointer-events:none}
 .a-mark.on{animation:aMark .6s ease-out}
@@ -89,4 +127,4 @@ body>.a-prize{translate:none}
   .a-guard[data-near] .a-no{display:none}
   .a-guard[data-near] .a-name{display:block}
 }
-@media (prefers-reduced-motion:reduce){.a-say,.a-mark.on,.a-prize,.a-house:hover .a-tag{animation:none}.a-sign,.a-door{transition:none}}
+@media (prefers-reduced-motion:reduce){.a-say,.a-mark.on,.a-prize,.a-house:hover .a-tag,.a-flow svg,.a-orb,.course .a-orbbtn{animation:none}.a-flow>div{transition:none}.a-sign,.a-door{transition:none}}

@@ -8,10 +8,12 @@ import { along, lengthOf, smooth, trail } from './trail'
 export type P = { x: number; y: number }
 /** מחסום לכל רוחב הקרקע, עם מעבר אחד במרכז gap. kind = איזה מהמחסומים של המקום (Place.blocks) */
 export type Barrier = { id: string; kind: number; x: number; gap: number }
-/** בית שהוא חנות של סוג לבוש אחד (ה12), ליד השביל בקטע stretch. x, y = אמצע הקיר הקדמי, על הקרקע. door = איפה עומדים מול הדלת. box = מה שאי אפשר לעבור דרכו */
-export type House = { id: string; slot: Slot; stretch: number; x: number; y: number; door: P; path: P[]; box: { x0: number; x1: number; y0: number; y1: number } }
+/** מגרש ליד השביל בקטע stretch. x, y = אמצע הקיר הקדמי, על הקרקע. door = איפה עומדים מול הדלת. box = מה שאי אפשר לעבור דרכו */
+export type Site = { id: string; stretch: number; x: number; y: number; door: P; path: P[]; box: { x0: number; x1: number; y0: number; y1: number } }
+/** בית שהוא חנות של סוג לבוש אחד (ה12) */
+export type House = Site & { slot: Slot }
 /** roads = השביל, קטע אחרי קטע: מהמעבר הקודם עד מעבר i, והאחרון עד הפורטל. lengths = האורך של כל קטע. step = המרחק בין דמות לדמות. נגזר מרוחב המסך (AreaScene), כדי שתמיד תהיה דמות אחת במסך */
-export type Field = { length: number; top: number; bottom: number; step: number; barriers: Barrier[]; portal: P; roads: P[][]; lengths: number[]; houses: House[] }
+export type Field = { length: number; top: number; bottom: number; step: number; barriers: Barrier[]; portal: P; roads: P[][]; lengths: number[]; houses: House[]; /** מגרש פנוי בכל קטע, שמור למקדש (ה13) */ plots: Site[]; /** המקדש, כשהוא עומד */ temple?: Site }
 
 /** חצי הרוחב של המחסום וחצי הגובה של המעבר */
 export const HALF = 34, GAP = 36
@@ -28,7 +30,7 @@ const ABOVE = 106, UNDER = 46
 /** @param turn מספר האזור: צורת השביל, ואיזה מחסום ראשון. kinds = כמה סוגי מחסומים יש במקום */
 export function layout(ids: string[], top: number, bottom: number, turn: number, kinds: number, step: number): Field {
   const { heights, bends } = trail(ids.length, turn), at = (k: number) => top + ABOVE + (bottom - UNDER - top - ABOVE) * k
-  const start = Math.max(300, step * .5), last = start + (ids.length - 1) * step, end = step * .85
+  const start = Math.max(560, step * .5), last = start + (ids.length - 1) * step, end = step * .85
   const barriers = ids.map((id, i) => ({ id, kind: (i + turn) % kinds, x: start + i * step, gap: at(heights[i]) })), portal = { x: last + end - 130, y: at(heights[ids.length]) }
   const roads = bends.map((list, i) => {
     const a = i ? { x: barriers[i - 1].x, y: barriers[i - 1].gap } : { x: -60, y: barriers[0].gap }, b = i < ids.length ? { x: barriers[i].x, y: barriers[i].gap } : portal
@@ -37,7 +39,7 @@ export function layout(ids: string[], top: number, bottom: number, turn: number,
     const x0 = a.x + AFTER, x1 = b.x - (i < ids.length ? BEFORE : 90)
     return smooth([a, { x: x0, y: a.y, cut: 70 }, ...list.map(([t, k]) => ({ x: x0 + (x1 - x0) * t, y: Math.min(bottom - 24, at(k)) })), { x: x1, y: b.y, cut: 70 }, b])
   })
-  return { top, bottom, step, length: last + end, barriers, portal, roads, lengths: roads.map(lengthOf), houses: [] }
+  return { top, bottom, step, length: last + end, barriers, portal, roads, lengths: roads.map(lengthOf), houses: [], plots: [] }
 }
 
 /** השביל בקטע i, כנקודות צפופות. הוא יכול לפנות גם אחורה, ולכן ה-x לא תמיד גדל */
@@ -64,7 +66,7 @@ const HOLD = 150
 export function carry(a: Field, b: Field, p: P): P {
   const near = a.barriers.findIndex(g => Math.abs(p.x - g.x) < HOLD)
   if (near >= 0) return { x: b.barriers[near].x + p.x - a.barriers[near].x, y: b.barriers[near].gap + p.y - a.barriers[near].gap }
-  const home = a.houses.find(h => Math.hypot(p.x - h.door.x, p.y - h.door.y) < HOLD), same = b.houses.find(h => h.id === home?.id)
+  const home = solids(a).find(h => Math.hypot(p.x - h.door.x, p.y - h.door.y) < HOLD), same = solids(b).find(h => h.id === home?.id)
   if (home && same) return { x: same.x + p.x - home.x, y: Math.max(b.top, Math.min(b.bottom, same.y + p.y - home.y)) }
   const i = stretchAt(a, p.x), ra = a.roads[i], rb = b.roads[i], { n } = nearest(ra, p), k = (b.bottom - b.top) / (a.bottom - a.top)
   const q = rb[Math.round(n / (ra.length - 1) * (rb.length - 1))]
@@ -72,7 +74,9 @@ export function carry(a: Field, b: Field, p: P): P {
   return { x: Math.max(x0, Math.min(x1, q.x + (p.x - ra[n].x) * k)), y: Math.max(b.top, Math.min(b.bottom, q.y + (p.y - ra[n].y) * k)) }
 }
 
-const inHouse = ({ box }: House, p: P) => p.x > box.x0 && p.x < box.x1 && p.y > box.y0 && p.y < box.y1
+/** מה שעומד בדרך ואי אפשר לעבור דרכו */
+export const solids = (f: Field): Site[] => (f.temple ? [...f.houses, f.temple] : f.houses)
+const inHouse = ({ box }: Site, p: P) => p.x > box.x0 && p.x < box.x1 && p.y > box.y0 && p.y < box.y1
 const inGap = (b: Barrier, y: number) => Math.abs(y - b.gap) < GAP
 
 /** המחסום תופס את הנקודה הזאת? */
@@ -84,13 +88,13 @@ function blocks(b: Barrier, open: boolean, p: P): boolean {
 /** אפשר לעמוד כאן? open = המעברים שנפתחו */
 export function free(f: Field, open: ReadonlySet<string>, p: P): boolean {
   if (p.x < EDGE || p.x > f.length - EDGE || p.y < f.top || p.y > f.bottom) return false
-  return !f.barriers.some(b => blocks(b, open.has(b.id), p)) && !f.houses.some(h => inHouse(h, p))
+  return !f.barriers.some(b => blocks(b, open.has(b.id), p)) && !solids(f).some(h => inHouse(h, p))
 }
 
 /** גובה הרצועה השתנה (מסך מלא, סיבוב הטלפון), והמקום הישן אולי בתוך מחסום: המקום הפנוי הקרוב, באותו צד */
 export function settle(f: Field, open: ReadonlySet<string>, from: P): P {
   const p = { x: Math.max(EDGE, Math.min(f.length - EDGE, from.x)), y: Math.max(f.top, Math.min(f.bottom, from.y)) }
-  const b = f.barriers.find(b => blocks(b, open.has(b.id), p)), home = f.houses.find(h => inHouse(h, p))
+  const b = f.barriers.find(b => blocks(b, open.has(b.id), p)), home = solids(f).find(h => inHouse(h, p))
   if (home) return { ...home.door }
   if (!b) return p
   if (open.has(b.id)) return { x: p.x, y: b.gap + Math.sign(p.y - b.gap) * (GAP - 1) }
@@ -129,11 +133,11 @@ function round(f: Field, b: Barrier, from: P, to: P): P[] {
 export function route(f: Field, open: ReadonlySet<string>, from: P, target: P): { path: P[]; blocked?: Barrier } {
   const { path, blocked } = legs(f, open, from, target)
   const whole = path.flatMap((to, i) => { const a = path[i - 1] ?? from; return along(f.roads[stretchAt(f, (a.x + to.x) / 2)], a, to) })
-  return { blocked, path: whole.flatMap((to, i) => around(f, whole[i - 1] ?? from, to)) }
+  return { blocked, path: whole.flatMap((to, i) => around(f, whole[i - 1] ?? from, to, solids(f))) }
 }
 
 /** הקו הישר עובר דרך הבית? */
-function cuts({ box }: House, a: P, b: P): boolean {
+function cuts({ box }: Site, a: P, b: P): boolean {
   let t0 = 0, t1 = 1
   for (const [p, d, lo, hi] of [[a.x, b.x - a.x, box.x0, box.x1], [a.y, b.y - a.y, box.y0, box.y1]]) {
     if (!d) { if (p <= lo || p >= hi) return false; continue }
@@ -142,17 +146,18 @@ function cuts({ box }: House, a: P, b: P): boolean {
   }
   return t1 - t0 > 1e-6
 }
-/** צעד בדרך שעובר דרך בית: עוקפים אותו דרך הפינות, מהצד הקצר */
-function around(f: Field, a: P, b: P): P[] {
-  const h = f.houses.find(h => cuts(h, a, b))
+/** צעד בדרך שעובר דרך בית: עוקפים אותו דרך הפינות, מהצד הקצר. all = מה שעוד לא עקפנו */
+function around(f: Field, a: P, b: P, all: Site[]): P[] {
+  const h = all.find(h => cuts(h, a, b))
   if (!h) return [b]
   const { x0, x1, y0, y1 } = h.box, corners = [{ x: x0 - 2, y: y0 - 2 }, { x: x1 + 2, y: y0 - 2 }, { x: x1 + 2, y: y1 + 2 }, { x: x0 - 2, y: y1 + 2 }]
   let best = Infinity, way = [b]
   for (const first of [0, 1, 2, 3]) for (const dir of [1, 3]) for (const n of [1, 2, 3]) {
-    const all = [a, ...Array.from({ length: n }, (_, k) => corners[(first + k * dir) % 4]), b], long = lengthOf(all)
-    if (long < best && !all.some((p, i) => i && ((i <= n && (p.y < f.top || p.y > f.bottom)) || cuts(h, all[i - 1], p)))) { best = long; way = all.slice(1) }
+    const line = [a, ...Array.from({ length: n }, (_, k) => corners[(first + k * dir) % 4]), b], long = lengthOf(line)
+    if (long < best && !line.some((p, i) => i && ((i <= n && (p.y < f.top || p.y > f.bottom)) || cuts(h, line[i - 1], p)))) { best = long; way = line.slice(1) }
   }
-  return way
+  const rest = all.filter(s => s !== h)
+  return way.flatMap((p, i) => around(f, way[i - 1] ?? a, p, rest))
 }
 
 /** המעברים בדרך אל נקודה. blocked = המחסום הסגור שעצר, משני הכיוונים: הדרך נגמרת מול הדמות שלו */
@@ -162,7 +167,7 @@ function legs(f: Field, open: ReadonlySet<string>, from: P, target: P): { path: 
     if (open.has(b.id)) to.x = b.x + (to.x < b.x ? -OUT : OUT)
     else to.x = to.x < b.x ? b.x - GUARD - 2 : b.x + BEHIND + 2
   }
-  for (const h of f.houses) if (inHouse(h, to)) to.y = h.box.y1 + 1
+  for (const h of solids(f)) if (inHouse(h, to)) to.y = h.box.y1 + 1
   const dir = Math.sign(to.x - from.x), path: P[] = []
   for (const b of dir < 0 ? [...f.barriers].reverse() : f.barriers) {
     const a = side(b, from.x), z = side(b, to.x)

@@ -6,7 +6,8 @@
  * The practice calls:
  *   KidodoPractice.exercise()        — EVERY practice (stage 2) calls it when a new exercise starts: a mistake in the last one
  *                                      brings the practice back after one game (lib/course/track.ts)
- *   KidodoPractice.answer(correct)   — one answer (saved as a stage-2 answer, does not count for mastery)
+ *   KidodoPractice.answer(correct, id) — one answer (saved as a stage-2 answer, does not count for mastery)
+ *                                     id = the question, only in the worlds' duel (fills the magic meter)
  *   KidodoPractice.complete(extra)   — marks stage 2 as done (returns a Promise, never throws)
  *                                      extra.coins = a game where the child collects coins: it is paid what it collected (up to 100)
  *   KidodoPractice.next()            — back to the course, on the next stage (3)
@@ -788,10 +789,10 @@
     embedded: embedded,
     ctx: ctx,
     exercise: function () { lastOk = true },
-    answer: function (correct) {
+    answer: function (correct, id) {
       if (!correct && lastOk) lastOk = false
       post('/api/course/answer', { correct: !!correct })
-      if (embedded) try { window.parent.postMessage({ kidodo: 'answer', correct: !!correct }, location.origin) } catch (e) {}
+      if (embedded) try { window.parent.postMessage({ kidodo: 'answer', correct: !!correct, id: id }, location.origin) } catch (e) {}
     },
     complete: function (extra) {
       if (extra && extra.coins != null && isFinite(extra.coins)) collected = Math.max(0, Math.min(100, Math.round(extra.coins)))

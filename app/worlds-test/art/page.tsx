@@ -9,6 +9,8 @@ import { domainArt, flagArt } from '@/components/worlds/domainArt'
 import { HANG, doorEl, houseArt } from '@/components/worlds/houseArt'
 import { prizeArt } from '@/components/worlds/prizeArt'
 import { gateArt, placeKit, postArt, postVars, toneOf } from '@/components/worlds/placeArt'
+import { orbArt, templeArt } from '@/components/worlds/templeArt'
+import MagicMeter from '@/components/worlds/MagicMeter'
 import Meter from '@/components/worlds/Meter'
 import Vortex from '@/components/worlds/Vortex'
 import '@/components/worlds/worlds.css'
@@ -62,6 +64,15 @@ export default function ArtPage() {
         {HOUSE_SHOPS.map(s => <HouseCard key={s.slot} shop={s} />)}
         <HouseCard shop={HOUSE_SHOPS[0]} open />
         <Card name="בית רגיל (מאושר)" paint={LP => on(LP, MEADOW, [{ pic: picture(LP, sized(LP, size => LP.make.house({ size, seed: 2 }), 170), 3), ...DOOR }])} w={300} h={230} />
+      </div>
+      <h2>המקדש ומד הקסם</h2>
+      <p>המקדש הוא מקדש המדרגות של הספרייה, בלי הדקלים. כדור הקסם והמד חדשים. יפתח עוד לא ראה.</p>
+      <div className="g-houses">
+        <Card name="המקדש שמופיע כשהמד מלא" paint={LP => on(LP, MEADOW, [{ pic: picture(LP, templeArt(LP), 3), x: 150, y: 215 }])} w={300} h={250} />
+        <Card name="כדור הקסם" paint={alone(LP => orbArt(LP))} />
+        {LP && [false, true].flatMap(tall => [3, 7, 10].map(n => (
+          <figure key={`${tall}${n}`} className="g-card"><div style={{ position: 'relative', width: 300, height: 210 }}><MagicMeter LP={LP} n={n} max={10} tall={tall} onTemple={n === 10 ? () => {} : undefined} /></div><figcaption>{n} מתוך 10, {tall ? 'עומד' : 'שוכב'}</figcaption></figure>
+        )))}
       </div>
       <h2>השער, השלט והדגל</h2>
       <div className="g-grid">
