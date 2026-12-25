@@ -20,7 +20,7 @@ type GameWindow = Window & { KidodoPause?: { pause: () => void; play: () => void
 /** מה שהמשחק מספר בסיום: התנסות — האם התרגיל האחרון נפתר בלי טעות; מבחן — כמה נכונות וכמה טעויות; קרב המילים — הרמה שנבחרה, וכל שאלה ובאיזה ניסיון נענתה */
 export type PracticeResult = { lastOk?: boolean; correct?: number; wrong?: number; level?: 1 | 2 | 3; asked?: { id: string; tries: number }[] }
 
-export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, bg = '#fff', full = false, paused = false, autoPlay = false, hold = false, onRunning, onComplete, onNext, onExit, onAnswer, onWeak, onCheck }: {
+export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, bg = '#fff', full = false, paused = false, autoPlay = false, hold = false, onRunning, onStarted, onComplete, onNext, onExit, onAnswer, onWeak, onCheck }: {
   /** מתחיל מיד, בלי מסך Play (הלחיצה שפתחה את השלב היא ההתחלה — עמוד הילד) */
   autoPlay?: boolean
   /** על כל המסך בכל רוחב, כמו בטלפון. המשחק מציג ✕ משלו, והוא קורא ל-onExit */
@@ -35,6 +35,8 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   onWeak?: (keys: string[]) => void
   /** בדיקת הידע נגמרה: השיעור שהרמה מתאימה לו, מה ידע, ואם נעצרה באמצע */
   onCheck?: (r: { level: number; known: string[]; stopped: boolean }) => void
+  /** הקרב של העולמות: הילד בחר רמה */
+  onStarted?: () => void
   /** המשחק רץ / נעצר. נקרא לפני שהמשחק מתחיל לדבר */
   onRunning?: (running: boolean) => void
   /** כל תשובה במשחק (לבר של השלב) */
@@ -174,12 +176,14 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   const onAnswerRef = useRef(onAnswer)
   const onWeakRef = useRef(onWeak)
   const onCheckRef = useRef(onCheck)
-  useEffect(() => { onCompleteRef.current = onComplete; onNextRef.current = onNext; onExitRef.current = onExit; onAnswerRef.current = onAnswer; onWeakRef.current = onWeak; onCheckRef.current = onCheck })
+  const onStartedRef = useRef(onStarted)
+  useEffect(() => { onCompleteRef.current = onComplete; onNextRef.current = onNext; onExitRef.current = onExit; onAnswerRef.current = onAnswer; onWeakRef.current = onWeak; onCheckRef.current = onCheck; onStartedRef.current = onStarted })
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return
       const a = (e.data as { kidodo?: string } | null)?.kidodo
       if (a === 'answer') onAnswerRef.current?.(!!(e.data as { correct?: boolean }).correct)
+      else if (a === 'started') onStartedRef.current?.()
       else if (a === 'complete') {
         const game = e.source as Window
         onCompleteRef.current((e.data as { passed?: boolean }).passed, e.data as PracticeResult)?.then(coins => game.postMessage({ kidodo: 'earned', coins }, window.location.origin))

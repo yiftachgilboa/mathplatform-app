@@ -57,7 +57,7 @@ const OPS = { eq: '=', like: 'LIKE' }
 function where(params) {
   const cond = [], vals = []
   for (const [col, raw] of params) {
-    if (['select', 'order', 'limit', 'columns'].includes(col)) continue
+    if (['select', 'order', 'limit', 'columns', 'on_conflict'].includes(col)) continue
     const [, op, v] = raw.match(/^(eq|like|in|not\.is)\.(.*)$/s) ?? []
     if (op === 'not.is') cond.push(`"${col}" IS NOT NULL`)
     else if (op === 'in') { vals.push(v.slice(1, -1).split(',').map(x => x.replace(/^"|"$/g, ''))); cond.push(`"${col}"::text = ANY($${vals.length})`) }
@@ -99,6 +99,13 @@ const fake = createServer(async (req, res) => {
       await run(`UPDATE ${table} SET ${k.map((n, i) => `"${n}" = $${w.vals.length + i + 1}`)}${w.text}`, [...w.vals, ...Object.values(body)])
       return reply(204)
     }
+    if (req.method === 'POST') {
+      // upsert עם ignoreDuplicates
+      if (!/resolution=ignore-duplicates/.test(req.headers.prefer ?? '')) throw new Error('only ignore-duplicates is faked')
+      const row = [body].flat()[0], k = Object.keys(row)
+      await run(`INSERT INTO ${table} (${k.map(n => `"${n}"`)}) VALUES (${k.map((_, i) => `$${i + 1}`)}) ON CONFLICT (${u.searchParams.get('on_conflict')}) DO NOTHING`, Object.values(row))
+      return reply(201)
+    }
     const order = u.searchParams.get('order')?.replace('.', ' ')
     return reply(200, await run(`SELECT ${u.searchParams.get('select') ?? '*'} FROM ${table}${w.text}${order ? ' ORDER BY ' + order : ''}`, w.vals))
   } catch (e) { reply(e.code === '42P01' || e.code === '42883' ? 404 : 400, { code: e.code ?? 'fake', message: e.message, details: null, hint: null }) }
@@ -136,6 +143,8 @@ const play = (who, body) => post(who, '/api/worlds/play', body)
 const T = 'g2-line-fill', T2 = 'g2-per-given'
 /** קרב ברמה: כמה מתוך 5 נכונות בניסיון הראשון */
 const duel = (level, right, more = {}) => ({ childId: KID.a, topicId: T, roundId: crypto.randomUUID(), level, answers: [1, 2, 3, 4, 5].map((n, i) => ({ id: `${more.topicId ?? T}-0${n}`, tries: i < right ? 1 : 2 })), ...more })
+/** קרב שהתחיל והילד יצא ממנו */
+const skip = (topicId, childId = KID.a) => ({ childId, topicId, roundId: crypto.randomUUID(), level: 1, answers: [], skip: true })
 const coinsOf = kid => one('SELECT coins FROM children WHERE id = $1', [kid])
 const count = (t, kid = KID.a) => one(`SELECT count(*)::int FROM ${t} WHERE child_id = $1`, [kid])
 
@@ -146,6 +155,7 @@ try {
   const lost = duel(1, 5)
   for (let i = 0; i < 3; i++) ok(`קרב לא נשמר (${i + 1})`, await play('a', lost), { status: 200, saved: false })
   ok('ולא שולמו מטבעות', [await coinsOf(KID.a), await count('coin_ledger')], [0, 0])
+  ok('דילוג לא נשמר, ונשאר במכשיר', await play('a', skip(T)), { status: 200, saved: false })
   ok('הלוג אומר למה', [/\[worlds\] load 42P01/.test(log), /\[worlds\] save 42883/.test(log)], [true, true])
 
   await migrate('old')
@@ -234,6 +244,19 @@ try {
   const before = await coinsOf(KID.a)
   r = await play('a', { childId: KID.a, topicId: empty, roundId: crypto.randomUUID(), level: 1, answers: [] })
   ok('תחנה בלי שאלות: רק המעבר', [r.saved, r.best, r.coins, await coinsOf(KID.a)], [true, [0, 0, 0], 0, before])
+  console.log('\nדילוג')
+  const T3 = 'g2-line-exact', row = t => rows('SELECT played, best_1, best_2, best_3 FROM topic_progress WHERE child_id = $1 AND topic_id = $2', [KID.a, t])
+  const c0 = await coinsOf(KID.a), a0 = await count('topic_answers')
+  ok('נשמר פעמיים בלי שגיאה', [await play('a', skip(T3)), await play('a', skip(T3))], Array(2).fill({ status: 200, saved: true }))
+  ok('שורה אחת, בלי כוכבים, תשובות ומטבעות', [await row(T3), await coinsOf(KID.a), await count('topic_answers')], [[{ played: false, best_1: 0, best_2: 0, best_3: 0 }], c0, a0])
+  ok('העמוד מראה אותו כדילוג', (await page('a', '/worlds/2')).html.includes(`\\"skipped\\":[\\"${T3}\\"]`))
+  ok('דילוג על תחנה ששיחקו בה לא משנה כלום', [(await play('a', skip(T2))).saved, await row(T2)], [true, [{ played: true, best_1: 1, best_2: 0, best_3: 0 }]])
+  ok('תחנה לא מוכרת, ילד של אחר, לא מחובר', [(await play('a', skip('g2-nope'))).status, (await play('b', skip(T3))).status, (await play(null, skip(T3))).status], [400, 403, 401])
+  await play('a', duel(1, 5, { topicId: T3 }))
+  ok('קרב שלם אחרי דילוג: שוחקה', [await row(T3), (await page('a', '/worlds/2')).html.includes('\\"skipped\\":[]')], [[{ played: true, best_1: 3, best_2: 0, best_3: 0 }], true])
+  await db.query('DELETE FROM topic_progress WHERE topic_id = $1', [T3])
+  await db.query('UPDATE children SET coins = $2 WHERE id = $1', [KID.a, c0])
+
   const again = await page('a', '/worlds/2')
   ok('רענון מציג את מה שנשמר', [again.html.includes(`\\"${T}\\":[3,2,3]`), again.html.includes(`\\"${empty}\\"`)], [true, true])
   ok('הילד השני לא הושפע', [await count('topic_progress', KID.b), await coinsOf(KID.b)], [0, 0])

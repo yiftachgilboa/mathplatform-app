@@ -7,7 +7,7 @@ import { type Answer, type Level, type Progress, type World } from '@/lib/worlds
 import WorldScreen from './WorldScreen'
 
 /** העולם של כיתה: המסך, והאזור שנכנסו אליו. מי שמציג אותו (/worlds/<כיתה>, /worlds-test) מחליט איפה ההתקדמות נשמרת */
-export default function WorldApp({ world, childId, childName, best, played, lastArea, shop, signOutTo, onPlayed, onShop, onGrade }: Progress & {
+export default function WorldApp({ world, childId, childName, best, played, skipped, lastArea, shop, signOutTo, onPlayed, onSkipped, onShop, onGrade }: Progress & {
   world: World
   childId: string
   childName: string
@@ -15,6 +15,8 @@ export default function WorldApp({ world, childId, childName, best, played, last
   shop: ShopState
   signOutTo?: string
   onPlayed: (stationId: string, level: Level, answers?: Answer[]) => Promise<number>
+  /** קרב התחיל: מעכשיו המעבר פתוח, גם אם יוצאים באמצע */
+  onSkipped: (stationId: string) => void
   onShop: (a: { action: string; box?: string; take?: boolean }) => Promise<ShopReply | null>
   onGrade: (grade: number) => void
 }) {
@@ -34,7 +36,7 @@ export default function WorldApp({ world, childId, childName, best, played, last
   }, [])
 
   return (
-    <WorldScreen key={world.grade} world={world} childId={childId} childName={childName} best={best} played={played} open={area} lastArea={area?.id ?? last}
-      shop={shop} signOutTo={signOutTo} onPlayed={onPlayed} onShop={onShop} onGrade={onGrade} onStart={enter} onExit={exit} />
+    <WorldScreen key={world.grade} world={world} childId={childId} childName={childName} best={best} played={played} skipped={skipped} open={area} lastArea={area?.id ?? last}
+      shop={shop} signOutTo={signOutTo} onPlayed={onPlayed} onSkipped={onSkipped} onShop={onShop} onGrade={onGrade} onStart={enter} onExit={exit} />
   )
 }

@@ -831,7 +831,7 @@ function App(){
   async function chooseLevel(run){
     const g=G.current,text='איזו רמה אתם רוצים?';
     setTalk({who:'foe',text});setChoosing(true);sfx.hop(1);setAct('foe',{pose:'wave',expression:'joy'});read(text);setTimeout(()=>{if(g.run===run&&g.pick)setAct('foe',null)},1600);
-    await new Promise(r=>{g.pick=r});if(g.run!==run)return;
+    await new Promise(r=>{g.pick=r});if(g.run!==run)return;if(KP.started)KP.started();
     const el=foeRef.current,from=spotOf(el);ReactDOM.flushSync(()=>{setChoosing(false);setTalk(null);setPicking(false)});   // at once, so that the rival is not seen on the side before it walks there
     const o={duration:700,easing:'ease-in-out'},K=[{translate:from-spotOf(el)+'px 0'},{translate:'0 0'}];
     setAct('foe',{pose:'walk',expression:'happy'});el.animate(K,o);foeSh.current.animate(K,o);await wait(700);if(g.run===run)setAct('foe',null);

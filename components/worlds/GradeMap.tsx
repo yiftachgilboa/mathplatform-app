@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fill } from '@/lib/course/content'
 import type { Look } from '@/lib/shop/config'
-import { WORLD_UI, gradeLetter, isDone, openIn, type World } from '@/lib/worlds/content'
+import { WORLD_UI, gradeLetter, isDone, playedIn, type World } from '@/lib/worlds/content'
 import { KID_H, PORTAL_W, SIGN_W, mapLayout } from '@/lib/worlds/mapLayout'
 import { placeOf } from '@/lib/worlds/places'
 import { useArt } from '@/components/course/LowPoly'
@@ -24,12 +24,14 @@ const whole = (name: string) => name.replaceAll('־', '\u2060־\u2060')
 
 /** מפת העולם: שביל עם פורטל, מבנה ושלט לכל אזור, ומקום אחר לכל שני אזורים. גוללים חופשי.
  * לחיצה פותחת את הפורטל וסוגרת את הקודם, ולחיצה נוספת נכנסת */
-export default function GradeMap({ world, selected, played, look, home, calm, spot, onSelect, onEnter }: {
+export default function GradeMap({ world, selected, played, isNew, look, home, calm, spot, onSelect, onEnter }: {
   world: World
   /** מיקום האזור ברשימה */
   selected: number
-  /** אזור שכל המעברים בו נפתחו מקבל דגל */
+  /** אזור ששיחקו בכל התחנות שלו מקבל דגל */
   played: string[]
+  /** עוד לא פגש אף דמות */
+  isNew: boolean
   look: Look
   /** האזור האחרון ששיחקו בו: הדמות עומדת לידו */
   home: number
@@ -131,7 +133,7 @@ export default function GradeMap({ world, selected, played, look, home, calm, sp
   const kid = map?.stops[home]
   const press = (i: number) => { if (i === opened) onEnter(i); else { setOpened(i); onSelect(i) } }
   // מי שעוד לא שיחק: יד מצביעה על הפורטל שלידו, ואחרי שהוא נפתח, עליו
-  const point = played.length ? null : map?.stops[opened ?? selected]
+  const point = !isNew ? null : map?.stops[opened ?? selected]
   return (
     <div className="w-map" ref={box} dir="ltr">
       {map && (
@@ -139,7 +141,7 @@ export default function GradeMap({ world, selected, played, look, home, calm, sp
           <div ref={ground} className="w-ground" aria-hidden />
           <ol aria-label={fill(WORLD_UI.areas, { g: gradeLetter(world.grade) })}>
             {world.areas.map((a, i) => {
-              const { portal, sign, dir } = map.stops[i], on = i === selected, n = openIn(a, played), max = a.stations.length
+              const { portal, sign, dir } = map.stops[i], on = i === selected, n = playedIn(a, played), max = a.stations.length
               // כל התחנה לחיצה: מהמבנה ועד קצה השלט
               const left = Math.min(portal.x - dir * 126, sign.x + dir * SIGN_W / 2), w = 126 + 118 + SIGN_W / 2
               return (

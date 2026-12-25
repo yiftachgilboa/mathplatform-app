@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { SHOP, duelCoins } from '@/lib/shop/config'
-import { afterPlay, fromLevels, type Answer, type Level, type Progress } from './content'
+import { afterPlay, afterSkip, fromLevels, type Answer, type Level, type Progress } from './content'
 
 /** זמני, לעמודי /worlds-test: ההתקדמות נשמרת בדפדפן הזה בלבד (העולם האמיתי: savedProgress.ts). איפוס: ‎?reset=1 */
 const KEY = 'kidodo-worlds-test'
-const EMPTY: Progress & { coins: number } = { best: {}, played: [], coins: SHOP.startCoins }
+const EMPTY: Progress & { coins: number } = { best: {}, played: [], skipped: [], coins: SHOP.startCoins }
 let memo = { raw: '', value: EMPTY }
 
 /** מה שנשמר לפני סבב הערות 1: stars = מספר לתחנה */
@@ -37,6 +37,7 @@ export function useTestProgress() {
       save({ ...afterPlay(now, { topicId, level, answers }), coins: now.coins + coins })
       return coins
     },
+    onSkipped: (topicId: string) => { const now = read(), next = afterSkip(now, topicId); if (next !== now) save(next) },
     setCoins: (coins: number) => save({ coins }),
   }
 }

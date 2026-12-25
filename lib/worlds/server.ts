@@ -29,12 +29,13 @@ export async function loadProgress(childId: string): Promise<Progress & { last?:
     .eq('child_id', childId).order('updated_at', { ascending: false })
   if (error) {
     console.error('[worlds] load', error.code, error.message)
-    return { best: {}, played: [] }
+    return { best: {}, played: [], skipped: [] }
   }
   return {
     // רק המיגרציה הראשונה רצה: אין עדיין best_1 עד best_3, ומה שנשמר לפניהם לא נעלם
     best: Object.fromEntries(data.map(r => [r.topic_id, 'best_1' in r ? [r.best_1, r.best_2, r.best_3] : fromLevels(r.stars)]).filter(([, b]) => Math.max(...b))),
     played: data.filter(r => r.played).map(r => r.topic_id),
+    skipped: data.filter(r => !r.played).map(r => r.topic_id),
     last: data[0]?.topic_id,
   }
 }
@@ -50,6 +51,14 @@ export function cleanPlay(b: Record<string, unknown>): (Play & { roundId: string
   const own = (a: Answer) => a.id.startsWith(station.id + '-') && /^\d+$/.test(a.id.slice(station.id.length + 1))
   if (!list.every(a => own(a) && [1, 2, 3].includes(a.tries)) || new Set(list.map(a => a.id)).size !== list.length) return null
   return { topicId: station.id, roundId: roundId.toLowerCase(), level, answers: list }
+}
+
+/** תחנה שהתחילו בה קרב. נשמרת כשורה עם played = false, ושורה שכבר קיימת לא משתנה. false = לא נשמר */
+export async function recordSkip(childId: string, topicId: string): Promise<boolean> {
+  const { error } = await adminClient().from('topic_progress')
+    .upsert({ child_id: childId, topic_id: topicId, played: false }, { onConflict: 'child_id,topic_id', ignoreDuplicates: true })
+  if (error) console.error('[worlds] skip', error.code, error.message)
+  return !error
 }
 
 /** רושם קרב (או מעבר שנפתח). אותו roundId פעם שנייה לא משנה כלום. null = לא נשמר */

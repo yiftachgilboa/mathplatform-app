@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { afterDecide, shopAction, type ShopReply } from '@/lib/shop/client'
 import type { ShopState } from '@/lib/shop/config'
-import { afterPlay, levelOf, type Answer, type Level, type Play, type Progress } from './content'
+import { afterPlay, afterSkip, levelOf, type Answer, type Level, type Play, type Progress } from './content'
 
 /**
  * ההתקדמות של ילד מחובר. כל קרב נכנס קודם לתור במכשיר ואז נשלח, ויוצא מהתור רק כשהשרת שמר אותו.
  * לכן אפשר לשחק גם כשהשמירה לא עובדת, והכוכבים נשארים על המסך גם אחרי רענון.
  */
-type Entry = Play & { roundId: string }
+type Entry = Play & { roundId: string; /** קרב שהתחיל, לפני שיודעים איך נגמר */ skip?: true }
 const NONE: Entry[] = []
 const keyOf = (childId: string) => `kidodo-worlds:${childId}`
 let memo = { raw: '', value: NONE }
@@ -40,7 +40,7 @@ export function useSavedProgress(childId: string, initial: Progress, initialShop
   const [saved, setSaved] = useState(initial)
   const [shop, setShop] = useState(initialShop)
   const waiting = useSyncExternalStore(subscribe, () => read(childId), () => NONE)
-  const { best, played } = useMemo(() => waiting.reduce(afterPlay, saved), [waiting, saved])
+  const { best, played, skipped } = useMemo(() => waiting.reduce((p, e) => (e.skip ? afterSkip(p, e.topicId) : afterPlay(p, e)), saved), [waiting, saved])
 
   // לפי הסדר, אחד בכל פעם
   const line = useRef<Promise<unknown>>(Promise.resolve())
@@ -48,11 +48,12 @@ export function useSavedProgress(childId: string, initial: Progress, initialShop
   const flush = useCallback(() => {
     const run = line.current.then(async () => {
       for (let entry; (entry = read(childId)[0]);) {
-        const { topicId, roundId } = entry, r = await send(childId, entry)
+        const { topicId, roundId, skip } = entry, r = await send(childId, entry)
         if (!r) return
-        if (r !== 'bad') {
+        if (skip) { if (r !== 'bad') setSaved(s => afterSkip(s, topicId)) }
+        else if (r !== 'bad') {
           paid.current.set(roundId, r.coins)
-          setSaved(s => ({ best: { ...s.best, [topicId]: r.best }, played: s.played.includes(topicId) ? s.played : [...s.played, topicId] }))
+          setSaved(s => ({ best: { ...s.best, [topicId]: r.best }, played: s.played.includes(topicId) ? s.played : [...s.played, topicId], skipped: s.skipped.filter(id => id !== topicId) }))
           if (r.shop) { const { coins } = r.shop; setShop(s => ({ ...s, coins })) }
         }
         write(childId, read(childId).filter(e => e.roundId !== roundId))
@@ -74,6 +75,13 @@ export function useSavedProgress(childId: string, initial: Progress, initialShop
     return paid.current.get(roundId) ?? 0
   }, [childId, flush])
 
+  const passed = played.concat(skipped).join()
+  const onSkipped = useCallback((topicId: string) => {
+    if (passed.split(',').includes(topicId)) return
+    write(childId, [...read(childId), { topicId, roundId: crypto.randomUUID(), level: 1, answers: [], skip: true }])
+    flush()
+  }, [childId, flush, passed])
+
   const onShop = useCallback(async (a: { action: string; box?: string; take?: boolean }): Promise<ShopReply | null> => {
     if (a.action === 'decide') setShop(s => afterDecide(s, a.take === true))
     const r = await shopAction(childId, '', { ...a, world: true })
@@ -82,5 +90,5 @@ export function useSavedProgress(childId: string, initial: Progress, initialShop
     return r
   }, [childId])
 
-  return { best, played, shop, onPlayed, onShop }
+  return { best, played, skipped, shop, onPlayed, onSkipped, onShop }
 }

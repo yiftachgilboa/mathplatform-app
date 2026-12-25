@@ -20,7 +20,7 @@ import './worlds.css'
  * בתוך אזור הטיול (AreaScene) בא במקום המפה, והכרטיסים נשארים.
  * טלפון: פס עליון (דמות, מטבעות, חנות, כיתה), המפה, וכרטיס המידע בתחתית.
  */
-export default function WorldScreen({ world, childId, childName, best, played, open, lastArea, shop, signOutTo, onPlayed, onShop, onGrade, onStart, onExit }: Progress & {
+export default function WorldScreen({ world, childId, childName, best, played, skipped, open, lastArea, shop, signOutTo, onPlayed, onSkipped, onShop, onGrade, onStart, onExit }: Progress & {
   world: World
   childId: string
   childName: string
@@ -32,6 +32,8 @@ export default function WorldScreen({ world, childId, childName, best, played, o
   /** מסך הכניסה שמגיעים אליו ביציאה */
   signOutTo?: string
   onPlayed: (stationId: string, level: Level, answers?: Answer[]) => Promise<number>
+  /** קרב התחיל: מעכשיו המעבר פתוח, גם אם יוצאים באמצע */
+  onSkipped: (stationId: string) => void
   onShop: (a: { action: string; box?: string; take?: boolean }) => Promise<ShopReply | null>
   onGrade: (grade: number) => void
   onStart: (areaId: string) => void
@@ -76,15 +78,15 @@ export default function WorldScreen({ world, childId, childName, best, played, o
               {picker}
             </div>
           </HeroCard>
-          <AreaCard key={open?.id} world={world} area={area} number={selected + 1} best={best} played={played} here={here}
+          <AreaCard key={open?.id} world={world} area={area} number={selected + 1} best={best} played={played} skipped={skipped} here={here}
             onStart={() => onStart(area.id)} onJump={open && (id => scene.current?.jump(id))} />
         </div>
         <main className="c-main">
           <section className="c-stage m-stage w-stage">
             {open
-              ? <AreaScene key={open.id} ref={scene} area={open} stations={stations} turn={areas.indexOf(open)} place={placeOf(world.places, areas.indexOf(open))} childId={childId} look={shop.look} best={best} played={played}
-                  paused={shopOpen} onHere={setHere} onBusy={setBusy} onPlayed={onPlayed} onExit={onExit} />
-              : <GradeMap world={world} selected={selected} played={played} look={shop.look} home={home} calm={shopOpen} spot={spot} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />}
+              ? <AreaScene key={open.id} ref={scene} area={open} stations={stations} turn={areas.indexOf(open)} place={placeOf(world.places, areas.indexOf(open))} childId={childId} look={shop.look} best={best} played={played} skipped={skipped}
+                  paused={shopOpen} onHere={setHere} onBusy={setBusy} onPlayed={onPlayed} onSkipped={onSkipped} onExit={onExit} />
+              : <GradeMap world={world} selected={selected} played={played} isNew={!played.length && !skipped.length} look={shop.look} home={home} calm={shopOpen} spot={spot} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />}
           </section>
         </main>
       </div>

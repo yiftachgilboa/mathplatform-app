@@ -28,8 +28,8 @@ export type Level = 1 | 2 | 3
 export const LEVELS: readonly Level[] = [1, 2, 3]
 /** השיא בכל רמה לפי מזהה התחנה: [קל, בינוני, קשה], מ-1 עד 3 כוכבים. 0 = עוד לא שיחקו בה */
 export type Best = Record<string, number[]>
-/** played = התחנות שהמעבר שלהן נפתח */
-export type Progress = { best: Best; played: string[] }
+/** played = תחנות ששיחקו בהן קרב שלם. skipped = התחילו קרב ויצאו ממנו: המעבר פתוח, ושום דבר אחר לא נספר */
+export type Progress = { best: Best; played: string[]; skipped: string[] }
 /** שאלה אחת בקרב: באיזה ניסיון ענו נכון */
 export type Answer = { id: string; tries: number }
 /** קרב שנגמר. בלי answers: תחנה בלי שאלות, והמעבר נפתח */
@@ -57,14 +57,18 @@ export function starsFor(answers: Answer[]) {
   return first === DUEL_QUESTIONS ? 3 : first >= 3 ? 2 : 1
 }
 /** אחרי קרב שלם המעבר פתוח בכל תוצאה, והשיא באותה רמה רק עולה. אותו כלל במסד: record_duel במיגרציה */
-export const afterPlay = ({ best, played }: Progress, { topicId: id, level, answers }: Play): Progress => ({
+export const afterPlay = ({ best, played, skipped }: Progress, { topicId: id, level, answers }: Play): Progress => ({
   best: answers.length ? { ...best, [id]: LEVELS.map(l => Math.max(best[id]?.[l - 1] ?? 0, l === level ? starsFor(answers) : 0)) } : best,
   played: played.includes(id) ? played : [...played, id],
+  skipped: skipped.filter(s => s !== id),
 })
+/** נרשם כשהקרב מתחיל (נבחרה רמה), ולכן כל דרך לצאת ממנו נחשבת, גם רענון. ניצחון הופך אותו ל-played */
+export const afterSkip = (p: Progress, id: string): Progress => (p.played.includes(id) || p.skipped.includes(id) ? p : { ...p, skipped: [...p.skipped, id] })
 /** התוצאה הכי טובה בתחנה, באיזו רמה שתהיה */
 export const topStars = (best: Best, id: string) => Math.max(0, ...best[id] ?? [])
-export const openIn = (area: Area, played: string[]) => area.stations.filter(id => played.includes(id)).length
-export const isDone = (area: Area, played: string[]) => openIn(area, played) === area.stations.length
+/** כמה תחנות שוחקו. מי שדילגו עליו לא נספר */
+export const playedIn = (area: Area, played: string[]) => area.stations.filter(id => played.includes(id)).length
+export const isDone = (area: Area, played: string[]) => playedIn(area, played) === area.stations.length
 
 /** עד סבב הערות 1 נשמר מספר אחד לתחנה: כמה רמות עברו, כל אחת עם 4 נכונות לפחות. אותה המרה במיגרציה */
 export const fromLevels = (passed: number) => LEVELS.map(l => (l <= passed ? 2 : 0))

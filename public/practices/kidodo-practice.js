@@ -12,6 +12,7 @@
  *   KidodoPractice.next()            — back to the course, on the next stage (3)
  *   KidodoPractice.exit()            — back to the course, on this stage (2)
  *   KidodoPractice.claimCorner()     — inside the course: the top-left slot is free for the course's enlarge/shrink button
+ *   KidodoPractice.started()         — the worlds' duel only: the child chose a level (leaving before that changes nothing)
  *   KidodoPractice.look()            — what the child's hero wears (for LP.hero); {} = the default hero
  *   KidodoPractice.onLook(fn)        — fn(look) when it changes while the game is open
  *   KidodoPractice.reward()          — coins for finishing this stage (shown in the game)
@@ -813,6 +814,8 @@
     reward: reward,
     coinBadge: coinBadge,
     onResume: function (fn) { window.KidodoPause.onResume(fn) },
+    // the worlds' duel: the child chose a level, and from now on leaving counts as skipping the topic
+    started: function () { if (topic && embedded) tell('started') },
     claimCorner: function () { this.corner = true; if (embedded) { tell('corner'); this.watchCorner() } },
     // the end screen's restart button (.endagain) sits in that same top-left slot: while it shows, the course's button steps aside
     watchCorner: function () {

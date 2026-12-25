@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { fill } from '@/lib/course/content'
-import { WORLD_UI, openIn, stationsOf, topStars, type Area, type Progress, type World } from '@/lib/worlds/content'
-import StarRow, { Check } from './StarRow'
+import { WORLD_UI, playedIn, stationsOf, topStars, type Area, type Progress, type World } from '@/lib/worlds/content'
+import StarRow, { Back, Check } from './StarRow'
 
 /**
  * כרטיס המידע: האזור שנבחר ותתי־הנושאים שלו עם התוצאה הכי טובה בכל אחד. בטלפון הרשימה נפתחת בכפתור.
  * במפה: כניסה לאזור. בתוך האזור (onJump): לחיצה על שיעור קופצת אליו, והשיעור שעומדים לידו מסומן.
  */
-export default function AreaCard({ world, area, number, best, played, here, onStart, onJump }: Progress & {
+export default function AreaCard({ world, area, number, best, played, skipped, here, onStart, onJump }: Progress & {
   world: World
   area: Area
   number: number
@@ -17,7 +17,7 @@ export default function AreaCard({ world, area, number, best, played, here, onSt
 }) {
   const [open, setOpen] = useState(false)
   const card = useRef<HTMLElement>(null), list = useRef<HTMLUListElement>(null)
-  const n = openIn(area, played), max = area.stations.length, inside = !!onJump
+  const n = playedIn(area, played), max = area.stations.length, inside = !!onJump
 
   // הרשימה נגללת לשיעור שעומדים לידו. לא scrollIntoView, שגולל גם את הדף
   useEffect(() => {
@@ -57,7 +57,8 @@ export default function AreaCard({ world, area, number, best, played, here, onSt
       <ul ref={list} className="w-topics" tabIndex={inside ? undefined : 0} aria-label={WORLD_UI.topics}>
         {stationsOf(world, area).map(s => {
           const row = <><span>{s.name}</span>
-            {topStars(best, s.id) ? <StarRow n={topStars(best, s.id)} /> : played.includes(s.id) && <span role="img" aria-label={WORLD_UI.played}><Check /></span>}</>
+            {topStars(best, s.id) ? <StarRow n={topStars(best, s.id)} /> : played.includes(s.id) ? <span role="img" aria-label={WORLD_UI.played}><Check /></span>
+              : skipped.includes(s.id) && <span role="img" aria-label={WORLD_UI.skipped}><Back /></span>}</>
           return (
             <li key={s.id}>
               {onJump
