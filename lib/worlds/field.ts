@@ -2,11 +2,13 @@
 // הכול מחושב מרשימת התחנות. אותם נתונים מציירים את המחסום (components/worlds/areaArt.ts) וחוסמים את ההליכה.
 // x = לאורך הטיול (ימינה), y = לעומק (גדל כלפי מטה), ביחידות של העולם. נקודה = הרגליים של הדמות.
 
+import { along, lengthOf, smooth, trail } from './trail'
+
 export type P = { x: number; y: number }
 /** מחסום לכל רוחב הקרקע, עם מעבר אחד במרכז gap. kind = איזה מהמחסומים של המקום (Place.blocks) */
 export type Barrier = { id: string; kind: number; x: number; gap: number }
-/** step = המרחק בין דמות לדמות. נגזר מרוחב המסך (AreaScene), כדי שתמיד תהיה דמות אחת במסך */
-export type Field = { length: number; top: number; bottom: number; step: number; barriers: Barrier[]; portal: P }
+/** roads = השביל, קטע אחרי קטע: מהמעבר הקודם עד מעבר i, והאחרון עד הפורטל. lengths = האורך של כל קטע. step = המרחק בין דמות לדמות. נגזר מרוחב המסך (AreaScene), כדי שתמיד תהיה דמות אחת במסך */
+export type Field = { length: number; top: number; bottom: number; step: number; barriers: Barrier[]; portal: P; roads: P[][]; lengths: number[] }
 
 /** חצי הרוחב של המחסום וחצי הגובה של המעבר */
 export const HALF = 34, GAP = 36
@@ -15,38 +17,54 @@ const GUARD = 88, BEHIND = 76
 const OUT = HALF + 8
 const EDGE = 40
 
-/** גובה המעבר ברצועה (0 למעלה, 1 למטה): מתחלף, כדי שיטיילו גם למעלה ולמטה */
-const GAPS = [.6, .28, .74, .36, .7, .3, .56, .76, .32, .64, .26]
+/** כמה השביל ישר לפני דמות ואחריה: שם היא עומדת, גם כשהמעבר פתוח */
+const BEFORE = 200, AFTER = 150
+/** הגובה הכי גבוה של מעבר, מתחת לקצה הרצועה: שם עומדת הדמות אחרי שזזה (guardAt). והמרחק מהקצה התחתון */
+const ABOVE = 106, UNDER = 46
 
-/** @param turn מספר האזור: איזה מחסום ראשון. kinds = כמה סוגי מחסומים יש במקום */
+/** @param turn מספר האזור: צורת השביל, ואיזה מחסום ראשון. kinds = כמה סוגי מחסומים יש במקום */
 export function layout(ids: string[], top: number, bottom: number, turn: number, kinds: number, step: number): Field {
-  const at = (k: number) => top + (bottom - top) * k, start = Math.max(300, step * .5), last = start + (ids.length - 1) * step, end = Math.max(380, step * .7)
-  return {
-    top, bottom, step, length: last + end,
-    barriers: ids.map((id, i) => ({ id, kind: (i + turn) % kinds, x: start + i * step, gap: at(GAPS[i % GAPS.length]) })),
-    portal: { x: last + end - 130, y: at(.5) },
-  }
+  const { heights, bends } = trail(ids.length, turn), at = (k: number) => top + ABOVE + (bottom - UNDER - top - ABOVE) * k
+  const start = Math.max(300, step * .5), last = start + (ids.length - 1) * step, end = step * .85
+  const barriers = ids.map((id, i) => ({ id, kind: (i + turn) % kinds, x: start + i * step, gap: at(heights[i]) })), portal = { x: last + end - 130, y: at(heights[ids.length]) }
+  const roads = bends.map((list, i) => {
+    const a = i ? { x: barriers[i - 1].x, y: barriers[i - 1].gap } : { x: -60, y: barriers[0].gap }, b = i < ids.length ? { x: barriers[i].x, y: barriers[i].gap } : portal
+    // הכניסה לאזור: מגובה אחר, בירידה או בעלייה קצרה
+    if (!i) { a.y = at(heights[0] > .5 ? heights[0] - .5 : heights[0] + .5); return smooth([a, { x: b.x * .1, y: a.y }, { x: b.x * .5, y: b.y }, b]) }
+    const x0 = a.x + AFTER, x1 = b.x - (i < ids.length ? BEFORE : 90)
+    return smooth([a, { x: x0, y: a.y, cut: 70 }, ...list.map(([t, k]) => ({ x: x0 + (x1 - x0) * t, y: Math.min(bottom - 24, at(k)) })), { x: x1, y: b.y, cut: 70 }, b])
+  })
+  return { top, bottom, step, length: last + end, barriers, portal, roads, lengths: roads.map(lengthOf) }
 }
 
-/** השביל בקטע i, מהמעבר הקודם עד מעבר i (הקטע האחרון נגמר בפורטל), כנקודות צפופות */
-export function roadOf(f: Field, i: number): P[] {
-  const stop = (n: number): P => n < 0 ? { x: -60, y: f.barriers[0].gap } : n < f.barriers.length ? { x: f.barriers[n].x, y: f.barriers[n].gap } : f.portal
-  const a = stop(i - 1), b = stop(i), m = (b.x - a.x) / 2, n = Math.ceil((b.x - a.x) / 12)
-  return Array.from({ length: n + 1 }, (_, j) => {
-    const t = j / n, u = 1 - t
-    return { x: u ** 3 * a.x + 3 * u * u * t * (a.x + m) + 3 * u * t * t * (b.x - m) + t ** 3 * b.x, y: (u ** 3 + 3 * u * u * t) * a.y + (3 * u * t * t + t ** 3) * b.y }
-  })
+/** השביל בקטע i, כנקודות צפופות. הוא יכול לפנות גם אחורה, ולכן ה-x לא תמיד גדל */
+export const roadOf = (f: Field, i: number): P[] => f.roads[i]
+/** הקטע שהנקודה בו */
+export const stretchAt = (f: Field, x: number) => { const i = f.barriers.findIndex(b => x < b.x); return i < 0 ? f.barriers.length : i }
+/** הנקודה הקרובה ביותר על השביל, והמרחק אליה */
+function nearest(road: P[], p: P) {
+  let n = 0, d = Infinity
+  road.forEach((q, i) => { const e = Math.hypot(q.x - p.x, q.y - p.y); if (e < d) { d = e; n = i } })
+  return { n, d }
+}
+/** מקום על השביל לפני דמות i, במרחק far ממנה */
+export function before(f: Field, i: number, far: number): P {
+  const road = f.roads[i]
+  let n = road.length - 1
+  for (let gone = 0; n > 0 && gone < far && road[n - 1].x > EDGE; n--) gone += Math.hypot(road[n].x - road[n - 1].x, road[n].y - road[n - 1].y)
+  return { ...road[n] }
 }
 
 /** מרחב סביב מחסום שלא נמתח כשהמסך משתנה */
 const HOLD = 150
-/** אותו מקום בשטח אחר (גודל המסך השתנה): ליד דמות נשארים באותו מרחק ממנה, ובדרך באותו חלק של הדרך */
+/** אותו מקום בשטח אחר (גודל המסך השתנה): ליד דמות נשארים באותו מרחק ממנה, ובדרך באותו חלק של השביל ובאותו צד שלו */
 export function carry(a: Field, b: Field, p: P): P {
-  const i = Math.max(0, Math.min(a.barriers.length - 1, Math.round((p.x - a.barriers[0].x) / a.step))), d = p.x - a.barriers[i].x, far = Math.abs(d) - HOLD
-  return {
-    x: b.barriers[i].x + (far <= 0 ? d : Math.sign(d) * (HOLD + far * (b.step / 2 - HOLD) / (a.step / 2 - HOLD))),
-    y: b.top + (b.bottom - b.top) * (p.y - a.top) / (a.bottom - a.top),
-  }
+  const near = a.barriers.findIndex(g => Math.abs(p.x - g.x) < HOLD)
+  if (near >= 0) return { x: b.barriers[near].x + p.x - a.barriers[near].x, y: b.barriers[near].gap + p.y - a.barriers[near].gap }
+  const i = stretchAt(a, p.x), ra = a.roads[i], rb = b.roads[i], { n } = nearest(ra, p), k = (b.bottom - b.top) / (a.bottom - a.top)
+  const q = rb[Math.round(n / (ra.length - 1) * (rb.length - 1))]
+  const x0 = i ? b.barriers[i - 1].x + HOLD : EDGE, x1 = i < b.barriers.length ? b.barriers[i].x - HOLD : b.length - EDGE
+  return { x: Math.max(x0, Math.min(x1, q.x + (p.x - ra[n].x) * k)), y: Math.max(b.top, Math.min(b.bottom, q.y + (p.y - ra[n].y) * k)) }
 }
 
 const inGap = (b: Barrier, y: number) => Math.abs(y - b.gap) < GAP
@@ -100,8 +118,14 @@ function round(f: Field, b: Barrier, from: P, to: P): P[] {
   return close && (a * z < 0 || inGap(b, from.y) !== inGap(b, to.y)) ? [{ x, y: from.y }, { x, y: to.y }, to] : [to]
 }
 
-/** הדרך אל נקודה, דרך המעברים. blocked = המחסום הסגור שעצר, משני הכיוונים: הדרך נגמרת מול הדמות שלו */
+/** הדרך אל נקודה: דרך המעברים, ובין מעבר למעבר לאורך השביל כשהוא בכיוון. blocked = המחסום הסגור שעצר */
 export function route(f: Field, open: ReadonlySet<string>, from: P, target: P): { path: P[]; blocked?: Barrier } {
+  const { path, blocked } = legs(f, open, from, target)
+  return { blocked, path: path.flatMap((to, i) => { const a = path[i - 1] ?? from; return along(f.roads[stretchAt(f, (a.x + to.x) / 2)], a, to) }) }
+}
+
+/** המעברים בדרך אל נקודה. blocked = המחסום הסגור שעצר, משני הכיוונים: הדרך נגמרת מול הדמות שלו */
+function legs(f: Field, open: ReadonlySet<string>, from: P, target: P): { path: P[]; blocked?: Barrier } {
   const to = { x: Math.max(EDGE, Math.min(f.length - EDGE, target.x)), y: Math.max(f.top, Math.min(f.bottom, target.y)) }
   for (const b of f.barriers) if (blocks(b, open.has(b.id), to)) {
     if (open.has(b.id)) to.x = b.x + (to.x < b.x ? -OUT : OUT)

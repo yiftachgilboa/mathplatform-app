@@ -3,7 +3,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useSt
 import type { Look } from '@/lib/shop/config'
 import { LEVELS, WORLD_UI, hasDuel, topStars, type Answer, type Area, type Best, type Level, type Station } from '@/lib/worlds/content'
 import type { Place } from '@/lib/worlds/places'
-import { carry, guardAt, layout, meetAt, route, settle, walk, type Barrier, type Field, type P } from '@/lib/worlds/field'
+import { before, carry, guardAt, layout, meetAt, route, settle, stretchAt, walk, type Barrier, type Field, type P } from '@/lib/worlds/field'
 import { useArt } from '@/components/course/LowPoly'
 import { TILT } from '@/components/course/mapBuildings'
 import { footstep } from '@/components/course/mapArt'
@@ -21,7 +21,10 @@ import './area.css'
 
 const HERO_H = 104      // גובה הילד ביחידות העולם
 const SPEED = 235       // יחידות בשנייה, לפחות
-const BETWEEN = 5       // שניות מדמות לדמות: בשטח רחב הולכים מהר יותר
+const BETWEEN = 5       // שניות מדמות לדמות לאורך השביל: בשטח רחב ובקטע ארוך הולכים מהר יותר
+const ROOM = 960        // המרחק הקטן ביותר בין דמות לדמות, כדי שגם בטלפון יהיה מקום לעיקול
+const HOP = 7           // בריצה הילד קופץ מצעד לצעד: כך הצעד הארוך נראה כמו ריצה ולא כמו החלקה
+const CADENCE = 3       // מחזורי רגליים בשנייה, לכל היותר. מהר יותר נראה כמו רעד
 const RUN = 330         // מהמהירות הזאת רצים
 /** כמה יחידות עוברים במחזור של הרגליים, וכמה שניות הוא נמשך בספרייה (LP.poses). הרגליים זזות לפי הדרך ולא לפי השעון */
 const GAIT = { walk: { stride: 125, cycle: 1 / 1.5 }, run: { stride: 160, cycle: 1 / 2.4 } }
@@ -90,7 +93,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     if (!size?.w || !size.h) return null
     const part = (n: number) => Math.min(1, Math.max(0, n)), small = 1 - .5 * part((Math.min(size.w, size.h * 1.5) - 480) / 380)
     const scale = Math.min(size.w / (510 + 714 * part((size.w - 360) / 740)), size.h / 540) * small, H = size.h / scale
-    const top = Math.max(200, Math.min(290, H * .36), H * .28), step = (size.w + (window.innerWidth < 700 ? 100 : 172)) / scale
+    const top = Math.max(200, Math.min(290, H * .36), H * .28), step = Math.max(ROOM, (size.w + (window.innerWidth < 700 ? 100 : 172)) / scale)
     return { scale, H, VW: size.w / scale, field: layout(area.stations, top, H - 44, turn, place.blocks.length, step) }
   }, [size, area, turn, place])
 
@@ -189,9 +192,9 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     const first = field.barriers.find(b => !open.has(b.id)) ?? null
     const pos: P = kept.current
       ? settle(field, open, carry(kept.current.field, field, kept.current.pos))
-      : { x: Math.max(70, (first ?? field.barriers[0]).x - Math.max(190, field.step * .2)), y: (first ?? field.barriers[0]).gap }
+      : before(field, first ? field.barriers.indexOf(first) : 0, Math.max(190, field.step * .2))
     kept.current = { field, pos }
-    const pace = Math.max(SPEED, field.step / BETWEEN), slow = Math.max(165, pace * .45)
+    const paces = field.lengths.map(n => Math.max(SPEED, n / BETWEEN, field.step * 1.1 / BETWEEN)), slow = Math.max(165, Math.min(...paces) * .45)
     /** gait = כמה מחזורים של הרגליים עברו */
     let speed = slow, gait = 0
     let walking = false, face = .5, cheerUntil = 0, goal: Goal | null = null, held: { x: number; y: number } | null = null
@@ -281,7 +284,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     let camX = clampCam(pos.x)
     const aim = (): P => { const r = stage.getBoundingClientRect(); return { x: (held!.x - r.left) / sc + camX, y: (held!.y - r.top) / sc } }
 
-    let raf = 0, last = performance.now(), heldAt = last, stepN = 0, nearNow: string | null = null, hereNow = '', left = false
+    let raf = 0, last = performance.now(), heldAt = last, stepN = 0, nearNow: string | null = null, hereNow = '', left = false, hopped = 0
+    const heroBody = el.querySelector<HTMLElement>('.a-body')!
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
       // בזמן קרב הכול עומד: המכשיר עובד רק על הקרב. גם כשהחנות פתוחה
@@ -298,22 +302,32 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       const arrows = { x: 0, y: 0 }
       for (const key of down) { arrows.x += KEYS[key].x; arrows.y += KEYS[key].y }
       if (held && now - heldAt > 120 && !goal?.then) { heldAt = now; const p = aim(); if (Math.hypot(p.x - pos.x, p.y - pos.y) > 24) goTo(p) }
-      let dir = arrows, stepLen = speed * dt
+      let dir = arrows, stepLen = speed * dt, p = pos
       if (!arrows.x && !arrows.y && goal) {
-        while (goal.path.length && Math.hypot(goal.path[0].x - pos.x, goal.path[0].y - pos.y) < 1) goal.path.shift()
-        const to = goal.path[0]
-        if (to) { dir = { x: to.x - pos.x, y: to.y - pos.y }; stepLen = Math.min(stepLen, Math.hypot(dir.x, dir.y)) }
-        else { const done = goal.then; goal = null; done?.() }
+        // לאורך הנקודות של הדרך, כמה שמספיקים בפריים אחד
+        let left = stepLen
+        while (goal.path.length && left > 0) {
+          const to = goal.path[0], d = Math.hypot(to.x - p.x, to.y - p.y), m = Math.min(left, d)
+          if (d < 1) { goal.path.shift(); continue }
+          const q = walk(field, open, p, (to.x - p.x) / d * m, (to.y - p.y) / d * m)
+          left -= m
+          if (Math.hypot(q.x - p.x, q.y - p.y) < m * .2) { dir = { x: to.x - p.x, y: to.y - p.y }; break }
+          p = q; dir = { x: p.x - pos.x, y: p.y - pos.y }
+        }
+        stepLen -= left
+        if (!goal.path.length && p === pos) { const done = goal.then; goal = null; done?.() }
       }
       const len = Math.hypot(dir.x, dir.y)
       walking = false
       if (len) {
-        const p = walk(field, open, pos, dir.x / len * stepLen, dir.y / len * stepLen), moved = Math.hypot(p.x - pos.x, p.y - pos.y)
+        if (dir === arrows) p = walk(field, open, pos, dir.x / len * stepLen, dir.y / len * stepLen)
+        const moved = Math.hypot(p.x - pos.x, p.y - pos.y)
         walking = moved > stepLen * .2
         if (walking) {
-          face = facing(p.x - pos.x, p.y - pos.y); pos.x = p.x; pos.y = p.y; cheerUntil = 0
-          gait += moved / GAIT[speed > RUN ? 'run' : 'walk'].stride
-          speed = Math.min(pace, speed + pace * 1.4 * dt)
+          face = turnTo(face, facing(p.x - pos.x, p.y - pos.y), dt); pos.x = p.x; pos.y = p.y; cheerUntil = 0
+          gait += Math.min(CADENCE * dt, moved / GAIT[speed > RUN ? 'run' : 'walk'].stride)
+          const pace = paces[stretchAt(field, pos.x)], more = pace * 1.4 * dt
+          speed = Math.max(speed - more, Math.min(pace, speed + more))
           const n = Math.floor(gait * 2)
           if (n !== stepN) { stepN = n; footstep(n) }
         } else {
@@ -324,6 +338,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       }
       if (!walking) speed = slow
       at(el, pos, liftAt(pos))
+      const hop = walking && speed > RUN && !still ? Math.abs(Math.sin(gait * 2 * Math.PI)) * HOP : 0
+      if (hop !== hopped) { hopped = hop; heroBody.style.transform = `translateY(${(-hop * sc).toFixed(1)}px)` }
       if (!left && Math.hypot(pos.x - field.portal.x, (pos.y - field.portal.y) * 1.6) < 34) { left = true; live.current.onExit(); return }
 
       exit.current?.toggleAttribute('data-open', Math.abs(pos.x - field.portal.x) < 230)   // נפתח כשמתקרבים
@@ -447,6 +463,12 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
 
 /** מפה מקופלת לשלושה */
 const MapIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4L3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20" /></svg>
+
+/** פונים בהדרגה, מהצד הקצר, כדי שהדמות לא תקפוץ מזווית לזווית בעיקול */
+function turnTo(from: number, to: number, dt: number) {
+  const d = Math.atan2(Math.sin(to - from), Math.cos(to - from)), a = from + d * (1 - Math.exp(-dt * 14))
+  return Math.atan2(Math.sin(a), Math.cos(a))
+}
 
 /** הזווית של הדמות לכיוון ההליכה. הצידה עד 1.2 (מעבר לזה הפנים נעלמות), ולמעלה עם הגב אלינו */
 function facing(dx: number, dy: number) {

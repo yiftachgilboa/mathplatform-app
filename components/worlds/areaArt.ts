@@ -2,8 +2,9 @@
 import { TILT } from '@/components/course/mapBuildings'
 import { shadowCam, type Box } from '@/components/course/mapArt'
 import { GAP, roadOf, type Barrier, type Field, type P } from '@/lib/worlds/field'
-import { openLand, rng, woods, type Spot } from '@/lib/worlds/land'
+import { clearing, openLand, woods, type Spot } from '@/lib/worlds/land'
 import { widthOf, type Place, type Thing as Spec } from '@/lib/worlds/places'
+import { rng } from '@/lib/worlds/trail'
 import { matIn, placeKit, toneOf, type RGB } from './placeArt'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
@@ -15,8 +16,8 @@ export type Thing = { pic: Pic; x: number; y: number; foot: number }
 /** צבע אחד, או תמונה קטנה של צבעים שנמתחת על כל השטח (המפה: מעבר בין מקומות) */
 export type Fill = string | { cv: HTMLCanvasElement; w: number; h: number }
 type Patch = { x: number; y: number; rx: number; ry: number; rot: number; light: boolean }
-/** השביל: משטח בחומר משלו, מוגבה מעט מעל הקרקע. bits = האבנים או הקרשים שעליו */
-export type Road = { path: Path2D; width: number; top: Fill; edge: Fill; bits: { pts: P[]; light: boolean }[] }
+/** השביל: משטח בחומר משלו, מוגבה מעט מעל הקרקע. bits = האבנים או הקרשים שעליו. stones = אבנים בודדות של שבילון, באותו חומר */
+export type Road = { path: Path2D; width: number; top: Fill; edge: Fill; bits: { pts: P[]; light: boolean }[]; stones?: P[][] }
 export type Scenery = { flat: { pic: Pic; x: number; y: number }[]; live: Thing[]; road?: Road; patches: Patch[]; ground: Fill; shadow: string }
 
 const SHADOW = '#1d2a10', SHADOW_A = .26
@@ -74,10 +75,16 @@ export function pave(at: P[], width: number, made: Place['path']['made'], rand: 
   return bits
 }
 
+/** אבן מדרך של שבילון, לסירוגין מצד לצד */
+const pebble = (p: P, n: number): P[] => Array.from({ length: 7 }, (_, j) => {
+  const t = (j + .3 * Math.sin(n * 5 + j * 3)) / 7 * 6.283
+  return { x: p.x + (n % 2 ? 4 : -4) + Math.cos(t) * 13, y: p.y + (n % 2 ? 2 : -2) + Math.sin(t) * 7.5 }
+})
+
 /** מה שמצויר כאלמנט אחד: עצם, או אשכול שלם */
 export type Piece = { parts: Thing[]; foot: number }
 /** קטע של הדרך: היער שמאחור (flat), מה שעומד ברצועה, והאבנים של השביל */
-type Stretch = { flat: Thing[]; pieces: Piece[]; road: P[]; bits: Road['bits'] }
+type Stretch = { flat: Thing[]; pieces: Piece[]; road: P[]; bits: Road['bits']; stones: P[][] }
 const WIDTH = 44
 /** עד כאן עצם וצל יכולים לבלוט מחוץ למקום שלהם */
 const REACH = 260
@@ -134,7 +141,10 @@ export function landscape(LP: any, f: Field, H: number, place: Place, k: number,
     let s = stretches.get(i)
     if (!s) {
       const road = roadOf(f, i), wall = f.barriers[i] ? barrier(f.barriers[i], i) : { under: [], pieces: [] }
-      s = { flat: [...wall.under, ...woods(f, i, place, seed).flatMap(w => group(w).parts)], pieces: [...wall.pieces, ...openLand(f, i, place, seed).map(group)], road, bits: pave(road, WIDTH, place.path.made, rng(seed * 61 + i)) }
+      const side = clearing(f, i, place, seed)?.path ?? []
+      // האבנים מתחילות מחוץ לשביל
+      const stones = side.filter(p => !road.some(q => Math.hypot(p.x - q.x, p.y - q.y) < WIDTH * .8)).filter((_, n) => n % 3 === 0).map(pebble)
+      s = { flat: [...wall.under, ...woods(f, i, place, seed).flatMap(w => group(w).parts)], pieces: [...wall.pieces, ...openLand(f, i, place, seed).map(group)], road, bits: pave(road, WIDTH, place.path.made, rng(seed * 61 + i)), stones }
       stretches.set(i, s)
     }
     return s
@@ -155,7 +165,7 @@ export function landscape(LP: any, f: Field, H: number, place: Place, k: number,
       for (let n = Math.floor((x0 - REACH) / 150); n * 150 < x1 + REACH; n++) patches.push({ x: n * 150, y: f.top + band * ((n * .618 + 9) % 1), rx: 170 + 50 * Math.sin(n), ry: 46 + 16 * Math.sin(n * 1.7), rot: .06 * Math.sin(n), light: n % 2 !== 0 })
       return {
         pieces: pieces.filter(p => p.parts[0].x >= x0 && p.parts[0].x < x1),
-        scene: { flat: here.flatMap(s => s.flat).filter(near), live: pieces.flatMap(p => p.parts), road: { path, width: WIDTH, top, edge, bits: here.flatMap(s => s.bits) }, patches, ground, shadow: place.shadow },
+        scene: { flat: here.flatMap(s => s.flat).filter(near), live: pieces.flatMap(p => p.parts), road: { path, width: WIDTH, top, edge, bits: here.flatMap(s => s.bits), stones: here.flatMap(s => s.stones) }, patches, ground, shadow: place.shadow },
       }
     },
     /** מה שמחוץ ל-(x0, x1) נשכח, ומחושב שוב כשחוזרים אליו */
@@ -187,10 +197,15 @@ export function groundTile(s: Scenery, x0: number, y0: number, w: number, h: num
   const g = layer.getContext('2d')!
   const flush = (alpha: number) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = alpha; c.drawImage(layer, 0, 0); c.restore(); g.globalCompositeOperation = 'source-over'; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, layer.width, layer.height) }
   if (s.road) {
-    const { path, width, top, edge, bits } = s.road
+    const { path, width, top, edge, bits, stones } = s.road
     for (const [fill, wide, dy] of [[edge, width + 6, 4], [top, width, 0]] as const) {
       world(g); g.translate(0, dy); g.lineWidth = wide; g.lineCap = g.lineJoin = 'round'; g.stroke(path)
       world(g); g.globalCompositeOperation = 'source-in'; cover(g, fill); flush(1)
+    }
+    if (stones?.length) for (const [fill, dy] of [[edge, 3], [top, 0]] as const) {
+      world(g); g.translate(0, dy); g.fillStyle = '#000'; g.beginPath()
+      for (const q of stones) { q.forEach((p, n) => (n ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath() }
+      g.fill(); world(g); g.globalCompositeOperation = 'source-in'; cover(g, fill); flush(1)
     }
     for (const { pts, light } of bits) if (pts[0].x > x0 - 60 && pts[0].x < x0 + w + 60 && pts[0].y > y0 - 60 && pts[0].y < y0 + h + 60) {
       c.fillStyle = light ? 'rgba(255,255,255,.2)' : 'rgba(59,54,49,.13)'
