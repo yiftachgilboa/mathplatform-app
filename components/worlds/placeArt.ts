@@ -1,6 +1,6 @@
 // העצמים של המקומות (lib/worlds/places.ts): מהספרייה, ומה שחסר בה בנוי כאן מהגופים שלה. לצפייה: /worlds-test/art.
-import type { Mat, Place, Thing, Tone } from '@/lib/worlds/places'
-import { picture, sized, type Pic } from './areaArt'
+import { isFlat, type Mat, type Place, type Thing, type Tone } from '@/lib/worlds/places'
+import { picture, release, sized, type Pic } from './areaArt'
 import { box } from './domainArt'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
@@ -63,14 +63,6 @@ export function thingArt(LP: any, place: Place, t: Thing, h = t.h, seed = 1) {
     return sized(LP, size => (own ? own(LP, size, seed, mat) : LP.make[t.mk]({ ...t.o, ...(mat && { mat }), size, seed })), h)
   })
 }
-const FLAT = new Set(['pond', 'lilyPond', 'crater'])
-export const isFlat = (t: Thing) => FLAT.has(t.mk)
-/** הרוחב ביחס לגובה, בערך: מה שצריך כדי לבחור מקום בלי לצייר קודם */
-const WIDE: Record<string, number> = {
-  tree: .85, pine: .5, cactus: .6, palm: .95, shard: .8, lamp: .35, rock: 1.5, bush: 1.5, flower: 1, toadstool: 1.1, stump: 1.3, log: 3, pond: 3.4, lilyPond: 3.4, crater: 3.4,
-  house: 1.5, stepTemple: 1.5, igloo: 1.8, officeTower: .6, bay: 1.7, stumpHouse: 1.1, mushroomHouse: 1.1, skyscraper: .6, ruin: 1.7, tallTower: .4, vent: 1.4, mooring: 1.7, tower: .5, ufo: 1.2,
-}
-export const widthOf = (t: Thing) => t.h * WIDE[t.mk]
 
 /** התמונות של מקום אחד: כל עצם מצויר פעם אחת, כשצריך אותו */
 export function placeKit(LP: any, place: Place, k: number) {
@@ -82,7 +74,7 @@ export function placeKit(LP: any, place: Place, k: number) {
       if (!p) { p = picture(LP, thingArt(LP, place, t, h, seed), k, !isFlat(t)); pics.set(key, p) }
       return p
     },
-    clear() { for (const p of pics.values()) p.cv.width = p.cv.height = 0; pics.clear() },
+    clear() { release([...pics.values()].map(p => p.cv)); pics.clear() },
   }
 }
 

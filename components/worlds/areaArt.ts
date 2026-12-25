@@ -1,9 +1,10 @@
 // הציור של אזור: הקרקע והיער פעם אחת על canvas (פרוסות), וכל מה שהילד יכול לעמוד לפניו או מאחוריו כתמונה קטנה משלו.
 import { TILT } from '@/components/course/mapBuildings'
 import { shadowCam, type Box } from '@/components/course/mapArt'
-import { GAP, STEP, type Barrier, type Field, type P } from '@/lib/worlds/field'
-import type { Place, Thing as Spec } from '@/lib/worlds/places'
-import { matIn, placeKit, toneOf, widthOf, type RGB } from './placeArt'
+import { GAP, roadOf, type Barrier, type Field, type P } from '@/lib/worlds/field'
+import { openLand, rng, woods, type Spot } from '@/lib/worlds/land'
+import { widthOf, type Place, type Thing as Spec } from '@/lib/worlds/places'
+import { matIn, placeKit, toneOf, type RGB } from './placeArt'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
 
@@ -33,6 +34,19 @@ export function picture(LP: any, obj: any, k: number, ground = true): Pic {
   return { cv, box, shadow: ground ? LP.castShadow(obj, shadowCam(cam)) : '' }
 }
 
+const old: HTMLCanvasElement[] = []
+let sweeping = 0
+const sweep = () => {
+  const t0 = performance.now()
+  while (old.length && performance.now() - t0 < 4) { const cv = old.pop()!; cv.width = cv.height = 0 }
+  sweeping = old.length ? window.setTimeout(sweep, 16) : 0
+}
+/** משחרר את הזיכרון של תמונות שיצאו משימוש. ריקון של canvas לוקח כמה אלפיות שנייה, ולכן מעט בכל פעם, כדי שההליכה לא תיתקע */
+export function release(list: Iterable<HTMLCanvasElement>) {
+  for (const cv of list) { cv.remove(); old.push(cv) }
+  sweeping ||= window.setTimeout(sweep, 16)
+}
+
 /** עצם בגובה h על המסך */
 export function sized(LP: any, mk: (size: number) => any, h: number) {
   return mk(100 * h / LP.bounds(LP.facets(mk(100), LP.camera({ a: TILT }))).h)
@@ -60,101 +74,98 @@ export function pave(at: P[], width: number, made: Place['path']['made'], rand: 
   return bits
 }
 
-/** @param H גובה החלון ביחידות העולם. k = פיקסלים ליחידה */
-export function scenery(LP: any, f: Field, H: number, place: Place, k: number, seed: number): Scenery {
-  const rand = LP.rng(seed * 97 + 5), kit = placeKit(LP, place, k), any = (n: number) => Math.floor(rand() * n)
+/** מה שמצויר כאלמנט אחד: עצם, או אשכול שלם */
+export type Piece = { parts: Thing[]; foot: number }
+/** קטע של הדרך: היער שמאחור (flat), מה שעומד ברצועה, והאבנים של השביל */
+type Stretch = { flat: Thing[]; pieces: Piece[]; road: P[]; bits: Road['bits'] }
+const WIDTH = 44
+/** עד כאן עצם וצל יכולים לבלוט מחוץ למקום שלהם */
+const REACH = 260
+
+/**
+ * הנוף של אזור. דבר לא מצויר מראש: slice מחזיר פס אחד של העולם, והתמונות בו נבנות כשמשתמשים בהן.
+ * @param H גובה החלון ביחידות העולם. k = פיקסלים ליחידה
+ */
+export function landscape(LP: any, f: Field, H: number, place: Place, k: number, seed: number) {
+  const kit = placeKit(LP, place, k), pics = new Map<string, Pic>(), stretches = new Map<number, Stretch>()
+  const once = (key: string, make: () => Pic) => { let p = pics.get(key); if (!p) { p = make(); pics.set(key, p) } return p }
   const BIG = 1.36   // העצמים באזור גדולים מאשר במפה, כמו הילד
-  const pic = (t: Spec, h = t.h) => kit.pic(t, any(3) * 7 + 3, Math.round(h * BIG))
-  const { tall, bunch, low } = place
-
-  const flat: Scenery['flat'] = [], live: Thing[] = []
-  const stand = (p: Pic, x: number, y: number) => live.push({ pic: p, x, y, foot: y })
-  const river = (b: Barrier) => place.blocks[b.kind].as === 'river'
-  // בלי עצים על הנחל, וגם לא משמאלו: הצל נופל ימינה
-  const wet = (x: number) => f.barriers.some(b => river(b) && x > b.x - 118 && x < b.x + 66)
-
-  // מעל הרצועה: חורשות של מין אחד, צפוף ככל שמתרחקים, וציון הדרך של המקום בין שתי הדמויות הראשונות ועוד אחד בהמשך
-  const back: Scenery['flat'] = [], marks = f.barriers.map((b, i) => ({ x: b.x + STEP * .5, i })).filter(({ x, i }) => i % 4 === (seed % 2) && !wet(x))
-  for (const { x } of marks) back.push({ pic: kit.pic(place.landmark, 3, Math.round(place.landmark.h * 1.3)), x, y: f.top - 26 })
-  for (let y = -10; y < f.top - 24; y += 24) for (let x = -20 + (y % 48 ? 22 : 0); x < f.length + 30; x += 44) {
-    const px = x + (rand() - .5) * 26, py = Math.min(f.top - 26, y + (rand() - .5) * 14), edge = py > f.top - 60
-    if (wet(px) || rand() > place.dense * (edge ? 1 : 1.6) || marks.some(m => Math.abs(m.x - px) < 118 && py > f.top - 165)) continue
-    const t = tall[tall.length > 1 && Math.sin(px / 210 + seed) > .25 ? 1 : 0]
-    back.push({ pic: pic(t, edge ? t.h * .92 : t.h), x: px, y: py })
-  }
-  // בשולים: אחד בודד, ואשכול
-  f.barriers.forEach((b, i) => {
-    const x = b.x + STEP * (.4 + rand() * .2), t = bunch.at(-1)!
-    if (marks.some(m => m.i === i)) return
-    if (i % 2) back.push({ pic: pic(low[any(low.length)]), x, y: f.top - 14 })
-    for (let n = 0; n < 3; n++) back.push({ pic: pic(t, n === 1 ? t.h * 1.1 : t.h * .8), x: x - 74 + n * 24, y: f.top - 16 + n * 3 })
-  })
-  flat.push(...back.sort((a, b) => a.y - b.y))
-
-  // המחסומים: מלמעלה ועד מתחת לחלון, חוץ מהמעבר
+  const grow = (t: Spec, h: number, v: number, x: number, y: number): Thing => ({ x, y, foot: y, get pic() { return kit.pic(t, v * 7 + 3, Math.round(h * BIG)) } })
+  const still = (key: string, make: () => Pic, x: number, y: number, foot = y): Thing => ({ x, y, foot, get pic() { return once(key, make) } })
+  const group = ({ x, y, parts }: Spot): Piece => ({ foot: y, parts: parts.map(p => grow(p.t, p.h, p.v, x + p.dx, y + p.dy)) })
   const end = H + BELOW
-  for (const b of f.barriers) barrier(b)
-  function barrier(b: Barrier) {
-    const up = b.gap - GAP - 4, down = b.gap + GAP, block = place.blocks[b.kind]
+
+  /** מחסום: מלמעלה ועד מתחת לחלון, חוץ מהמעבר */
+  function barrier(b: Barrier, i: number): { under: Thing[]; pieces: Piece[] } {
+    const up = b.gap - GAP - 4, down = b.gap + GAP, block = place.blocks[b.kind], rand = rng(seed * 97 + i * 13 + 5), pieces: Piece[] = [], add = (...parts: Thing[]) => pieces.push({ parts, foot: parts[0].foot })
     if (block.as === 'river') {
-      const len = (end + 260) / 2 / Math.sin(TILT), water = LP.make.water({ rx: 44, ry: len, seed: 3 })
-      water.meshes[0].mat = matIn(LP, place, block.mat ?? 'water')
-      flat.unshift({ pic: picture(LP, water, k, false), x: b.x, y: end / 2 })
+      const water = () => { const o = LP.make.water({ rx: 44, ry: (end + 260) / 2 / Math.sin(TILT), seed: 3 }); o.meshes[0].mat = matIn(LP, place, block.mat ?? 'water'); return picture(LP, o, k, false) }
       // הגשר נמתח לעומק המעבר. המעקה הקדמי מצויר לפני מי שעובר
-      const make = (front: boolean) => {
+      const bridge = (front: boolean) => () => {
         const o = LP.make.bridge({ length: 128, width: 84, planks: 9, arch: 5, seed: 2 })
         o.meshes = o.meshes.filter((m: any) => m.v.every((p: number[]) => p[1] < -30) === front)
         o.meshes.forEach((m: any) => m.scale(1, 2 * (GAP + 8) / 84 / Math.sin(TILT), 1))
-        return o
+        return picture(LP, o, k, false)
       }
-      live.push({ pic: picture(LP, make(false), k, false), x: b.x, y: b.gap, foot: -1 })
-      live.push({ pic: picture(LP, make(true), k, false), x: b.x, y: b.gap, foot: down + 4 })
-      return
+      add(still('bridge', bridge(false), b.x, b.gap, -1)); add(still('rail', bridge(true), b.x, b.gap, down + 4))
+      return { under: [still('water', water, b.x, end / 2)], pieces }
     }
     if (block.as === 'fence') {
       // זיגזג: גדר שנמשכת ישר לעומק נראית מכאן כמו עמוד אחד
-      const DX = 34, DY = 40, side = [false, true].map(right => picture(LP, LP.make.fence({ length: Math.hypot(DX, DY / Math.sin(TILT)), posts: 3, height: 50, rot: Math.atan2(DY / Math.sin(TILT), right ? -DX : DX), seed: 2 }), k))
-      const piece = (y0: number, right: boolean) => live.push({ pic: side[+right], x: b.x, y: y0 + DY / 2, foot: y0 + DY })
-      for (let y = up - DY, i = 0; y > f.top - 60; y -= DY, i++) piece(y, i % 2 === 0)
-      for (let y = down + 4, i = 0; y < end; y += DY, i++) piece(y, i % 2 === 1)
-      return
+      const DX = 34, DY = 40
+      const piece = (y0: number, right: boolean) => add(still('fence' + right, () => picture(LP, LP.make.fence({ length: Math.hypot(DX, DY / Math.sin(TILT)), posts: 3, height: 50, rot: Math.atan2(DY / Math.sin(TILT), right ? -DX : DX), seed: 2 }), k), b.x, y0 + DY / 2, y0 + DY))
+      for (let y = up - DY, n = 0; y > f.top - 60; y -= DY, n++) piece(y, n % 2 === 0)
+      for (let y = down + 4, n = 0; y < end; y += DY, n++) piece(y, n % 2 === 1)
+      return { under: [], pieces }
     }
     // שורה צפופה, זיגזג קל. ליד המעבר נמוך, כדי שיראו מי עומד בו
     const { near, far } = block, tallGap = far.h > 50 ? 130 : 60
     let n = 0
     const put = (y: number, close: boolean) => {
-      const x = b.x + (n++ % 2 ? 11 : -11) + (rand() - .5) * 8, t = close ? near : far
-      stand(pic(t), x, y)
-      if (widthOf(t) < 34) stand(pic(t, t.h * .85), x - 26 * Math.sign(x - b.x), y + 5)   // עצם צר: שניים זה ליד זה
+      const x = b.x + (n++ % 2 ? 11 : -11) + (rand() - .5) * 8, t = close ? near : far, v = Math.floor(rand() * 3)
+      add(grow(t, t.h, v, x, y), ...(widthOf(t) < 34 ? [grow(t, t.h * .85, (v + 1) % 3, x - 26 * Math.sign(x - b.x), y + 5)] : []))   // עצם צר: שניים זה ליד זה
     }
     for (let y = up; y > f.top - 30; y -= 24) put(y, up - y < 50)
     for (let y = down + 27; y < end; y += 24) put(y, y - down < tallGap)
+    return { under: [], pieces }
   }
 
-  // אשכולות בשטח הפתוח: אחד גדול והשאר קטנים, רחוק מהשביל
-  for (let i = 0; i <= f.barriers.length; i++) {
-    const x0 = (f.barriers[i]?.x ?? f.portal.x + 40) - STEP / 2
-    for (const [dx, k2] of [[-40 + rand() * 40, .1 + rand() * .12], [10 + rand() * 40, .84 + rand() * .12]]) {
-      const cy = f.top + (f.bottom - f.top) * k2, t = bunch[0]
-      for (let n = 0; n < 4; n++) { const a = rand() * 6.283, d = n ? 12 + rand() * 15 : 0; stand(pic(t, n ? t.h * .7 : t.h), x0 + dx + Math.cos(a) * d, cy + Math.sin(a) * d * .5) }
+  const stretch = (i: number): Stretch => {
+    let s = stretches.get(i)
+    if (!s) {
+      const road = roadOf(f, i), wall = f.barriers[i] ? barrier(f.barriers[i], i) : { under: [], pieces: [] }
+      s = { flat: [...wall.under, ...woods(f, i, place, seed).flatMap(w => group(w).parts)], pieces: [...wall.pieces, ...openLand(f, i, place, seed).map(group)], road, bits: pave(road, WIDTH, place.path.made, rng(seed * 61 + i)) }
+      stretches.set(i, s)
     }
+    return s
   }
+  const startOf = (i: number) => (i ? f.barriers[i - 1].x : 0), endOf = (i: number) => f.barriers[i]?.x ?? f.length
+  const ground = css(toneOf(LP, place, place.ground)), top = css(toneOf(LP, place, place.path.top)), edge = css(toneOf(LP, place, place.path.edge)), band = f.bottom - f.top
 
-  // השביל: עובר בכל המעברים ונגמר בפורטל
-  const path = new Path2D(), at: P[] = [], stops = [{ x: -60, y: f.barriers[0].gap }, ...f.barriers.map(b => ({ x: b.x, y: b.gap })), f.portal]
-  path.moveTo(stops[0].x, stops[0].y)
-  stops.slice(1).forEach((p, i) => {
-    const q = stops[i], m = (p.x - q.x) / 2
-    path.bezierCurveTo(q.x + m, q.y, p.x - m, p.y, p.x, p.y)
-    for (let n = 0; n < 90; n++) { const t = n / 90, u = 1 - t; at.push({ x: u ** 3 * q.x + 3 * u * u * t * (q.x + m) + 3 * u * t * t * (p.x - m) + t ** 3 * p.x, y: (u ** 3 + 3 * u * u * t) * q.y + (3 * u * t * t + t ** 3) * p.y }) }
-  })
-  const WIDTH = 44
-  const road = { path, width: WIDTH, top: css(toneOf(LP, place, place.path.top)), edge: css(toneOf(LP, place, place.path.edge)), bits: pave(at, WIDTH, place.path.made, rand) }
-  // כתמי אדמה רחבים ורכים
-  const patches = Array.from({ length: Math.ceil(f.length / 190) + 6 }, (_, n) => n - 2).map(i => (
-    { x: i * 190, y: end * (.42 + .2 * Math.sin(i * 2.3)), rx: 170, ry: 46 + 16 * Math.sin(i * 1.7), rot: .06 * Math.sin(i), light: i % 2 !== 0 }))
-  return { flat, live, road, patches, ground: css(toneOf(LP, place, place.ground)), shadow: place.shadow }
+  return {
+    ground,
+    /** הפס x0 עד x1. pieces = מה שעומד בו. scene = לציור הקרקע שלו, כולל הצללים מהשכנים */
+    slice(x0: number, x1: number): { scene: Scenery; pieces: Piece[] } {
+      const near = (t: P) => t.x > x0 - REACH && t.x < x1 + REACH
+      const here = Array.from({ length: f.barriers.length + 1 }, (_, i) => i).filter(i => endOf(i) > x0 - REACH && startOf(i) < x1 + REACH).map(stretch)
+      const pieces = here.flatMap(s => s.pieces).filter(p => near(p.parts[0])), path = new Path2D()
+      for (const { road } of here) road.forEach((p, n) => { if (n) path.lineTo(p.x, p.y); else path.moveTo(p.x, p.y) })
+      // כתמי אדמה רחבים ורכים
+      const patches: Patch[] = []
+      for (let n = Math.floor((x0 - REACH) / 150); n * 150 < x1 + REACH; n++) patches.push({ x: n * 150, y: f.top + band * ((n * .618 + 9) % 1), rx: 170 + 50 * Math.sin(n), ry: 46 + 16 * Math.sin(n * 1.7), rot: .06 * Math.sin(n), light: n % 2 !== 0 })
+      return {
+        pieces: pieces.filter(p => p.parts[0].x >= x0 && p.parts[0].x < x1),
+        scene: { flat: here.flatMap(s => s.flat).filter(near), live: pieces.flatMap(p => p.parts), road: { path, width: WIDTH, top, edge, bits: here.flatMap(s => s.bits) }, patches, ground, shadow: place.shadow },
+      }
+    },
+    /** מה שמחוץ ל-(x0, x1) נשכח, ומחושב שוב כשחוזרים אליו */
+    forget(x0: number, x1: number) { for (const i of stretches.keys()) if (endOf(i) < x0 - REACH || startOf(i) > x1 + REACH) stretches.delete(i) },
+    clear() { kit.clear(); release([...pics.values()].map(p => p.cv)); pics.clear(); stretches.clear() },
+  }
 }
+
+const shadows = new WeakMap<Pic, Path2D[]>()
+const shadowOf = (pic: Pic) => { let s = shadows.get(pic); if (!s) { s = [...pic.shadow.matchAll(/points="([^"]+)"/g)].map(m => new Path2D('M' + m[1].replace(/ /g, 'L') + 'Z')); shadows.set(pic, s) } return s }
 
 /** פרוסה של הקרקע, מ-(x0, y0) ובגודל w על h: אדמה, כתמים, שביל, מים, צללים וצמחייה */
 export function groundTile(s: Scenery, x0: number, y0: number, w: number, h: number, k: number): HTMLCanvasElement {
@@ -193,7 +204,7 @@ export function groundTile(s: Scenery, x0: number, y0: number, w: number, h: num
   g.fillStyle = s.shadow
   for (const t of [...flat, ...s.live.filter(seen)]) {
     world(g); g.translate(t.x, t.y)
-    for (const m of t.pic.shadow.matchAll(/points="([^"]+)"/g)) g.fill(new Path2D('M' + m[1].replace(/ /g, 'L') + 'Z'))
+    for (const p of shadowOf(t.pic)) g.fill(p)
   }
   flush(SHADOW_A)
   layer.width = layer.height = 0
@@ -201,12 +212,13 @@ export function groundTile(s: Scenery, x0: number, y0: number, w: number, h: num
   return cv
 }
 
-/** עצם חי: עותק של התמונה שלו כאלמנט, במקום ובעומק שלו */
-export function thingEl(t: Thing, scale: number): HTMLCanvasElement {
-  const { cv: src, box } = t.pic, cv = document.createElement('canvas')
-  cv.width = src.width; cv.height = src.height
-  cv.getContext('2d')!.drawImage(src, 0, 0)
-  cv.style.cssText = `position:absolute;left:${((t.x + box.x0) * scale).toFixed(1)}px;top:${((t.y + box.y0) * scale).toFixed(1)}px;width:${((box.x1 - box.x0) * scale).toFixed(1)}px;height:${((box.y1 - box.y0) * scale).toFixed(1)}px;z-index:${depth(t.foot)}`
+/** עצם או אשכול כאלמנט, במקום ובעומק שלו. k = פיקסלים ליחידה */
+export function thingEl({ parts, foot }: Piece, scale: number, k: number): HTMLCanvasElement {
+  const x0 = Math.min(...parts.map(t => t.x + t.pic.box.x0)), y0 = Math.min(...parts.map(t => t.y + t.pic.box.y0)), x1 = Math.max(...parts.map(t => t.x + t.pic.box.x1)), y1 = Math.max(...parts.map(t => t.y + t.pic.box.y1))
+  const cv = document.createElement('canvas'), c = cv.getContext('2d')!
+  cv.width = Math.ceil((x1 - x0) * k); cv.height = Math.ceil((y1 - y0) * k)
+  for (const { pic, x, y } of parts) c.drawImage(pic.cv, Math.round((x + pic.box.x0 - x0) * k), Math.round((y + pic.box.y0 - y0) * k))
+  cv.style.cssText = `position:absolute;left:${(x0 * scale).toFixed(1)}px;top:${(y0 * scale).toFixed(1)}px;width:${(cv.width / k * scale).toFixed(1)}px;height:${(cv.height / k * scale).toFixed(1)}px;z-index:${depth(foot)}`
   return cv
 }
 export const depth = (y: number) => Math.max(1, Math.round(y * 4) + 10)

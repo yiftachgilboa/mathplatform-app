@@ -5,11 +5,9 @@
 export type P = { x: number; y: number }
 /** מחסום לכל רוחב הקרקע, עם מעבר אחד במרכז gap. kind = איזה מהמחסומים של המקום (Place.blocks) */
 export type Barrier = { id: string; kind: number; x: number; gap: number }
-export type Field = { length: number; top: number; bottom: number; barriers: Barrier[]; portal: P }
+/** step = המרחק בין דמות לדמות. נגזר מרוחב המסך (AreaScene), כדי שתמיד תהיה דמות אחת במסך */
+export type Field = { length: number; top: number; bottom: number; step: number; barriers: Barrier[]; portal: P }
 
-/** המרחק בין דמות לדמות */
-export const STEP = 340
-const START = 300, END = 380
 /** חצי הרוחב של המחסום וחצי הגובה של המעבר */
 export const HALF = 34, GAP = 36
 /** עד כמה מתקרבים לדמות שעומדת במעבר סגור: משמאל, ומימין (מגיעים לשם רק בקפיצה מהכרטיס) */
@@ -21,12 +19,33 @@ const EDGE = 40
 const GAPS = [.6, .28, .74, .36, .7, .3, .56, .76, .32, .64, .26]
 
 /** @param turn מספר האזור: איזה מחסום ראשון. kinds = כמה סוגי מחסומים יש במקום */
-export function layout(ids: string[], top: number, bottom: number, turn: number, kinds: number): Field {
-  const at = (k: number) => top + (bottom - top) * k
+export function layout(ids: string[], top: number, bottom: number, turn: number, kinds: number, step: number): Field {
+  const at = (k: number) => top + (bottom - top) * k, start = Math.max(300, step * .5), last = start + (ids.length - 1) * step, end = Math.max(380, step * .7)
   return {
-    top, bottom, length: START + (ids.length - 1) * STEP + END,
-    barriers: ids.map((id, i) => ({ id, kind: (i + turn) % kinds, x: START + i * STEP, gap: at(GAPS[i % GAPS.length]) })),
-    portal: { x: START + (ids.length - 1) * STEP + END - 130, y: at(.5) },
+    top, bottom, step, length: last + end,
+    barriers: ids.map((id, i) => ({ id, kind: (i + turn) % kinds, x: start + i * step, gap: at(GAPS[i % GAPS.length]) })),
+    portal: { x: last + end - 130, y: at(.5) },
+  }
+}
+
+/** השביל בקטע i, מהמעבר הקודם עד מעבר i (הקטע האחרון נגמר בפורטל), כנקודות צפופות */
+export function roadOf(f: Field, i: number): P[] {
+  const stop = (n: number): P => n < 0 ? { x: -60, y: f.barriers[0].gap } : n < f.barriers.length ? { x: f.barriers[n].x, y: f.barriers[n].gap } : f.portal
+  const a = stop(i - 1), b = stop(i), m = (b.x - a.x) / 2, n = Math.ceil((b.x - a.x) / 12)
+  return Array.from({ length: n + 1 }, (_, j) => {
+    const t = j / n, u = 1 - t
+    return { x: u ** 3 * a.x + 3 * u * u * t * (a.x + m) + 3 * u * t * t * (b.x - m) + t ** 3 * b.x, y: (u ** 3 + 3 * u * u * t) * a.y + (3 * u * t * t + t ** 3) * b.y }
+  })
+}
+
+/** מרחב סביב מחסום שלא נמתח כשהמסך משתנה */
+const HOLD = 150
+/** אותו מקום בשטח אחר (גודל המסך השתנה): ליד דמות נשארים באותו מרחק ממנה, ובדרך באותו חלק של הדרך */
+export function carry(a: Field, b: Field, p: P): P {
+  const i = Math.max(0, Math.min(a.barriers.length - 1, Math.round((p.x - a.barriers[0].x) / a.step))), d = p.x - a.barriers[i].x, far = Math.abs(d) - HOLD
+  return {
+    x: b.barriers[i].x + (far <= 0 ? d : Math.sign(d) * (HOLD + far * (b.step / 2 - HOLD) / (a.step / 2 - HOLD))),
+    y: b.top + (b.bottom - b.top) * (p.y - a.top) / (a.bottom - a.top),
   }
 }
 

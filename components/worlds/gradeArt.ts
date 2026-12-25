@@ -2,10 +2,10 @@
 import { TILT } from '@/components/course/mapBuildings'
 import type { Domain } from '@/lib/worlds/content'
 import { GATE, HOUSE_H, HOUSE_W, PORTAL_W, SIGN_W, roadAt, type MapLayout } from '@/lib/worlds/mapLayout'
-import type { Place, Thing, Tone } from '@/lib/worlds/places'
+import { widthOf, type Place, type Thing, type Tone } from '@/lib/worlds/places'
 import { css, pave, picture, type Fill, type Pic, type Scenery } from './areaArt'
 import { domainArt } from './domainArt'
-import { gateArt, placeKit, toneOf, widthOf, type RGB } from './placeArt'
+import { gateArt, placeKit, toneOf, type RGB } from './placeArt'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
 

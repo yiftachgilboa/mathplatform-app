@@ -118,8 +118,8 @@ export default function GradeMap({ world, selected, played, look, home, calm, sp
 
   useEffect(() => {
     if (!LP || !map || !flags.current) return
-    const pic = picture(LP, sized(LP, size => flagArt(LP, size), FLAG_H), map.scale * Math.min(2, window.devicePixelRatio || 1))
-    flags.current.replaceChildren(...map.stops.filter((_, i) => doneKey[i] === '1').map(s => thingEl({ pic, x: s.portal.x + s.dir * PORTAL_W * .36, y: s.portal.y + 4, foot: 0 }, map.scale)))
+    const k = map.scale * Math.min(2, window.devicePixelRatio || 1), pic = picture(LP, sized(LP, size => flagArt(LP, size), FLAG_H), k)
+    flags.current.replaceChildren(...map.stops.filter((_, i) => doneKey[i] === '1').map(s => thingEl({ parts: [{ pic, x: s.portal.x + s.dir * PORTAL_W * .36, y: s.portal.y + 4, foot: 0 }], foot: 0 }, map.scale, k)))
   }, [LP, map, doneKey])
 
   useLayoutEffect(() => {

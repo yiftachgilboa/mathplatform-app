@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useArt } from '@/components/course/LowPoly'
 import { TILT } from '@/components/course/mapBuildings'
-import { css, groundTile, picture, scenery, sized, type Scenery } from '@/components/worlds/areaArt'
+import { css, groundTile, landscape, picture, sized, type Scenery } from '@/components/worlds/areaArt'
 import { domainArt, flagArt } from '@/components/worlds/domainArt'
 import { gateArt, placeKit, postArt, postVars, toneOf } from '@/components/worlds/placeArt'
 import Meter from '@/components/worlds/Meter'
@@ -26,13 +26,15 @@ const on = (LP: any, place: Place, flat: Scenery['flat']): Scenery => ({ flat, l
 const alone = (make: (LP: any) => any): Paint => LP => on(LP, MEADOW, [{ pic: picture(LP, make(LP), 3), ...FOOT }])
 /** כל מה שגדל במקום, בשורה אחת על הקרקע שלו */
 const row = (place: Place): Paint => LP => {
-  const kit = placeKit(LP, place, 2), things = [place.landmark, ...place.tall, ...place.low, ...place.bunch]
+  const kit = placeKit(LP, place, 2), things = [place.landmark, ...place.sights, ...place.tall, ...place.low, ...place.bunch]
   let x = 14
   return on(LP, place, things.map(t => { const pic = kit.pic(t, 3), at = x - pic.box.x0; x += pic.box.x1 - pic.box.x0 + 22; return { pic, x: at, y: 160 } }))
 }
+/** כמו בטלפון: דמות אחת במסך */
+const STEP = 620, wide = (place: Place) => STEP * (place.blocks.length + .2)
 const inside = (place: Place, i: number): Paint => LP => {
-  const s = scenery(LP, layout(place.blocks.map((_, n) => String(n)), 200, INSIDE - 44, 0, place.blocks.length), INSIDE, place, 1.5, i * 2 + 1)
-  return { ...s, flat: [...s.flat, ...s.live.sort((a, b) => a.foot - b.foot)], live: [] }
+  const { scene } = landscape(LP, layout(place.blocks.map((_, n) => String(n)), 200, INSIDE - 44, 0, place.blocks.length, STEP), INSIDE, place, 1.5, i * 2 + 1).slice(0, wide(place))
+  return { ...scene, flat: [...scene.flat, ...scene.live.sort((a, b) => a.foot - b.foot)], live: [] }
 }
 
 export default function ArtPage() {
@@ -44,7 +46,7 @@ export default function ArtPage() {
       {PLACES.map((p, i) => (
         <section key={p.id} id={p.id}>
           <h2>{i + 1}. {p.name}: {world.areas.slice(i * 2, i * 2 + 2).map((a, n) => <span key={a.id}>{n > 0 && ', '}<Link href={`/worlds-test?area=${a.id}`}>{a.name}</Link></span>)}</h2>
-          <Card name="בתוך האזור" paint={inside(p, i)} w={680 + 340 * (p.blocks.length - 1)} h={INSIDE} k={1.5} />
+          <Card name="בתוך האזור" paint={inside(p, i)} w={wide(p)} h={INSIDE} k={1.5} />
           <Card name="ציון הדרך והצמחייה" paint={row(p)} w={760} h={190} />
         </section>
       ))}

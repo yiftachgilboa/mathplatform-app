@@ -3,7 +3,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useSt
 import type { Look } from '@/lib/shop/config'
 import { LEVELS, WORLD_UI, hasDuel, topStars, type Answer, type Area, type Best, type Level, type Station } from '@/lib/worlds/content'
 import type { Place } from '@/lib/worlds/places'
-import { STEP, guardAt, layout, meetAt, route, settle, walk, type Barrier, type P } from '@/lib/worlds/field'
+import { carry, guardAt, layout, meetAt, route, settle, walk, type Barrier, type Field, type P } from '@/lib/worlds/field'
 import { useArt } from '@/components/course/LowPoly'
 import { TILT } from '@/components/course/mapBuildings'
 import { footstep } from '@/components/course/mapArt'
@@ -12,7 +12,7 @@ import { PRACTICE_ASSETS, prefetch } from '@/lib/course/practice'
 import { fill } from '@/lib/course/content'
 import { duelCoins } from '@/lib/shop/config'
 import StarRow from './StarRow'
-import { depth, frameOf, groundTile, heroScale, scenery, thingEl } from './areaArt'
+import { depth, frameOf, groundTile, heroScale, landscape, release, thingEl } from './areaArt'
 import { postVars } from './placeArt'
 import Vortex from './Vortex'
 import './area.css'
@@ -20,10 +20,13 @@ import './area.css'
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
 
 const HERO_H = 104      // גובה הילד ביחידות העולם
-const SPEED = 235       // יחידות בשנייה
-const WALK_T = 1.15     // קצב הרגליים ביחס לזמן
-const WALK_CYCLE = 1 / 1.3   // אורך מחזור הליכה בספרייה (LP.poses.walk): הפריימים חוזרים ונשמרים
-const TILE = 640        // רוחב פרוסה של הקרקע
+const SPEED = 235       // יחידות בשנייה, לפחות
+const BETWEEN = 5       // שניות מדמות לדמות: בשטח רחב הולכים מהר יותר
+const RUN = 330         // מהמהירות הזאת רצים
+/** כמה יחידות עוברים במחזור של הרגליים, וכמה שניות הוא נמשך בספרייה (LP.poses). הרגליים זזות לפי הדרך ולא לפי השעון */
+const GAIT = { walk: { stride: 125, cycle: 1 / 1.5 }, run: { stride: 160, cycle: 1 / 2.4 } }
+const TILE = 640        // רוחב פס של העולם
+const AHEAD = .7, KEEP = 1   // כמה רוחבי מסך מכל צד נבנים מראש, ומעבר לכמה משתחררים
 const NEAR = 150        // מכאן השלט המלא מופיע והדמות מסתכלת על הילד
 const KEYS: Record<string, P> = { ArrowRight: { x: 1, y: 0 }, ArrowLeft: { x: -1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } }
 
@@ -34,6 +37,7 @@ export type AreaHandle = { jump: (id: string) => void }
 /**
  * אזור: מטיילים ימינה בין דמויות, ועוברים רק דרכן. החישוב (מה חוסם, איך מגיעים) ב-lib/worlds/field.ts.
  * עומד בתוך השלב של WorldScreen, במקום המפה. במסך מלא הוא מכסה את הכרטיסים.
+ * הנוף נבנה בפסים סביב המצלמה, ומה שהתרחק משתחרר.
  * React בונה את האלמנטים; לולאה אחת מזיזה אותם ב-transform, בלי רינדור בכל פריים.
  */
 export default function AreaScene({ area, stations, turn, place, childId, look, best, played, paused, ref, onHere, onBusy, onPlayed, onExit }: {
@@ -81,13 +85,13 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     return () => ro.disconnect()
   }, [])
 
-  // דמות וחצי ברוחב של טלפון, 3.6 במחשב
+  // במחשב הדמויות קטנות ב-50% ממה שהיו, ובטלפון נשארות. המרחק ביניהן: רוחב המסך ועוד השלט, כדי שלא יראו שתיים יחד
   const view = useMemo(() => {
     if (!size?.w || !size.h) return null
-    const n = 1.5 + 2.1 * Math.min(1, Math.max(0, (size.w - 360) / 740))
-    const scale = Math.min(size.w / (n * STEP), size.h / 540), H = size.h / scale
-    const top = Math.max(200, Math.min(290, H * .36))
-    return { scale, H, VW: size.w / scale, field: layout(area.stations, top, H - 44, turn, place.blocks.length) }
+    const part = (n: number) => Math.min(1, Math.max(0, n)), small = 1 - .5 * part((Math.min(size.w, size.h * 1.5) - 480) / 380)
+    const scale = Math.min(size.w / (510 + 714 * part((size.w - 360) / 740)), size.h / 540) * small, H = size.h / scale
+    const top = Math.max(200, Math.min(290, H * .36), H * .28), step = (size.w + (window.innerWidth < 700 ? 100 : 172)) / scale
+    return { scale, H, VW: size.w / scale, field: layout(area.stations, top, H - 44, turn, place.blocks.length, step) }
   }, [size, area, turn, place])
 
   // הקרב הוא צעד בהיסטוריה של הדפדפן, ולכן ״חזרה״ של הטלפון סוגרת אותו ולא את האזור. כל יציאה עוברת בו
@@ -110,40 +114,54 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
   useLayoutEffect(() => { live.current = { played, stop: !!duel || paused, onExit, onHere, onMeet, look } })
   // פריט חדש מהחנות: הדמות נבנית מחדש. השוואה לפי התוכן, כי השמירה מחזירה אובייקט חדש
   const dressed = JSON.stringify(look)
-  /** המקום של הילד נשמר כשגודל החלון משתנה (y ביחס לרצועה) */
-  const kept = useRef<{ x: number; k: number } | null>(null)
+  /** המקום של הילד נשמר כשגודל החלון משתנה, והשטח איתו */
+  const kept = useRef<{ field: Field; pos: P } | null>(null)
+  /** בונה את העולם סביב המצלמה. נקרא בכל פריים */
+  const follow = useRef<((camX: number) => void) | null>(null)
   const act = useRef<{ go: (id: string) => void; jump: (id: string) => void; portal: () => void; cheer: () => void } | null>(null)
 
-  // ---- הנוף ----
-  useEffect(() => {
+  // ---- הנוף: רק הפסים שליד המצלמה קיימים ----
+  useLayoutEffect(() => {
     const host = things.current, land = ground.current
     if (!LP || !view || !host || !land) return
     const { scale, H, VW, field } = view, k = scale * Math.min(size!.w < 700 ? 1.5 : 2, window.devicePixelRatio || 1)
-    const s = scenery(LP, field, H, place, k, turn + 1)
-    land.style.background = s.ground as string
-    host.replaceChildren(...s.live.map(t => thingEl(t, scale)))
-    land.replaceChildren()
-    // קודם הפרוסות שמול הילד, והשאר אחת בכל פעם
-    const from = kept.current?.x ?? startX(field.barriers, live.current.played)
-    const tiles = Array.from({ length: Math.ceil(field.length / TILE) }, (_, i) => i).sort((a, b) => Math.abs((a + .5) * TILE - from) - Math.abs((b + .5) * TILE - from))
-    let timer = 0
-    const paint = () => {
-      const i = tiles.shift()
-      if (i == null) return
-      const cv = groundTile(s, i * TILE, 0, TILE, H, k)
-      cv.style.cssText = `position:absolute;top:0;left:${i * TILE * scale}px;width:${TILE * scale + .5}px;height:${H * scale}px`
-      land.appendChild(cv)
-      if (Math.abs((i + .5) * TILE - from) < (VW + TILE) / 2 + TILE) paint(); else timer = window.setTimeout(paint, 60)
+    const s = landscape(LP, field, H, place, k, turn + 1), last = Math.ceil(field.length / TILE) - 1
+    land.style.background = s.ground
+    const strips = new Map<number, HTMLCanvasElement[]>()
+    let job: { i: number; part: ReturnType<typeof s.slice>; tile?: HTMLCanvasElement } | null = null
+    /** בונה את פס i. until = מתי לעצור ולהמשיך בפריים הבא: תמונות חדשות, אחר כך הקרקע, ואחר כך מה שעומד עליה */
+    const build = (i: number, until = Infinity) => {
+      if (job?.i !== i) { if (job?.tile) release([job.tile]); job = { i, part: s.slice(i * TILE, (i + 1) * TILE) } }
+      const { scene, pieces } = job.part
+      if (!job.tile) {
+        for (const t of [...scene.flat, ...scene.live]) if (t.pic && performance.now() > until) return
+        const cv = job.tile = groundTile(scene, i * TILE, 0, TILE, H, k)
+        cv.style.cssText = `position:absolute;top:0;left:${i * TILE * scale}px;width:${TILE * scale + .5}px;height:${H * scale}px`
+        if (until < Infinity) return
+      }
+      const els = pieces.map(p => thingEl(p, scale, k))
+      land.append(job.tile); host.append(...els)
+      strips.set(i, [job.tile, ...els]); job = null
     }
-    paint()
+    follow.current = camX => {
+      const range = (more: number) => [Math.max(0, Math.floor((camX - more) / TILE)), Math.min(last, Math.floor((camX + VW + more) / TILE))]
+      const [k0, k1] = range(VW * KEEP), [v0, v1] = range(120), [a0, a1] = range(VW * AHEAD)
+      for (const [i, list] of strips) if (i < k0 || i > k1) { release(list); strips.delete(i); s.forget(k0 * TILE, (k1 + 1) * TILE) }
+      let now = false
+      for (let i = v0; i <= v1; i++) if (!strips.has(i)) { build(i); now = true }
+      // הפס הקרוב ביותר שחסר, מעט בכל פריים
+      for (let d = 1; !now && (v0 - d >= a0 || v1 + d <= a1); d++) for (const i of [v1 + d, v0 - d]) if (!now && i >= a0 && i <= a1 && !strips.has(i)) { build(i, performance.now() + 6); now = true }
+    }
     return () => {
-      clearTimeout(timer)
-      for (const cv of [...land.querySelectorAll('canvas'), ...host.querySelectorAll('canvas')]) cv.width = cv.height = 0
+      follow.current = null
+      if (job?.tile) release([job.tile])
+      for (const list of strips.values()) release(list)
+      s.clear()
     }
   }, [LP, view, size, place, turn])
 
   // ---- הדמויות, התנועה והמצלמה ----
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = heroEl.current, stage = box.current, layer = world.current
     if (!LP || !view || !el || !stage || !layer) return
     const { scale: sc, VW, field } = view
@@ -170,14 +188,18 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     // ---- הילד ----
     const first = field.barriers.find(b => !open.has(b.id)) ?? null
     const pos: P = kept.current
-      ? settle(field, open, { x: kept.current.x, y: field.top + (field.bottom - field.top) * kept.current.k })
-      : { x: startX(field.barriers, live.current.played), y: (first ?? field.barriers[0]).gap }
+      ? settle(field, open, carry(kept.current.field, field, kept.current.pos))
+      : { x: Math.max(70, (first ?? field.barriers[0]).x - Math.max(190, field.step * .2)), y: (first ?? field.barriers[0]).gap }
+    kept.current = { field, pos }
+    const pace = Math.max(SPEED, field.step / BETWEEN), slow = Math.max(165, pace * .45)
+    /** gait = כמה מחזורים של הרגליים עברו */
+    let speed = slow, gait = 0
     let walking = false, face = .5, cheerUntil = 0, goal: Goal | null = null, held: { x: number; y: number } | null = null
     const mind = LP.mind({})
     const q = (n: number, s: number) => Math.round(n / s) * s
     const startHero = mount(el, p => LP.hero(live.current.look, { size: 100, ...p }), () => ({ idle: true }), (now: number, inp: any) => {
       const cheer = now < cheerUntil, p = mind(now, { ...inp, pose: cheer ? 'cheer' : undefined, rot: Math.max(-.6, Math.min(.6, face)) })
-      if (walking) return { ...p, pose: 'walk', expression: 'happy', rot: q(face, .25), t: (now / 1000 * WALK_T) % WALK_CYCLE }
+      if (walking) { const pose = speed > RUN ? 'run' : 'walk'; return { ...p, pose, expression: 'happy', rot: q(face, .25), t: gait % 1 * GAIT[pose].cycle } }
       return { ...p, rot: q(p.rot, .1) }
     })
     let stopHero: (() => void) | null = startHero()
@@ -185,7 +207,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     // ---- הדמויות: חיות רק כשהן על המסך ----
     const people = field.barriers.map(b => {
       const el = guards.current.get(b.id)!, station = stations.find(s => s.id === b.id)!
-      const g = { b, el, p: guardAt(field, b, open.has(b.id)), waveUntil: 0, talkUntil: 0, moving: false, stop: null as null | (() => void), start: () => () => {} }
+      const g = { b, el, p: guardAt(field, b, open.has(b.id)), waveUntil: 0, talkUntil: 0, moving: false, stop: null as null | (() => void), start: null as null | (() => () => void), make: null as unknown as () => () => () => void }
       const input = () => {
         const dx = pos.x - g.p.x, dy = pos.y - g.p.y, close = Math.hypot(dx, dy) < NEAR * 1.5, now = performance.now()
         return {
@@ -193,9 +215,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
           pose: g.moving ? 'walk' : now < g.waveUntil ? 'wave' : undefined, talking: now < g.talkUntil, rot: g.moving ? -.75 : dx < 0 ? -.35 : .35,
         }
       }
-      g.start = mount(el, p => LP.character(station.character, p), input, LP.mind({}))
-      g.start()()       // פריים ראשון, גם למי שמחוץ למסך
       at(el, g.p, liftAt(g.p))
+      g.make = () => mount(el, p => LP.character(station.character, p), input, LP.mind({}))
       return g
     })
     const personOf = (id: string) => people.find(g => g.b.id === id)!
@@ -277,7 +298,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       const arrows = { x: 0, y: 0 }
       for (const key of down) { arrows.x += KEYS[key].x; arrows.y += KEYS[key].y }
       if (held && now - heldAt > 120 && !goal?.then) { heldAt = now; const p = aim(); if (Math.hypot(p.x - pos.x, p.y - pos.y) > 24) goTo(p) }
-      let dir = arrows, stepLen = SPEED * dt
+      let dir = arrows, stepLen = speed * dt
       if (!arrows.x && !arrows.y && goal) {
         while (goal.path.length && Math.hypot(goal.path[0].x - pos.x, goal.path[0].y - pos.y) < 1) goal.path.shift()
         const to = goal.path[0]
@@ -291,7 +312,9 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
         walking = moved > stepLen * .2
         if (walking) {
           face = facing(p.x - pos.x, p.y - pos.y); pos.x = p.x; pos.y = p.y; cheerUntil = 0
-          const n = Math.floor(now / 1000 * WALK_T / WALK_CYCLE * 2)
+          gait += moved / GAIT[speed > RUN ? 'run' : 'walk'].stride
+          speed = Math.min(pace, speed + pace * 1.4 * dt)
+          const n = Math.floor(gait * 2)
           if (n !== stepN) { stepN = n; footstep(n) }
         } else {
           goal = null
@@ -299,7 +322,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
           if (g && now > g.waveUntil + 800) g.waveUntil = now + 1700
         }
       }
-      kept.current = { x: pos.x, k: (pos.y - field.top) / (field.bottom - field.top) }
+      if (!walking) speed = slow
       at(el, pos, liftAt(pos))
       if (!left && Math.hypot(pos.x - field.portal.x, (pos.y - field.portal.y) * 1.6) < 34) { left = true; live.current.onExit(); return }
 
@@ -308,7 +331,9 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       // המצלמה. מעבר במקלדת בין הדמויות: המצלמה מראה את מי שבפוקוס, עד שהילד הולך
       const focus = !len && layer.contains(document.activeElement) && document.activeElement!.matches(':focus-visible') ? document.activeElement : null
       const camAt = focus ? people.find(g => g.el === focus)?.p.x ?? field.portal.x : pos.x
-      camX += (clampCam(camAt) - camX) * (still ? 1 : 1 - Math.exp(-dt * 7))
+      const way = clampCam(camAt) - camX
+      camX += way * (still || Math.abs(way) > VW ? 1 : 1 - Math.exp(-dt * 7))   // רחוק ממסך שלם: קופצים, ולא בונים את כל הדרך
+      follow.current?.(camX)
       layer.style.transform = `translate3d(${(-camX * sc).toFixed(2)}px,0,0)`
 
       // הדמויות
@@ -316,10 +341,11 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       for (const g of people) {
         const to = guardAt(field, g.b, open.has(g.b.id)), dx = to.x - g.p.x, dy = to.y - g.p.y, d = Math.hypot(dx, dy)
         g.moving = d > .5
-        if (g.moving) { const m = still ? d : Math.min(d, SPEED * .5 * dt); g.p = { x: g.p.x + dx / d * m, y: g.p.y + dy / d * m }; at(g.el, g.p, liftAt(g.p)) }
-        const seen = Math.abs(g.p.x - camX - VW / 2) < VW / 2 + 90
-        if (seen && !g.stop) g.stop = g.start()
+        if (g.moving) { const m = still ? d : Math.min(d, SPEED * .6 * dt); g.p = { x: g.p.x + dx / d * m, y: g.p.y + dy / d * m }; at(g.el, g.p, liftAt(g.p)) }
+        const off = Math.abs(g.p.x - camX - VW / 2) - VW / 2, seen = off < 90
+        if (seen && !g.stop) g.stop = (g.start ??= g.make())()
         else if (!seen && g.stop) { g.stop(); g.stop = null }
+        if (off > VW && g.start) { g.start = null; release(g.el.querySelectorAll('canvas')) }
         const far = Math.hypot(g.p.x - pos.x, g.p.y - pos.y)
         if (far < best) { best = far; id = g.b.id }
         if (far < closest) { closest = far; here = g.b.id }
@@ -334,6 +360,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
         else { held = { x, y }; goTo(aim()); held = null }
       }
     }
+    layer.style.transform = `translate3d(${(-camX * sc).toFixed(2)}px,0,0)`
+    follow.current?.(camX)
     raf = requestAnimationFrame(frame)
     return () => {
       cancelAnimationFrame(raf); stopHero?.(); people.forEach(g => g.stop?.()); act.current = null
@@ -404,7 +432,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
             ))}
             {view && LP && (
               <button type="button" ref={exit} className="a-portal" aria-label={WORLD_UI.portal} onClick={() => act.current?.portal()}
-                style={{ left: view.field.portal.x * view.scale, top: view.field.portal.y * view.scale, width: 92 * view.scale, zIndex: depth(view.field.portal.y) }}><Vortex /></button>
+                style={{ left: view.field.portal.x * view.scale, top: view.field.portal.y * view.scale, width: Math.max(56, 92 * view.scale), zIndex: depth(view.field.portal.y) }}><Vortex /></button>
             )}
             <div ref={heroEl} className="a-kid" aria-hidden><svg className="a-shadow" /><div className="a-body" data-lp="" /></div>
           </div>
@@ -419,9 +447,6 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
 
 /** מפה מקופלת לשלושה */
 const MapIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4L3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20" /></svg>
-
-/** מתחילים לפני הדמות הראשונה שעוד לא שיחקו איתה; כששיחקו עם כולן, בתחילת האזור */
-const startX = (barriers: Barrier[], played: string[]) => Math.max(70, (barriers.find(b => !played.includes(b.id)) ?? barriers[0]).x - 190)
 
 /** הזווית של הדמות לכיוון ההליכה. הצידה עד 1.2 (מעבר לזה הפנים נעלמות), ולמעלה עם הגב אלינו */
 function facing(dx: number, dy: number) {
