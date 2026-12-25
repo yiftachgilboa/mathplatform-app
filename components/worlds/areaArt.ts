@@ -19,8 +19,8 @@ export type Road = { path: Path2D; width: number; top: Fill; edge: Fill; bits: {
 export type Scenery = { flat: { pic: Pic; x: number; y: number }[]; live: Thing[]; road?: Road; patches: Patch[]; ground: Fill; shadow: string }
 
 const SHADOW = '#1d2a10', SHADOW_A = .26
-/** כמה הקרקע נמשכת מתחת לחלון: המצלמה יורדת כשהחלון של הדמות פתוח */
-export const BELOW = 200
+/** מחסום ממשיך עד כאן מתחת לחלון, כי רואים את הראש של מי שהרגליים שלו כבר בחוץ */
+const BELOW = 100
 
 export function picture(LP: any, obj: any, k: number, ground = true): Pic {
   const cam = LP.camera({ a: TILT }), list = LP.facets(obj, cam), b = LP.bounds(list)

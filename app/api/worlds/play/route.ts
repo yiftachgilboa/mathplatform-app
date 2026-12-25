@@ -5,7 +5,7 @@ import { authorizeLearner, cleanPlay, recordPlay } from '@/lib/worlds/server'
 /**
  * POST { childId, topicId, roundId, level, answers: [{ id, tries }] } → { saved, best, coins, shop }
  * קרב שנגמר בעולמות. level = הרמה שנבחרה, והשרת מחשב ממנו את המטבעות ומהתשובות את הכוכבים.
- * בטוח לשלוח שוב: אותו roundId לא משנה כוכבים ולא מוסיף מטבעות. תקרה יומית: rewardDuel.
+ * בטוח לשלוח שוב: אותו roundId לא משנה כוכבים ומשולם פעם אחת (rewardDuel). אין הגבלת מטבעות ליום.
  * saved: false = הטבלאות עוד לא קיימות, או תקלה. הדפדפן שומר את הקרב ושולח שוב.
  */
 export async function POST(req: Request) {
@@ -17,6 +17,7 @@ export async function POST(req: Request) {
 
   const done = await recordPlay(auth.child.id, play)
   if (!done) return NextResponse.json({ saved: false })
-  const coins = done.fresh ? await rewardDuel(auth.child.id, play.topicId, play.level) ?? 0 : 0
+  // גם כשהקרב כבר רשום: אם השרת נפל בין הרישום לתשלום, השליחה הבאה משלמת
+  const coins = play.answers.length ? await rewardDuel(auth.child.id, play.roundId, play.level) ?? 0 : 0
   return NextResponse.json({ saved: true, best: done.best, coins, shop: await loadShop(auth.child.id) })
 }

@@ -49,11 +49,11 @@ export function cleanPlay(b: Record<string, unknown>): (Play & { roundId: string
   const list: Answer[] = answers.map(a => ({ id: String(a?.id), tries: Number(a?.tries) }))
   const own = (a: Answer) => a.id.startsWith(station.id + '-') && /^\d+$/.test(a.id.slice(station.id.length + 1))
   if (!list.every(a => own(a) && [1, 2, 3].includes(a.tries)) || new Set(list.map(a => a.id)).size !== list.length) return null
-  return { topicId: station.id, roundId, level, answers: list }
+  return { topicId: station.id, roundId: roundId.toLowerCase(), level, answers: list }
 }
 
-/** רושם קרב (או מעבר שנפתח). אותו roundId פעם שנייה: fresh = false. null = לא נשמר */
-export async function recordPlay(childId: string, p: Play & { roundId: string }): Promise<{ fresh: boolean; best: number[] } | null> {
+/** רושם קרב (או מעבר שנפתח). אותו roundId פעם שנייה לא משנה כלום. null = לא נשמר */
+export async function recordPlay(childId: string, p: Play & { roundId: string }): Promise<{ best: number[] } | null> {
   const { data, error } = await adminClient().rpc('record_duel', {
     p_child: childId, p_topic: p.topicId, p_round: p.roundId, p_game: 'wordduel', p_level: p.level, p_stars: starsFor(p.answers), p_answers: p.answers,
   })

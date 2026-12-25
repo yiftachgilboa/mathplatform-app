@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Look } from '@/lib/shop/config'
 import { LEVELS, WORLD_UI, hasDuel, topStars, type Answer, type Area, type Best, type Level, type Station } from '@/lib/worlds/content'
 import type { Place } from '@/lib/worlds/places'
@@ -11,9 +11,8 @@ import PracticeStage, { EnlargeIcon, ShrinkIcon } from '@/components/course/Prac
 import { PRACTICE_ASSETS, prefetch } from '@/lib/course/practice'
 import { fill } from '@/lib/course/content'
 import { duelCoins } from '@/lib/shop/config'
-import MeetCard from './MeetCard'
 import StarRow from './StarRow'
-import { BELOW, depth, frameOf, groundTile, heroScale, scenery, thingEl } from './areaArt'
+import { depth, frameOf, groundTile, heroScale, scenery, thingEl } from './areaArt'
 import { postVars } from './placeArt'
 import Vortex from './Vortex'
 import './area.css'
@@ -66,7 +65,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
   const guards = useRef(new Map<string, HTMLButtonElement>())
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const [near, setNear] = useState<string | null>(null)
-  const [meeting, setMeeting] = useState<string | null>(null)
+  /** דמות בלי שאלות שאומרת עכשיו שהמעבר פתוח */
+  const [said, setSaid] = useState<string | null>(null)
   /** הקרב הפתוח. הוא מכסה את האזור, והאזור נשאר מתחתיו ועומד: כך חוזרים בדיוק לאותו מקום */
   const [duel, setDuel] = useState<{ id: string; src: string } | null>(null)
   const fought = useRef(false)
@@ -90,8 +90,24 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     return { scale, H, VW: size.w / scale, field: layout(area.stations, top, H - 44, turn, place.blocks.length) }
   }, [size, area, turn, place])
 
-  const live = useRef({ played, meeting, stop: !!duel || paused, onExit, onHere, look })
-  useLayoutEffect(() => { live.current = { played, meeting, stop: !!duel || paused, onExit, onHere, look } })
+  // הקרב הוא צעד בהיסטוריה של הדפדפן, ולכן ״חזרה״ של הטלפון סוגרת אותו ולא את האזור. כל יציאה עוברת בו
+  // הרמה נבחרת בתחילת הקרב, ולכן הוא מקבל את השיא ואת המטבעות של שלוש הרמות
+  const duelSrc = (s: Station) => `/practices/wordduel.html?${new URLSearchParams({ childId, topicId: s.id, foe: s.character, bg: place.arena, best: LEVELS.map(l => best[s.id]?.[l - 1] ?? 0).join(), coins: LEVELS.map(duelCoins).join(), courseStage: '3' })}`
+  /** הילד הגיע לדמות: ישר לבחירת הרמה. תחנה שעוד אין לה שאלות פותחת את המעבר במשפט אחד */
+  const onMeet = (id: string) => {
+    const s = stations.find(s => s.id === id)!
+    if (hasDuel(s)) { fought.current = false; window.history.pushState(null, ''); setDuel({ id, src: duelSrc(s) }); return }
+    setSaid(id)
+    if (!played.includes(id)) { onPlayed(id, 1); act.current?.cheer() }
+  }
+  useEffect(() => {
+    if (!said) return
+    const t = setTimeout(() => setSaid(null), 4500)
+    return () => clearTimeout(t)
+  }, [said])
+
+  const live = useRef({ played, stop: !!duel || paused, onExit, onHere, onMeet, look })
+  useLayoutEffect(() => { live.current = { played, stop: !!duel || paused, onExit, onHere, onMeet, look } })
   // פריט חדש מהחנות: הדמות נבנית מחדש. השוואה לפי התוכן, כי השמירה מחזירה אובייקט חדש
   const dressed = JSON.stringify(look)
   /** המקום של הילד נשמר כשגודל החלון משתנה (y ביחס לרצועה) */
@@ -114,8 +130,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     const paint = () => {
       const i = tiles.shift()
       if (i == null) return
-      const cv = groundTile(s, i * TILE, 0, TILE, H + BELOW, k)
-      cv.style.cssText = `position:absolute;top:0;left:${i * TILE * scale}px;width:${TILE * scale + .5}px;height:${(H + BELOW) * scale}px`
+      const cv = groundTile(s, i * TILE, 0, TILE, H, k)
+      cv.style.cssText = `position:absolute;top:0;left:${i * TILE * scale}px;width:${TILE * scale + .5}px;height:${H * scale}px`
       land.appendChild(cv)
       if (Math.abs((i + .5) * TILE - from) < (VW + TILE) / 2 + TILE) paint(); else timer = window.setTimeout(paint, 60)
     }
@@ -130,7 +146,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
   useEffect(() => {
     const el = heroEl.current, stage = box.current, layer = world.current
     if (!LP || !view || !el || !stage || !layer) return
-    const { scale: sc, H, VW, field } = view
+    const { scale: sc, VW, field } = view
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const unit = heroScale(LP, HERO_H)
     let open = new Set(live.current.played), openOf = live.current.played
@@ -159,7 +175,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     let walking = false, face = .5, cheerUntil = 0, goal: Goal | null = null, held: { x: number; y: number } | null = null
     const mind = LP.mind({})
     const q = (n: number, s: number) => Math.round(n / s) * s
-    const startHero = mount(el, p => LP.hero(live.current.look, { size: 100, ...p }), () => ({ idle: !live.current.meeting }), (now: number, inp: any) => {
+    const startHero = mount(el, p => LP.hero(live.current.look, { size: 100, ...p }), () => ({ idle: true }), (now: number, inp: any) => {
       const cheer = now < cheerUntil, p = mind(now, { ...inp, pose: cheer ? 'cheer' : undefined, rot: Math.max(-.6, Math.min(.6, face)) })
       if (walking) return { ...p, pose: 'walk', expression: 'happy', rot: q(face, .25), t: (now / 1000 * WALK_T) % WALK_CYCLE }
       return { ...p, rot: q(p.rot, .1) }
@@ -173,7 +189,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       const input = () => {
         const dx = pos.x - g.p.x, dy = pos.y - g.p.y, close = Math.hypot(dx, dy) < NEAR * 1.5, now = performance.now()
         return {
-          look: close ? [Math.max(-1, Math.min(1, dx / 90)), Math.max(-.6, Math.min(.6, dy / 160))] : null, idle: !live.current.meeting,
+          look: close ? [Math.max(-1, Math.min(1, dx / 90)), Math.max(-.6, Math.min(.6, dy / 160))] : null, idle: true,
           pose: g.moving ? 'walk' : now < g.waveUntil ? 'wave' : undefined, talking: now < g.talkUntil, rot: g.moving ? -.75 : dx < 0 ? -.35 : .35,
         }
       }
@@ -189,7 +205,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       const g = personOf(b.id)
       face = g.p.x > pos.x ? .8 : -.8
       g.talkUntil = performance.now() + 2600
-      setMeeting(b.id)
+      live.current.onMeet(b.id)
     }
     const goTo = (to: P, then?: () => void) => {
       const r = route(field, open, pos, to)
@@ -208,13 +224,13 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     /** קפיצה מהכרטיס: הילד והמצלמה ליד הדמות, גם מעבר למחסום סגור. משם ההליכה נחסמת כרגיל, לשני הכיוונים */
     const jump = (id: string) => {
       const g = personOf(id), to = meetAt(field, g.b, open.has(id))
-      setMeeting(null); goal = null; held = null; cheerUntil = 0
+      goal = null; held = null; cheerUntil = 0
       pos.x = to.x; pos.y = to.y; face = .8
       camX = clampCam(pos.x)
       ring(pos); g.waveUntil = performance.now() + 1700
       g.el.focus({ preventScroll: true })
     }
-    act.current = { go: id => { setMeeting(null); goMeet(id) }, jump, portal: () => { setMeeting(null); goTo(field.portal) }, cheer: () => { cheerUntil = performance.now() + 1500 } }
+    act.current = { go: goMeet, jump, portal: () => goTo(field.portal), cheer: () => { cheerUntil = performance.now() + 1500 } }
 
     const down = new Set<string>()
     const onKey = (e: KeyboardEvent) => {
@@ -223,13 +239,11 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       if (e.type === 'keyup') { down.delete(e.key); return }
       if (e.ctrlKey || e.altKey || e.metaKey) return
       e.preventDefault(); down.add(e.key); goal = null; held = null
-      if (live.current.meeting) setMeeting(null)
     }
     const drop = () => { down.clear(); held = null }
-    const isUi = (t: EventTarget | null) => !!(t as HTMLElement).closest('button,.a-meet')
+    const isUi = (t: EventTarget | null) => !!(t as HTMLElement).closest('button')
     const onDown = (e: PointerEvent) => {
       if (isUi(e.target) || e.button) return
-      if (live.current.meeting) setMeeting(null)
       stage.setPointerCapture(e.pointerId)
       held = { x: e.clientX, y: e.clientY }
       const p = aim()
@@ -243,8 +257,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
 
     // ---- המצלמה ----
     const clampCam = (x: number) => Math.max(0, Math.min(field.length - VW, x - VW / 2))
-    let camX = clampCam(pos.x), camY = 0
-    const aim = (): P => { const r = stage.getBoundingClientRect(); return { x: (held!.x - r.left) / sc + camX, y: (held!.y - r.top) / sc + camY } }
+    let camX = clampCam(pos.x)
+    const aim = (): P => { const r = stage.getBoundingClientRect(); return { x: (held!.x - r.left) / sc + camX, y: (held!.y - r.top) / sc } }
 
     let raf = 0, last = performance.now(), heldAt = last, stepN = 0, nearNow: string | null = null, hereNow = '', left = false
     const frame = (now: number) => {
@@ -291,14 +305,11 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
 
       exit.current?.toggleAttribute('data-open', Math.abs(pos.x - field.portal.x) < 230)   // נפתח כשמתקרבים
 
-      // המצלמה. כשהחלון של הדמות מכסה את התחתית, העולם עולה
-      const card = live.current.meeting ? stage.querySelector<HTMLElement>('.a-meet') : null
-      const wantY = card ? Math.max(0, Math.min(BELOW, pos.y + 26 - (H - (card.offsetHeight + 24) / sc))) : 0, ease = still ? 1 : 1 - Math.exp(-dt * 7)
-      // מעבר במקלדת בין הדמויות: המצלמה מראה את מי שבפוקוס, עד שהילד הולך
+      // המצלמה. מעבר במקלדת בין הדמויות: המצלמה מראה את מי שבפוקוס, עד שהילד הולך
       const focus = !len && layer.contains(document.activeElement) && document.activeElement!.matches(':focus-visible') ? document.activeElement : null
       const camAt = focus ? people.find(g => g.el === focus)?.p.x ?? field.portal.x : pos.x
-      camX += (clampCam(camAt) - camX) * ease; camY += (wantY - camY) * ease
-      layer.style.transform = `translate3d(${(-camX * sc).toFixed(2)}px,${(-camY * sc).toFixed(2)}px,0)`
+      camX += (clampCam(camAt) - camX) * (still ? 1 : 1 - Math.exp(-dt * 7))
+      layer.style.transform = `translate3d(${(-camX * sc).toFixed(2)}px,0,0)`
 
       // הדמויות
       let best = NEAR, id: string | null = null, closest = Infinity, here = ''
@@ -334,15 +345,6 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
 
   useImperativeHandle(ref, () => ({ jump: id => { if (act.current) act.current.jump(id); else wanted.current = id } }), [])
 
-  const close = useCallback(() => {
-    setMeeting(null)
-    if (meeting) guards.current.get(meeting)?.focus({ preventScroll: true })
-  }, [meeting])
-
-  // הקרב הוא צעד בהיסטוריה של הדפדפן, ולכן ״חזרה״ של הטלפון סוגרת אותו ולא את האזור. כל יציאה עוברת כאן
-  // הרמה נבחרת בתחילת הקרב, ולכן הוא מקבל את השיא ואת המטבעות של שלוש הרמות
-  const duelSrc = (s: Station) => `/practices/wordduel.html?${new URLSearchParams({ childId, topicId: s.id, foe: s.character, bg: place.arena, best: LEVELS.map(l => best[s.id]?.[l - 1] ?? 0).join(), coins: LEVELS.map(duelCoins).join(), courseStage: '3' })}`
-  const startDuel = (s: Station) => { fought.current = false; window.history.pushState(null, ''); setMeeting(null); setDuel({ id: s.id, src: duelSrc(s) }) }
   const leaveDuel = () => window.history.back()
   useEffect(() => {
     if (!duel) return
@@ -373,8 +375,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     }
   }, [])
 
-  const met = meeting ? stations.find(s => s.id === meeting) : null
-  const ahead = met && hasDuel(met) ? duelSrc(met) : null
+  // ליד דמות: הקרב שלה מתחיל לרדת ברקע
+  const beside = stations.find(s => s.id === near), ahead = beside && hasDuel(beside) ? duelSrc(beside) : null
   useEffect(() => { if (ahead) prefetch([ahead, ...PRACTICE_ASSETS]) }, [ahead])
 
   return (
@@ -385,7 +387,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
         </button>
         <button type="button" className="press c-practice-corner a-map" aria-label={WORLD_UI.back} title={WORLD_UI.back} onClick={onExit}><MapIcon /></button>
         <div className="a-world" ref={world} style={postVars(LP)}>
-          <div ref={ground} className="a-ground" style={view ? { width: view.field.length * view.scale, height: (view.H + BELOW) * view.scale } : undefined} aria-hidden />
+          <div ref={ground} className="a-ground" style={view ? { width: view.field.length * view.scale, height: view.H * view.scale } : undefined} aria-hidden />
           <div ref={mark} className="a-mark" aria-hidden />
           <div className="a-live">
             <div ref={things} aria-hidden />
@@ -394,7 +396,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
                 ref={el => { if (el) guards.current.set(s.id, el); else guards.current.delete(s.id) }}
                 aria-label={played.includes(s.id) ? `${s.name}, ${WORLD_UI.played}` : s.name} onClick={() => act.current?.go(s.id)}>
                 <svg className="a-shadow" aria-hidden />
-                <span className="w-board a-sign" dir="rtl"><span className="a-no">{i + 1}</span><span className="a-name">{s.name}{topStars(best, s.id) > 0 && <StarRow n={topStars(best, s.id)} />}</span>
+                {said === s.id && <span className="a-say" dir="rtl">{WORLD_UI.noDuel}</span>}
+                <span className="w-board a-sign" hidden={said === s.id} dir="rtl"><span className="a-no">{i + 1}</span><span className="a-name">{s.name}{topStars(best, s.id) > 0 && <StarRow n={topStars(best, s.id)} />}</span>
                   {played.includes(s.id) && <i><svg viewBox="0 0 20 20" aria-hidden><path d="M5.5 10.3l3 3 6-6.3" /></svg></i>}</span>
                 <span className="a-body" data-lp="" />
               </button>
@@ -406,8 +409,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
             <div ref={heroEl} className="a-kid" aria-hidden><svg className="a-shadow" /><div className="a-body" data-lp="" /></div>
           </div>
         </div>
-        {met && <MeetCard key={met.id} station={met} onClose={close} onDuel={() => startDuel(met)}
-          onPass={() => { setMeeting(null); onPlayed(met.id, 1); act.current?.cheer() }} />}
+        <p className="sr-only" dir="rtl" aria-live="polite">{said && WORLD_UI.noDuel}</p>
       </div>
       {duel && <PracticeStage key={duel.src} src={duel.src} full autoPlay bg="#DFF3FF" enlargeLabel={fill(WORLD_UI.duelOf, { name: stations.find(s => s.id === duel.id)!.name })} startLabel={WORLD_UI.duel}
         onComplete={(_passed, r) => { fought.current = true; return onPlayed(duel.id, r!.level!, r!.asked) }} onNext={leaveDuel} onExit={leaveDuel} />}

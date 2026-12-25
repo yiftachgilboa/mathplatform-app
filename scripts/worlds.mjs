@@ -1,6 +1,6 @@
 // רשימת התחנות של כיתה: docs/worlds/curriculum.md ← content/worlds/g<כיתה>.json
 //   node scripts/worlds.mjs 2
-// האזורים, המזהים, השמות, התחום והסדר באים מהמסמך. line (מה שהדמות אומרת), games, encounter ו-character נערכים ב-JSON ונשמרים לפי המזהה.
+// האזורים, המזהים, השמות, התחום והסדר באים מהמסמך. games, encounter ו-character נערכים ב-JSON ונשמרים לפי המזהה.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -24,7 +24,7 @@ for (const row of section.split('\n')) {
   const m = row.match(/^\| (\d+) \| `(g\d-[\w-]+)` \| (.+?) \|/)
   if (!m) continue
   const old = kept.get(m[2])
-  stations.push({ id: m[2], name: m[3].replace(/\s*✱/, ''), domain, line: old?.line ?? '', games: old?.games ?? [],
+  stations.push({ id: m[2], name: m[3].replace(/\s*✱/, ''), domain, games: old?.games ?? [],
     encounter: old?.encounter ?? 'duel', character: old?.character ?? CAST[stations.length % CAST.length] })
   areas.at(-1)?.stations.push(m[2])
 }
@@ -41,9 +41,6 @@ for (const a of areas) {
 if (new Set(areas.map(a => a.id)).size !== areas.length) problems.push('מזהה אזור שחוזר פעמיים')
 for (const s of stations) {
   if (!s.domain) problems.push(`${s.id}: בלי תחום`)
-  if (!s.line) problems.push(`${s.id}: חסר משפט לכרטיס`)
-  // תרגיל נכתב בתוך {} כדי שיוצג משמאל לימין
-  if (/[+−×=<>]|\d : \d/.test(s.line.replace(/\{[^}]*\}/g, ''))) problems.push(`${s.id}: תרגיל בלי {}`)
 }
 if (problems.length) console.error(problems.join('\n'))
 if (stations.length && ids.size >= kept.size) {

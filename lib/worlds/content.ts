@@ -10,8 +10,6 @@ export type Station = {
   id: string
   name: string
   domain: Domain
-  /** מה שהדמות אומרת כשפוגשים אותה. תרגיל בתוך {} מוצג משמאל לימין */
-  line: string
   /** המשחקים בסבב של התחנה. wordduel = קרב המילים, רק כשיש מאגר ב-public/practices/questions */
   games: string[]
   /** סוג המפגש עם הדמות */

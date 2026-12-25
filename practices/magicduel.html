@@ -99,22 +99,23 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .pic i{display:block;height:100%;border-radius:14px;background:#fff;overflow:hidden}
 .pic svg{height:100%}
 .say.hint{top:auto;left:12px;right:12px;bottom:100px;font-size:17px}
-/* the levels: a card for each, with its stars and its treasure */
-.levels{position:absolute;left:0;right:0;z-index:40;display:flex;justify-content:center;gap:8px;padding:0 10px}
-.lvl{flex:1;max-width:210px;padding:0 5px 5px;border-radius:22px;background:var(--c);box-shadow:0 6px 0 var(--d);display:flex;flex-direction:column;animation:lvlIn .45s cubic-bezier(.3,1.5,.5,1) var(--i) both}
+/* the levels: a card for each, with its stars and its treasure. The sizes are in cardSize */
+.levels{position:absolute;left:0;right:0;z-index:40;display:flex;justify-content:center}
+.lvl{position:relative;flex:none;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;animation:lvlIn .45s cubic-bezier(.3,1.5,.5,1) var(--i) both}
 @keyframes lvlIn{from{transform:scale(.4);opacity:0}}
-.lvl:active{translate:0 4px;box-shadow:0 2px 0 var(--d)}
-.lvl:focus-visible{outline:4px solid #fff;outline-offset:2px}
-.lvl b{font-weight:500;font-size:20px;line-height:1.2;padding:7px 0 6px;color:var(--t)}
-.lvl .in{flex:1;background:#FFFEFA;border-radius:14px;padding:10px 4px 12px;display:flex;flex-direction:column;align-items:center;gap:12px}
-.ls{display:flex;gap:2px}
-.ls svg{width:27px;height:26px}
-.lc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
-/* the prize: an ellipse on the front of the chest */
-.lc i{position:relative;margin-top:-20px;min-width:62px;padding:4px 12px;border-radius:50%;background:#FFF0B8;border:2px solid #E9A913;color:#9B6A00;font-style:normal;font-weight:500;font-size:20px;line-height:1.2;text-align:center}
-@media(min-width:700px){.levels{gap:14px}.lvl{max-width:140px}}
-@media(min-width:700px) and (min-height:760px){.levels{gap:20px}.lvl{max-width:210px;padding:0 8px 8px}.lvl b{font-size:26px;padding:10px 0 9px}.lvl .in{padding:16px 8px 18px;gap:16px}.ls svg{width:42px;height:40px}.lc i{font-size:28px;min-width:92px;margin-top:-28px}}
-@media(max-height:500px){.levels{gap:12px;padding:0 66px}.lvl{max-width:150px}.lvl b{font-size:17px;padding:3px 0}.lvl .in{padding:5px 4px 6px;gap:4px}.ls svg{width:22px;height:21px}.lc i{font-size:17px;min-width:54px;padding:1px 8px;margin-top:-16px}}
+.lvl:active{translate:0 4px}
+.lvl:focus-visible{outline:0}
+.lvl:focus-visible .face{stroke:#fff;stroke-width:3}
+.lvl>*{position:relative}
+.lvl>.card{position:absolute;inset:0;overflow:visible}
+.lvl b{font-weight:500;line-height:1}
+.ls{display:flex;gap:1px}
+.ls svg{display:block}
+/* a slight arc: the middle star is higher, and the two others lean outwards */
+.ls svg:first-child{transform:translateY(24%) rotate(-13deg)}
+.ls svg:last-child{transform:translateY(24%) rotate(13deg)}
+.lvl .chest{margin-top:auto}
+.lc{display:flex;align-items:center;font-weight:500;line-height:1}
 .endline{font-size:21px;font-weight:500;line-height:1.35;max-width:420px;text-wrap:balance}
 @media(min-width:700px){.exer.ask{font-size:24px;padding:12px 20px}.ask .expl{font-size:21px}.say.hint{bottom:112px;font-size:21px}}
 @media(max-height:500px){.exer{font-size:26px;padding:3px 14px;min-width:150px;border-width:4px}.say{top:92px;font-size:16px}.talk{font-size:16px;padding:7px 12px}.hpbar{height:12px}.answers{bottom:8px}.ans{height:52px;font-size:28px}.exer.ask{display:flex;align-items:center;gap:12px;font-size:17px;padding:6px 12px}.ask>*{flex:1}.ask .expl{flex:1.5;font-size:15px;padding:0}.sfig{margin:0}.say.hint{bottom:68px;font-size:15px}}
@@ -202,7 +203,11 @@ function nextQuestions(level){
   return five.map(m=>({...m,figure:URLQ.get('fig')==='0'?null:m.figure,toks:[m.text],ans:m.answer,opts:m.choices}));
 }
 const BTN=[['#EF5C55','#A8322C'],['#F2B705','#A87C00'],['#2EB6EA','#1478A8']];
-const LEVELS=[{name:'קל',c:['#23866E','#1B6655']},{name:'בינוני',c:BTN[1],ink:'#33373b'},{name:'קשה',c:BTN[0]}];   // a name and not only a colour: not every child tells green from red
+/* the levels: a name and not only a colour, because not every child tells green from red. c = the light edge, the two halves of the face (big white letters are read on both: at least 4.5, and 3.8 on the yellow), the dark edge */
+const LEVELS=[['קל','#58C9AD','#23866E','#1B6655'],['בינוני','#FFC531','#A87C00','#9B6A00'],['קשה','#EF5C55','#A8322C','#A8322C']].map(([name,lite,mid,deep],i)=>{
+  const mix=(a,b,t)=>{const p=LP.hex2rgb(a),q=LP.hex2rgb(b);return LP.rgb2hex(p.map((v,k)=>v+(q[k]-v)*t))};
+  const dark=mix(deep,'#3A2B00',.42),star=mix(deep,'#3A2B00',.85);
+  return {name,lite,edge:mix(lite,mid,.45),a:[mix(mid,deep,.2),mid,mix(lite,mid,.75)][i],b:deep,dark,off:[star,mix(star,deep,.22),star,mix(star,deep,.1)]}});
 
 /* ---------- drawing helpers of the art library ---------- */
 LP.useTheme('day');
@@ -880,7 +885,7 @@ function App(){
   const sh=spot('hero'),sf=foe&&spot(foe);
   const exLast=useRef(null);if(q)exLast.current=q;const eq=exLast.current;   // the bird leaves with the last exercise
   /* the three cards: in the middle of what is left between the buttons and the bubble of the rival */
-  const roomy=W>=700&&H>=760, levelsTop=()=>{const lo=short?8:W<700?68:24,bubble=headOf(foe)-16-(short?40:W<700?46:56);return Math.max(lo,lo+(bubble-lo-(short?152:roomy?410:195))/2)};
+  const card=cardSize(W,H), levelsTop=()=>{const lo=short?8:W<700?68:24,bubble=headOf(foe)-16-(short?40:W<700?46:56);return Math.max(lo,lo+(bubble-lo-card.h)/2)};
   const power=(who,name,v,c)=>{const b=bar(who==='hero'?'hero':foe);return <div ref={who==='hero'?heroBar:foeBar} className="hpw on" style={{left:b.left,top:b.y,width:b.w}}>
     <div className="hpbar" role="img" aria-label={`${name}: ${v}`}><i className="lag" style={{width:v+'%'}}/><i style={{width:v+'%',background:c}}/></div></div>};
   return(<div className={'app'+(game&&WORLDS[game.bg].light?' light':'')} onPointerDownCapture={e=>{audio();if(G.current.skip&&!e.target.closest('button'))G.current.skip()}}>
@@ -910,11 +915,13 @@ function App(){
       :<>{eq.toks.map((t,i)=><span key={i}>{t}</span>)}<span>=</span><span className={solved?'a':'q'}>{solved?eq.ans:'?'}</span></>}</span>}</div>}</div></div>
     {talk&&foe&&(()=>{const id=talk.who==='hero'?'hero':foe,cx=spot(id).cx,bw=Math.min(W-24,360),est=Math.min(bw,talk.text.length*(W<700?10:13)+34),left=Math.max(12,Math.min(W-12-est,cx-est/2));
       return <div className="talk" key={talk.text} aria-live="polite" style={{left,width:est,bottom:H-headOf(id)+16,'--tx':Math.max(22,Math.min(est-22,cx-left))+'px'}}>{talk.text}</div>})()}
-    {choosing&&<div className="levels" style={{top:levelsTop()}}>{LEVELS.map((l,i)=>{const cs=short?56+i*5:roomy?104+i*12:68+i*7,n=best[i]||0;return (
-      <button key={i} data-hop="self" data-level={i+1} className="lvl" style={{'--c':l.c[0],'--d':l.c[1],'--t':l.ink||'#fff','--i':i*90+'ms'}} onClick={()=>pickLevel(i+1)} aria-label={`${l.name}, ${n} כוכבים מתוך 3, ${PAYS[i]} מטבעות`}>
-        <b>{l.name}</b>
-        <span className="in"><span className="ls" dir="ltr">{[0,1,2].map(k=><StarIcon key={k} on={k<n}/>)}</span>
-          <span className="lc"><Chest s={cs}/><i>{PAYS[i]}</i></span></span>
+    {choosing&&<div className="levels" style={{top:levelsTop(),gap:card.gap}}>{LEVELS.map((l,i)=>{const n=best[i]||0;return (
+      <button key={i} data-hop="self" data-level={i+1} className="lvl" style={{width:card.w,height:card.h,padding:`${card.pad}px 0 ${card.pad*1.15}px`,'--i':i*90+'ms'}} onClick={()=>pickLevel(i+1)} aria-label={`${l.name}, ${n} כוכבים מתוך 3, ${PAYS[i]} מטבעות`}>
+        <CardArt w={card.w} h={card.h} c={l}/>
+        <b style={{fontSize:card.name}}>{l.name}</b>
+        <span className="ls" dir="ltr" style={{marginTop:card.pad*.5}}>{[0,1,2].map(k=><StarIcon key={k} on={k<n} off={l.off} width={card.star} height={card.star*.96}/>)}</span>
+        <Chest s={card.chest+i*card.grow}/>
+        <span className="lc" dir="ltr" style={{fontSize:card.coin,gap:card.coin*.25,marginTop:card.pad*.4}}><CoinIcon s={card.coin*1.15}/>{PAYS[i]}</span>
       </button>)})}</div>}
     {caption&&<div className="say" aria-live="polite">{caption}</div>}
     {WORD&&q&&q.hint&&help!=null&&!busy&&!solved&&<div className="say hint" style={isPic(q.ans)?{bottom:picH+32}:undefined} aria-live="polite">{q.hint}</div>}
@@ -1039,11 +1046,24 @@ function coinBurst(el,n=26){
   }
 }
 
+/* a card cut from a block: eight facets around a face of two tones, with the light from the top left */
+const CardArt=({w,h,c})=>{
+  const oct=(x,y,x2,y2,k)=>[[x+k,y],[x2-k,y],[x2,y+k],[x2,y2-k],[x2-k,y2],[x+k,y2],[x,y2-k],[x,y+k]],k=w*.14,e=w*.065,o=oct(0,0,w,h,k),n=oct(e,e,w-e,h-e*1.9,k*.8),pts=l=>l.map(p=>p.map(v=>v.toFixed(1)).join()).join(' ');
+  const tones=[c.lite,c.edge,c.b,c.dark,c.dark,c.dark,c.edge,c.lite];
+  return (<svg className="card" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>{o.map((p,i)=>{const j=(i+1)%8;return <polygon key={i} points={pts([p,o[j],n[j],n[i]])} fill={tones[i]} stroke={tones[i]} strokeWidth=".6"/>})}
+    <polygon points={pts(n)} fill={c.a}/><polygon points={pts([n[2],n[3],n[4],n[5],n[6]])} fill={c.b}/><polygon className="face" points={pts(n)} fill="none"/></svg>)};
+/* the same coin as on the course page (CoinIcon in components/course/ShopArt.tsx) */
+const CoinIcon=({s})=>(<svg width={s} height={s} viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#c98f17"/><circle cx="12" cy="12" r="9.2" fill="#FFC531"/>
+  <path d="M12 2.8a9.2 9.2 0 0 1 9.2 9.2L12 12z" fill="#ffe07a"/><path d="M12 21.2A9.2 9.2 0 0 1 2.8 12L12 12z" fill="#dba528"/>
+  <path d="M12 6.4l1.7 3.5 3.8.5-2.8 2.7.7 3.8-3.4-1.8-3.4 1.8.7-3.8-2.8-2.7 3.8-.5z" fill="#fff3c0"/></svg>);
+/* the cards of the levels on this screen: w, h, gap, pad (above and below), name, star, chest (of the first level) and how much it grows, coin */
+const cardSize=(W,H)=>H<500?{w:132,h:162,gap:12,pad:14,name:20,star:26,chest:50,grow:4,coin:20}:W<700?{w:Math.min(128,Math.floor((W-36)/3)),h:212,gap:8,pad:18,name:24,star:27,chest:72,grow:7,coin:24}
+  :H<760?{w:156,h:234,gap:14,pad:20,name:26,star:35,chest:70,grow:6,coin:26}:{w:212,h:322,gap:20,pad:28,name:30,star:50,chest:106,grow:9,coin:34};
 function starCount(m){return m<=2?3:m<=5?2:1}
-const StarIcon=({on})=>(<svg width="100%" height="100%" viewBox="0 0 100 96">
-  <polygon points="50,2 63,34 98,36 71,58 80,94 50,74 20,94 29,58 2,36 37,34" fill={on?'#FFC531':'#D9DEE6'}/>
-  <polygon points="50,2 63,34 98,36 71,58 50,52" fill={on?'#FFD95A':'#E6EAF0'}/><polygon points="50,52 71,58 80,94 50,74" fill={on?'#E9A913':'#C5CCD6'}/>
-  <polygon points="50,52 29,58 20,94 50,74" fill={on?'#F2B21B':'#CDD3DC'}/></svg>);
+const StarIcon=({on,off=['#D9DEE6','#E6EAF0','#C5CCD6','#CDD3DC'],...p})=>(<svg width="100%" height="100%" viewBox="0 0 100 96" {...p}>
+  <polygon points="50,2 63,34 98,36 71,58 80,94 50,74 20,94 29,58 2,36 37,34" fill={on?'#FFC531':off[0]}/>
+  <polygon points="50,2 63,34 98,36 71,58 50,52" fill={on?'#FFD95A':off[1]}/><polygon points="50,52 71,58 80,94 50,74" fill={on?'#E9A913':off[2]}/>
+  <polygon points="50,52 29,58 20,94 50,74" fill={on?'#F2B21B':off[3]}/></svg>);
 const SpeakerIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
   <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>{on?<><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></>:<><path d="M16 9l5 6"/><path d="M21 9l-5 6"/></>}</svg>);
 const MusicIcon=({on})=>(<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
