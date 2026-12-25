@@ -7,7 +7,7 @@
 /* המפה: גלילה רגילה, והנוף והתחנות גוללים יחד */
 .w-map{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
 .w-map::-webkit-scrollbar{display:none}
-.w-land{position:relative;overflow:hidden}
+.w-land{position:relative;overflow:hidden;isolation:isolate}
 .w-land ol{margin:0;padding:0;list-style:none}
 .w-ground{position:absolute;inset:0}
 .course .w-stop{position:absolute;padding:0;border:0;background:none;cursor:pointer}
@@ -18,16 +18,16 @@
 .w-vortex{display:block;transform:scale(0);transition:transform .35s cubic-bezier(.35,.05,.2,1)}
 .w-vortex svg{display:block;width:100%;overflow:visible}
 [data-open]>.w-vortex.w-vortex{transform:none;transition:transform .6s cubic-bezier(.3,1.5,.5,1)}
+.w-stop:focus-visible .w-vortex.w-vortex{transform:none}
 [data-open]>.w-vortex .turn{animation:m-turn 2.4s linear infinite}
 [data-open]>.w-vortex .back{animation-duration:1.6s;animation-direction:reverse}
-.w-hand{position:absolute;z-index:2;width:34px;pointer-events:none;overflow:visible;margin-left:-10px;animation:wTap 1.2s ease-in-out infinite}
+.w-land[data-walk] .w-hand{display:none}
+.w-hand{position:absolute;z-index:99999;width:34px;pointer-events:none;overflow:visible;margin-left:-10px;animation:wTap 1.2s ease-in-out infinite}
 @keyframes wTap{50%{transform:translateY(9px)}}
 .w-sign{position:absolute}
 .w-stop[aria-current] .w-sign{--edge:#23866E;--rim:4px;transform:scale(1.05)}
 .w-land[data-big] .w-sign{font-size:17px}
-.w-flags,.w-hero{position:absolute;pointer-events:none}
-.w-flags{left:0;top:0}
-.w-hero{aspect-ratio:100/120;transform:translate(-50%,-100%)}
+.w-flags{position:absolute;left:0;top:0;pointer-events:none}
 
 /* שלט: לוח לבן במסגרת עץ, על מוט מצויר (--post, placeArt.ts). במפה ובאזור */
 .w-board{--lp-c:10px;--edge:#86582F;--rim:3px;isolation:isolate;min-height:44px;padding:8px 14px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;

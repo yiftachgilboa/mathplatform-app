@@ -98,7 +98,7 @@ export default function WorldScreen({ world, childId, childName, best, played, s
             {open
               ? <AreaScene key={open.id} ref={scene} area={open} stations={stations} turn={areas.indexOf(open)} place={placeOf(world.places, areas.indexOf(open))} childId={childId} shop={shop} best={best} played={played} skipped={skipped}
                   paused={shopOpen} full={full} onFull={toggle} onHere={setHere} onBusy={setBusy} onPlayed={onPlayed} onSkipped={onSkipped} onFound={find} onLanded={land} onShop={onShop} onExit={onExit} />
-              : <GradeMap ref={map} full={!!full} onFull={toggle} world={world} selected={selected} played={played} isNew={!played.length && !skipped.length} look={shop.look} home={home} calm={shopOpen} spot={spot} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />}
+              : <GradeMap ref={map} full={!!full} onFull={toggle} world={world} selected={selected} played={played} isNew={!played.length && !skipped.length} look={shop.look} calm={shopOpen} spot={spot} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />}
           </section>
         </main>
       </div>

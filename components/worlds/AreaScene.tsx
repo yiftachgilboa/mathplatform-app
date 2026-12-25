@@ -14,7 +14,6 @@ import { before, carry, guardAt, meetAt, roadOf, route, settle, solids, stretchA
 import { useArt } from '@/components/course/LowPoly'
 import Shop, { CoinPill, type ShopHandle } from '@/components/course/Shop'
 import { HouseIcon } from '@/components/course/ShopArt'
-import { TILT } from '@/components/course/mapBuildings'
 import { footstep } from '@/components/course/mapArt'
 import PracticeStage from '@/components/course/PracticeStage'
 import { PRACTICE_ASSETS, prefetch } from '@/lib/course/practice'
@@ -22,26 +21,19 @@ import { fill } from '@/lib/course/content'
 import { duelCoins } from '@/lib/shop/config'
 import StarRow, { Back } from './StarRow'
 import { FullButton, type Full } from './FullScreen'
-import { depth, frameOf, groundTile, heroScale, landscape, release, thingEl } from './areaArt'
+import { depth, groundTile, landscape, release, thingEl } from './areaArt'
 import { HANG, doorEl } from './houseArt'
 import { postVars } from './placeArt'
 import { flyToPurse, prizeEl, warmPrizes, rustle, sounds } from './prizeArt'
+import { HERO_H, RUN, facing, heroIn, hopOf, mounter, stepOf, turnTo } from './walker'
 import MagicMeter from './MagicMeter'
 import Temple, { type TempleHandle } from './Temple'
 import { flyToMeter, forgetTemple, magicSounds, standTemple } from './templeArt'
 import Vortex from './Vortex'
 import './area.css'
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
-
-const HERO_H = 104      // גובה הילד ביחידות העולם
 const SPEED = 235       // יחידות בשנייה, לפחות
 const BETWEEN = 5       // שניות מדמות לדמות לאורך השביל, במסך הרגיל. במסך מלא נשארת אותה מהירות על המסך, והדרך ארוכה יותר
-const HOP = 7           // בריצה הילד קופץ מצעד לצעד: כך הצעד הארוך נראה כמו ריצה ולא כמו החלקה
-const CADENCE = 3       // מחזורי רגליים בשנייה, לכל היותר. מהר יותר נראה כמו רעד
-const RUN = 330         // מהמהירות הזאת רצים
-/** כמה יחידות עוברים במחזור של הרגליים, וכמה שניות הוא נמשך בספרייה (LP.poses). הרגליים זזות לפי הדרך ולא לפי השעון */
-const GAIT = { walk: { stride: 125, cycle: 1 / 1.5 }, run: { stride: 160, cycle: 1 / 2.4 } }
 const TILE = 640        // רוחב פס של העולם
 const AHEAD = .7, KEEP = 1   // כמה רוחבי מסך מכל צד נבנים מראש, ומעבר לכמה משתחררים
 const NEAR = 150        // מכאן השלט המלא מופיע והדמות מסתכלת על הילד
@@ -222,7 +214,6 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
     if (!LP || !view || !el || !stage || !layer) return
     const { scale: sc, VW } = view, field: Field = { ...view.field, temple: view.field.plots.find(p => p.stretch === templeAt.current) }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const unit = heroScale(LP, HERO_H)
     let open = new Set(live.current.passed), openOf = live.current.passed
     const at = (el: HTMLElement, p: P, lift = 0) => {
       // מי שלמטה קרוב יותר, וקצת גדול יותר
@@ -232,14 +223,7 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
     }
     /** הגשר מוגבה מעט */
     const liftAt = (p: P) => { const b = field.barriers.find(b => place.blocks[b.kind].as === 'river' && Math.abs(b.x - p.x) < 60 && Math.abs(b.gap - p.y) < 50); return b ? Math.min(1, (64 - Math.abs(b.x - p.x)) / 14) * 9 : 0 }
-    const mount = (host: HTMLElement, make: (p: any) => any, input: () => any, mind: any) => {
-      const f = frameOf(LP, make({ pose: 'stand', t: 0, rot: 0 }), unit)
-      const css = `left:${f.left * sc}px;top:${f.top * sc}px;width:${f.w * sc}px;height:${f.h * sc}px`
-      const shadow = host.querySelector<SVGSVGElement>('.a-shadow')!, body = host.querySelector<HTMLElement>('.a-body')!
-      shadow.setAttribute('viewBox', f.vb.join(' ')); shadow.innerHTML = f.shadow; shadow.style.cssText = css; body.style.cssText = css
-      host.style.setProperty('--top', `${(f.top * sc).toFixed(1)}px`)
-      return () => LP.perform(body, { vb: f.vb, a: TILT, fps: 22, cache: 240, make, input, mind }) as () => void
-    }
+    const mount = mounter(LP, HERO_H, sc)
 
     // ---- הילד ----
     const first = field.barriers.find(b => !open.has(b.id)) ?? field.barriers.find(b => live.current.skipped.includes(b.id))
@@ -258,13 +242,7 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
     /** gait = כמה מחזורים של הרגליים עברו */
     let speed = slow, gait = 0, side = 0
     let walking = false, face = .5, cheerUntil = 0, goal: Goal | null = null, held: { x: number; y: number } | null = null
-    const mind = LP.mind({})
-    const q = (n: number, s: number) => Math.round(n / s) * s
-    const startHero = mount(el, p => LP.hero(live.current.look, { size: 100, ...p }), () => ({ idle: true }), (now: number, inp: any) => {
-      const cheer = now < cheerUntil, p = mind(now, { ...inp, pose: cheer ? 'cheer' : undefined, rot: Math.max(-.6, Math.min(.6, face)) })
-      if (walking) { const pose = speed > RUN ? 'run' : 'walk'; return { ...p, pose, expression: 'happy', rot: q(face, .25), t: gait % 1 * GAIT[pose].cycle } }
-      return { ...p, rot: q(p.rot, .1) }
-    })
+    const startHero = heroIn(LP, mount, el, () => live.current.look, () => ({ walking, running: speed > RUN, gait, face, cheer: performance.now() < cheerUntil }))
     let stopHero: (() => void) | null = startHero()
 
     // ---- הדמויות: חיות רק כשהן על המסך ----
@@ -505,7 +483,7 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
         walking = moved > stepLen * .2 || (dir !== arrows && !stuck)
         if (walking) {
           face = turnTo(face, facing(p.x - pos.x, p.y - pos.y), dt); pos.x = p.x; pos.y = p.y; cheerUntil = 0
-          gait += Math.min(CADENCE * dt, moved / GAIT[speed > RUN ? 'run' : 'walk'].stride)
+          gait += stepOf(moved, speed, dt)
           const pace = paces[stretchAt(field, pos.x)], more = pace * 1.4 * dt
           speed = Math.max(speed - more, Math.min(pace, speed + more))
           const n = Math.floor(gait * 2)
@@ -540,7 +518,7 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
       if (walking && dir === arrows) bump()
       at(el, pos, liftAt(pos) + inside * (entering?.h.id === TEMPLE_ID ? CLIMB : 26))
       halo.style.transform = el.style.transform
-      const hop = walking && speed > RUN && !still ? Math.abs(Math.sin(gait * 2 * Math.PI)) * HOP : 0
+      const hop = walking && speed > RUN && !still ? hopOf(gait) : 0
       if (hop !== hopped) { hopped = hop; heroBody.style.transform = `translateY(${(-hop * sc).toFixed(1)}px)` }
       if (!left && Math.hypot(pos.x - field.portal.x, (pos.y - field.portal.y) * 1.6) < 34) { left = true; live.current.onExit(); return }
 
@@ -711,15 +689,3 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
 
 /** מפה מקופלת לשלושה */
 const MapIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4L3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20" /></svg>
-
-/** פונים בהדרגה, מהצד הקצר, כדי שהדמות לא תקפוץ מזווית לזווית בעיקול */
-function turnTo(from: number, to: number, dt: number) {
-  const d = Math.atan2(Math.sin(to - from), Math.cos(to - from)), a = from + d * (1 - Math.exp(-dt * 14))
-  return Math.atan2(Math.sin(a), Math.cos(a))
-}
-
-/** הזווית של הדמות לכיוון ההליכה. הצידה עד 1.2 (מעבר לזה הפנים נעלמות), ולמעלה עם הגב אלינו */
-function facing(dx: number, dy: number) {
-  const a = Math.atan2(dx, dy / Math.sin(TILT)), n = Math.abs(a)
-  return Math.abs(dy) < Math.abs(dx) * .45 ? Math.sign(dx) * 1.2 : n > 1.2 && dy > 0 ? Math.sign(a) * 1.2 : a
-}
