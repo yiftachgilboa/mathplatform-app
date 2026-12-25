@@ -482,7 +482,7 @@ body:has(.form-picker) .wordmark { color:#fffaf5; text-shadow:0 1px 6px #262036 
 main:has(.form-picker) { max-width:none; padding:0 }
 .form-picker {
   position:relative; isolation:isolate; display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(4,minmax(0,1fr));
   min-height:100vh; min-height:100svh; overflow:hidden;
   background:
     linear-gradient(to right,#145347a6 0 33.333%,#4b306d9e 33.333% 66.667%,#144a789e 66.667% 100%),
@@ -521,7 +521,7 @@ main:has(.form-picker) { max-width:none; padding:0 }
 @media (max-width:560px) {
   .form-picker {
     grid-template-columns:1fr;
-    grid-template-rows:auto repeat(3,minmax(105px,1fr));
+    grid-template-rows:auto repeat(4,minmax(85px,1fr));
     padding-top:64px;
     background:linear-gradient(#144a7888,#4b306d88 55%,#145347aa),url('garden.webp') center / cover;
   }

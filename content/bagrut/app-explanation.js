@@ -37,7 +37,7 @@ const view=document.querySelector('#view');
 let lastScreen;
 let explanationStep=0;
 let continuedExplanation=false;
-const examsByTopic={0:sequenceExams,1:vectorExams,2:growthExams,3:exams,4:logarithmExams,5:regressionExams,6:normalExams,7:probabilityExams,8:algebraExams,9:rootExams,10:geometryExams,11:circleExams,12:optimizationExams};
+const examsByTopic={...exams371,0:sequenceExams,1:vectorExams,2:growthExams,3:exams,4:logarithmExams,5:regressionExams,6:normalExams,7:probabilityExams,8:algebraExams,9:rootExams,10:geometryExams,11:circleExams,12:optimizationExams};
 const yearsByTopic=Object.fromEntries(Object.entries(examsByTopic).map(([topic,items])=>
   [topic,[...new Set(items.map(exam=>exam.year))].sort((a,b)=>b-a)]));
 function currentExams(){return examsByTopic[state.topic]??[];}
@@ -162,8 +162,8 @@ function scene(name){
 }
 function carouselLabels(kind){
   const isTopic=kind==='topic';
-  const labels=isTopic?(state.form==='471'?labels471:topics):yearsByTopic[state.topic];
-  const index=isTopic?(state.form==='471'?state.topic-5:state.topic):state.yearIndex;
+  const labels=isTopic?(state.form==='371'?labels371:state.form==='471'?labels471:topics):yearsByTopic[state.topic];
+  const index=isTopic?(state.form==='371'?topics371.indexOf(state.topic):state.form==='471'?state.topic-5:state.topic):state.yearIndex;
   return [-1,0,1].map(offset=>labels[(index+offset+labels.length)%labels.length]);
 }
 function carousel(kind,label){
@@ -178,12 +178,12 @@ function backButton(action,label){
   return '<button type="button" class="round-back" '+action+' aria-label="'+label+'"><span aria-hidden="true">→</span></button>';
 }
 function topicLabel(){
-  return state.form==='471'?labels471[state.topic-5]:topics[state.topic];
+  return state.form==='371'?labels371[topics371.indexOf(state.topic)]:state.form==='471'?labels471[state.topic-5]:topics[state.topic];
 }
 function formPicker(){
   return '<section class="form-picker" aria-labelledby="screen-title">'+
     '<h1 id="screen-title" tabindex="-1">בחירת מסלול</h1>'+
-    [['471','כיתה י״א'],['472','שאלון שני']].map(([number,label])=>
+    [['371','3 יחידות'],['471','כיתה י״א'],['472','שאלון שני']].map(([number,label])=>
       '<button type="button" class="form-half form-'+number+'" data-form="'+number+'" aria-label="שאלון '+number+' · '+label+'">'+
       '<span class="form-number">'+number+'</span><span class="form-label">'+label+'</span></button>').join('')+
     '<a class="form-half form-worksheets" href="/bagrut/worksheets">'+
@@ -223,6 +223,12 @@ function render(){
     return;
   }
   if(state.screen==='sessions'){
+    if(state.form==='371'){
+      const buttons=currentExams().map((exam,index)=>'<button class="icon-button practice371-task" data-exam="'+index+'">'+exam.title+'</button>').join('');
+      renderMenu(screenClass,'sessions',backButton('data-screen="welcome"','חזרה לבחירת נושא')+
+        '<div class="session-copy arrive"><h1 id="screen-title">'+topicLabel()+'</h1><div class="pick-grid">'+buttons+'</div></div>');
+      return;
+    }
     const selectingYear=state.year===null;
     const items=currentExams();
     const sessions=items.map((exam,index)=>exam.year===state.year
@@ -427,7 +433,7 @@ function slideCarousel(carousel,direction){
   const select=()=>{
     if(!carousel.isConnected)return;
     if(kind==='topic'){
-      const ids=state.form==='471'?topics471:topics.map((_,index)=>index);
+      const ids=state.form==='371'?topics371:state.form==='471'?topics471:topics.map((_,index)=>index);
       state.topic=ids[(ids.indexOf(state.topic)+direction+ids.length)%ids.length];
       state.year=null;
       state.yearIndex=0;
@@ -521,7 +527,7 @@ document.addEventListener('click',event=>{
     return;
   }
   if(form){
-    Object.assign(state,{form,topic:form==='471'?5:3,year:null,yearIndex:0,exam:null,randomExam:null,categoryRoll:false,done:false});
+    Object.assign(state,{form,topic:form==='371'?13:form==='471'?5:3,year:null,yearIndex:0,exam:null,randomExam:null,categoryRoll:false,done:false});
     const destination='welcome';
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){
       moveTo(destination);
@@ -604,8 +610,8 @@ document.addEventListener('click',event=>{
   else document.querySelector('[data-mode="'+index+'"]')?.focus();
 });
 const requestedForm = new URLSearchParams(window.location.search).get('form');
-if (requestedForm === '471' || requestedForm === '472') {
-  Object.assign(state, { form: requestedForm, screen: 'welcome', topic: requestedForm === '471' ? 5 : 3 });
+if (requestedForm === '371' || requestedForm === '471' || requestedForm === '472') {
+  Object.assign(state, { form: requestedForm, screen: 'welcome', topic: requestedForm === '371' ? 13 : requestedForm === '471' ? 5 : 3 });
 }
 
 render();
@@ -631,12 +637,13 @@ function renderFormulaSheet(){
   const circles=state.topic===11;
   const optimization=state.topic===12;
   document.querySelector('#sheet-title').textContent='דף נוסחאות · '+state.form;
-  document.querySelector('#sheet-content').innerHTML='<div class="sheet-grid">'+(optimization?optimizationFormulas:circles?circleFormulas:geometry?geometryFormulas:roots?rootFormulas:algebra?algebraFormulas:probability?probabilityFormulas:normal?normalFormulas:regression?regressionFormulas:formulas).map(([title,rows],groupIndex)=>
+  document.querySelector('#sheet-content').innerHTML='<div class="sheet-grid">'+(state.form==='371'?[[topicLabel(),[units371[state.topic-13][2]]]]:optimization?optimizationFormulas:circles?circleFormulas:geometry?geometryFormulas:roots?rootFormulas:algebra?algebraFormulas:probability?probabilityFormulas:normal?normalFormulas:regression?regressionFormulas:formulas).map(([title,rows],groupIndex)=>
     '<section><h3>'+title+'</h3><ul>'+rows.map((row,formulaIndex)=>
-      '<li>'+mathText(row)+(regression||normal||probability||algebra||roots||geometry||circles||optimization?'':exampleDisclosure(formulaExamples[groupIndex][formulaIndex]))+'</li>').join('')+'</ul></section>').join('')+'</div>'+(normal?normalTable():'');
+      '<li>'+mathText(row)+(state.form==='371'||regression||normal||probability||algebra||roots||geometry||circles||optimization?'':exampleDisclosure(formulaExamples[groupIndex][formulaIndex]))+'</li>').join('')+'</ul></section>').join('')+'</div>'+(normal?normalTable():'');
 }
 function renderGuide(){
-  const [title,entries]={
+  const unit=state.form==='371'?units371[state.topic-13]:null;
+  const [title,entries]=unit?[unit[0],[[unit[0],unit[1],[unit[3][0][2][0][5]]]]]:{
     0:['דגשים לסדרות',sequenceGuidance],
     1:['דגשים לווקטורים',vectorGuidance],
     2:['דגשים לגדילה ודעיכה',growthGuidance],

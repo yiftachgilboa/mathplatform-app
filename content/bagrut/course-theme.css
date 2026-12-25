@@ -88,7 +88,7 @@ body dialog::backdrop { background:#3a3f4480; }
 
 .form-picker {
   background:
-    linear-gradient(to right,#185b50a6 0 33.333%,#22566e9e 33.333% 66.667%,#164b819e 66.667% 100%),
+    linear-gradient(to right,#185b50a6 0 25%,#22566e9e 25% 50%,#164b819e 50% 75%,#6b4a359e 75% 100%),
     url('garden.webp') center 58% / cover no-repeat;
 }
 .form-picker h1,.form-half { color:white; }
@@ -119,3 +119,5 @@ body :is(.welcome-copy,.session-copy,.finished) h1 { color:var(--navy); }
   font-size:14px; white-space:nowrap; cursor:pointer;
 }
 .game-header .bagrut-sign-out button:hover { background:var(--light,#dff6ee); }
+
+.practice371-task.icon-button { width:auto; padding-inline:1rem; }
