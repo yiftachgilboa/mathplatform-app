@@ -6,6 +6,8 @@ import { PlayIcon } from './art'
 
 /** גובה ה"מסך" שההתנסות רואה כשהיא מוקטנת בתוך השלב (היא מעוצבת למסך מלא). */
 const VIRTUAL_H = 640
+/** הקרב של העולמות בטלפון נמוך: מתחת לגובה הזה הוא מוקטן, כדי ששלוש הרמות והאויב ייכנסו */
+const TIGHT_H = 540
 
 /** שליטה במשחק שב-iframe (אותו מקור): KidodoPause מגיע מ-public/practices/kidodo-practice.js */
 type GameWindow = Window & { KidodoPause?: { pause: () => void; play: () => void; silence: () => void }; KidodoPractice?: { corner?: boolean } }
@@ -20,11 +22,11 @@ type GameWindow = Window & { KidodoPause?: { pause: () => void; play: () => void
 /** מה שהמשחק מספר בסיום: התנסות — האם התרגיל האחרון נפתר בלי טעות; מבחן — כמה נכונות וכמה טעויות; קרב המילים — הרמה שנבחרה, וכל שאלה ובאיזה ניסיון נענתה */
 export type PracticeResult = { lastOk?: boolean; correct?: number; wrong?: number; level?: 1 | 2 | 3; asked?: { id: string; tries: number }[] }
 
-export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, bg = '#fff', full = false, paused = false, autoPlay = false, hold = false, onRunning, onStarted, onComplete, onNext, onExit, onAnswer, onWeak, onCheck }: {
+export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLabel, tint, bg = '#fff', full, paused = false, autoPlay = false, hold = false, onRunning, onStarted, onComplete, onNext, onExit, onAnswer, onWeak, onCheck }: {
   /** מתחיל מיד, בלי מסך Play (הלחיצה שפתחה את השלב היא ההתחלה — עמוד הילד) */
   autoPlay?: boolean
-  /** על כל המסך בכל רוחב, כמו בטלפון. המשחק מציג ✕ משלו, והוא קורא ל-onExit */
-  full?: boolean
+  /** ממלא את המקום שהוא עומד בו, בכל רוחב (הקרב של העולמות). המקום עצמו גדל למסך מלא וקטן: on = עכשיו מלא. המשחק מציג ✕ משלו, והוא קורא ל-onExit */
+  full?: { on: boolean; label: string; toggle: () => void }
   onExit?: () => void
   /** נטען מראש: מוסתר ועצור, ומתחיל ברגע שזה יורד */
   hold?: boolean
@@ -46,8 +48,9 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   // טלפון: ההתנסות כולה בשכבה על כל המסך (פורטל ל-body, כדי שאף אב בלוח לא יחתוך או יגביל אותה). נקבע פעם אחת, כדי שה-iframe לא ייטען מחדש
-  const [portal] = useState(() => full || autoPlay && typeof window !== 'undefined' && window.matchMedia('(max-width:699px)').matches)
-  const [big, setBig] = useState(portal)
+  const [portal] = useState(() => !full && autoPlay && typeof window !== 'undefined' && window.matchMedia('(max-width:699px)').matches)
+  const fixed = portal || Boolean(full)   // הגודל לא משתנה מכאן
+  const [big, setBig] = useState(fixed)
   const [cornerFree, setCornerFree] = useState(true)   // false = the game's end screen puts its own button in that slot
   const [corner, setCorner] = useState(false)   // the game asked for our button in its top-left slot
   const [running, setRunning] = useState(autoPlay && !hold)  // the child tapped Play
@@ -101,7 +104,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   }, [portal, hold])
 
   // מסך אחר עלה על הקורס (במסך מלא הוא לא מכסה את המשחק)
-  const covered = paused && !big
+  const covered = paused && (!big || full)
   useEffect(() => { if (covered) stop() }, [covered, stop])   // eslint-disable-line react-hooks/set-state-in-effect
 
   useEffect(() => {
@@ -147,10 +150,10 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
   }, [])
 
   const shrink = useCallback(() => {
-    if (portal) return
+    if (fixed) return
     setBig(false)
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-  }, [portal])
+  }, [fixed])
 
   function enlarge() {
     warmSpeech()
@@ -163,11 +166,11 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
 
   // יציאה ממסך מלא (Esc / כפתור חזרה) → חוזרים לקטן
   useEffect(() => {
-    if (portal) return   // תמיד על כל המסך, גם כשהדפדפן יוצא ממסך מלא (עולמות)
+    if (fixed) return
     const onFs = () => { if (!document.fullscreenElement) setBig(false) }
     document.addEventListener('fullscreenchange', onFs)
     return () => document.removeEventListener('fullscreenchange', onFs)
-  }, [portal])
+  }, [fixed])
 
   // הודעות מההתנסות
   const onCompleteRef = useRef(onComplete)
@@ -202,9 +205,10 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
     return () => window.removeEventListener('message', onMsg)
   }, [shrink])
 
-  const scale = size ? Math.min(1, size.h / VIRTUAL_H) : 1
-  const k = big ? 1 : Math.max(.7, scale)   // the corner button follows the game's own button size
-  const frameStyle: React.CSSProperties = big || !size
+  const tight = full && size && size.w < 700 && size.h < TIGHT_H
+  const scale = size ? Math.min(1, size.h / (tight ? TIGHT_H : VIRTUAL_H)) : 1
+  const k = tight ? scale : big ? 1 : Math.max(.7, scale)   // the corner button follows the game's own button size
+  const frameStyle: React.CSSProperties = (big && !tight) || !size
     ? { position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }
     : {
         position: 'absolute', top: 0, left: 0, border: 0,
@@ -214,7 +218,7 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
 
   const node = (
     <div ref={boxRef} className="box panel-in c-practice" data-big={big || undefined} data-portal={portal || undefined}
-      style={big ? { position: 'fixed', inset: 0, zIndex: 60, minHeight: 0, maxHeight: 'none', aspectRatio: 'auto', background: bg } : { background: bg, overflow: 'hidden' }}>
+      style={full ? { position: 'absolute', inset: 0, zIndex: 6, minHeight: 0, maxHeight: 'none', aspectRatio: 'auto', background: bg, overflow: 'hidden' } : big ? { position: 'fixed', inset: 0, zIndex: 60, minHeight: 0, maxHeight: 'none', aspectRatio: 'auto', background: bg } : { background: bg, overflow: 'hidden' }}>
       {(ownsPause || started) && <iframe ref={frameRef} src={src} title={enlargeLabel} style={frameStyle} allow="fullscreen; autoplay" onLoad={onLoad} />}
       {!running && !hold && (
         <div className="c-gate" style={ownsPause || started ? undefined : { background: tint }} onClick={play}>
@@ -229,9 +233,9 @@ export default function PracticeStage({ src, enlargeLabel, shrinkLabel, startLab
       {corner && !portal ? (!cornerFree ? null :
         /* the game left its top-left slot free: our button sits exactly there (scaled with the game), light so it stands out —
            enlarge when small, shrink in full screen (the game has no ✕ inside the course) */
-        <button type="button" className="press c-practice-corner" aria-label={big ? shrinkLabel || enlargeLabel : enlargeLabel} title={big ? shrinkLabel || enlargeLabel : enlargeLabel}
-          onClick={big ? shrink : enlarge} style={{ left: 10 * k, top: 10 * k, width: 44 * k, height: 44 * k }}>
-          {big ? <ShrinkIcon /> : <EnlargeIcon />}
+        <button type="button" className="press c-practice-corner" aria-label={full?.label ?? (big ? shrinkLabel || enlargeLabel : enlargeLabel)} title={full?.label ?? (big ? shrinkLabel || enlargeLabel : enlargeLabel)}
+          onClick={full ? () => { full.toggle(); frameRef.current?.focus() } : big ? shrink : enlarge} style={{ left: 10 * k, top: 10 * k, width: 44 * k, height: 44 * k }}>
+          {(full ? full.on : big) ? <ShrinkIcon /> : <EnlargeIcon />}
         </button>
       ) : (
         /* במסך מלא אין כפתור משלנו: ה-✕ של ההתנסות (exit) ו-Esc מחזירים לקטן */

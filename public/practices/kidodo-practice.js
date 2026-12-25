@@ -13,7 +13,7 @@
  *   KidodoPractice.next()            — back to the course, on the next stage (3)
  *   KidodoPractice.exit()            — back to the course, on this stage (2)
  *   KidodoPractice.claimCorner()     — inside the course: the top-left slot is free for the course's enlarge/shrink button
- *   KidodoPractice.started()         — the worlds' duel only: the child chose a level (leaving before that changes nothing)
+ *   KidodoPractice.started()         — the worlds' duel only: the child chose a level
  *   KidodoPractice.look()            — what the child's hero wears (for LP.hero); {} = the default hero
  *   KidodoPractice.onLook(fn)        — fn(look) when it changes while the game is open
  *   KidodoPractice.reward()          — coins for finishing this stage (shown in the game)

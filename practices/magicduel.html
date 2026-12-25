@@ -91,7 +91,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .ask .fig svg{max-height:var(--fh)}
 .flyer.word.off{translate:0 calc(-100% - 30px)}
 .word .bob{animation:none}
-.side.row{flex-direction:row}
+.side.row{flex-direction:row;direction:ltr}
 .answers.word{gap:8px;padding:0 12px}
 .word .ans{flex:1;min-width:0;max-width:180px;padding:0 6px;direction:rtl;line-height:1.1}
 .word .ans small{display:block;font-size:15px;font-weight:500}
@@ -391,7 +391,7 @@ function Fighter({id,w,h,act,dir,redraw}){
   const ref=useRef(null), live=useRef({});live.current={act,dir,redraw};
   useEffect(()=>{const make=builder(id);return LP.perform(ref.current,{a:A_OBJ,vb:boxOf(id),fps:24,cache:120,onBody:o=>{FACES[id]=o.face;if(holds(id))TIPS[id]=o.meshes.filter(m=>m.item==='held').flatMap(m=>m.v)},mind:LP.mind({acts:[{expression:'joy',ms:1400},{pose:'wave',expression:'happy',ms:1600}],turn:.2}),
     make:p=>make({pose:p.pose,t:p.t,rot:p.rot,expression:p.expression,gaze:p.gaze,blink:p.blink,talk:p.talk,brows:p.brows,empty:id!=='hero'&&!!(live.current.act&&live.current.act.empty)}),
-    input:()=>{const L=live.current,a=L.act||{};return {pose:a.pose||'stand',expression:a.expression||'happy',rot:L.dir*(POSE_TURN[a.pose]||TURN)+(a.spin?Math.round(performance.now()/70*24/TAU)%24*TAU/24:0),look:[L.dir*.7,0],talking:!!a.talk,idle:!a.pose&&!a.talk&&!a.mad,snap:!!a.pose,redraw:L.redraw+(a.empty?'e':'')}}})},[id]);
+    input:()=>{const L=live.current,a=L.act||{};return {pose:a.pose||'stand',expression:a.expression||'happy',rot:a.ask?0:L.dir*(POSE_TURN[a.pose]||TURN)+(a.spin?Math.round(performance.now()/70*24/TAU)%24*TAU/24:0),look:a.ask?[0,0]:[L.dir*.7,0],talking:!!a.talk,idle:!a.pose&&!a.talk&&!a.mad&&!a.ask,snap:!!a.pose,redraw:L.redraw+(a.empty?'e':'')}}})},[id]);
   return <div ref={ref} data-lp="" style={LP.frame(boxOf(id),w,h)}/>;
 }
 
@@ -649,7 +649,9 @@ function App(){
   /* the worlds' duel: the rival asks which level, and waits. Then it goes to its place on the side */
   async function chooseLevel(run){
     const g=G.current,text='איזו רמה אתם רוצים?';
-    setTalk({who:'foe',text});setChoosing(true);sfx.hop(1);setAct('foe',{pose:'wave',expression:'joy'});read(text);setTimeout(()=>{if(g.run===run&&g.pick)setAct('foe',null)},1600);
+    setTalk({who:'foe',text});setChoosing(true);sfx.hop(1);
+    // it looks at the child who plays, not at the hero, and its mouth moves while it asks
+    const act=a=>{if(g.run===run&&g.pick)setAct('foe',{ask:true,expression:'happy',...a})};setAct('foe',{ask:true,talk:true,pose:'wave',expression:'happy'});read(text);setTimeout(()=>act({talk:true}),1600);setTimeout(()=>act({}),2600);
     await new Promise(r=>{g.pick=r});if(g.run!==run)return;if(KP.started)KP.started();
     const el=foeRef.current,from=spotOf(el);ReactDOM.flushSync(()=>{setChoosing(false);setTalk(null);setPicking(false)});   // at once, so that the rival is not seen on the side before it walks there
     const o={duration:700,easing:'ease-in-out'},K=[{translate:from-spotOf(el)+'px 0'},{translate:'0 0'}];
@@ -723,7 +725,7 @@ function App(){
     </div>
     <canvas ref={canvas} className="fxc"/>
     <div className={'side'+(WORD&&W<700&&!short?' row':'')}>
-      {KP.embedded&&!WORD&&<span style={{width:44,height:44}}/>}
+      {KP.embedded&&<span style={{width:44,height:44}}/>}
       {!end&&<><button data-hop="self" className="iconbtn" aria-label="צלילים" onClick={toggleSound}><SpeakerIcon on={sound}/></button>
       <button data-hop="self" className="iconbtn" aria-label="מוזיקה" aria-pressed={musicV} onClick={toggleMusic}><MusicIcon on={musicV}/></button></>}
     </div>

@@ -20,8 +20,10 @@ export type Field = { length: number; top: number; bottom: number; step: number;
 
 /** חצי הרוחב של המחסום וחצי הגובה של המעבר */
 export const HALF = 34, GAP = 36
-/** עד כמה מתקרבים לדמות שעומדת במעבר סגור: משמאל, ומימין (מגיעים לשם רק בקפיצה מהכרטיס) */
-const GUARD = 88, BEHIND = 76
+/** כמה הדמות עומדת משמאל למעבר סגור: צעד אחד, כדי שהקיר לא יסתיר אותה (ה18) */
+const FRONT = 44
+/** עד כמה מתקרבים למעבר סגור: משמאל, עד הדמות, ומימין (מגיעים לשם רק בקפיצה מהכרטיס) */
+const GUARD = 126, BEHIND = 76
 const OUT = HALF + 8
 const EDGE = 40
 
@@ -154,8 +156,11 @@ export function stroll(f: Field, open: ReadonlySet<string>, from: P, dx: number,
   return { p: walk(f, open, from, across ? 0 : way * step, across ? way * step : 0), side: way }
 }
 
-/** איפה הדמות עומדת: במעבר, וכשהוא פתוח לידו */
-export const guardAt = (f: Field, b: Barrier, open: boolean): P => open ? { x: b.x - 84, y: Math.max(f.top, b.gap - ASIDE) } : { x: b.x - 6, y: b.gap }
+/** איפה הדמות עומדת: צעד לפני המעבר, וכשהוא פתוח לידו */
+export const guardAt = (f: Field, b: Barrier, open: boolean): P => open ? { x: b.x - 84, y: Math.max(f.top, b.gap - ASIDE) } : { x: b.x - FRONT, y: b.gap }
+/** הילד נוגע בדמות שעומדת ב-at. במעבר סגור היא חוסמת, ולכן נגיעה = להגיע עד הגבול שלה */
+export const touches = (b: Barrier, open: boolean, at: P, p: P): boolean => open ? Math.hypot(p.x - at.x, p.y - at.y) < 48
+  : p.x > b.x - GUARD - 16 && p.x < b.x + BEHIND + 16 && Math.abs(p.y - b.gap) < GAP + 14
 /** איפה הילד עומד מולה. במעבר סגור: בצד שהוא בא ממנו */
 export const meetAt = (f: Field, b: Barrier, open: boolean, from?: P): P => {
   const g = guardAt(f, b, open)
