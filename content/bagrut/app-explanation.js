@@ -172,7 +172,8 @@ function carousel(kind,label){
   const action=kind==='topic'?'data-screen="sessions"':'data-year="'+labels[1]+'"';
   return '<div class="carousel" role="group" aria-label="'+label+'" data-carousel="'+kind+'">'+
     '<button type="button" class="carousel-main" '+action+' aria-label="'+labels[1]+'">'+
-    '<span class="carousel-viewport" aria-hidden="true"><span class="carousel-track">'+texts+'</span></span></button></div>';
+    '<span class="carousel-viewport" aria-hidden="true"><span class="carousel-track">'+texts+'</span></span></button>'+
+    '<div class="carousel-arrows"><button type="button" data-slide="-1" aria-label="'+label+' שמאלה">←</button><button type="button" data-slide="1" aria-label="'+label+' ימינה">→</button></div></div>';
 }
 function backButton(action,label){
   return '<button type="button" class="round-back" '+action+' aria-label="'+label+'"><span aria-hidden="true">→</span></button>';
@@ -223,12 +224,6 @@ function render(){
     return;
   }
   if(state.screen==='sessions'){
-    if(state.form==='371'){
-      const buttons=currentExams().map((exam,index)=>'<button class="icon-button practice371-task" data-exam="'+index+'">'+exam.title+'</button>').join('');
-      renderMenu(screenClass,'sessions',backButton('data-screen="welcome"','חזרה לבחירת נושא')+
-        '<div class="session-copy arrive"><h1 id="screen-title">'+topicLabel()+'</h1><div class="pick-grid">'+buttons+'</div></div>');
-      return;
-    }
     const selectingYear=state.year===null;
     const items=currentExams();
     const sessions=items.map((exam,index)=>exam.year===state.year
@@ -323,7 +318,7 @@ function question(exam){
     ?iconButton('next','לסעיף הבא','data-step="'+(state.step+1)+'"',readyClass)
     :iconButton('finish','סיום השאלה','data-finish',readyClass);
   return '<article class="panel"><h3 class="exam-heading">'+(exam.random?'תרגול אקראי':exam.name+' '+exam.year)+' · '+mathText(exam.title)+'</h3>'+
-  '<div class="context">'+mathText(exam.intro)+(exam.tables?regressionTables(exam.tables)+regressionScatter(exam):'')+'<p>'+mathText(exam.note)+'</p></div>'+
+  '<div class="context">'+mathText(exam.intro)+(exam.tables?regressionTables(exam.tables)+regressionScatter(exam):'')+'<p>'+mathText(exam.note)+'</p>'+(exam.paper?'<details class="paper-source" open><summary>השאלה המלאה והשרטוט מהבגרות</summary><a target="_blank" rel="noopener" href="'+exam.paper+'">פתיחת עמוד השאלה בטופס הרשמי ↗</a><iframe loading="lazy" title="עמוד השאלה המקורי" src="'+exam.paper+'"></iframe></details><a target="_blank" rel="noopener" href="'+exam.key+'">תשובות משרד החינוך ↗</a>':'')+'</div>'+
   (context?'<details class="prior-sections"><summary>סעיפים קודמים</summary>'+context+'</details>':'')+'<div class="question" id="current" tabindex="-1"><h3>סעיף '+letter+'</h3><p>'+mathText(prompt)+'</p>'+(state.topic===1?vectorFigure:exam.points?geometryDiagram(exam):questionFigure?.(exam.slug,letter)??'')+'</div>'+(!solved?answerChoices():'')+
   ((state.topic===1||state.topic>=10)&&!state.quiz[state.step]&&mode===null?'<p class="muted">סעיף פתוח · אפשר לפתור במחברת.</p>':'')+hint+selected+
   '<div class="section-tools" role="group" aria-label="כלים לסעיף">'+previous+studyControls+next+'</div></article>';
@@ -469,7 +464,7 @@ let swipeStart;
 let ignoreClickUntil=0;
 document.addEventListener('pointerdown',event=>{
   const carousel=event.target.closest('[data-carousel]');
-  if(carousel&&!carousel.dataset.sliding&&event.isPrimary&&event.button===0){
+  if(carousel&&!event.target.closest('[data-slide]')&&!carousel.dataset.sliding&&event.isPrimary&&event.button===0){
     swipeStart={carousel,x:event.clientX,y:event.clientY};
   }
 });
@@ -504,6 +499,8 @@ document.addEventListener('keydown',event=>{
   slideCarousel(carousel,event.key==='ArrowRight'?1:-1);
 });
 document.addEventListener('click',event=>{
+  const arrow=event.target.closest('button[data-slide]');
+  if(arrow){slideCarousel(arrow.closest('[data-carousel]'),Number(arrow.dataset.slide));return;}
   const target=event.target.closest('button[data-category-roll],button[data-random],button[data-form],button[data-dialog],button[data-screen],button[data-finish],button[data-year],button[data-exam],button[data-step],button[data-mode],button[data-choice],button[data-explanation-next]');
   if(!target||target.disabled||target.closest('.category-picker, .session-copy')?.querySelector('[data-sliding]'))return;
   if(event.detail&&target.closest('[data-carousel]')&&performance.now()<ignoreClickUntil)return;
@@ -643,7 +640,7 @@ function renderFormulaSheet(){
 }
 function renderGuide(){
   const unit=state.form==='371'?units371[state.topic-13]:null;
-  const [title,entries]=unit?[unit[0],[[unit[0],unit[1],[unit[3][0][2][0][5]]]]]:{
+  const [title,entries]=unit?[unit[0],[[unit[0],unit[1],[currentExams()[0].sections[0][3]]]]]:{
     0:['דגשים לסדרות',sequenceGuidance],
     1:['דגשים לווקטורים',vectorGuidance],
     2:['דגשים לגדילה ודעיכה',growthGuidance],
