@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { houseShop, type ShopState } from '@/lib/shop/config'
-import type { ShopReply } from '@/lib/shop/client'
+import { warmSound, type ShopReply } from '@/lib/shop/client'
 import { LEVELS, WORLD_UI, hasDuel, topStars, type Answer, type Area, type Best, type Level, type Station } from '@/lib/worlds/content'
 import type { Place } from '@/lib/worlds/places'
 import { TEMPLE, TEMPLE_ID, finds, openLand, viewFor, type Spot } from '@/lib/worlds/land'
@@ -610,6 +610,7 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
     return () => window.removeEventListener('popstate', onPop)
   }, [duel])   // eslint-disable-line react-hooks/exhaustive-deps -- gain קורא רק refs
   useEffect(() => { onBusy(busy) }, [busy, onBusy])
+  useEffect(warmSound, [])
 
   // ---- מסך מלא: כמו במשחקי הקורס. אמיתי איפה שאפשר, ובאייפון שכבה על כל המסך ----
   // מבקשים על כל הדף ולא על הסצנה, כי הקרב נפתח מחוץ לה

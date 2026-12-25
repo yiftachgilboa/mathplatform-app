@@ -19,6 +19,13 @@ export async function shopAction(childId: string, courseId: string, body: Record
 
 /** צלילים קצרים בקוד (Web Audio), כמו במשחקים */
 let ctx: AudioContext | null = null
+/** פותח את מנוע הצליל מראש: הפתיחה חוסמת את הדף, ובצעד הראשון היא תקעה את ההליכה. בטלפון הוא מתעורר רק מתוך נגיעה. מחזיר ניקוי */
+export function warmSound() {
+  const wake = () => { if (ctx?.state === 'suspended') ctx.resume() }
+  const t = setTimeout(() => { try { ctx ??= new AudioContext() } catch { /* בלי צליל */ } }, 400)
+  window.addEventListener('pointerup', wake); window.addEventListener('keydown', wake)
+  return () => { clearTimeout(t); window.removeEventListener('pointerup', wake); window.removeEventListener('keydown', wake) }
+}
 export function tone(freq: number, dur = .18, type: OscillatorType = 'triangle', vol = .08, delay = 0) {
   try {
     ctx ??= new AudioContext()

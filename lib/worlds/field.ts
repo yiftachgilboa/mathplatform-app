@@ -25,7 +25,9 @@ const EDGE = 40
 /** כמה השביל ישר לפני דמות ואחריה: שם היא עומדת, גם כשהמעבר פתוח */
 const BEFORE = 200, AFTER = 150
 /** הגובה הכי גבוה של מעבר, מתחת לקצה הרצועה: שם עומדת הדמות אחרי שזזה (guardAt). והמרחק מהקצה התחתון */
-const ABOVE = 106, UNDER = 46
+const ABOVE = 134, UNDER = 46
+/** כמה הדמות עולה כשהיא זזה הצידה: יותר מגובה הילד, כדי שלא יעמוד עליה אחרי קרב (ה16) */
+const ASIDE = 132
 
 /** @param turn מספר האזור: צורת השביל, ואיזה מחסום ראשון. kinds = כמה סוגי מחסומים יש במקום */
 export function layout(ids: string[], top: number, bottom: number, turn: number, kinds: number, step: number): Field {
@@ -112,7 +114,7 @@ export function walk(f: Field, open: ReadonlySet<string>, from: P, dx: number, d
 }
 
 /** איפה הדמות עומדת: במעבר, וכשהוא פתוח לידו */
-export const guardAt = (f: Field, b: Barrier, open: boolean): P => open ? { x: b.x - 84, y: Math.max(f.top, b.gap - 104) } : { x: b.x - 6, y: b.gap }
+export const guardAt = (f: Field, b: Barrier, open: boolean): P => open ? { x: b.x - 84, y: Math.max(f.top, b.gap - ASIDE) } : { x: b.x - 6, y: b.gap }
 /** איפה הילד עומד מולה. במעבר סגור: בצד שהוא בא ממנו */
 export const meetAt = (f: Field, b: Barrier, open: boolean, from?: P): P => {
   const g = guardAt(f, b, open)

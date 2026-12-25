@@ -100,13 +100,16 @@ export function viewFor(w: number, h: number, phone: boolean, ids: string[], tur
 /** המרחק הקטן ביותר בין דמות לדמות, כדי שגם בטלפון יהיה מקום לעיקול */
 const ROOM = 960
 
+/** ציוני הדרך שבתוך האזור. בלי בית רגיל: באזור בית הוא תמיד חנות (ה12), ואחד שלא נפתח מבלבל (ה16). במפת העולם הוא נשאר */
+const sightsOf = (place: Place): Thing[] => [place.landmark, ...place.sights].filter(t => t.mk !== 'house')
+
 /** קרחת: ציון דרך רחוק מהשביל, ושבילון של אבנים שמוביל אליו. at = הרגליים שלו, path = השבילון */
 const SIGHT = 1.2   // גדול קצת מהרגיל, כדי שיזמין לבוא
 export type Clearing = { at: P; thing: Thing; path: P[] }
 /** בערך בכל קטע שלישי, איפה שיש הכי הרבה מקום. בלי מקום אין קרחת, וגם לא בקטע שיש בו בית */
 export function clearing(f: Field, i: number, place: Place, seed: number): Clearing | null {
   if ((i + seed) % 3 !== 1 || !i || i >= f.barriers.length || houseIn(f, i)) return null
-  const { from, to } = span(f, i), road = roadOf(f, i), things = [place.landmark, ...place.sights].filter(t => !isFlat(t)), thing = things[(i + seed) % things.length], tall = thing.h * 1.36 * SIGHT, plot = plotIn(f, i)
+  const { from, to } = span(f, i), road = roadOf(f, i), things = sightsOf(place).filter(t => !isFlat(t)), thing = things[(i + seed) % things.length], tall = thing.h * 1.36 * SIGHT, plot = plotIn(f, i)
   let best: { at: P; score: number } | null = null
   for (let x = from + 130; x < to - 130; x += 40) {
     const ys = road.filter(p => Math.abs(p.x - x) < 130).map(p => p.y)
@@ -131,9 +134,9 @@ export function finds(f: Field, i: number, place: Place, seed: number): Spot[] {
   const { from, to } = span(f, i), road = viewOf(f, i), kinds = [...place.bunch, ...place.low].filter(t => !isFlat(t)), ids = f.barriers.map(b => b.id), glade = clearing(f, i, place, seed), home = houseIn(f, i), plot = plotIn(f, i), out: Spot[] = []
   for (let n = 0; n < FINDS; n++) {
     const id = findId(ids, i, n), r = rng(hash(id)), t = kinds[Math.floor(r() * kinds.length)], parts = place.bunch.includes(t) ? bunch(t, r) : one(t, r), close = r() < .5, spot = { id, x: 0, y: 0, parts }
-    // מנסים מקומות עד שאחד פנוי. בקטע צפוף מוותרים בסוף על המרחק מהשכנים
-    for (let k = 0; k < 80; k++) {
-      spot.x = from + (to - from) * (n + r()) / FINDS; spot.y = f.top + 34 + (f.bottom - f.top - 34) * r()
+    // מנסים מקומות עד שאחד פנוי. בקטע צפוף מוותרים על המרחק מהשכנים, ובסוף מחפשים בכל הקטע
+    for (let k = 0; k < 240; k++) {
+      spot.x = from + (to - from) * (k < 80 ? (n + r()) / FINDS : r()); spot.y = f.top + 34 + (f.bottom - f.top - 34) * r()
       if (close && k < 40) { const p = road[Math.floor(r() * (road.length - 2))]; spot.x = p.x + (r() - .5) * 160; spot.y = p.y + (r() < .5 ? -1 : 1) * (60 + r() * 60) }
       if (glade && n === FINDS - 1 && k < 40) { spot.x = glade.at.x + (r() < .5 ? -1 : 1) * (100 + r() * 60); spot.y = glade.at.y + 10 + r() * 50 }
       if (home && n === FINDS - 1 && k < 40) { spot.x = r() < .5 ? home.x - 145 - r() * 60 : home.x + HOUSE.sign + 125 + r() * 60; spot.y = home.y - 10 + r() * 60 }
@@ -173,7 +176,7 @@ export function woods(f: Field, i: number, place: Place, seed: number): Spot[] {
   const x0 = i ? f.barriers[i - 1].x : -40, x1 = i < f.barriers.length ? f.barriers[i].x : f.length + 40
   const river = (n: number) => f.barriers[n] && place.blocks[f.barriers[n].kind].as === 'river'
   const wet = (x: number) => (river(i - 1) && x < x0 + 66) || (river(i) && x > x1 - 118)
-  const sights = [place.landmark, ...place.sights].filter(t => t !== glade?.thing), n = Math.max(1, Math.round((to - from) / 1000)), marks: P[] = []
+  const sights = sightsOf(place).filter(t => t !== glade?.thing), n = Math.max(1, Math.round((to - from) / 1000)), marks: P[] = []
   const out: Spot[] = Array.from({ length: n }, (_, k) => {
     const t = sights[(i * n + k + seed) % sights.length], x = from + (to - from) * (k + .3 + .4 * r()) / n, y = edge - (isFlat(t) ? t.h * .7 : 0)
     return { x, y, parts: [{ t, h: Math.round(t.h * 1.4), v: 0, dx: 0, dy: 0 }] }
