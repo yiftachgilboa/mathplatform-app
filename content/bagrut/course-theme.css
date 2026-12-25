@@ -130,3 +130,9 @@ body :is(.welcome-copy,.session-copy,.finished) h1 { color:var(--navy); }
 .native371-table table { direction:rtl; margin-inline:auto; }
 .native371-plot { width:min(100%,380px); margin:12px auto; }
 .native371-plot svg { display:block; width:100%; font-size:12px; }
+
+.full371 { text-align:start; line-height:1.65; }
+.full371 ol { list-style:none; padding:0; margin:.8rem 0; }
+.full371 li { display:grid; grid-template-columns:2.8em minmax(0,1fr); gap:.35rem; padding:.35rem 0; }
+.full371 li bdi { font-weight:700; }
+.full371 figure { margin-inline:auto; }

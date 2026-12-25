@@ -318,7 +318,7 @@ function question(exam){
     ?iconButton('next','לסעיף הבא','data-step="'+(state.step+1)+'"',readyClass)
     :iconButton('finish','סיום השאלה','data-finish',readyClass);
   return '<article class="panel"><h3 class="exam-heading">'+(exam.random?'תרגול אקראי':exam.name+' '+exam.year)+' · '+mathText(exam.title)+'</h3>'+
-  '<div class="context">'+mathText(exam.intro)+(exam.tables?regressionTables(exam.tables)+regressionScatter(exam):'')+'<p>'+mathText(exam.note)+'</p>'+(exam.figureKey?visual371(exam.figureKey):'')+'</div>'+
+  '<div class="context">'+(exam.figureKey?fullQuestion371(exam):mathText(exam.intro))+(exam.tables?regressionTables(exam.tables)+regressionScatter(exam):'')+'<p>'+mathText(exam.note)+'</p>'+'</div>'+
   (context?'<details class="prior-sections"><summary>סעיפים קודמים</summary>'+context+'</details>':'')+'<div class="question" id="current" tabindex="-1"><h3>סעיף '+letter+'</h3><p>'+mathText(prompt)+'</p>'+(state.topic===1?vectorFigure:exam.points?geometryDiagram(exam):questionFigure?.(exam.slug,letter)??'')+'</div>'+(!solved?answerChoices():'')+
   ((state.topic===1||state.topic>=10)&&!state.quiz[state.step]&&mode===null?'<p class="muted">סעיף פתוח · אפשר לפתור במחברת.</p>':'')+hint+selected+
   '<div class="section-tools" role="group" aria-label="כלים לסעיף">'+previous+studyControls+next+'</div></article>';

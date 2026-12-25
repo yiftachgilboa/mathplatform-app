@@ -19,14 +19,14 @@ const contexts371 = {
  ],
  '2026-1':[
   'במטע 700 עצים. 12% מהם עצי שזיף, 48% עצי לימון, והיתר מתחלקים שווה בשווה בין עצי אפרסק ותפוח. בטבלה מופיע משקל הפרי שהניב עץ אחד מכל סוג בשנת 2019.',
-  'לגלגל המזל עשר גזרות שוות. שתיים מזכות ב־10 שקלים, שלוש ב־5 שקלים וחמש אינן מזכות בפרס. רינת קנתה יומן ועט ב־36 שקלים בסך הכול, ולכן קיבלה סיבוב אחד.',
-  'המשולשים שווי השוקיים ABC ו־DCE דומים ובסיסיהם מונחים על הגשר BE. אורך BC הוא 50.4 מטרים. הגובה AF לבסיס BC הוא 33.6 מטרים. אורך המיתר DE הוא 30 מטרים.',
+  'לגלגל המזל עשר גזרות שוות. שתיים מזכות ב־10 שקלים, שלוש ב־5 שקלים וחמש אינן מזכות בפרס. קנייה בסכום של 30 עד 100 שקלים מזכה בסיבוב אחד, וקנייה מעל 100 שקלים מזכה בשניים. רינת קנתה יומן ב־27 שקלים ועט ב־9, ניר קנה תיק ב־104 שקלים ואיתן קנה קלמר ב־36 שקלים.',
+  'המשולשים שווי השוקיים ABC ו־DCE דומים ובסיסיהם מונחים על הגשר BE. אורך BC הוא 50.4 מטרים. הגובה AF לבסיס BC הוא 33.6 מטרים. אורך המיתר DE הוא 30 מטרים. המיתרים AB ו־AC שווים זה לזה, וכך גם DC ו־DE.',
   'מתקן באולינג הוא טרפז ישר זווית ABCD. הבסיסים AB ו־CD מקבילים. הצלע BC והגובה AE ניצבים לרצפה CD. אורך CD הוא 118 ס״מ, אורך AD הוא 102 ס״מ והזווית ADC היא 34°.',
   'בתחילת 2017 דירתו של יותם הייתה שווה 600,000 שקלים. שוויה עולה בכל שנה ב־5% ביחס לשנה הקודמת.',
   'באולם א׳ מלצר מקבל 70 שקלים לאירוע ועוד 60 שקלים לכל שולחן. באולם ב׳ הוא מקבל 130 שקלים ועוד 45 שקלים לכל שולחן. הגרפים מתארים את השכר לפי מספר השולחנות.'
  ],
  '2025-8':[
-  'בתחילת 2013 נבדקו בעמדות הממוחשבות דרכונים של 300,000 נוסעים. מספר המשתמשים בעמדות גדל מדי שנה ב־9%.',
+  'בנמל התעופה בודקים דרכונים בשתי דרכים. מספר הנוסעים שנבדקים אצל עובדי הביטחון נשאר 300,000 בשנה, ומספר המשתמשים בעמדות הממוחשבות גדל באחוז שנתי קבוע. בתחילת 2010 השתמשו בעמדות 231,655 נוסעים. בתחילת 2013 השתוו המספרים.',
   'ברשימת ההשמעה 72 שירים בשלוש שפות בלבד. 38 שירים הם בעברית ו־20 באנגלית. ענת בוחרת באקראי שיר אחד, ולכל שיר סיכוי שווה.',
   'חזית בית העץ היא משולש שווה שוקיים ABC. קורת הרוחב DE מקבילה לבסיס BC. יחס הדמיון בין ABC ל־ADE הוא 2. אורך BC הוא 8 מטרים ואורך AD הוא 5.2 מטרים.',
   'חלון הדירה בנקודה A נמצא 12 מטרים מעל נקודה C בכביש. בסיס המנוף נמצא בנקודה B בכביש. הזרוע AB מגיעה לחלון בזווית של 68° ביחס לכביש האופקי.',
@@ -61,19 +61,23 @@ const dataTables371 = {
 const figures371 = {
  '2026-8-3':[{A:[0,0],B:[9,6.75],C:[9,0],D:[6,4.5],E:[6,0]},['ABCA','DE']],
  '2026-8-4':[{A:[2,0],B:[2,4.6],C:[0,0],D:[3.37,0]},['CBDC','BA']],
- '2026-6-3':[{A:[4,7],B:[0,0],C:[8,0],D:[4,5.5],E:[1.4,1],F:[6.6,1]},['ABCA','DEFD']],
- '2026-6-4':[{A:[0,0],B:[5.09,0],C:[5.09,3.18]},['ABCA']],
+ '2026-6-3':[{A:[4,7],B:[0,0],C:[8,0],D:[4,5.5],E:[1.4,1],F:[6.6,1],K:[4,0]},['ABCA','DEFD','AK']],
+ '2026-6-4':[{A:[0,0],B:[5.09,0],C:[5.09,3.18],D:[12,0]},['ABCA','BD','CD']],
  '2026-1-3':[{B:[0,0],A:[25.2,33.6],C:[50.4,0],D:[68.4,24],E:[86.4,0],F:[25.2,0]},['BACDEB','AF']],
  '2026-1-4':[{D:[0,0],E:[84.56,0],C:[118,0],A:[84.56,57.04],B:[118,57.04]},['DABCD','AE','AC']],
- '2025-8-3':[{A:[4,9.6],B:[0,0],C:[8,0],D:[2,4.8],E:[6,4.8]},['ABCA','DE']],
- '2025-8-4':[{C:[5,0],A:[5,12],B:[0,0]},['ABCA']],
+ '2025-8-3':[{A:[4,9.6],B:[0,0],C:[8,0],D:[2,4.8],E:[6,4.8],G:[4,4.8]},['ABCA','DE','AG']],
+ '2025-8-4':[{C:[5,0],A:[5,12],B:[0.152,0],D:[-1.848,0]},['ABCA','BD','DA']],
  '2025-6-3':[{A:[1,2.16],B:[0.1,0],C:[1.9,0],D:[1,0],E:[3,1.44],F:[2.4,0],G:[3.6,0]},['ABCA','AD','EFGE']],
  '2025-6-4':[{A:[0,0],B:[48.826,0],C:[0,69.75],D:[32.77,22.94]},['ABCA','AD']],
  '2025-1-3':[{A:[0,217],B:[140,217],C:[140,0],D:[0,0],E:[0,112],G:[84,0]},['ABCDA','BEG']],
- '2025-1-4':[{A:[0,0],E:[3.195,0],B:[3.195,2.407]},['AEBA']]
+ '2025-1-4':[{A:[0,0],E:[3.195,0],B:[3.195,2.407],C:[9.233,2.407],D:[9.233,0]},['ABCDA','BE','BD']]
 };
 // Two curves are labeled as on the printed paper. Include numeric axis ticks.
 const plots371 = {
+ '2025-8-1':['שנים מאז 2010','נוסעים',6,400000,x=>300000,x=>231655*1.09**x],
+ '2025-6-6':['כרטיסים','עלות (₪)',20,850,x=>180+25*x,x=>40*x],
+ '2025-1-6':['פרחים','עלות (₪)',32,250,x=>7.5*x,x=>40+5*x],
+ '2026-6-6':['חודשים','יתרה (₪)',12,1500,x=>1440-120*x,x=>540+60*x],
  '2026-8-6':['דירות','יתרה (₪)',16,90000,x=>9600+4600*x,x=>24000+3000*x],
  '2026-1-6':['שולחנות','שכר (₪)',10,700,x=>130+45*x,x=>70+60*x],
  '2025-6-1':['שנים מאז 2016','מכוניות',8,240000,x=>53865*1.17**x,x=>200000*.9**x]
@@ -92,4 +96,49 @@ function visual371(key){
    return '<polyline fill="none" stroke="'+(i?'#386854':'#64518b')+'" stroke-width="2.5" points="'+pts+'"/><text x="270" y="'+(y(f(xmax))+4)+'">'+(i?'II':'I')+'</text>';
  }).join('');
  return '<figure class="native371-plot"><svg viewBox="0 0 318 194" role="img" aria-label="'+ylabel+' לפי '+xlabel+'"><g direction="ltr"><path d="M48 28V154H266" stroke="currentColor" fill="none"/>'+lines+'<text x="40" y="170">0</text><text x="252" y="170">'+xmax+'</text><text x="40" y="38" text-anchor="end">'+ymax.toLocaleString('en-US')+'</text></g><text x="80" y="19" text-anchor="middle">'+ylabel+'</text><text x="196" y="189" text-anchor="middle">'+xlabel+'</text></svg></figure>';
+}
+
+function frequencyBars371(values, counts, horizontal, vertical){
+ const max=Math.max(...counts), width=210/values.length;
+ const bars=values.map((value,i)=>{
+   const x=52+(i+.5)*width,h=99*counts[i]/max;
+   return '<rect x="'+(x-11)+'" y="'+(140-h)+'" width="22" height="'+h+'" fill="#487c88"/><text x="'+x+'" y="'+(134-h)+'">'+counts[i]+'</text><text x="'+x+'" y="157">'+value+'</text>';
+ }).join('');
+ return '<figure class="native371-plot"><svg viewBox="0 0 308 185" role="img" aria-label="'+vertical+' לפי '+horizontal+'"><g text-anchor="middle"><text x="52" y="17">'+vertical+'</text><path d="M48 30V140H273" fill="none" stroke="currentColor"/>'+bars+'<text x="163" y="180">'+horizontal+'</text></g></svg></figure>';
+}
+
+function distribution371(labels, shares){
+ const colors=['#46808f','#d19a4e','#74639a','#57956a'];
+ let start=-Math.PI/2;
+ const slices=shares.map((share,i)=>{
+   const end=start+2*Math.PI*share, mid=(start+end)/2;
+   const x=a=>100+77*Math.cos(a),y=a=>92+77*Math.sin(a);
+   const slice='<path d="M100 92 L'+x(start)+' '+y(start)+' A77 77 0 '+Number(share>.5)+' 1 '+x(end)+' '+y(end)+' Z" fill="'+colors[i]+'" stroke="white"/><text x="'+(100+49*Math.cos(mid))+'" y="'+(96+49*Math.sin(mid))+'" text-anchor="middle" fill="white">'+(i+1)+'</text>';
+   start=end;return slice;
+ }).join('');
+ return '<figure class="native371-plot"><svg viewBox="0 0 200 180" style="max-height:180px" role="img" aria-label="התפלגות לפי הקבוצות שבמקרא">'+slices+'</svg><figcaption>'+labels.map((label,i)=>(i+1)+'. '+label).join(' · ')+'</figcaption></figure>';
+}
+
+function supportingVisual371(key){
+ switch(key){
+   case '2026-8-1':return frequencyBars371([2,3,5,10,15],[1,6,3,8,2],'קליעות','ילדים');
+   case '2025-1-1':return frequencyBars371([2,3,4,5,6],[5,8,7,16,4],'טיסות','עובדים');
+   case '2026-1-1':return distribution371(['שזיף','לימון','אפרסק','תפוח'],[.12,.48,.2,.2]);
+   case '2025-8-5':return distribution371(['אילת','ירושלים','תל אביב','צפת'],[.35,.2,.3,.15]);
+   case '2026-1-2':{
+     const prizes=[0,5,0,10,0,5,0,10,0,5];
+     const sectors=prizes.map((prize,i)=>{
+       const a=i*Math.PI/5-Math.PI/2,b=a+Math.PI/5,m=(a+b)/2;
+       const x=t=>100+80*Math.cos(t),y=t=>90+80*Math.sin(t);
+       return '<path d="M100 90 L'+x(a)+' '+y(a)+' A80 80 0 0 1 '+x(b)+' '+y(b)+' Z" fill="'+(prize===10?'#b9d9bf':prize===5?'#ffe0ac':'#dce9f2')+'" stroke="white"/><text x="'+(100+57*Math.cos(m))+'" y="'+(94+57*Math.sin(m))+'" text-anchor="middle">'+prize+'</text>';
+     }).join('');
+     return '<figure class="native371-plot"><svg viewBox="0 0 200 180" style="max-height:180px" role="img" aria-label="גלגל מזל עם עשר גזרות שוות">'+sectors+'</svg><figcaption>הסכום בכל גזרה מוצג בשקלים</figcaption></figure>';
+   }
+   default:return '';
+ }
+}
+
+function fullQuestion371(exam){
+ const parts=exam.sections.map(([letter,prompt])=>'<li><bdi>'+letter+'</bdi><span>'+mathText(prompt)+'</span></li>').join('');
+ return '<div class="full371"><p>'+mathText(exam.intro)+'</p>'+visual371(exam.figureKey)+supportingVisual371(exam.figureKey)+'<ol aria-label="סעיפי השאלה">'+parts+'</ol></div>';
 }
