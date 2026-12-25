@@ -71,6 +71,22 @@ export async function foundOn(childId: string, day: string): Promise<string[]> {
   return (data ?? []).map(r => r.ref.split(':').slice(2, -1).join(':'))
 }
 
+/**
+ * קסם שנלמד במקדש של העולמות (ה14). שורה של 0 מטבעות באותו פנקס: יש בו כבר מזהה לכל ילד שלא נרשם פעמיים, ולכן לא צריך טבלה חדשה.
+ * false = לא נשמר
+ */
+export async function rememberSpell(childId: string, spell: string): Promise<boolean> {
+  const { error } = await adminClient().rpc('award_coins', { p_child: childId, p_amount: 0, p_ref: `spell:${spell}`, p_boxes: 0 })
+  if (error) console.error('[shop] spell', error.message)
+  return !error
+}
+/** הקסמים שהילד למד, גם במכשיר אחר, לפי הסדר שנלמדו */
+export async function learnedSpells(childId: string): Promise<string[]> {
+  const { data, error } = await adminClient().from('coin_ledger').select('ref').eq('child_id', childId).like('ref', 'spell:%').order('created_at')
+  if (error) console.error('[shop] spells', error.message)
+  return (data ?? []).map(r => r.ref.slice('spell:'.length))
+}
+
 async function pay(childId: string, first: number, again: number, base: string, perDay: number, boxes = 0): Promise<number | null> {
   try {
     if (await award(childId, first, base, boxes)) return first

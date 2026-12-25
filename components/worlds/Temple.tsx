@@ -1,23 +1,28 @@
 'use client'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { fill } from '@/lib/course/content'
 import makeTemple from '@/public/practices/kidodo-temple.js'
 import { TILT } from '@/components/course/mapBuildings'
 import { speak } from '@/lib/course/speak'
 import type { Look } from '@/lib/shop/config'
 import { WORLD_UI } from '@/lib/worlds/content'
+import { lessonFor, type Lesson, type Spells } from '@/lib/worlds/spells'
 import { frameOf } from './areaArt'
+import SpellBook, { nameOf } from './SpellBook'
+import { SpellIcon, spellKit, spellOf } from './spellArt'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
 
-/** המידות של החדר. door = הפתח שנכנסים ויוצאים בו, kid ו-wizard = איפה הם עומדים. האוויר שביניהם, מעל הרצפה, פנוי לספר הקסמים (ה14) */
+/** המידות של החדר. door = הפתח שנכנסים ויוצאים בו, kid ו-wizard = איפה הם עומדים. far = לאן הילד מתרחק כשהוא מטיל קסם, כדי שהמגן של הקוסם לא יכסה אותו */
 function roomOf(W: number, H: number) {
   const narrow = W < 560, short = H < 480, gy = H - Math.max(20, H * .07), fy = gy - Math.max(14, H * .045), ch = Math.max(46, Math.min(104, H * .125))
   const tall = Math.max(84, Math.min(210, H * .3, W * .29)), cw = Math.max(narrow ? 30 : 40, Math.min(W * .1, H * .14)), cl = cw * .2, colR = cl + cw * .66
   const ft = narrow || short ? 13 : 20, lt = narrow || short ? 18 : 30, ts = Math.max(20, Math.min(46, H * .055)), dw = tall * 1.02 + ft * 2, rows = Math.max(1, Math.round((tall * 1.5 + lt) / ch))
   const dc = Math.max(colR + dw / 2 + ts * .5 + 8, W * .26), x0 = dc - dw / 2, x1 = dc + dw / 2, y0 = fy - rows * ch, ov = Math.min(ts, x0 - colR)
   const wizard = { x: Math.min(W - tall * .5 - 8, W * .76), y: gy, h: tall * 1.16 }, kid = { x: Math.max(dc + dw * .5 + tall * .12, W * .46), y: gy, h: tall }
+  const far = Math.max(tall * .42, Math.min(kid.x, wizard.x - tall * 1.75))
   const statue = W > 1100 ? { x: W * .93, h: Math.min(H * .17, ch * 1.45) } : null
-  return { W, H, narrow, short, gy, fy, cw, cl, ft, lt, ts, statue, kid, wizard, tx: wizard.x, podW: tall * .9, towerY: gy - tall * 1.4,
+  return { W, H, narrow, short, gy, fy, cw, cl, ft, lt, ts, statue, kid, far, wizard, tx: wizard.x, podW: tall * .9, towerY: gy - tall * 1.4,
     door: { x0, x1, y0, y1: fy }, slab: { x0: x0 + ft, x1: x1 - ft, y0: y0 + lt, y1: fy }, shelf: { x0: x0 - ov, x1: x1 + ts, y0, y1: y0 + lt } }
 }
 
@@ -27,16 +32,22 @@ function bubbleAt(W: number, x: number, short: boolean) {
   return { left, width, '--tail': `${x - left}px` }
 }
 
-const WALK = 1000
+const WALK = 1000, STEP = 450
+const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)]
+/** התנוחה של דמות עכשיו. null = עומדת ומסתכלת */
+type Act = { pose?: string; expression?: string } | null
 export type TempleHandle = { close: () => void }
 
 /**
- * בתוך המקדש (ה13): אותו מקדש של החזרה הקצרה (kidodo-temple.js), בלי הדלת עם התרגילים. הקוסם מקבל את הילד במשפט אחד.
- * עומד במקום הטיול, כמו חנות של בית. יוצאים דרך הפתח, באיקס או ב-Escape. onLeave נקרא פעם אחת, והביקור מנוצל רק אז.
+ * בתוך המקדש (ה13): אותו מקדש של החזרה הקצרה (kidodo-temple.js), בלי הדלת עם התרגילים.
+ * הקוסם אומר משפט, ואז נפתח ספר הקסמים (ה14): הילד בוחר קסם, מטיל אותו על המגן של הקוסם, ומשם הקסם נמצא בקרב.
+ * עומד במקום הטיול, כמו חנות של בית. יוצאים דרך הפתח, באיקס או ב-Escape. onLeave נקרא פעם אחת.
+ * onLearned נקרא ברגע הבחירה, ורק הוא מנצל את הביקור: מי שיצא בלי לבחור יכול לחזור.
  */
-export default function Temple({ LP, look, ref, onLeave }: { LP: any; look: Look; ref?: React.Ref<TempleHandle>; onLeave: () => void }) {
+export default function Temple({ LP, look, spells, ref, onLearned, onLeave }: { LP: any; look: Look; spells: Spells; ref?: React.Ref<TempleHandle>; onLearned: (kind: Lesson, id: string) => void; onLeave: () => void }) {
   const box = useRef<HTMLDivElement>(null), kidEl = useRef<HTMLDivElement>(null), left = useRef(false)
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
+  const opened = useRef(false), [away, setAway] = useState(false)
   const [seed] = useState(() => Math.floor(Math.random() * 1e9))
   useLayoutEffect(() => {
     const el = box.current!, ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
@@ -73,47 +84,104 @@ export default function Temple({ LP, look, ref, onLeave }: { LP: any; look: Look
   }, [leave])
 
   // ---- הילד נכנס מהפתח, הקוסם מדבר, ובלחיצה על הפתח הילד חוזר אליו ויוצא ----
-  const [said, setSaid] = useState(false)
-  const act = useRef({ walk: 1, talk: 0 }), intro = useRef(0), going = useRef(false)
+  const [said, setSaid] = useState(''), [open, setOpen] = useState(false), [got, setGot] = useState<{ id: string; gold: boolean } | null>(null), [busy, setBusy] = useState(false)
+  // השיעור נקבע בכניסה: אחרי הבחירה spells כבר כולל את הקסם החדש
+  const [lesson] = useState(() => lessonFor(spells)), [mine] = useState(spells)
+  const act = useRef<{ walk: number; talk: number; kid: Act; wizard: Act }>({ walk: 1, talk: 0, kid: null, wizard: null }), intro = useRef(0), going = useRef(false)
+  const hush = useRef<(() => void) | null>(null), clocks = useRef(new Set<number>()), alive = useRef(true)
+  const say = useCallback((text: string, then?: () => void) => {
+    setSaid(text); act.current.talk = performance.now() + 3200
+    hush.current?.()
+    hush.current = localStorage.getItem('kidodo-guide-muted') === '1' ? null : speak(text, () => then?.())
+    // בלי קול, או קול שלא מודיע על הסוף: ממשיכים לבד
+    if (then) { const t = window.setTimeout(then, hush.current ? 6500 : 2800); clocks.current.add(t) }
+  }, [])
+  useEffect(() => { const c = clocks.current; alive.current = true; return () => { alive.current = false; c.forEach(clearTimeout); hush.current?.() } }, [])
   const stroll = useCallback((out: boolean, done: () => void) => {
-    const el = kidEl.current!, r = roomOf(box.current!.clientWidth, box.current!.clientHeight), dx = (r.slab.x0 + r.slab.x1) / 2 - r.kid.x, at = { transform: `translate(${dx}px,${r.fy - r.gy}px) scale(.86)`, opacity: .2 }, near = { transform: 'none', opacity: 1 }
+    const el = kidEl.current!, r = roomOf(box.current!.clientWidth, box.current!.clientHeight), dx = (r.slab.x0 + r.slab.x1) / 2 - el.offsetLeft, at = { transform: `translate(${dx}px,${r.fy - r.gy}px) scale(.86)`, opacity: .2 }, near = { transform: 'none', opacity: 1 }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { act.current.walk = 0; done(); return 0 }
     act.current.walk = out ? -1 : 1
     el.animate(out ? [near, at] : [at, near], { duration: WALK, easing: 'ease-in-out', fill: out ? 'forwards' : 'none' })
     return window.setTimeout(() => { act.current.walk = 0; done() }, WALK)
   }, [])
+  const openBook = useCallback(() => {
+    if (going.current || opened.current) return
+    opened.current = true
+    setSaid(''); setOpen(true); act.current.talk = performance.now() + 1800
+    hush.current?.()
+    hush.current = localStorage.getItem('kidodo-guide-muted') === '1' ? null : speak(WORLD_UI.pickSpell[lesson.kind], () => {})
+  }, [lesson])
   const ready = !!room
   useEffect(() => {
-    if (!ready) return
-    let hush: (() => void) | null = null
-    const t = intro.current = stroll(false, () => {
-      setSaid(true); act.current.talk = performance.now() + 3200
-      if (localStorage.getItem('kidodo-guide-muted') !== '1') hush = speak(WORLD_UI.wizard, () => {})
-    })
-    return () => { clearTimeout(t); hush?.() }
-  }, [ready, stroll])
+    if (!ready || opened.current) return
+    const t = intro.current = stroll(false, () => say(pick(WORLD_UI.wizard), openBook))
+    return () => clearTimeout(t)
+  }, [ready, stroll, say, openBook])
   const wizard = useCallback((p: any) => LP.character('wizard', p), [LP]), kid = useCallback((p: any) => LP.hero(look, { size: 100, ...p }), [LP, look])
-  const goOut = () => { if (going.current) return; going.current = true; clearTimeout(intro.current); stroll(true, leave) }
+  const goOut = () => { if (going.current) return; going.current = true; clearTimeout(intro.current); setOpen(false); stroll(true, leave) }
+
+  // ---- הקסם: אותו מנוע ואותו ציור כמו בקרב (kidodo-spells.js), והקוסם עוצר אותו במגן ----
+  const front = useRef<HTMLCanvasElement>(null), back = useRef<HTMLCanvasElement>(null), kit = spellKit(LP)
+  useEffect(() => (ready ? kit.FX.mount(front.current, back.current, () => [box.current!.clientWidth, box.current!.clientHeight]) : undefined), [kit, ready])
+  const cast = async (id: string, gold: boolean) => {
+    const wait = (ms: number) => new Promise(r => { clocks.current.add(window.setTimeout(r, ms)) }), a = act.current
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    setBusy(true)
+    const o = spellOf(LP, look, id, gold), E = kit.ENG[o.eng]
+    await Promise.race([kit.warm([o]), wait(900)])
+    a.walk = kidEl.current!.offsetLeft > roomOf(box.current!.clientWidth, box.current!.clientHeight).far + 4 ? -2 : 0
+    setAway(true)
+    await wait(STEP); a.walk = 0
+    const r = roomOf(box.current!.clientWidth, box.current!.clientHeight), s = r.kid.h * 1.1, body = (x: number, dir: number) => ({ s, dir, x, floor: r.gy, hand: [x + dir * s * .5, r.gy - s * .4], over: [x, r.gy - s * 1.05], mid: [x, r.gy - s * .45], top: [x, r.gy - s], foot: [x + dir * s * .3, r.gy] })
+    const from = body(r.far, 1), to = body(r.wizard.x, -1), eyes = () => [.13, .27].map(k => [from.x + s * k, r.gy - s * .66])
+    a.kid = { pose: o.pre || E.pre, expression: 'happy' }; a.wizard = { pose: 'stand', expression: 'surprised' }
+    kit.gather(o, from, eyes, () => null)
+    await wait(550)
+    a.kid = { pose: o.cast || kit.val(E.cast, o), expression: 'joy' }
+    const hit = kit.hitOf(o, 'dome'), early = Math.max(0, kit.firstOf(o, 'dome') - 450)
+    const flown = kit.cast(o, { hand: from.hand, over: from.over, eyes, foot: from.foot, edge: kit.SHIELD_R.dome * s, shield: 'dome', mid: to.mid, top: to.top, feet: [to.x, r.gy], floor: r.gy, s, dir: 1, move() {}, shake() {} })
+    await wait(early)
+    a.wizard = { pose: 'push', expression: 'happy' }
+    kit.shield('dome', to, hit - early + 850)
+    await wait(hit - early + 350)
+    a.kid = { pose: 'cheer', expression: 'joy' }; a.wizard = { expression: 'joy' }
+    await Promise.all([flown, wait(900)])
+    a.kid = a.wizard = null
+    setAway(false); a.walk = 1
+    await wait(STEP); a.walk = 0
+    setBusy(false)
+  }
+  const choose = (id: string) => {
+    if (got || going.current) return
+    const { kind } = lesson, gold = kind !== 'new'
+    setOpen(false); setGot({ id, gold }); onLearned(kind, id)
+    hush.current?.(); box.current!.focus({ preventScroll: true })
+    cast(id, gold).then(() => { if (alive.current && !going.current) say(fill(pick(WORLD_UI.learned[kind]), { name: nameOf(id, false) })) })
+  }
 
   return (
-    <div ref={box} className="t-room" role="dialog" aria-label={WORLD_UI.temple} tabIndex={-1} dir="rtl">
+    <div ref={box} className="t-room" role="dialog" aria-label={WORLD_UI.temple} tabIndex={-1} dir="rtl" onClick={() => { if (said && !got) openBook() }}>
       {room && (
         <>
           <svg className="t-wall" viewBox={`0 0 ${room.W} ${room.H}`} aria-hidden dangerouslySetInnerHTML={drawn!.html} />
-          <button type="button" className="t-out" aria-label={WORLD_UI.leaveTemple} title={WORLD_UI.leaveTemple} onClick={goOut}
+          <button type="button" className="t-out" aria-label={WORLD_UI.leaveTemple} title={WORLD_UI.leaveTemple} onClick={e => { e.stopPropagation(); goOut() }}
             style={{ left: room.slab.x0, top: room.slab.y0, width: room.slab.x1 - room.slab.x0, height: room.slab.y1 - room.slab.y0 }} />
-          <Figure LP={LP} at={room.wizard} make={wizard} input={now => ({ look: [-.7, .1], idle: true, rot: -.3, talking: now < act.current.talk })} />
-          <div ref={kidEl} className="t-kid" style={{ left: room.kid.x, top: room.kid.y }}>
+          <canvas ref={back} className="t-fx" />
+          <Figure LP={LP} at={room.wizard} make={wizard} input={now => { const { wizard } = act.current; return { look: [-.7, .1], idle: !wizard, rot: wizard ? -.6 : -.3, talking: now < act.current.talk, snap: !!wizard, ...wizard } }} />
+          <div ref={kidEl} className="t-kid" style={{ left: away ? room.far : room.kid.x, top: room.kid.y }}>
             <Figure LP={LP} at={{ x: 0, y: 0, h: room.kid.h }} make={kid}
-              input={() => { const { walk } = act.current; return walk ? { pose: 'walk', rot: walk > 0 ? .9 : -2.4 } : { look: [.8, -.3], idle: true, rot: .35 } }} />
+              input={() => { const { walk, kid } = act.current; return walk ? { pose: 'walk', rot: walk > 0 ? .9 : walk < -1 ? -.9 : -2.4 } : kid ? { ...kid, look: [.7, 0], rot: .6, snap: true } : { look: [.8, -.3], idle: true, rot: .35 } }} />
           </div>
-          {said && <p className="t-say" style={{ ...bubbleAt(room.W, room.wizard.x, room.short), bottom: room.H - room.gy + room.wizard.h * 1.12 } as React.CSSProperties}>{WORLD_UI.wizard}</p>}
+          <canvas ref={front} className="t-fx" />
+          {got && !busy && <button type="button" className="press t-again" aria-label={WORLD_UI.castAgain} title={WORLD_UI.castAgain} onClick={() => cast(got.id, got.gold)} style={room.narrow || room.short ? { left: room.kid.x - room.kid.h * .45 - 34, top: room.gy - room.kid.h * .12 } : { left: room.kid.x, top: room.gy - room.kid.h * 1.16 }}><SpellIcon LP={LP} look={look} id={got.id} gold={got.gold} px={56} /></button>}
+          {open && <div className="t-air" data-short={room.short || undefined} data-narrow={room.narrow || undefined} data-low={(room.narrow && room.H < 500 && room.H >= room.W) || undefined} data-side={(room.narrow && room.H < room.W) || undefined} style={room.short ? undefined : { height: room.gy - room.wizard.h * 1.04 }}><SpellBook LP={LP} look={look} spells={mine} kind={lesson.kind} ids={lesson.ids} onPick={choose} /></div>}
+          {said && <p className="t-say" style={{ ...bubbleAt(room.W, room.wizard.x, room.short), bottom: room.H - room.gy + room.wizard.h * 1.12 } as React.CSSProperties}>{said}</p>}
         </>
       )}
-      <button type="button" className="press s-close t-close" aria-label={WORLD_UI.leaveTemple} title={WORLD_UI.leaveTemple} onClick={leave}>
+      <button type="button" className="press s-close t-close" aria-label={WORLD_UI.leaveTemple} title={WORLD_UI.leaveTemple} onClick={e => { e.stopPropagation(); leave() }}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
-      <p className="sr-only" aria-live="polite">{said && WORLD_UI.wizard}</p>
+      <p className="sr-only" aria-live="polite">{said}</p>
     </div>
   )
 }

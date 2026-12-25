@@ -18,3 +18,8 @@
 .g-sign>div{display:flex;justify-content:center;padding:32px 24px 72px}
 .g-sign .w-sign{position:relative;width:170px}
 .g-houses .g-card .a-magic{left:20px;top:20px}
+.g-spells{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}
+.g-spells .g-card{margin:0}
+.g-spells .g-card>div{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 12px 0}
+.g-spells canvas{width:92px;height:92px}
+.g-spells canvas:nth-child(2){width:44px;height:44px}

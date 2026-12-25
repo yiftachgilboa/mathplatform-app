@@ -6,6 +6,8 @@ import { LEVELS, WORLD_UI, hasDuel, topStars, type Answer, type Area, type Best,
 import type { Place } from '@/lib/worlds/places'
 import { TEMPLE, TEMPLE_ID, finds, openLand, viewFor, type Spot } from '@/lib/worlds/land'
 import { FILL, useMagic } from '@/lib/worlds/magic'
+import { useSpells } from '@/lib/worlds/mySpells'
+import { spellQuery } from '@/lib/worlds/spells'
 import { markSearched, searchedToday } from '@/lib/worlds/searched'
 import { dayAt, treasure, type Prize } from '@/lib/worlds/treasure'
 import { before, carry, guardAt, meetAt, roadOf, route, settle, solids, stretchAt, walk, type Barrier, type Field, type House, type P, type Site } from '@/lib/worlds/field'
@@ -118,6 +120,8 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
   const counter = useRef<ShopHandle>(null), bought = useRef(false), leaving = useRef(false), houseEls = useRef(new Map<string, HTMLButtonElement>())
   /** מד הקסם (ה13). held = מה שהמד מראה עד שהניצוצות של הקרב מגיעים אליו */
   const { magic, onSolved, onVisited } = useMagic(childId), [held, setHeld] = useState<number | null>(null), meter = useRef<HTMLDivElement>(null)
+  /** הקסמים שנלמדו במקדש (ה14): איתם הילד נלחם */
+  const { spells, onLearned } = useSpells(childId)
   /** השאלות שכבר נספרו בקרב הזה, ואיזו קבוצת ניצוצות באוויר */
   const asked = useRef(new Set<string>()), flight = useRef(0)
   /** הקטע שהמקדש עומד בו. ה-ref נשאר גם כשהסצנה נבנית מחדש. visit = הילד בתוך המקדש */
@@ -138,7 +142,7 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
 
   // הקרב הוא צעד בהיסטוריה של הדפדפן, ולכן ״חזרה״ של הטלפון סוגרת אותו ולא את האזור. כל יציאה עוברת בו
   // הרמה נבחרת בתחילת הקרב, ולכן הוא מקבל את השיא ואת המטבעות של שלוש הרמות
-  const duelSrc = (s: Station) => `/practices/wordduel.html?${new URLSearchParams({ childId, topicId: s.id, foe: s.character, bg: place.arena, best: LEVELS.map(l => best[s.id]?.[l - 1] ?? 0).join(), coins: LEVELS.map(duelCoins).join(), courseStage: '3' })}`
+  const duelSrc = (s: Station) => `/practices/wordduel.html?${new URLSearchParams({ childId, topicId: s.id, foe: s.character, bg: place.arena, best: LEVELS.map(l => best[s.id]?.[l - 1] ?? 0).join(), coins: LEVELS.map(duelCoins).join(), courseStage: '3', ...spellQuery(spells) })}`
   /** הילד הגיע לדמות: ישר לבחירת הרמה. תחנה שעוד אין לה שאלות פותחת את המעבר במשפט אחד */
   const onMeet = (id: string) => {
     const s = stations.find(s => s.id === id)!
@@ -564,9 +568,9 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
   }), [])
 
   // כל יציאה מהחנות ומהמקדש עוברת ב״חזרה״ של הדפדפן. מי שלחץ ״חזרה״ בעצמו: המקום נסגר כאילו לחץ על ה-X.
-  // הביקור במקדש מנוצל כאן, ביציאה, ולכן טעינה מחדש באמצע לא מפסידה אותו
+  // הביקור במקדש מנוצל כשבוחרים קסם. מי שיצא בלי לבחור: המקדש נשאר עומד ומחכה לו
   const inside: Site | null = house ?? visit
-  const depart = (id: string) => { leaving.current = true; act.current?.outside(id); if (id === TEMPLE_ID) onVisited() }
+  const depart = (id: string) => { leaving.current = true; act.current?.outside(id) }
   const leaveHouse = () => { if (!leaving.current) { depart(inside!.id); window.history.back() } }
   useEffect(() => {
     if (!inside) return
@@ -578,7 +582,7 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [inside])   // eslint-disable-line react-hooks/exhaustive-deps -- depart רק קורא refs ו-onVisited קבוע
+  }, [inside])
 
   /** חזרו מהקרב: ניצוצות עפים מהילד למד, והוא עולה כשהם מגיעים */
   const gain = () => {
@@ -625,7 +629,7 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
 
   // ליד דמות: הקרב שלה מתחיל לרדת ברקע
   const beside = stations.find(s => s.id === near), ahead = beside && hasDuel(beside) ? duelSrc(beside) : null
-  useEffect(() => { if (ahead) prefetch([ahead, ...PRACTICE_ASSETS]) }, [ahead])
+  useEffect(() => { if (ahead) prefetch([ahead, ...PRACTICE_ASSETS, '/practices/kidodo-spells.js']) }, [ahead])
 
   return (
     <>
@@ -680,7 +684,7 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
         onAnswer={(ok, id) => { if (ok && id && !asked.current.has(id)) { asked.current.add(id); onSolved() } }}
         onStarted={() => { asked.current.clear(); if (!passed.includes(duel.id)) { gaveUp.current = true; onSkipped(duel.id) } }}
         onComplete={(_passed, r) => { fought.current = true; return onPlayed(duel.id, r!.level!, r!.asked) }} onNext={leaveDuel} onExit={leaveDuel} />}
-      {visit && LP && <Temple ref={room} LP={LP} look={look} onLeave={leaveHouse} />}
+      {visit && LP && <Temple ref={room} LP={LP} look={look} spells={spells} onLearned={(kind, id) => { onLearned(kind, id); onVisited() }} onLeave={leaveHouse} />}
       {house && <Shop ref={counter} shop={shop} only={house.slot} onClose={leaveHouse} onAction={a => { if (a.action === 'decide' && a.take) bought.current = true; return onShop(a) }} />}
     </>
   )

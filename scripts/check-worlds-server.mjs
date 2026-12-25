@@ -177,6 +177,18 @@ try {
   ok('תקלה בתשלום: הדפדפן יודע לשלוח שוב', (await find('a', of('coin', 2))).status, 503)
   await db.exec('ALTER TABLE hidden RENAME TO coin_ledger')
   ok('והשליחה הבאה משולמת', await find('a', of('coin', 2)), { status: 200, paid: 1, coins: 13 })
+
+  console.log('\nקסמים מהמקדש: נשמרים בלי הטבלאות של העולמות, ובלי מטבעות')
+  const spell = (who, learned, kid = KID.a) => post(who, '/api/worlds/spell', { childId: kid, learned })
+  ok('שלושה קסמים', await spell('a', ['storm', 'comet', 'gold:storm']), { status: 200, saved: 3 })
+  ok('שוב, ועם מזהים מומצאים באמצע', await spell('a', ['storm', 'nope', { id: 'arc' }, 'gold:', 'blocks']), { status: 200, saved: 2 })
+  ok('אין שום קסם אמיתי', [await spell('a', ['nope']), await spell('a', 'storm'), await spell('a', undefined)].map(x => x.status), [400, 400, 400])
+  ok('ילד של הורה אחר, לא מחובר', [(await spell('b', ['storm'])).status, (await spell(null, ['storm'])).status], [403, 401])
+  ok('שורה אחת לכל קסם, והמטבעות לא זזו', [await one(`SELECT count(*)::int FROM coin_ledger WHERE ref LIKE 'spell:%' AND amount = 0 AND boxes = 0`), await coinsOf(KID.a)], [4, 13])
+  ok('העמוד יודע מה נלמד, לפי הסדר', (await page('a', '/worlds/2')).html.match(/\\"learned\\":\[([^\]]*)\]/)?.[1].replace(/\\"/g, ''), 'storm,comet,gold:storm,blocks')
+  await db.exec('ALTER TABLE coin_ledger RENAME TO hidden')
+  ok('תקלה בשמירה: הדפדפן יודע לשלוח שוב', (await spell('a', ['arc'])).status, 503)
+  await db.exec('ALTER TABLE hidden RENAME TO coin_ledger')
   await db.query('DELETE FROM coin_ledger'); await db.query('UPDATE children SET coins = 0')
 
   await migrate('old')

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { SHOP, duelCoins } from '@/lib/shop/config'
 import { forgetMagic } from './magic'
 import { forgetSearched } from './searched'
+import { forgetSpells } from './mySpells'
 import { WORTH, type Prize } from './treasure'
 import { afterPlay, afterSkip, fromLevels, type Answer, type Level, type Progress } from './content'
 
@@ -18,7 +19,7 @@ const load = ({ stars, ...p }: Partial<typeof EMPTY> & { stars?: Record<string, 
 function read() {
   const url = new URL(location.href)
   if (url.searchParams.has('reset')) {
-    localStorage.removeItem(KEY); forgetSearched(TEST_CHILD); forgetMagic(TEST_CHILD)
+    localStorage.removeItem(KEY); forgetSearched(TEST_CHILD); forgetMagic(TEST_CHILD); forgetSpells(TEST_CHILD)
     url.searchParams.delete('reset')
     history.replaceState(null, '', url)
   }

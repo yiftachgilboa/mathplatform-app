@@ -1,3 +1,18 @@
 {
- "fill": 1
+ "fill": 1,
+ "offer": 3,
+ "spells": [
+  { "id": "magic", "name": "כדור הקסם" },
+  { "id": "storm", "name": "ענן הברקים" },
+  { "id": "blocks", "name": "גשם קוביות" },
+  { "id": "comet", "name": "כוכב אש" },
+  { "id": "arc", "name": "קשת הצבעים" },
+  { "id": "flowers", "name": "מטח פרחים" },
+  { "id": "bubble", "name": "בועה ענקית" },
+  { "id": "crystals", "name": "גבישי האדמה" },
+  { "id": "colors", "name": "מערבולת צבעים" },
+  { "id": "paint", "name": "מטח צבע" },
+  { "id": "cube", "name": "הקובייה שחוזרת" },
+  { "id": "eyes", "name": "מבט הקסם" }
+ ]
 }

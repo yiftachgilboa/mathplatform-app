@@ -106,11 +106,64 @@ body>.a-prize{translate:none}
 .t-wall{position:absolute;inset:0;width:100%;height:100%;display:block}
 .course .t-out{position:absolute;padding:0;border:0;background:none;cursor:pointer}
 .t-out:focus-visible{outline:3px solid var(--primary);outline-offset:-6px}
-.t-kid{position:absolute;width:0;height:0}
+.t-kid{position:absolute;width:0;height:0;transition:left .45s ease-in-out}
+.t-fx{position:absolute;left:0;top:0;pointer-events:none}
 .t-fig{position:absolute;pointer-events:none}
 .t-say{position:absolute;margin:0;text-wrap:balance;box-sizing:border-box;padding:12px 18px;border-radius:22px;background:#fff;color:var(--ink);font-size:20px;line-height:1.35;text-align:center;animation:fadeIn .3s}
 .t-say::after{content:'';position:absolute;left:calc(var(--tail) - 9px);top:calc(100% - 1px);border:9px solid transparent;border-top:12px solid #fff;border-bottom:0}
 .t-close{position:absolute;top:12px;right:12px}
+/* ספר הקסמים (SpellBook.tsx): כריכה סגולה, שני עמודים וקפל ביניהם. בטלפון עמוד מתחת לעמוד */
+.t-air{position:absolute;inset:0 0 auto;padding:12px;display:grid;place-items:center;pointer-events:none}
+.t-air[data-narrow]{padding-top:66px}
+.t-air[data-short]{bottom:0}
+.t-book{--lp-c:20px;pointer-events:auto;display:flex;max-width:100%;padding:10px 10px 14px;background:#7656B4;outline:0;transform-origin:62% 100%;animation:tBook .4s ease-out;
+  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
+@keyframes tBook{from{transform:scaleX(.08);opacity:0}}
+.t-page{padding:12px 16px 14px;background:var(--lp-cream);box-shadow:inset 0 -5px 0 var(--lp-stone)}
+.t-pick{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+.t-mine{clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px),0 14px);border-right:6px solid var(--lp-stone)}
+.t-page :is(h2,h3){margin:0 0 10px;font-size:21px;font-weight:500;line-height:1.2;text-align:center;color:var(--ink)}
+.t-page h3{font-size:17px;color:var(--ink-soft)}
+.t-cards{display:flex;justify-content:center;gap:10px}
+.course .t-spell{--lp-c:14px;width:124px;padding:8px 6px 14px;border:0;background:#FFFEFA;box-shadow:inset 0 -5px 0 var(--lp-stone);color:var(--ink);font:inherit;font-size:17px;font-weight:500;line-height:1.2;
+  display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;text-wrap:balance;
+  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
+.t-spell:is(:hover,:focus-visible){background:#E9DFFF}
+.t-spell:focus-visible{box-shadow:inset 0 -5px 0 var(--primary)}
+.t-spell .t-icon{width:92px;height:92px}
+.t-spell span{min-height:2.4em;display:grid;place-items:center}
+.t-icon{display:block}
+.t-mine ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,44px);gap:6px}
+.t-mine li{height:44px;display:grid;place-items:center}
+.t-mine li .t-icon{width:44px;height:44px}
+.t-mine li:empty{background:var(--lp-stone);opacity:.55;clip-path:polygon(50% 18%,78% 34%,78% 66%,50% 82%,22% 66%,22% 34%)}
+.t-air[data-narrow] .t-book{flex-direction:column;width:100%;max-width:420px;padding:8px 8px 12px}
+.t-air[data-narrow] .t-page{padding:10px 8px 12px}
+.t-air[data-narrow] .t-pick{clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%,0 14px)}
+.t-air[data-narrow] .t-mine{clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px));border-right:0;border-top:5px solid var(--lp-stone);padding-top:6px}
+.t-air[data-narrow] h2{font-size:19px;margin-bottom:6px}
+.t-air[data-narrow] h3{display:none}
+.t-air[data-narrow] .t-cards{gap:6px}
+.t-air[data-narrow] .t-spell{flex:1;width:auto;max-width:128px;font-size:15px;padding:4px 2px 11px;gap:0}
+.t-air[data-narrow] .t-spell .t-icon{width:72px;height:72px}
+.t-air[data-narrow] .t-mine ul{grid-template-columns:repeat(6,34px);gap:2px 10px;justify-content:center}
+.t-air[data-narrow] .t-mine :is(li,li .t-icon){height:32px}
+.t-air[data-narrow] .t-mine li .t-icon{width:32px}
+/* חדר נמוך בטלפון: ספר נמוך יותר, כדי שהפנים של הילד והקוסם יישארו מעליו או מתחתיו */
+.t-air[data-low]{align-items:start}
+.t-air[data-low] .t-spell .t-icon{width:60px;height:60px}
+.t-air[data-low] .t-mine :is(li,li .t-icon){height:26px}
+/* טלפון לרוחב: שני העמודים זה ליד זה, משמאל לכפתור היציאה */
+.t-air[data-side]{padding:8px 68px 8px 8px}
+.t-air[data-side] .t-book{flex-direction:row;width:auto;max-width:100%}
+.t-air[data-side] .t-pick{flex:1;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+.t-air[data-side] .t-mine{clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px),0 14px);border-top:0;border-right:5px solid var(--lp-stone);display:grid;place-items:center}
+.t-air[data-side] .t-mine ul{grid-template-columns:repeat(2,26px);gap:3px 8px}
+.t-air[data-side] .t-mine :is(li,li .t-icon){height:22px}
+.t-air[data-side] .t-mine li .t-icon{width:26px}
+/* להטיל שוב את הקסם שנלמד, מעל הראש של הילד */
+.course .t-again{position:absolute;width:60px;height:60px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(23,111,190,.22);display:grid;place-items:center;cursor:pointer;translate:-50% -100%;animation:fadeIn .3s}
+.t-again .t-icon{width:50px;height:50px}
 
 /* לאן הולכים: טבעת קצרה במקום שנגעו בו */
 .a-mark{position:absolute;width:44px;height:16px;margin:-8px 0 0 -22px;border:3px solid #fff;border-radius:50%;opacity:0;pointer-events:none}
@@ -127,4 +180,4 @@ body>.a-prize{translate:none}
   .a-guard[data-near] .a-no{display:none}
   .a-guard[data-near] .a-name{display:block}
 }
-@media (prefers-reduced-motion:reduce){.a-say,.a-mark.on,.a-prize,.a-house:hover .a-tag,.a-flow svg,.a-orb,.course .a-orbbtn{animation:none}.a-flow>div{transition:none}.a-sign,.a-door{transition:none}}
+@media (prefers-reduced-motion:reduce){.a-say,.a-mark.on,.a-prize,.a-house:hover .a-tag,.a-flow svg,.a-orb,.course .a-orbbtn,.t-book,.course .t-again{animation:none}.t-kid{transition:none}.a-flow>div{transition:none}.a-sign,.a-door{transition:none}}

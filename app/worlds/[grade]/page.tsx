@@ -3,9 +3,10 @@ import { notFound, redirect } from 'next/navigation'
 import { CHILD_COOKIE, currentUser } from '@/lib/course/admin'
 import { hasProductAccess } from '@/lib/product-access'
 import { loginHref } from '@/lib/safe-next'
-import { foundOn, loadShop } from '@/lib/shop/wallet'
+import { foundOn, learnedSpells, loadShop } from '@/lib/shop/wallet'
 import { getWorld } from '@/lib/worlds/content'
 import { learners, loadProgress } from '@/lib/worlds/server'
+import { cleanLearned } from '@/lib/worlds/spells'
 import { dayAt } from '@/lib/worlds/treasure'
 import WorldClient from './WorldClient'
 
@@ -28,9 +29,9 @@ export default async function WorldPage({ params, searchParams }: {
   const child = mine.find(c => c.id === wanted) ?? (asked == null && mine.length === 1 ? mine[0] : null)
   if (!child) redirect('/select-child')
 
-  const [progress, shop, found] = await Promise.all([loadProgress(child.id), loadShop(child.id), foundOn(child.id, dayAt())])
+  const [progress, shop, found, learned] = await Promise.all([loadProgress(child.id), loadShop(child.id), foundOn(child.id, dayAt()), learnedSpells(child.id)])
   return (
-    <WorldClient grade={world.grade} childId={child.id} childName={child.name} initial={progress} found={found}
+    <WorldClient grade={world.grade} childId={child.id} childName={child.name} initial={progress} found={found} learned={cleanLearned(learned)}
       lastArea={world.areas.find(a => a.stations.includes(progress.last ?? ''))?.id}
       initialShop={shop ?? { coins: 0, look: {}, pending: null, gifts: 0, started: true }} />
   )

@@ -11,6 +11,7 @@ import { prizeArt } from '@/components/worlds/prizeArt'
 import { gateArt, placeKit, postArt, postVars, toneOf } from '@/components/worlds/placeArt'
 import { orbArt, templeArt } from '@/components/worlds/templeArt'
 import MagicMeter from '@/components/worlds/MagicMeter'
+import { SpellIcon } from '@/components/worlds/spellArt'
 import Meter from '@/components/worlds/Meter'
 import Vortex from '@/components/worlds/Vortex'
 import '@/components/worlds/worlds.css'
@@ -18,6 +19,7 @@ import '@/components/worlds/area.css'
 import { HOUSE_SHOPS, type HouseShop } from '@/lib/shop/config'
 import { getWorld, type Domain } from '@/lib/worlds/content'
 import { layout } from '@/lib/worlds/field'
+import { SPELLS } from '@/lib/worlds/spells'
 import { getPlace, type Place } from '@/lib/worlds/places'
 import './art.css'
 
@@ -28,6 +30,8 @@ const DOMAINS: [Domain, string][] = [['num', 'מספרים'], ['ops', 'פעול�
 const W = 240, H = 200, FOOT = { x: 112, y: 168 }, INSIDE = 540
 const world = getWorld(2)!, PLACES = world.places.map(getPlace), MEADOW = PLACES[0]
 
+/** הילד בבגדים שמתחילים איתם */
+const BARE = {}
 type Paint = (LP: any) => Scenery
 const DOOR = { x: 108, y: 205 }
 const on = (LP: any, place: Place, flat: Scenery['flat']): Scenery => ({ flat, live: [], patches: [], ground: css(toneOf(LP, place, place.ground)), shadow: place.shadow })
@@ -73,6 +77,13 @@ export default function ArtPage() {
         {LP && [false, true].flatMap(tall => [3, 7, 10].map(n => (
           <figure key={`${tall}${n}`} className="g-card"><div style={{ position: 'relative', width: 300, height: 210 }}><MagicMeter LP={LP} n={n} max={10} tall={tall} onTemple={n === 10 ? () => {} : undefined} /></div><figcaption>{n} מתוך 10, {tall ? 'עומד' : 'שוכב'}</figcaption></figure>
         )))}
+      </div>
+      <h2>הקסמים של הילד</h2>
+      <p>הסמלים שבספר הקסמים: גדול כמו בבחירה, קטן כמו ברשימה, ואחרי שהפך לזהב. החפצים הם אלה שעפים בקרב, בצבעי הבגדים של הילד. יפתח עוד לא ראה.</p>
+      <div className="g-spells">
+        {LP && SPELLS.map(({ id, name }) => (
+          <figure key={id} className="g-card"><div><SpellIcon LP={LP} look={BARE} id={id} /><SpellIcon LP={LP} look={BARE} id={id} px={44} /><SpellIcon LP={LP} look={BARE} id={id} gold /></div><figcaption>{name}</figcaption></figure>
+        ))}
       </div>
       <h2>השער, השלט והדגל</h2>
       <div className="g-grid">

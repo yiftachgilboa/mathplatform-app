@@ -1,5 +1,5 @@
 // מד הקסם (ה13): כל שאלה שנפתרה ממלאת אותו, וכשהוא מלא מופיע המקדש. שייך לילד ולא לאזור, ונשמר במכשיר.
-// הכלל: כשהמד מלא הוא מחכה, ומה שנפתר עד הביקור במקדש לא נצבר. ביציאה מהמקדש מתחילים מאפס.
+// הכלל: כשהמד מלא הוא מחכה, ומה שנפתר עד הביקור במקדש לא נצבר. כשלומדים קסם במקדש (ה14, spells.ts) מתחילים מאפס.
 import { useCallback, useSyncExternalStore } from 'react'
 import magic from '@/content/worlds/magic.json'
 
@@ -23,7 +23,7 @@ export function useMagic(childId: string) {
     magic: useSyncExternalStore(subscribe, () => read(childId), () => 0),
     /** שאלה נפתרה, בכל ניסיון */
     onSolved: useCallback(() => write(childId, Math.min(FILL, read(childId) + 1)), [childId]),
-    /** יצאו מהמקדש */
+    /** הילד בחר קסם במקדש, והביקור נוצל */
     onVisited: useCallback(() => write(childId, 0), [childId]),
   }
 }
