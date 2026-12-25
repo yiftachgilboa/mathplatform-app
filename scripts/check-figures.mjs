@@ -72,12 +72,22 @@ const SHAPES = {   // צלעות, זוגות זוויות ישרות, כמה צ�
 const EDGES = { cube: 12, box: 12, prism3: 9, prism5: 15, prism6: 18, pyramid3: 6, pyramid4: 8, pyramid5: 10, pyramid6: 12, 'pyramid-lean': 8 }
 const READ = {
   line(e, f, bad) {
-    const base = f.jumps ? 60 : 72, value = t => f.time ? clockText(t.text) : Number(t.text)
+    const base = f.look ? texts(e).find(t => /\d/.test(t.text)).y : f.jumps ? 60 : 72, value = t => f.time ? clockText(t.text) : Number(t.text)
     let last = -1
     const axis = scale(texts(e).filter(t => near(t.y, base, 1) && /\d/.test(t.text)).map(t => { let n = value(t); if (f.time === 12) while (n < last) n += 12; last = n; return [n, t.x] }), bad, 'הישר')
-    const marks = e.filter(p => p.tag === 'path' && /^M[\d.]+ [\d.]+v16$/.test(p.a.d)).map(p => axis(p.p[0][0][0]))
+    const mark = f.look === 'path' ? p => p.a['data-post'] : p => (f.look ? /^M[\d.]+ [\d.]+v11$/ : /^M[\d.]+ [\d.]+v16$/).test(p.a.d)
+    const marks = e.filter(p => p.tag === 'path' && mark(p)).map(p => axis(p.p[0][0][0]))
     if (marks.length !== Math.round((f.to - f.from) / f.step) + 1 || marks.some((m, i) => !near(m, f.from + i * f.step, f.step * .03))) bad('השנתות לא ברווחים שווים')
     const tags = texts(e).filter(t => t.a.fill === '#9B6A00')
+    if (f.look === 'path') {   // שלט לכל מספר, במרכז שלו. שלטים ריקים: או לכל השאר או לאף אחד
+      const signs = e.filter(p => p.tag === 'rect' && near(p.y + p.a.height / 2, base, 2)).map(p => axis(p.x + p.a.width / 2)), nums = texts(e).filter(t => /\d/.test(t.text))
+      if (signs.some(n => !marks.some(m => near(m, n, f.step * .03))) || nums.some(t => !signs.some(n => near(n, Number(t.text), f.step * .03)))) bad('שלט לא מעל העמוד שלו')
+      if (![marks.length, nums.length + (f.ask?.length ?? 0)].includes(signs.length)) bad('חסר שלט')
+    }
+    if (f.look === 'tape' && marks.length) {   // השנתות מתחילות על השפה של הסרט, והסרט ממשיך מעבר לשתי הקצוות
+      const tape = e.find(p => p.tag === 'path' && p.a.fill === '#FFD95A').p[0], xs = tape.map(v => v[0]), top = Math.min(...tape.map(v => v[1])), ticks = e.filter(p => p.tag === 'path' && mark(p)).map(p => p.p[0][0])
+      if (ticks.some(v => !near(v[1], top, .1) || v[0] < Math.min(...xs) + 8 || v[0] > Math.max(...xs) - 8)) bad('שנתה לא על שפת הסרט')
+    }
     for (const [i, n] of (f.ask ?? []).entries()) if (!near(axis(tags.filter(t => t.text === '?').sort((a, b) => a.x - b.x)[[...f.ask].sort((a, b) => a - b).indexOf(n)]?.x), n, f.step * .03)) bad(`סימן השאלה ${i + 1} לא על ${n}`)
     for (const [i, n] of (f.dots ?? []).entries()) { const t = tags.find(t => t.text === F.letters[i]), c = e.filter(c => c.tag === 'circle')[i]; if (!near(axis(t.x), n, f.step * .05) || !near(c.x, t.x, .1)) bad(`${F.letters[i]} לא על ${n}`) }
     if (f.jumps) {
@@ -292,9 +302,12 @@ function check(f, svg) {
 const examples = JSON.parse(readFileSync(join(root, 'content/worlds/figure-examples.json'), 'utf8'))
 if (process.argv.includes('--self-test')) {
   const first = (t, n = 0) => examples.find(g => g.type === t).sizes[n], turnHand = s => s.replace(/(data-hand="hour" d="M\S+ \S+L)(\S+) (\S+)"/, (_, a, x, y) => `${a}${+x + 9} ${y}"`)
+  const look = l => examples.find(g => g.type === 'line').more.find(f => f.look === l)
   const CASES = [
     ['בדידים בקנה מידה אחר', { type: 'row', letters: 1, of: [{ type: 'blocks', hundreds: 3, tens: 2 }, { type: 'blocks', hundreds: 2, tens: 4 }] }, s => s.replace(/data-cell="1" transform="translate\([^)]*\)/, '$& scale(.8)')],
     ['המחוג הקצר זז', first('clock', 1), turnHand], ['שנתה בישר זזה', first('line'), s => s.replace(/M(\S+) 42v16/, (_, x) => `M${+x + 6} 42v16`)],
+    ['שנתה בסרט זזה', look('tape'), s => s.replace(/M(\S+) (\S+)v11/, (_, x, y) => `M${+x + 6} ${y}v11`)], ['שנתה מתחת לשפת הסרט', look('tape'), s => s.replace(/M(\S+) (\S+)v11/, (_, x, y) => `M${x} ${+y + 5}v11`)],
+    ['עמוד של שלט זז', look('path'), s => s.replace(/data-post="1" d="M(\S+)/, (_, x) => `data-post="1" d="M${+x + 6}`)], ['שלט ריק נמחק', look('path'), s => s.replace(/<rect(?!.*<rect).*?\/>/, '')],
     ['מספר במקום אחר בסרגל', first('ruler', 1), s => s.replace('>5<', '>6<')], ['קטע ארוך מדי', first('ruler', 1), s => s.replace(/H(\S+)" data-seg/, (_, x) => `H${+x + 5}" data-seg`)],
     ['צלע ארוכה מדי', first('rect'), s => s.replace(/L(\S+) (\S+)L/, (_, x, y) => `L${+x + 12} ${y}L`)], ['שני אורכים התחלפו', first('poly', 1), s => s.replace('>12 ', '>@ ').replace('>15 ', '>12 ').replace('>@ ', '>15 ')],
     ['חפץ חסר', first('groups', 1), s => s.replace(/<g data-item.*?<\/g>/, '')], ['עמודה נמוכה', first('bars', 1), s => s.replace(/data-bar="1" x="(\S+)" y="(\S+)"/, (_, x, y) => `data-bar="1" x="${x}" y="${+y + 6}"`)],

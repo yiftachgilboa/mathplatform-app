@@ -95,7 +95,7 @@
   }
 
   /* שרטוט: כל ערך הוא ביטוי, חוץ משדות של שמות (NAMES) ומטקסט בעברית או ״?״. בטקסט ממלאים {} */
-  var NAMES = ['type', 'kind', 'item', 'list', 'part', 'text', 'lines']
+  var NAMES = ['type', 'kind', 'look', 'item', 'list', 'part', 'text', 'lines']
   function figure(f, vars) {
     function read(v, name) {
       if (Array.isArray(v)) return v.map(function (e) { return read(e, name) })

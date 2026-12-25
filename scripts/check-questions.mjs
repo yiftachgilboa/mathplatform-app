@@ -111,17 +111,24 @@ function checkExplain(q, b, v, bad) {
  *   1. טקסט, רמז או צעד שמדבר על משהו מצויר (הישר, אות א, הספרה הצהובה) ← יש שרטוט.
  *   2. שאלה עם ישר מספרים ← הטקסט קורא בשם למה שמצויר: הישר, קו, אות, סרט מדידה, או ״שבציור״.
  *   3. חפצים מצוירים (item) ← הטקסט אומר מה הם.
+ *   4. סרט מדידה או שביל בטקסט ← הישר מצויר ב-look המתאים, ולהפך. גם בצעד של הסבר.
  * אם הסיפור מתאים לציור הוא עניין של שיקול דעת: ״מספרי העמודים כתובים על הישר״ עובר כאן, והוא מנותק.
  */
 const POINTS = /שבציור|(?<![א-ת])[הב]?ישר(?![א-ת])|(?<![א-ת])(?:ש?ב|ש?ה|ל|מה)?אות [א-ד](?![א-ת])|הצהובה?(?![א-ת])/
 const ON_LINE = /שבציור|סרט מדידה|(?<![א-ת])[הבל]?ישר(?![א-ת])|(?<![א-ת])[הבלמ]?קו(?:וים)?(?![א-ת])|(?<![א-ת])(?:ש?ב|ש?ה|ל|מה)?אות(?:יות)?(?![א-ת])/
+const LOOK_WORDS = { tape: ['סרט מדידה', /(?<![א-ת])[הבלמ]?סרט ה?מדידה(?![א-ת])/], path: ['שביל, מסלול או שלט', /(?<![א-ת])ש?[הבלמ]{0,2}(?:שביל|מסלול|שלט|כביש)(?:ים)?(?![א-ת])/] }
 const ITEM_NAMES = { circle: 'עיגול', square: 'ריבוע', triangle: 'משולש', star: 'כוכב', apple: 'תפוח', cookie: 'עוגי', flower: 'פרח', fish: 'דג', cup: 'כוס', sock: 'גרב', child: 'ילד', cube: 'קובי' }
 const parts = f => isFigure(f) ? f.type === 'row' ? f.of.flatMap(parts) : [f] : []
 function checkStory(q, bad) {
   const drawn = [q.figure, q.answer, ...(q.wrong ?? [])].flatMap(parts)
   if (!drawn.length) for (const t of [q.text, q.hint ?? '']) if (POINTS.test(t)) bad(`הטקסט מדבר על שרטוט שאין: ${t.match(POINTS)[0]}`)
   for (const s of q.explain ?? []) if (!s.figure && !drawn.length && POINTS.test(s.text)) bad(`צעד שמדבר על שרטוט שאין: ${s.text}`)
-  if (parts(q.figure).some(f => f.type === 'line') && !ON_LINE.test(q.text)) bad('ישר מספרים שהטקסט לא מזכיר: לדבר על הישר, על קו או על אות')
+  if (parts(q.figure).some(f => f.type === 'line' && !f.look) && !ON_LINE.test(q.text)) bad('ישר מספרים שהטקסט לא מזכיר: לדבר על הישר, על קו או על אות')
+  for (const [figure, text] of [[q.figure, q.text], ...(q.explain ?? []).map(s => [s.figure, s.text])]) for (const f of parts(figure)) if (f.type === 'line') for (const [look, [name, words]] of Object.entries(LOOK_WORDS)) {
+    if (words.test(text) && !f.look) bad(`הטקסט על ${text.match(words)[0]}, והציור הוא ישר רגיל: חסר look "${look}"`)
+    if (f.look === look && ![text, q.text].some(t => words.test(t))) bad(`מצויר look "${look}", והטקסט לא מזכיר ${name}`)
+    if (words.test(text) && f.look && f.look !== look && !LOOK_WORDS[f.look]?.[1].test(text)) bad(`הטקסט על ${name}, ומצויר look "${f.look}"`)
+  }
   for (const f of drawn) { const name = ITEM_NAMES[String(f.item ?? '').split(':')[0]]; if (name && !q.text.includes(name)) bad(`מצויר ${name}, והטקסט לא מזכיר אותו`) }
 }
 
@@ -350,6 +357,11 @@ if (process.argv.includes('--self-test')) {
     ['1 לפני שם עצם ברבים', 'g2-place-hundreds', 5, q => { q.vars.t = [1, 9] }, /ברבים/],
     // טקסט ושרטוט שמספרים אותו סיפור
     ['סיפור שלא מזכיר את הישר', L, 3, q => { q.text = 'בספרייה מסמנים את המדפים בדילוגים של 100. איזה מספר חסר?' }, /שהטקסט לא מזכיר/],
+    ['סרט מדידה מעל ישר רגיל', L, 5, q => { delete q.figure.look }, /הציור הוא ישר רגיל/],
+    ['שביל מעל ישר רגיל', L, 11, q => { delete q.figure.look }, /הציור הוא ישר רגיל/],
+    ['שביל עם ציור של סרט', 'g2-line-exact', 11, q => { q.figure.look = 'tape' }, /ומצויר look|לא מזכיר סרט/],
+    ['סרט בציור ולא בטקסט', L, 3, q => { q.figure.look = 'tape' }, /לא מזכיר סרט/],
+    ['מסלול בצעד מעל ישר רגיל', C, 2, q => { q.explain[1].text = 'במסלול, הצעד הראשון נוחת על {s+1}.' }, /הציור הוא ישר רגיל/],
     ['טקסט על ישר שלא מצויר', 'g2-line-tens', 6, q => { q.text = 'על הישר, ' + q.text }, /שרטוט שאין/],
     ['רמז על ישר שלא מצויר', 'g2-line-tens', 1, q => { q.hint = 'מסתכלים על הישר.' }, /שרטוט שאין/],
     ['חפצים אחרים בציור', 'g2-odd', 4, q => { q.figure.item = 'apple' }, /מצויר תפוח/],

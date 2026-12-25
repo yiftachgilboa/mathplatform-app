@@ -73,11 +73,60 @@
   function hour(n, twelve) { var h = Math.floor(n), m = Math.round((n - h) * 60); return (twelve ? (h + 11) % 12 + 1 : h) + ':' + (m < 10 ? '0' : '') + m }
   function onLine(f, n) { return f.time ? hour(n, f.time === 12) : n }
   function linePad(c) { return c.w < 200 ? 16 : 30 }
+  /* קשתות הקפיצה. נוחתות 9 יחידות מעל y */
+  function hops(c, f, x, y) {
+    if (f.jumps) range(f.jumps[2]).forEach(function (i) {
+      var a = x(f.jumps[0] + i * f.jumps[1]), b = x(f.jumps[0] + (i + 1) * f.jumps[1]), s = b > a ? 1 : -1
+      c.s += path('M' + r1(a) + ' ' + (y - 9) + 'Q' + r1((a + b) / 2) + ' ' + (y - 53) + ' ' + r1(b) + ' ' + (y - 9) + 'm' + (-7 * s) + ' -3l' + (7 * s) + ' 3l' + (-1 * s) + ' -8', EDGE, 2.5)
+    })
+  }
+  /* אותו ישר בדמות של הסיפור (look). המקום של כל מספר, השנתות והסימונים זהים; רק מה שמסביב משתנה */
+  var LOOKS = {
+    /* סרט מדידה: שנתות מהשפה העליונה, מספרים על הסרט. מתחיל בקצה מתכת כשיש 0, וחתוך בזיגזג במקום שבו הוא ממשיך */
+    tape: function (c, f, x) {
+      var W = c.w, ask = f.ask || [], shown = labels(f), top = f.dots ? 48 : f.jumps ? 32 : 3, end = top + 44, zero = f.from === 0, left = zero ? x(0) - 16 : 7, right = W - 7
+      function cut(at, s) { return range(5).map(function (i) { return [at + (i % 2 ? 4 * s : 0), s > 0 ? top + 11 * i : end - 11 * i] }) }
+      var edge = cut(right, 1).concat(zero ? [[left, end], [left, top]] : cut(left, -1))
+      c.s += area(edge, '#FFD95A', '#FFD95A', 1) + area([[left, top + 40], [W * .4, top + 30], [right, top + 36], [right, end], [left, end]], '#FFC531', '#FFC531', 0)
+      if (zero) c.s += area([[left, top], [left + 8, top], [left + 8, end], [left, end]], DUSK, DUSK, 0) + area([[left, top + 24], [left + 8, top + 16], [left + 8, end], [left, end]], '#8F867C', '#8F867C', 0)
+      c.s += path(poly(edge), ASK_INK, 1.5)
+      ticks(f).forEach(function (n) {
+        var q = ask.indexOf(n) >= 0
+        c.s += path('M' + r1(x(n)) + ' ' + top + 'v11', INK, 2)
+        if (q) tag(c, x(n), top + 28, '?', 28, 26)
+        else if (shown.indexOf(n) >= 0) write(c, x(n), top + 28, n)
+      })
+      ;(f.dots || []).forEach(function (n, i) { c.s += path('M' + r1(x(n)) + ' 34V' + (top - 5), ASK_INK, 2) + dot(x(n), top, 5, ASK_INK); tag(c, x(n), 20, LETTERS[i], 26, 26) })
+      hops(c, f, x, top + 7)
+      c.h = end + 4
+    },
+    /* שביל: ליד כל שנתה עומד שלט. שלט בלי מספר ריק, וכשהם צפופים עומד במקומו עמוד קטן. האותיות מתחת, על השביל */
+    path: function (c, f, x) {
+      var W = c.w, ask = f.ask || [], shown = labels(f), b = f.jumps ? 41 : 14, y = b + 32, gap = x(f.from + f.step) - x(f.from)
+      var room = 2 * (gap - boardWidth(f, shown) / 2 - 3), blank = Math.min(24, room, gap - 4)
+      c.s += area([[0, y - 14], [W * .3, y - 18], [W * .7, y - 13], [W, y - 17], [W, y + 18], [W * .6, y + 21], [W * .25, y + 17], [0, y + 20]], '#B7E8D7', '#B7E8D7', 0) +
+        area([[0, y + 9], [W * .5, y + 13], [W, y + 8], [W, y + 18], [W * .6, y + 21], [W * .25, y + 17], [0, y + 20]], '#58C9AD', '#58C9AD', 0) +
+        area([[0, y - 7], [W * .35, y - 8], [W * .75, y - 6], [W, y - 8], [W, y + 10], [W * .65, y + 11], [W * .3, y + 9], [0, y + 11]], '#FFDDB8', '#FFDDB8', 0) +
+        area([[0, y + 5], [W * .45, y + 2], [W, y + 5], [W, y + 10], [W * .65, y + 11], [W * .3, y + 9], [0, y + 11]], '#F6C99A', '#F6C99A', 0)
+      ticks(f).forEach(function (n) {
+        var q = ask.indexOf(n) >= 0, text = shown.indexOf(n) >= 0, board = text ? wide(n, FONT) + 9 : blank
+        c.s += '<path data-post="1" d="M' + r1(x(n)) + ' ' + (q || text || blank >= 14 ? b + 12 : y - 18) + 'V' + (y - 4) + '" stroke="#8F867C" stroke-width="3.5" stroke-linecap="round"/>'
+        if (q) tag(c, x(n), b, '?', 28, 25)
+        else if (text || blank >= 14) c.s += '<rect x="' + r1(x(n) - board / 2) + '" y="' + (b - 12) + '" width="' + r1(board) + '" height="24" rx="4" fill="#FFFFFF" stroke="' + EDGE + '" stroke-width="2"/>'
+        if (text) write(c, x(n), b + 1, n)
+      })
+      ;(f.dots || []).forEach(function (n, i) { c.s += path('M' + r1(x(n)) + ' ' + (y + 7) + 'V' + (y + 24), ASK_INK, 2) + dot(x(n), y + 2, 5, ASK_INK); tag(c, x(n), y + 37, LETTERS[i], 26, 26) })
+      hops(c, f, x, b - 5)
+      c.h = f.dots ? y + 52 : y + 22
+    },
+  }
+  function boardWidth(f, shown) { return Math.max.apply(null, shown.map(function (n) { return wide(n, FONT) + 9 }).concat(f.ask ? 28 : 0)) }
   var line = {
-    fields: ['from', 'to', 'step', 'ask', 'labels', 'dots', 'jumps', 'time'],
+    fields: ['from', 'to', 'step', 'ask', 'labels', 'dots', 'jumps', 'time', 'look'],
     draw: function (c, f) {
       var W = c.w, pad = linePad(c), ask = f.ask || [], shown = labels(f), up = f.jumps ? 4 : 50, y = up + (f.jumps ? 34 : 0)
       function x(n) { return pad + (n - f.from) / (f.to - f.from) * (W - 2 * pad) }
+      if (f.look) return LOOKS[f.look](c, f, x)
       c.s += '<path d="M6 ' + y + 'H' + (W - 6) + 'M12 ' + (y - 5) + 'L6 ' + y + 'l6 5M' + (W - 12) + ' ' + (y - 5) + 'l6 5-6 5" fill="none" stroke="' + INK + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
       ticks(f).forEach(function (n) {
         var q = ask.indexOf(n) >= 0
@@ -86,13 +135,10 @@
         else if (shown.indexOf(n) >= 0) write(c, x(n), y + 22, onLine(f, n))
       })
       ;(f.dots || []).forEach(function (n, i) { c.s += path('M' + r1(x(n)) + ' 34V' + (y - 5), ASK_INK, 2) + dot(x(n), y, 5, ASK_INK); tag(c, x(n), 20, LETTERS[i], 26, 26) })
-      if (f.jumps) range(f.jumps[2]).forEach(function (i) {
-        var a = x(f.jumps[0] + i * f.jumps[1]), b = x(f.jumps[0] + (i + 1) * f.jumps[1]), s = b > a ? 1 : -1
-        c.s += path('M' + r1(a) + ' ' + (y - 9) + 'Q' + r1((a + b) / 2) + ' ' + (y - 53) + ' ' + r1(b) + ' ' + (y - 9) + 'm' + (-7 * s) + ' -3l' + (7 * s) + ' 3l' + (-1 * s) + ' -8', EDGE, 2.5)
-      })
+      hops(c, f, x, y)
       c.h = y + (f.jumps ? 44 : 36)
     },
-    alt: function (f) { return 'ישר מספרים. מסומנים: ' + labels(f).map(function (n) { return onLine(f, n) }).join(', ') },
+    alt: function (f) { return ({ tape: 'סרט מדידה', path: 'שביל עם שלטים' }[f.look] || 'ישר מספרים') + '. מסומנים: ' + labels(f).map(function (n) { return onLine(f, n) }).join(', ') },
     facts: function (f) {
       var o = { from: f.from, to: f.to, step: f.step }
       ;(f.ask || []).forEach(function (n, i) { o['ask' + (i + 1)] = n })
@@ -103,7 +149,9 @@
     problems: function (f, c) {
       var out = [], all = ticks(f), shown = labels(f), ask = f.ask || [], dots = f.dots || [], gap = (c.w - 2 * linePad(c)) / (all.length - 1)
       if (!(f.step > 0) || !(f.to > f.from) || (f.to - f.from) % f.step) return ['הישר לא מתחלק לדילוגים שלמים']
-      if (gap < 9) out.push('השנתות צפופות: ' + all.length)
+      if (f.look && (!LOOKS[f.look] || f.time)) return ['look הוא tape או path, בלי time']
+      if (f.look && c.w < 200) out.push('סרט ושביל לא נכנסים בתשובה מצוירת')
+      if (gap < (f.look ? 16 : 9)) out.push('השנתות צפופות: ' + all.length)
       ask.forEach(function (n) { if (all.indexOf(n) < 0) out.push('המספר החסר ' + n + ' לא על שנתה') })
       dots.forEach(function (n) {
         if (n < f.from || n > f.to) out.push('הנקודה ' + n + ' מחוץ לישר')
@@ -116,6 +164,10 @@
         var m = shown[i + 1]
         if (m != null && (String(onLine(f, n)).length + String(onLine(f, m)).length) / 2 * 9.6 + 3 > gap * Math.abs(m - n) / f.step) out.push('המספרים ' + n + ' ו-' + m + ' צפופים')
       })
+      if (f.look === 'path') {   // השלט רחב מהמספר שעליו
+        var signs = shown.concat(ask).sort(function (a, b) { return a - b })
+        signs.forEach(function (n, i) { var m = signs[i + 1]; if (m != null && (boardWidth({ ask: ask.indexOf(n) >= 0 }, [n]) + boardWidth({ ask: ask.indexOf(m) >= 0 }, [m])) / 2 + 3 > gap * (m - n) / f.step) out.push('השלטים ' + n + ' ו-' + m + ' צפופים') })
+      }
       if (f.jumps) {
         var j = f.jumps, end = j[0] + j[1] * j[2]
         if (j.length !== 3 || !whole(j[2], 1, 12) || !j[1]) out.push('jumps הוא [התחלה, גודל הקפיצה, כמה קפיצות]')
