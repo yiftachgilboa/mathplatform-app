@@ -20,7 +20,7 @@ export default function WorldApp({ world, childId, childName, best, played, skip
   onSkipped: (stationId: string) => void
   /** נמצא מטמון (ה11). מרגע זה המטבעות שלו הם חלק מ-shop.coins */
   onFound: OnFound
-  onShop: (a: { action: string; box?: string; take?: boolean }) => Promise<ShopReply | null>
+  onShop: (a: { action: string; box?: string; slot?: string; take?: boolean }) => Promise<ShopReply | null>
   onGrade: (grade: number) => void
 }) {
   // האזור הפתוח הוא חלק מהכתובת, ולכן גם ״חזרה״ של הטלפון מחזירה למפה. pushState: בלי לחכות לשרת

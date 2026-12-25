@@ -122,7 +122,7 @@ export function useSavedProgress(childId: string, initial: Progress, initialShop
     flush()
   }, [childId, flush, passed])
 
-  const onShop = useCallback(async (a: { action: string; box?: string; take?: boolean }): Promise<ShopReply | null> => {
+  const onShop = useCallback(async (a: { action: string; box?: string; slot?: string; take?: boolean }): Promise<ShopReply | null> => {
     if (a.action === 'decide') setShop(s => afterDecide(s, a.take === true))
     const r = await inLine(() => shopAction(childId, '', { ...a, world: true }))
     if (r?.shop) setShop(r.shop)

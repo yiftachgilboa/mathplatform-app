@@ -1,14 +1,16 @@
 'use client'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { Look } from '@/lib/shop/config'
+import { houseShop, type ShopState } from '@/lib/shop/config'
+import type { ShopReply } from '@/lib/shop/client'
 import { LEVELS, WORLD_UI, hasDuel, topStars, type Answer, type Area, type Best, type Level, type Station } from '@/lib/worlds/content'
 import type { Place } from '@/lib/worlds/places'
-import { finds, openLand, type Spot } from '@/lib/worlds/land'
+import { finds, openLand, viewFor, type Spot } from '@/lib/worlds/land'
 import { markSearched, searchedToday } from '@/lib/worlds/searched'
 import { dayAt, treasure, type Prize } from '@/lib/worlds/treasure'
-import { before, carry, guardAt, layout, meetAt, route, settle, stretchAt, walk, type Barrier, type Field, type P } from '@/lib/worlds/field'
+import { before, carry, guardAt, meetAt, roadOf, route, settle, stretchAt, walk, type Barrier, type Field, type House, type P } from '@/lib/worlds/field'
 import { useArt } from '@/components/course/LowPoly'
-import { CoinPill } from '@/components/course/Shop'
+import Shop, { CoinPill, type ShopHandle } from '@/components/course/Shop'
+import { HouseIcon } from '@/components/course/ShopArt'
 import { TILT } from '@/components/course/mapBuildings'
 import { footstep } from '@/components/course/mapArt'
 import PracticeStage, { EnlargeIcon, ShrinkIcon } from '@/components/course/PracticeStage'
@@ -17,6 +19,7 @@ import { fill } from '@/lib/course/content'
 import { duelCoins } from '@/lib/shop/config'
 import StarRow, { Back } from './StarRow'
 import { depth, frameOf, groundTile, heroScale, landscape, release, thingEl } from './areaArt'
+import { HANG, doorEl } from './houseArt'
 import { postVars } from './placeArt'
 import { flyToPurse, prizeEl, warmPrizes, rustle, sounds } from './prizeArt'
 import Vortex from './Vortex'
@@ -27,7 +30,6 @@ import './area.css'
 const HERO_H = 104      // גובה הילד ביחידות העולם
 const SPEED = 235       // יחידות בשנייה, לפחות
 const BETWEEN = 5       // שניות מדמות לדמות לאורך השביל: בשטח רחב ובקטע ארוך הולכים מהר יותר
-const ROOM = 960        // המרחק הקטן ביותר בין דמות לדמות, כדי שגם בטלפון יהיה מקום לעיקול
 const HOP = 7           // בריצה הילד קופץ מצעד לצעד: כך הצעד הארוך נראה כמו ריצה ולא כמו החלקה
 const CADENCE = 3       // מחזורי רגליים בשנייה, לכל היותר. מהר יותר נראה כמו רעד
 const RUN = 330         // מהמהירות הזאת רצים
@@ -40,6 +42,9 @@ const TOUCH = 86        // מכאן הילד נוגע במציאה שליד הד
 const SHOW: Record<Prize, number> = { coin: 1300, gem: 1900 }   // כמה זמן המטמון מסתובב מעל הראש
 const LOW = 62          // עד הגובה הזה עצם הוא פרח, שיח או סלע שאפשר לחפש בו
 const PRIZE = 46        // הגודל שלו, ביחידות העולם
+const DOORWAY = 26      // מכאן הילד עומד מול הדלת של בית, ומעבר ל-AWAY הוא כבר התרחק ממנה
+const AWAY = 46
+const OPENS = 240, STEPS = 420   // אלפיות שנייה: הדלת נפתחת, ואז הילד נכנס
 const KID = 'kid'       // מי שמדבר ב-said, כשזה הילד עצמו
 const KEYS: Record<string, P> = { ArrowRight: { x: 1, y: 0 }, ArrowLeft: { x: -1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } }
 
@@ -48,7 +53,7 @@ type Goal = { path: P[]; then?: () => void; find?: string }
 /** נמצא מטמון, ביום day */
 export type OnFound = (find: string, day: string, prize: Prize) => void
 /** הכרטיס שליד האזור קופץ לשיעור */
-export type AreaHandle = { jump: (id: string) => void }
+export type AreaHandle = { jump: (id: string) => void; /** סוגר חנות של בית, אם פתוחה */ leaveHouse: () => void }
 
 /**
  * אזור: מטיילים ימינה בין דמויות, ועוברים רק דרכן. החישוב (מה חוסם, איך מגיעים) ב-lib/worlds/field.ts.
@@ -56,7 +61,7 @@ export type AreaHandle = { jump: (id: string) => void }
  * הנוף נבנה בפסים סביב המצלמה, ומה שהתרחק משתחרר.
  * React בונה את האלמנטים; לולאה אחת מזיזה אותם ב-transform, בלי רינדור בכל פריים.
  */
-export default function AreaScene({ area, stations, turn, place, childId, look, coins, best, played, skipped, paused, ref, onHere, onBusy, onPlayed, onSkipped, onFound, onLanded, onExit }: {
+export default function AreaScene({ area, stations, turn, place, childId, shop, best, played, skipped, paused, ref, onHere, onBusy, onPlayed, onSkipped, onFound, onLanded, onShop, onExit }: {
   area: Area
   stations: Station[]
   /** מספר האזור בכיתה: קובע באיזה מחסום מתחילים */
@@ -64,9 +69,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
   /** המקום של האזור במפה: קרקע, צמחייה, מחסומים וזירה */
   place: Place
   childId: string
-  look: Look
-  /** מוצג רק במסך מלא, כשהכרטיס מוסתר */
-  coins: number
+  /** הבגדים של הילד, והמטבעות (מוצגים רק במסך מלא, כשהכרטיס מוסתר) */
+  shop: ShopState
   best: Best
   /** המעבר פתוח אצל מי ששיחקו איתו, וגם אצל מי שהתחילו איתו קרב ויצאו */
   played: string[]
@@ -85,9 +89,11 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
   onFound: OnFound
   /** המטמון הגיע לארנק */
   onLanded: (prize: Prize) => void
+  /** קנייה בבית שבדרך */
+  onShop: (a: { action: string; box?: string; slot?: string; take?: boolean }) => Promise<ShopReply | null>
   onExit: () => void
 }) {
-  const LP = useArt()
+  const LP = useArt(), { look, coins } = shop
   const box = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), ground = useRef<HTMLDivElement>(null), things = useRef<HTMLDivElement>(null)
   const heroEl = useRef<HTMLDivElement>(null), aura = useRef<HTMLDivElement>(null), glint = useRef<HTMLDivElement>(null), mark = useRef<HTMLDivElement>(null), exit = useRef<HTMLButtonElement>(null)
   const guards = useRef(new Map<string, HTMLButtonElement>())
@@ -98,6 +104,9 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
   const passed = useMemo(() => [...played, ...skipped], [played, skipped])
   /** הקרב הפתוח. הוא מכסה את האזור, והאזור נשאר מתחתיו ועומד: כך חוזרים בדיוק לאותו מקום */
   const [duel, setDuel] = useState<{ id: string; src: string } | null>(null)
+  /** הבית שנכנסו אליו: החנות שלו פתוחה מעל הטיול. bought = הילד לבש משהו חדש */
+  const [house, setHouse] = useState<House | null>(null)
+  const counter = useRef<ShopHandle>(null), bought = useRef(false), leaving = useRef(false), houseEls = useRef(new Map<string, HTMLButtonElement>())
   const fought = useRef(false), gaveUp = useRef(false)
   const [full, setFull] = useState(false)
   /** נגיעה לפני שהסצנה מוכנה: מחכה לפריים הראשון */
@@ -110,14 +119,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     return () => ro.disconnect()
   }, [])
 
-  // במחשב הדמויות קטנות ב-50% ממה שהיו, ובטלפון נשארות. המרחק ביניהן: רוחב המסך ועוד השלט, כדי שלא יראו שתיים יחד
-  const view = useMemo(() => {
-    if (!size?.w || !size.h) return null
-    const part = (n: number) => Math.min(1, Math.max(0, n)), small = 1 - .5 * part((Math.min(size.w, size.h * 1.5) - 480) / 380)
-    const scale = Math.min(size.w / (510 + 714 * part((size.w - 360) / 740)), size.h / 540) * small, H = size.h / scale
-    const top = Math.max(200, Math.min(290, H * .36), H * .28), step = Math.max(ROOM, (size.w + (window.innerWidth < 700 ? 100 : 172)) / scale)
-    return { scale, H, VW: size.w / scale, field: layout(area.stations, top, H - 44, turn, place.blocks.length, step) }
-  }, [size, area, turn, place])
+  const view = useMemo(() => (size?.w && size.h ? viewFor(size.w, size.h, window.innerWidth < 700, area.stations, turn, place) : null), [size, area, turn, place])
 
   // הקרב הוא צעד בהיסטוריה של הדפדפן, ולכן ״חזרה״ של הטלפון סוגרת אותו ולא את האזור. כל יציאה עוברת בו
   // הרמה נבחרת בתחילת הקרב, ולכן הוא מקבל את השיא ואת המטבעות של שלוש הרמות
@@ -129,21 +131,24 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     setSaid({ id, text: WORLD_UI.noDuel })
     if (!played.includes(id)) { onPlayed(id, 1); act.current?.cheer() }
   }
+  /** הילד נכנס בדלת. החנות היא צעד בהיסטוריה, כמו הקרב */
+  const onEnter = (h: House) => { bought.current = leaving.current = false; window.history.pushState(null, ''); setHouse(h) }
   useEffect(() => {
     if (!said) return
     const t = setTimeout(() => setSaid(null), said.id === KID ? 2400 : 4500)
     return () => clearTimeout(t)
   }, [said])
 
-  const live = useRef({ passed, skipped, stop: !!duel || paused, onExit, onHere, onMeet, onFound, onLanded, look })
-  useLayoutEffect(() => { live.current = { passed, skipped, stop: !!duel || paused, onExit, onHere, onMeet, onFound, onLanded, look } })
+  const busy = !!duel || !!house, stop = busy || paused
+  const live = useRef({ passed, skipped, stop, onExit, onHere, onMeet, onEnter, onFound, onLanded, look })
+  useLayoutEffect(() => { live.current = { passed, skipped, stop, onExit, onHere, onMeet, onEnter, onFound, onLanded, look } })
   // פריט חדש מהחנות: הדמות נבנית מחדש. השוואה לפי התוכן, כי השמירה מחזירה אובייקט חדש
   const dressed = JSON.stringify(look)
   /** המקום של הילד נשמר כשגודל החלון משתנה, והשטח איתו */
   const kept = useRef<{ field: Field; pos: P } | null>(null)
   /** בונה את העולם סביב המצלמה. נקרא בכל פריים */
   const follow = useRef<((camX: number) => void) | null>(null)
-  const act = useRef<{ go: (id: string) => void; jump: (id: string) => void; portal: () => void; cheer: () => void; bye: (id: string) => void } | null>(null)
+  const act = useRef<{ go: (id: string) => void; jump: (id: string) => void; portal: () => void; cheer: () => void; bye: (id: string) => void; visit: (id: string) => void; outside: (id: string) => void } | null>(null)
 
   // ---- הנוף: רק הפסים שליד המצלמה קיימים ----
   useLayoutEffect(() => {
@@ -303,6 +308,26 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       if (g && s) { g.style.left = (s.x + tallOf(s) * .2) * sc + 'px'; g.style.top = (s.y - tallOf(s) * .8) * sc + 'px'; g.style.zIndex = String(depth(s.y) + 1); g.classList.remove('on'); void g.offsetWidth; g.classList.add('on') }
     }
 
+    // ---- הבתים ----
+    /** entering = הדלת נפתחת והילד נכנס. away = התרחק מהדלת שיצא ממנה, ולכן התקרבות אליה היא שוב כניסה */
+    let entering: { h: House; t0: number } | null = null, away = true
+    for (const h of field.houses) doorEl(LP, houseEls.current.get(h.id)!.querySelector<HTMLElement>('.a-door')!, sc)
+    const atDoor = (p: P) => field.houses.find(h => Math.hypot(p.x - h.door.x, p.y - h.door.y) < DOORWAY)
+    const enter = (h: House) => {
+      goal = null; held = null; cheerUntil = 0
+      entering = { h, t0: performance.now() - (still ? OPENS + STEPS : 0) }
+      houseEls.current.get(h.id)!.toggleAttribute('data-open', true)
+      sounds.door()
+    }
+    const visit = (id: string) => { if (!entering) { const h = field.houses.find(h => h.id === id)!; goTo(h.door, () => enter(h)) } }
+    /** יצאו מהחנות: עומדים מול הדלת עם הפנים לשביל */
+    const outside = (id: string) => {
+      const h = field.houses.find(h => h.id === id)!, to = roadOf(field, h.stretch).reduce((a, p) => (Math.hypot(p.x - h.door.x, p.y - h.door.y) < Math.hypot(a.x - h.door.x, a.y - h.door.y) ? p : a))
+      entering = null; away = false; el.style.opacity = ''
+      pos.x = h.door.x; pos.y = h.door.y; face = Math.max(-.7, Math.min(.7, (to.x - pos.x) / 90))
+      houseEls.current.get(id)!.removeAttribute('data-open')
+    }
+
     // ---- לאן הולכים ----
     const meet = (b: Barrier) => {
       const g = personOf(b.id)
@@ -327,13 +352,13 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     /** קפיצה מהכרטיס: הילד והמצלמה ליד הדמות, גם מעבר למחסום סגור. משם ההליכה נחסמת כרגיל, לשני הכיוונים */
     const jump = (id: string) => {
       const g = personOf(id), to = meetAt(field, g.b, open.has(id))
-      goal = null; held = null; cheerUntil = 0
+      goal = null; held = null; cheerUntil = 0; entering = null; el.style.opacity = ''
       pos.x = to.x; pos.y = to.y; face = .8
       camX = clampCam(pos.x)
       ring(pos); g.waveUntil = performance.now() + 1700
       g.el.focus({ preventScroll: true })
     }
-    act.current = { go: goMeet, jump, portal: () => goTo(field.portal), cheer: () => { cheerUntil = performance.now() + 1500 },
+    act.current = { go: id => { if (!entering) goMeet(id) }, jump, visit, outside, portal: () => { if (!entering) goTo(field.portal) }, cheer: () => { cheerUntil = performance.now() + 1500 },
       // יצאו מהקרב: הדמות מדברת, אחרי חצי שנייה זזה הצידה (שיראו אותה זזה), ומנופפת כשהיא מגיעה
       bye: id => { const g = personOf(id), now = performance.now(); g.stayUntil = now + 500; g.talkUntil = now + 2600; g.waveUntil = now + 4000 } }
 
@@ -348,11 +373,12 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     const drop = () => { down.clear(); held = null }
     const isUi = (t: EventTarget | null) => !!(t as HTMLElement).closest('button')
     const onDown = (e: PointerEvent) => {
-      if (isUi(e.target) || e.button) return
+      if (isUi(e.target) || e.button || entering) return
       stage.setPointerCapture(e.pointerId)
       held = { x: e.clientX, y: e.clientY }
-      const p = aim(), s = spotOn(p)
+      const p = aim(), home = atDoor(p), s = spotOn(p)
       pauseUntil = 0
+      if (home) { held = null; visit(home.id); ring(p); return }
       if (!s) { goTo(p); ring(p); return }
       held = null
       goTo({ x: s.x + (pos.x > s.x ? 50 : -50), y: s.y + 8 }, () => { face = pos.x > s.x ? -.8 : .8; if (s.id) search(s.id, s.x); else { shake(s); sounds.rustle() } }); ring(s)
@@ -385,7 +411,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
 
       // הילד: חצים, או הדרך אל הנקודה שנבחרה. אצבע שנשארת על המסך מובילה אותו
       const arrows = { x: 0, y: 0 }
-      for (const key of down) { arrows.x += KEYS[key].x; arrows.y += KEYS[key].y }
+      if (!entering) for (const key of down) { arrows.x += KEYS[key].x; arrows.y += KEYS[key].y }
       if (held && now - heldAt > 120 && !goal?.then) { heldAt = now; const p = aim(); if (Math.hypot(p.x - pos.x, p.y - pos.y) > 24) goTo(p) }
       let dir = arrows, stepLen = speed * dt, p = pos, stuck = false
       if (!arrows.x && !arrows.y && goal && now >= pauseUntil) {
@@ -422,10 +448,23 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
           if (g && now > g.waveUntil + 800) g.waveUntil = now + 1700
         }
       }
+      if (!entering) {
+        const home = atDoor(pos)
+        if (home && away && arrows.y < 0) enter(home)
+        else if (!away && !field.houses.some(h => Math.hypot(pos.x - h.door.x, pos.y - h.door.y) < AWAY)) away = true
+      }
+      // הדלת נפתחת, והילד נכנס דרכה ונעלם
+      const inside = entering ? Math.min(1, Math.max(0, (now - entering.t0 - OPENS) / STEPS)) : 0
+      if (entering) {
+        walking = inside > 0; face = Math.PI
+        gait += walking ? dt * 1.6 : 0
+        el.style.opacity = String(Math.min(1, (1 - inside) * 2.5))
+        if (inside === 1) { const { h } = entering; entering = null; walking = false; send(true); live.current.onEnter(h); return }
+      }
       if (!walking) speed = slow
       else for (const s of spotsAt(pos.x)) if (Math.hypot(s.x - pos.x, (s.y - pos.y) * 1.2) < TOUCH && !seen.has(s.id) && goal?.find !== s.id) { search(s.id, s.x); break }
       if (now > glintAt && !still) twinkle(now)
-      at(el, pos, liftAt(pos))
+      at(el, pos, liftAt(pos) + inside * 26)
       halo.style.transform = el.style.transform
       const hop = walking && speed > RUN && !still ? Math.abs(Math.sin(gait * 2 * Math.PI)) * HOP : 0
       if (hop !== hopped) { hopped = hop; heroBody.style.transform = `translateY(${(-hop * sc).toFixed(1)}px)` }
@@ -435,7 +474,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
 
       // המצלמה. מעבר במקלדת בין הדמויות: המצלמה מראה את מי שבפוקוס, עד שהילד הולך
       const focus = !len && layer.contains(document.activeElement) && document.activeElement!.matches(':focus-visible') ? document.activeElement : null
-      const camAt = focus ? people.find(g => g.el === focus)?.p.x ?? field.portal.x : pos.x
+      const camAt = focus ? people.find(g => g.el === focus)?.p.x ?? field.houses.find(h => houseEls.current.get(h.id) === focus)?.x ?? field.portal.x : pos.x
       const way = clampCam(camAt) - camX
       camX += way * (still || Math.abs(way) > VW ? 1 : 1 - Math.exp(-dt * 7))   // רחוק ממסך שלם: קופצים, ולא בונים את כל הדרך
       follow.current?.(camX)
@@ -459,7 +498,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       if (here !== hereNow) { hereNow = here; live.current.onHere(here) }
       if (wanted.current) { jump(wanted.current); wanted.current = null }
       if (early.current) {
-        const { x, y } = early.current, hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('.a-guard,.a-portal')
+        const { x, y } = early.current, hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('.a-guard,.a-portal,.a-house')
         early.current = null
         if (hit) hit.click()
         else { held = { x, y }; goTo(aim()); held = null }
@@ -476,7 +515,24 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     }
   }, [LP, view, stations, dressed, place, childId, area, turn])
 
-  useImperativeHandle(ref, () => ({ jump: id => { if (act.current) act.current.jump(id); else wanted.current = id } }), [])
+  useImperativeHandle(ref, () => ({
+    jump: id => { counter.current?.close(); if (act.current) act.current.jump(id); else wanted.current = id },
+    leaveHouse: () => counter.current?.close(),
+  }), [])
+
+  // כל יציאה מהחנות עוברת ב״חזרה״ של הדפדפן. מי שלחץ ״חזרה״ בעצמו: החנות נסגרת כאילו לחץ על ה-X
+  const leaveHouse = () => { if (!leaving.current) { leaving.current = true; act.current?.outside(house!.id); window.history.back() } }
+  useEffect(() => {
+    if (!house) return
+    const onPop = () => {
+      if (!leaving.current) { leaving.current = true; act.current?.outside(house.id); counter.current?.close() }
+      if (document.activeElement === document.body || document.activeElement?.closest('.s-shop')) requestAnimationFrame(() => houseEls.current.get(house.id)?.focus({ preventScroll: true }))
+      setHouse(null)
+      if (bought.current) act.current?.cheer()
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [house])
 
   const leaveDuel = () => window.history.back()
   useEffect(() => {
@@ -490,7 +546,6 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [duel])
-  const busy = !!duel
   useEffect(() => { onBusy(busy) }, [busy, onBusy])
 
   // ---- מסך מלא: כמו במשחקי הקורס. אמיתי איפה שאפשר, ובאייפון שכבה על כל המסך ----
@@ -515,7 +570,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
 
   return (
     <>
-      <div className="a-stage" ref={box} dir="ltr" data-full={full || undefined} onPointerDown={e => { if (!act.current) early.current = { x: e.clientX, y: e.clientY } }}>
+      <div className="a-stage" ref={box} dir="ltr" data-full={full || undefined} inert={!!house} onPointerDown={e => { if (!act.current) early.current = { x: e.clientX, y: e.clientY } }}>
         <button type="button" className="press c-practice-corner a-full" aria-label={full ? WORLD_UI.shrink : WORLD_UI.enlarge} title={full ? WORLD_UI.shrink : WORLD_UI.enlarge} onClick={toggleFull}>
           {full ? <ShrinkIcon /> : <EnlargeIcon />}
         </button>
@@ -542,6 +597,13 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
               <button type="button" ref={exit} className="a-portal" aria-label={WORLD_UI.portal} onClick={() => act.current?.portal()}
                 style={{ left: view.field.portal.x * view.scale, top: view.field.portal.y * view.scale, width: Math.max(56, 92 * view.scale), zIndex: depth(view.field.portal.y) }}><Vortex /></button>
             )}
+            {view && LP && view.field.houses.map(h => (
+              <button key={h.id} type="button" className="a-house" aria-label={houseShop(h.slot).name} title={houseShop(h.slot).name} onClick={() => act.current?.visit(h.id)}
+                ref={el => { if (el) houseEls.current.set(h.id, el); else houseEls.current.delete(h.id) }}
+                style={{ left: h.x * view.scale, top: h.y * view.scale, zIndex: depth(h.y) + 1, '--sc': view.scale } as React.CSSProperties}>
+                <span className="a-door" /><span className="a-tag" style={{ left: HANG.x * view.scale, top: HANG.y * view.scale }}><HouseIcon shop={houseShop(h.slot)} /></span>
+              </button>
+            ))}
             <div ref={heroEl} className="a-kid" aria-hidden><svg className="a-shadow" /><div className="a-body" data-lp="" /></div>
             <div ref={glint} className="a-glint" aria-hidden><svg viewBox="0 0 24 24"><path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" /></svg></div>
             <div ref={aura} className="a-aura" aria-hidden>{said?.id === KID && <span className="a-say" dir="rtl">{said.text}</span>}</div>
@@ -552,6 +614,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       {duel && <PracticeStage key={duel.src} src={duel.src} full autoPlay bg="#DFF3FF" enlargeLabel={fill(WORLD_UI.duelOf, { name: stations.find(s => s.id === duel.id)!.name })} startLabel={WORLD_UI.duel}
         onStarted={() => { if (!passed.includes(duel.id)) { gaveUp.current = true; onSkipped(duel.id) } }}
         onComplete={(_passed, r) => { fought.current = true; return onPlayed(duel.id, r!.level!, r!.asked) }} onNext={leaveDuel} onExit={leaveDuel} />}
+      {house && <Shop ref={counter} shop={shop} only={house.slot} onClose={leaveHouse} onAction={a => { if (a.action === 'decide' && a.take) bought.current = true; return onShop(a) }} />}
     </>
   )
 }

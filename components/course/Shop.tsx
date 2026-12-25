@@ -1,15 +1,18 @@
 'use client'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BOXES, GIFT_BOX, SHOP_UI, boxColor, boxPrice, itemName, type PendingItem, type ShopState } from '@/lib/shop/config'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import { BOXES, GIFT_BOX, SHOP_UI, boxColor, boxPrice, houseShop, itemName, type PendingItem, type ShopState, type Slot } from '@/lib/shop/config'
 import { cashRegister, tone, type ShopReply } from '@/lib/shop/client'
 import { fill } from '@/lib/course/content'
 import { speak } from '@/lib/course/speak'
 import Hero, { useIdleAct, type HeroPose } from './Hero'
 import { GiftChest, GiftChestStill, TapHand, chestBurst } from './GiftChest'
-import { CoinIcon, ItemArt } from './ShopArt'
+import { CoinIcon, HouseIcon, ItemArt } from './ShopArt'
 
 type Phase = 'browse' | 'closed' | 'opening' | 'item'
-type Action = { action: 'buy'; box: string } | { action: 'decide'; take: boolean } | { action: 'bonus' }
+type Action = { action: 'buy'; box: string; slot?: Slot } | { action: 'decide'; take: boolean } | { action: 'bonus' }
+
+/** כמו לחיצה על ה-X */
+export type ShopHandle = { close: () => void }
 
 /**
  * החנות (גרסת בדיקת קונספט): שורת קופסאות הפתעה שגוללים, ולכל צבע מחיר משלו מתחת לקופסה.
@@ -18,10 +21,13 @@ type Action = { action: 'buy'; box: string } | { action: 'decide'; take: boolean
  * הפריט מוגרל ונשמר בשרת (shop.pending), כך שהילד לא בוחר פריט. דאבל־קליק על המטבעות = מטבעות לבדיקות (להסיר לפני השקה).
  * המסך לא מחכה לשרת: הקופסה מופיעה מיד והפריט מגיע ברקע; וי/איקס משפיעים מיד. הבקשות נשלחות זו אחרי זו.
  */
-export default function Shop({ shop, first = false, onAction, onClose }: {
+export default function Shop({ shop, first = false, only, ref, onAction, onClose }: {
   shop: ShopState
   /** כניסה ראשונה: הדמות אומרת לבחור קופסה (ויד אם לא בוחרים), ואחרי הקנייה הראשונה — יד על ה-X ו״בואו נתחיל את המסע״ */
   first?: boolean
+  /** בית בעולמות: רק פריטים מהמקום הזה, והחנות ממלאת את האלמנט שהיא בתוכו ולא את כל המסך */
+  only?: Slot
+  ref?: React.Ref<ShopHandle>
   /** decide: העמוד מעדכן את הדמות מיד, עוד לפני התשובה */
   onAction: (a: Action) => Promise<ShopReply | null>
   onClose: () => void
@@ -113,6 +119,9 @@ export default function Shop({ shop, first = false, onAction, onClose }: {
   }
   const closeRef = useRef(close)
   useEffect(() => { closeRef.current = close })
+  useImperativeHandle(ref, () => ({ close: () => closeRef.current() }), [])
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (only) root.current?.focus({ preventScroll: true }) }, [only])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current() }
     window.addEventListener('keydown', onKey)
@@ -124,7 +133,7 @@ export default function Shop({ shop, first = false, onAction, onClose }: {
     setError(false); setBox(id); setItem(null); setTapped(false); setPhase('closed')
     if (!prepaid && boxPrice(id) > 0) cashRegister()   // התשלום — בבחירת הקופסה
     else { tone(523); tone(784, .22, 'triangle', .08, .1) }
-    const r = await send({ action: 'buy', box: id })
+    const r = await send({ action: 'buy', box: id, ...(only && { slot: only }) })
     if (!alive.current) return
     const got = r?.shop?.pending
     if (!got) { setPhase('browse'); setError(true); return }
@@ -172,14 +181,15 @@ export default function Shop({ shop, first = false, onAction, onClose }: {
     if (alive.current && (!r || r.result === 'error')) setError(true)
   }
 
-  const color = boxColor(box ?? ''), gift = box === GIFT_BOX
+  const color = boxColor(box ?? ''), gift = box === GIFT_BOX, house = only && houseShop(only), title = house?.name ?? ui.title
   return (
-    <div className="s-shop" role="dialog" aria-modal="true" aria-label={ui.title}>
+    <div ref={root} className="s-shop" data-only={only} role="dialog" aria-modal={!only} aria-label={title} tabIndex={-1}>
       <div className="s-top">
         <button type="button" className="press s-close" onClick={close} aria-label={ui.close} title={ui.close}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
           {guide === 'done' && <TapHand />}
         </button>
+        {house && <p className="s-name"><span><HouseIcon shop={house} /></span>{title}</p>}
         <CoinPill coins={shop.coins} onDoubleClick={() => { tone(988, .12); send({ action: 'bonus' }) }} />
       </div>
 

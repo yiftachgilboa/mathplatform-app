@@ -215,7 +215,12 @@
 @keyframes bubbleSide{from{opacity:0;transform:translateX(12px) scale(.94)}}
 @media (prefers-reduced-motion:reduce){.c-bubble{animation:none}}
 
-.s-shop{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;background:linear-gradient(#BFE8EC,#EAF7F4 70%);animation:fadeIn .25s;overflow:hidden}
+.s-shop{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;background:linear-gradient(#BFE8EC,#EAF7F4 70%);animation:fadeIn .25s;overflow:hidden;container:shop/size;outline:0}
+/* בתוך שלב הטיול של העולמות (components/worlds/AreaScene.tsx). כל המידות בחנות הן לפי הגודל שלה, ולא לפי המסך */
+.s-shop[data-only]{position:absolute;z-index:6}
+.s-name{margin:0;min-width:0;display:flex;align-items:center;gap:8px;font-size:17px;font-weight:500;line-height:1.15;text-wrap:balance;color:var(--ink)}
+.s-name span{flex:none;width:36px;height:36px}
+.s-name span>div{height:100%}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .s-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;flex:none}
 .s-top .s-coins{font-size:24px;min-height:48px}
@@ -224,11 +229,11 @@
 .s-close .s-hand svg{transform:rotate(90deg)}
 .s-body{flex:1;min-height:0;display:flex;flex-direction:column}
 /* הדמות מדברת בחנות (אין מספיק מטבעות): בועה מעל הראש */
-.s-say{position:absolute;top:4px;left:0;right:0;z-index:2;width:max-content;max-width:min(320px,86vw);margin:0 auto;padding:10px 16px;background:#fff;border:2px solid #BFE8EC;border-radius:22px;font-size:18px;line-height:1.35;text-align:center;color:var(--ink);animation:pop .25s both}
+.s-say{position:absolute;top:4px;left:0;right:0;z-index:2;width:max-content;max-width:min(320px,86cqw);margin:0 auto;padding:10px 16px;background:#fff;border:2px solid #BFE8EC;border-radius:22px;font-size:18px;line-height:1.35;text-align:center;color:var(--ink);animation:pop .25s both}
 .s-mirror{position:relative;flex:0 1 36%;min-height:120px;display:flex;align-items:flex-end;justify-content:center;padding-top:8px}
 .s-hero{height:100%;width:100%;max-width:300px}
 .s-stage{flex:1 1 64%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding-bottom:16px;position:relative;container-type:inline-size}
-.s-stage>*{--bw:min(43cqw,32vh,260px);--ph:44px}
+.s-stage>*{--bw:min(43cqw,32cqh,260px);--ph:44px}
 .s-error{position:absolute;bottom:8px;margin:0;font-weight:500;color:#9B3D00}
 
 /* שלוש קופסאות: גדולה באמצע ואחת קטנה מכל צד, בלי חיתוך */
@@ -254,7 +259,7 @@
 
 /* התיבה שנקנתה: מחכה כמו תיבת האוצר במשחקים (chestCall) */
 /* אותו גובה ואותו מרכז כמו הקופסה הגדולה בקרוסלה — התיבה רק גדלה במקום */
-.s-reveal{--w:min(170px,30vh);--c:calc(12px + var(--ph) + var(--bw) * .407);position:relative;width:100%;height:calc(var(--bw) * .75 + 96px)}
+.s-reveal{--w:min(170px,30cqh);--c:calc(12px + var(--ph) + var(--bw) * .407);position:relative;width:100%;height:calc(var(--bw) * .75 + 96px)}
 .s-grow{position:absolute;left:50%;bottom:var(--c);width:var(--w);transform:translate(-50%,50%);animation:growBox .28s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes growBox{from{transform:translate(-50%,50%) scale(.82)}}
 .s-open{position:relative;display:block;border:0;background:none;padding:0;cursor:pointer;width:100%;-webkit-tap-highlight-color:transparent}
@@ -299,23 +304,26 @@
   .c-herocard .c-bubble::after{display:none}
   .c-tail{display:block;position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
   .c-herocard .c-bubble p{font-size:max(17px,calc(22*var(--u)))}
+}
+@container shop (min-width:700px){
   .s-top{padding:18px 28px}
   .s-body{flex-direction:row;align-items:stretch}
   .s-mirror{flex:0 0 34%;align-items:center;padding:0}
-  .s-hero{height:min(62vh,420px);max-width:420px}
+  .s-hero{height:min(62cqh,420px);max-width:420px}
   .s-stage{flex:1;min-width:0;padding-bottom:40px}
-  .s-stage>*{--bw:min(30cqw,40vh,270px);--ph:58px}
-  .s-reveal{--w:min(300px,40vh)}
+  .s-stage>*{--bw:min(30cqw,40cqh,270px);--ph:58px}
+  .s-reveal{--w:min(300px,40cqh)}
   .s-choice button{width:88px;height:88px;padding:21px}
   .s-arrow{position:absolute;top:calc(50% - 56px);z-index:2;width:52px;height:52px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(22,62,107,.14)}
   .s-arrow:first-child{left:max(4px,calc(50% - var(--bw) * 1.22 - 52px))}
   .s-arrow:last-child{right:max(4px,calc(50% - var(--bw) * 1.22 - 52px))}
   .s-price{font-size:52px}
+  .s-name{font-size:21px}.s-name span{width:44px;height:44px}
 }
-@media (max-height:520px) and (max-width:950px){
+@container shop (max-height:520px) and (max-width:950px) and (orientation:landscape){
   .s-body{flex-direction:row}.s-mirror{flex:0 0 32%}.s-stage{padding-bottom:4px}
-  .s-top{padding:4px 12px}.s-stage>*{--bw:min(30cqw,40vh);--ph:34px}.s-row,.s-reveal{height:calc(var(--bw) * .75 + 60px)}.s-price{font-size:30px}.s-reveal{--w:min(150px,42vh)}.s-choice button{width:60px;height:60px;padding:14px}
-  .s-hero{height:66vh}
+  .s-top{padding:4px 12px}.s-stage>*{--bw:min(30cqw,40cqh);--ph:34px}.s-row,.s-reveal{height:calc(var(--bw) * .75 + 60px)}.s-price{font-size:30px}.s-reveal{--w:min(150px,42cqh)}.s-choice button{width:60px;height:60px;padding:14px}
+  .s-hero{height:66cqh}
 }
 @media (prefers-reduced-motion:reduce){
   .s-num,.s-shop,.s-grow,.s-open .s-chest,.s-item-art,.s-choice button,.s-box .s-chest{animation:none!important}

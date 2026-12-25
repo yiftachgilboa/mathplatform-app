@@ -1,3 +1,4 @@
+import type { HouseShop } from '@/lib/shop/config'
 import LowPoly from './LowPoly'
 
 // ציורי החנות בקוד (SVG שטוח): מטבע, אייקון לכל פריט ואייקון החנות. זמני — עד שנבחר עיצוב לחנות.
@@ -113,6 +114,9 @@ export function ItemArt({ slot, kind, color }: { slot: string; kind?: string; co
   else body = (<><path d="M20 84c0-32 18-54 40-54s40 22 40 54z" fill={color} /><circle cx="60" cy="28" r="6" fill={color} /><path d="M14 82h76c14 0 22 6 24 14H14z" fill={color} /><path d="M14 82h76c14 0 22 6 24 14H14z" fill="#000" opacity=".18" /></>)
   return <svg viewBox="0 0 120 120" aria-hidden style={{ width: '100%', height: '100%', display: 'block' }}>{body}{shade}</svg>
 }
+
+/** השלט של בית בעולמות: מה מוכרים בו */
+export const HouseIcon = ({ shop }: { shop: HouseShop }) => <ItemArt slot={shop.slot} kind={shop.kind} color={shop.color} />
 
 /** חנות: גגון מפוספס, חלון ודלת */
 export function StoreIcon({ size = 28 }: { size?: number }) {

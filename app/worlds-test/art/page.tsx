@@ -2,14 +2,18 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useArt } from '@/components/course/LowPoly'
+import { HouseIcon } from '@/components/course/ShopArt'
 import { TILT } from '@/components/course/mapBuildings'
 import { css, groundTile, landscape, picture, sized, type Scenery } from '@/components/worlds/areaArt'
 import { domainArt, flagArt } from '@/components/worlds/domainArt'
+import { HANG, doorEl, houseArt } from '@/components/worlds/houseArt'
 import { prizeArt } from '@/components/worlds/prizeArt'
 import { gateArt, placeKit, postArt, postVars, toneOf } from '@/components/worlds/placeArt'
 import Meter from '@/components/worlds/Meter'
 import Vortex from '@/components/worlds/Vortex'
 import '@/components/worlds/worlds.css'
+import '@/components/worlds/area.css'
+import { HOUSE_SHOPS, type HouseShop } from '@/lib/shop/config'
 import { getWorld, type Domain } from '@/lib/worlds/content'
 import { layout } from '@/lib/worlds/field'
 import { getPlace, type Place } from '@/lib/worlds/places'
@@ -23,6 +27,7 @@ const W = 240, H = 200, FOOT = { x: 112, y: 168 }, INSIDE = 540
 const world = getWorld(2)!, PLACES = world.places.map(getPlace), MEADOW = PLACES[0]
 
 type Paint = (LP: any) => Scenery
+const DOOR = { x: 108, y: 205 }
 const on = (LP: any, place: Place, flat: Scenery['flat']): Scenery => ({ flat, live: [], patches: [], ground: css(toneOf(LP, place, place.ground)), shadow: place.shadow })
 const alone = (make: (LP: any) => any): Paint => LP => on(LP, MEADOW, [{ pic: picture(LP, make(LP), 3), ...FOOT }])
 /** כל מה שגדל במקום, בשורה אחת על הקרקע שלו */
@@ -51,6 +56,13 @@ export default function ArtPage() {
           <Card name="ציון הדרך והצמחייה" paint={row(p)} w={760} h={190} />
         </section>
       ))}
+      <h2>בית שהוא חנות</h2>
+      <p>אותו בית בכל העולמות, ורק השלט משתנה. יפתח עוד לא ראה. הבית הרגיל, בסוף, מאושר מהספרייה.</p>
+      <div className="g-houses">
+        {HOUSE_SHOPS.map(s => <HouseCard key={s.slot} shop={s} />)}
+        <HouseCard shop={HOUSE_SHOPS[0]} open />
+        <Card name="בית רגיל (מאושר)" paint={LP => on(LP, MEADOW, [{ pic: picture(LP, sized(LP, size => LP.make.house({ size, seed: 2 }), 170), 3), ...DOOR }])} w={300} h={230} />
+      </div>
       <h2>השער, השלט והדגל</h2>
       <div className="g-grid">
         <Card name="פורטל סגור" paint={alone(LP => gateArt(LP, 34, 58, TILT))}><span className="g-portal"><Vortex /></span></Card>
@@ -73,6 +85,17 @@ export default function ArtPage() {
         <Card name="אורן" paint={alone(LP => LP.make.pine({ size: 130, seed: 3 }))} />
       </div>
     </main>
+  )
+}
+
+/** הבית כמו באזור: התמונה, הדלת והשלט */
+function HouseCard({ shop, open }: { shop: HouseShop; open?: boolean }) {
+  const LP = useArt(), door = useRef<HTMLSpanElement>(null)
+  useEffect(() => { if (LP) doorEl(LP, door.current!, 1) }, [LP])
+  return (
+    <Card name={open ? `${shop.name}, הדלת פתוחה` : shop.name} paint={LP => on(LP, MEADOW, [{ pic: picture(LP, houseArt(LP), 3), ...DOOR }])} w={300} h={230}>
+      <span className="a-house" data-open={open || undefined} style={{ left: DOOR.x, top: DOOR.y, '--sc': 1 } as React.CSSProperties}><span ref={door} className="a-door" /><span className="a-tag" style={{ left: HANG.x, top: HANG.y }}><HouseIcon shop={shop} /></span></span>
+    </Card>
   )
 }
 

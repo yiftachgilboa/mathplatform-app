@@ -2,7 +2,7 @@
 import { adminClient } from '@/lib/course/admin'
 import { randomUUID } from 'crypto'
 import { FIRST_ITEM } from '@/lib/course/story'
-import { BOXES, GIFT_BOX, SHOP, boxPrice, duelCoins, repeatAmount, repeatsPerDay, rewardAmount, rollItem, type Look, type PendingItem, type RewardKind, type ShopState } from './config'
+import { BOXES, GIFT_BOX, SHOP, boxPrice, duelCoins, repeatAmount, repeatsPerDay, rewardAmount, rollItem, type Look, type PendingItem, type RewardKind, type ShopState, type Slot } from './config'
 
 const FIRST_REF = 'gift:story'
 
@@ -115,10 +115,11 @@ export type BuyResult = 'ok' | 'given' | 'pending' | 'poor' | 'nogift' | 'error'
 /**
  * פתיחת קופסה = התשלום (מחיר הצבע, boxes[].price). הפריט מוגרל ומחכה ב-pending עד וי / איקס.
  * אם כבר יש קופסה משולמת שלא הוחלט עליה (הילד יצא באמצע) — היא מתחלפת בקופסה שנבחרה, בלי תשלום נוסף.
+ * only = הבית בעולמות: רק פריטים מהמקום הזה. גם כשהקופסה שחיכתה שולמה בחנות אחרת
  * state = מצב הילד שכבר נטען (המצב החדש מחושב ממנו, בלי לטעון שוב)
  */
-export async function buyBox(childId: string, boxId: string, state: ShopState | null): Promise<{ result: BuyResult; shop: ShopState | null }> {
-  const item = state && rollItem(boxId, state.look)
+export async function buyBox(childId: string, boxId: string, state: ShopState | null, only?: Slot): Promise<{ result: BuyResult; shop: ShopState | null }> {
+  const item = state && rollItem(boxId, state.look, false, only)
   if (!item) return { result: 'error', shop: state }
   if (state.pending) {
     const { error } = await adminClient().from('child_shop').update({ pending: item, updated_at: new Date().toISOString() })

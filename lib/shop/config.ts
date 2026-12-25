@@ -56,18 +56,28 @@ export const itemName = (slot: string, kind?: string) =>
   (ITEMS.find(i => i.slot === slot && (kind ? i.kinds?.includes(kind) : !i.kinds)) ?? ITEMS.find(i => i.slot === slot))?.name ?? ''
 export const boxColor = (id: string) => shop.boxes.find(b => b.id === id)?.color ?? '#f1c43e'
 
+/** בית בדרך (העולמות, ה12): חנות של מקום אחד על הדמות. color, kind = הציור על השלט */
+export type HouseShop = { slot: Slot; name: string; color: string; kind?: string }
+/** פחות סוגים מזה, והילד מקבל שוב ושוב כמעט אותו דבר: אין בית */
+const ENOUGH = 6
+const kindsOf = (slot: string) => ITEMS.filter(i => i.slot === slot && !i.waiting).reduce((n, i) => n + (i.kinds?.length ?? 1), 0)
+export const HOUSE_SHOPS = (shop.houses as HouseShop[]).filter(h => kindsOf(h.slot) >= ENOUGH)
+export const houseShop = (slot: Slot) => HOUSE_SHOPS.find(h => h.slot === slot)!
+/** מה שנשלח לשרת: מקום מוכר על הדמות, או undefined = כל הפריטים */
+export const slotOf = (v: unknown): Slot | undefined => ITEMS.find(i => i.slot === v)?.slot as Slot | undefined
+
 const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]
 
-/** פריט אקראי בצבעי הקופסה. לא אותו דבר בדיוק שהילד כבר לובש. */
-export function rollItem(boxId: string, look: Look, withWaiting = false): PendingItem | null {
+/** פריט אקראי בצבעי הקופסה. לא אותו דבר בדיוק שהילד כבר לובש. only = רק מהמקום הזה, ואז גם לא אותו סוג בצבע אחר */
+export function rollItem(boxId: string, look: Look, withWaiting = false, only?: Slot): PendingItem | null {
   const box = boxId === GIFT_BOX ? pick(BOXES) : BOXES.find(b => b.id === boxId)
   if (!box) return null
-  const bag = ITEMS.filter(it => withWaiting || !it.waiting).flatMap(it => Array<ItemDef>(it.weight).fill(it))
+  const bag = ITEMS.filter(it => (withWaiting || !it.waiting) && (!only || it.slot === only)).flatMap(it => Array<ItemDef>(it.weight).fill(it))
   for (let i = 0; i < 40; i++) {
     const it = pick(bag), slot = it.slot as Slot, color = pick(box.shades)
     const kind = it.kinds ? pick(it.kinds) : undefined
     const cur = look[slot]
-    if (cur && cur.color === color && cur.kind === kind) continue
+    if (cur && cur.kind === kind && (only || cur.color === color)) continue
     return { slot, color, ...(kind ? { kind } : {}), box: boxId }
   }
   return null
@@ -81,15 +91,15 @@ export function afterDecide(s: ShopState, take: boolean): ShopState {
 }
 
 /** חנות בזיכרון (עמודי הבדיקה, בלי שרת): אותם כללים כמו בשרת */
-export function mockShop(cur: ShopState, a: { action?: unknown; box?: unknown; take?: unknown }): { result: string; shop: ShopState } {
+export function mockShop(cur: ShopState, a: { action?: unknown; box?: unknown; take?: unknown; slot?: unknown }): { result: string; shop: ShopState } {
   if (a.action === 'buy' && typeof a.box === 'string') {
-    const gift = a.box === GIFT_BOX, price = boxPrice(a.box)
-    if (cur.pending) return { result: 'ok', shop: { ...cur, pending: rollItem(a.box, cur.look, true) } }   // כבר שולמה
+    const gift = a.box === GIFT_BOX, price = boxPrice(a.box), only = slotOf(a.slot)
+    if (cur.pending) return { result: 'ok', shop: { ...cur, pending: rollItem(a.box, cur.look, true, only) } }   // כבר שולמה
     const box = BOXES.find(b => b.id === a.box)
     if (cur.first && box) return { result: 'ok', shop: { ...cur, first: undefined, pending: { ...cur.first, color: pick(box.shades), box: box.id } } }
     if (gift && cur.gifts < 1) return { result: 'nogift', shop: cur }
     if (cur.coins < price) return { result: 'poor', shop: cur }
-    return { result: 'ok', shop: { ...cur, pending: rollItem(a.box, cur.look, true), coins: cur.coins - price, gifts: cur.gifts - (gift ? 1 : 0) } }
+    return { result: 'ok', shop: { ...cur, pending: rollItem(a.box, cur.look, true, only), coins: cur.coins - price, gifts: cur.gifts - (gift ? 1 : 0) } }
   }
   if (a.action === 'decide') return { result: 'ok', shop: afterDecide(cur, a.take === true) }
   if (a.action === 'bonus') return { result: 'ok', shop: { ...cur, coins: cur.coins + shop.testCoins } }

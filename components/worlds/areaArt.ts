@@ -5,6 +5,7 @@ import { GAP, roadOf, type Barrier, type Field, type P } from '@/lib/worlds/fiel
 import { clearing, openLand, woods, type Spot } from '@/lib/worlds/land'
 import { widthOf, type Place, type Thing as Spec } from '@/lib/worlds/places'
 import { rng } from '@/lib/worlds/trail'
+import { houseArt } from './houseArt'
 import { matIn, placeKit, toneOf, type RGB } from './placeArt'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- ספריית הארט היא JS רגיל (art/lowpoly.js) */
@@ -32,7 +33,7 @@ export function picture(LP: any, obj: any, k: number, ground = true): Pic {
   const c = cv.getContext('2d')!
   c.setTransform(k, 0, 0, k, -box.x0 * k, -box.y0 * k)
   LP.paintPolys(c, list)
-  return { cv, box, shadow: ground ? LP.castShadow(obj, shadowCam(cam)) : '' }
+  return { cv, box, shadow: ground ? LP.castShadow({ ...obj, meshes: obj.casts ?? obj.meshes }, shadowCam(cam)) : '' }
 }
 
 const old: HTMLCanvasElement[] = []
@@ -141,10 +142,10 @@ export function landscape(LP: any, f: Field, H: number, place: Place, k: number,
     let s = stretches.get(i)
     if (!s) {
       const road = roadOf(f, i), wall = f.barriers[i] ? barrier(f.barriers[i], i) : { under: [], pieces: [] }
-      const side = clearing(f, i, place, seed)?.path ?? []
+      const home = f.houses.find(h => h.stretch === i), side = home?.path ?? clearing(f, i, place, seed)?.path ?? []
       // האבנים מתחילות מחוץ לשביל
       const stones = side.filter(p => !road.some(q => Math.hypot(p.x - q.x, p.y - q.y) < WIDTH * .8)).filter((_, n) => n % 3 === 0).map(pebble)
-      s = { flat: [...wall.under, ...woods(f, i, place, seed).flatMap(w => group(w).parts)], pieces: [...wall.pieces, ...openLand(f, i, place, seed).map(group)], road, bits: pave(road, WIDTH, place.path.made, rng(seed * 61 + i)), stones }
+      s = { flat: [...wall.under, ...woods(f, i, place, seed).flatMap(w => group(w).parts)], pieces: [...wall.pieces, ...openLand(f, i, place, seed).map(group), ...(home ? [{ foot: home.y, parts: [still('house', () => picture(LP, houseArt(LP), k), home.x, home.y)] }] : [])], road, bits: pave(road, WIDTH, place.path.made, rng(seed * 61 + i)), stones }
       stretches.set(i, s)
     }
     return s

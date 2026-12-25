@@ -287,6 +287,28 @@ try {
   ok('קנייה מהעולם, לילד שלא רשום לקורס', [r.result, r.shop?.coins], ['ok', before - 60])
   r = await post('a', '/api/shop', { childId: KID.a, world: true, action: 'decide', take: true })
   ok('הפריט נלבש', [r.result, Object.keys(r.look).length], ['ok', 1])
+  // הבתים: כל חנות מגרילה רק מהמקום שלה. קופסה שחיכתה מתחלפת בלי תשלום, גם כשהיא מחנות אחרת
+  const { houses } = JSON.parse(readFileSync(join(ROOT, 'content/shop/shop.json'), 'utf8')), slots = houses.map(h => h.slot)
+  const buy = slot => post('a', '/api/shop', { childId: KID.a, world: true, action: 'buy', box: 'teal', ...(slot === undefined ? {} : { slot }) })
+  await db.query('UPDATE children SET coins = 60 WHERE id = $1', [KID.a])
+  const got = []
+  for (const slot of slots) { const seen = new Set(); for (let i = 0; i < 8; i++) seen.add((await buy(slot)).shop?.pending?.slot); got.push([...seen]) }
+  ok('כל בית מוכר רק מהמקום שלו', got, slots.map(s => [s]))
+  ok('72 פתיחות בלי החלטה: תשלום אחד', await coinsOf(KID.a), 0)
+  const swap = await buy('shoes')
+  ok('קופסה משולמת מחנות אחרת: פריט מהחנות הזאת, בלי תשלום', [swap.result, swap.shop?.pending?.slot, swap.shop?.coins], ['ok', 'shoes', 0])
+  r = await post('a', '/api/shop', { childId: KID.a, world: true, action: 'decide', take: false })
+  ok('ויתור: אין קופסה שמחכה', await one('SELECT pending FROM child_shop WHERE child_id = $1', [KID.a]), null)
+  r = await buy('hat')
+  ok('אין מספיק מטבעות: שום דבר לא נלקח', [r.result, r.shop?.pending, r.shop?.coins], ['poor', null, 0])
+  await db.query('UPDATE children SET coins = 60 WHERE id = $1', [KID.a])
+  for (const bad of ['constructor', 'HAT', '', 7, null, ['hat'], { slot: 'hat' }, undefined]) {
+    const x = await buy(bad)
+    ok(`מקום לא מוכר (${JSON.stringify(bad)}): החנות הרגילה`, [x.result, slots.includes(x.shop?.pending?.slot), x.shop?.coins], ['ok', true, 0])
+  }
+  const mixed = new Set(); for (let i = 0; i < 30; i++) mixed.add((await buy()).shop?.pending?.slot)
+  ok('והחנות הרגילה מוכרת מכל המקומות', mixed.size > 3)
+  await post('a', '/api/shop', { childId: KID.a, world: true, action: 'decide', take: false })
   ok('הקורס כמו קודם: ילד רשום', (await post('b', '/api/shop', { childId: KID.b, courseId: 'kidodo-g1', action: 'start' })).shop?.coins, 100)
   ok('הקורס כמו קודם: לא רשום, או של הורה אחר', [(await post('a', '/api/shop', { childId: KID.a, courseId: 'kidodo-g1', action: 'start' })).status, (await post('a', '/api/shop', { childId: KID.b, courseId: 'kidodo-g1', action: 'bonus' })).status], [403, 403])
 

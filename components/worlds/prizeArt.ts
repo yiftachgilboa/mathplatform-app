@@ -75,5 +75,6 @@ export const sounds = {
   rustle: () => [0, .06, .13].forEach((d, i) => tone(520 + i * 90 + Math.random() * 80, .05, 'triangle', .018, d)),
   coin: () => { tone(988, .09, 'triangle', .06); tone(1319, .28, 'triangle', .06, .08) },
   gem: () => [784, 1047, 1319, 1568].forEach((f, i) => tone(f, .26, 'triangle', .06, i * .09)),
+  door: () => { tone(330, .09, 'triangle', .04); tone(440, .14, 'triangle', .04, .1); tone(1319, .3, 'sine', .03, .22) },
   land: () => tone(988, .1, 'triangle', .06),
 }

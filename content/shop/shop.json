@@ -79,6 +79,18 @@
     { "slot": "held", "name": "מגן", "weight": 1, "kinds": ["shield"] }
   ],
 
+  "houses": [
+    { "slot": "hat",     "name": "חנות הכובעים",   "color": "#ef5c55" },
+    { "slot": "shoes",   "name": "חנות הנעליים",   "color": "#f58b2e" },
+    { "slot": "shirt",   "name": "חנות החולצות",   "color": "#4776c0" },
+    { "slot": "held",    "name": "חנות האביזרים",  "color": "#8a5fc4", "kind": "wand" },
+    { "slot": "glasses", "name": "חנות המשקפיים",  "color": "#ee77ab", "kind": "round" },
+    { "slot": "pants",   "name": "חנות המכנסיים",  "color": "#2aa8a0" },
+    { "slot": "hair",    "name": "חנות התסרוקות",  "color": "#8a5a34" },
+    { "slot": "beard",   "name": "חנות הזקנים",    "color": "#8a5a34", "kind": "full" },
+    { "slot": "back",    "name": "חנות הגלימות",   "color": "#ef5c55", "kind": "cape" }
+  ],
+
   "ui": {
     "shop": "לחנות",
     "title": "החנות",

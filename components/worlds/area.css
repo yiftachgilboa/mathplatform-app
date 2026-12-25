@@ -57,6 +57,23 @@ body>.a-prize{translate:none}
 .course .a-portal{position:absolute;padding:0;border:0;background:none;cursor:pointer;transform:translate(-50%,-100%)}
 .a-portal:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
 
+/* בית שהוא חנות (houseArt.ts): הקיר והגג מצוירים עם הנוף, והכפתור מעליהם מחזיק את הדלת ואת השלט */
+.course .a-house{position:absolute;width:0;height:0;padding:0;border:0;background:none;cursor:pointer}
+.a-house::before{content:'';position:absolute;left:calc(-96px*var(--sc));top:calc(-186px*var(--sc));width:calc(192px*var(--sc));height:calc(196px*var(--sc))}
+.a-house:focus-visible{outline:0}
+.a-house:focus-visible::before{outline:3px solid var(--primary);outline-offset:3px}
+.a-door{position:absolute;background:0 0/100% 100% no-repeat;transform-origin:0 100%;transition:transform .24s ease-out}
+.a-house[data-open] .a-door{transform:scaleX(.22) skewY(8deg)}
+/* השלט תלוי על הזרוע בשני חבלים. הגודל שלו נקרא גם כשהבית קטן */
+.a-tag{--t:max(44px,calc(78px*var(--sc)));position:absolute;width:var(--t);height:var(--t);margin:calc(9px*var(--sc)) 0 0 calc(var(--t)/-2);padding:calc(var(--t)*.13) calc(var(--t)*.13) calc(var(--t)*.17);box-sizing:border-box;isolation:isolate;transform-origin:50% calc(-9px*var(--sc))}
+.a-tag::before{--lp-c:8px;content:'';position:absolute;inset:0;z-index:-1;box-sizing:border-box;background:#fff;border:3px solid #86582F;border-bottom-width:5px;
+  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
+.a-tag::after{content:'';position:absolute;z-index:-2;left:26%;right:26%;top:calc(-10px*var(--sc));height:calc(12px*var(--sc));border:solid #86582F;border-width:0 2px}
+.a-tag>*{width:100%;height:100%}
+.a-tag>div{margin:auto}
+@media (hover:hover){.a-house:hover .a-tag{animation:aSway .9s ease-in-out}}
+@keyframes aSway{25%{transform:rotate(7deg)}65%{transform:rotate(-5deg)}}
+
 /* לאן הולכים: טבעת קצרה במקום שנגעו בו */
 .a-mark{position:absolute;width:44px;height:16px;margin:-8px 0 0 -22px;border:3px solid #fff;border-radius:50%;opacity:0;pointer-events:none}
 .a-mark.on{animation:aMark .6s ease-out}
@@ -72,4 +89,4 @@ body>.a-prize{translate:none}
   .a-guard[data-near] .a-no{display:none}
   .a-guard[data-near] .a-name{display:block}
 }
-@media (prefers-reduced-motion:reduce){.a-say,.a-mark.on,.a-prize{animation:none}.a-sign{transition:none}}
+@media (prefers-reduced-motion:reduce){.a-say,.a-mark.on,.a-prize,.a-house:hover .a-tag{animation:none}.a-sign,.a-door{transition:none}}

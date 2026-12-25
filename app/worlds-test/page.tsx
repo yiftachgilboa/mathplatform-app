@@ -11,7 +11,7 @@ function World() {
   const { best, played, skipped, coins, onPlayed, onSkipped, onFound, setCoins } = useTestProgress()
   const [bought, setBought] = useState<ShopState>({ coins: SHOP.startCoins, look: {}, pending: null, gifts: 0, started: true })
   const shop = useMemo(() => ({ ...bought, coins }), [bought, coins])
-  const onShop = useCallback(async (a: { action: string; box?: string; take?: boolean }) => {
+  const onShop = useCallback(async (a: { action: string; box?: string; slot?: string; take?: boolean }) => {
     const { result, shop: next } = mockShop(shop, a)
     setBought(next); setCoins(next.coins)
     return { result, shop: next }

@@ -1,6 +1,7 @@
 // מה עומד בשטח של אזור: עצים, אשכולות, סלעים וציוני דרך, קטע אחרי קטע. נתונים בלבד, והציור ב-components/worlds/areaArt.ts.
 // קטע i = הדרך מהדמות הקודמת עד דמות i. האחרון נגמר בפורטל. כל קטע מחושב לבד, ולכן אפשר לבנות רק את מה שליד הילד.
-import { guardAt, meetAt, roadOf, type Field, type P } from './field'
+import { HOUSE_SHOPS } from '@/lib/shop/config'
+import { guardAt, layout, meetAt, roadOf, type Field, type House, type P } from './field'
 import { isFlat, type Place, type Thing } from './places'
 import { rng, smooth } from './trail'
 
@@ -15,6 +16,9 @@ export const hash = (s: string) => [...s].reduce((h, c) => Math.imul(h ^ c.charC
 export const FINDS = 5
 /** המזהה של מציאה n בקטע i. הקטע שאחרי הדמות האחרונה: end */
 export const findId = (ids: string[], i: number, n: number) => `${i < ids.length ? ids[i] : ids[i - 1] + ':end'}:${n}`
+
+/** מידות הבית: הרוחב של הקיר, הגובה על המסך, העומק, הדלת ביחס לאמצע, וכמה השלט בולט מימין */
+export const HOUSE = { w: 180, tall: 184, deep: 32, door: -40, sign: 92 }
 
 const one = (t: Thing, r: () => number, h = t.h): Part[] => [{ t, h, v: Math.floor(r() * 3), dx: 0, dy: 0 }]
 /** אשכול: אחד גדול, והשאר קטנים סביבו */
@@ -31,12 +35,59 @@ const viewOf = (f: Field, i: number): P[] => { const b = f.barriers[i]; return b
 /** נקודה שמתאימה לעצם שגבוה h: לא על השביל ולא מסתירה אותו */
 const offRoad = (road: P[], x: number, y: number, h: number) => !road.some(p => Math.abs(p.x - x) < 60 && p.y > y - h - 26 && p.y < y + 44)
 
+/**
+ * בתים בדרך (ה12): אחד לכל שתי דמויות, בקטע שאחרי הראשונה או אחרי השנייה שבהן. הקטע והסוג קבועים לאזור בכל גודל מסך.
+ * עומדים ליד השביל ולא מסתירים אותו. turn = מספר האזור
+ */
+function houses(f: Field, turn: number): House[] {
+  const n = f.barriers.length, r = rng(turn * 613 + 29), out: House[] = []
+  for (let k = 0; k * 2 + 1 < n; k++) {
+    const stretch = k * 2 + 1 + (r() < .5 ? 1 : 0), jitter = r(), at = lot(f, stretch, jitter), shop = HOUSE_SHOPS[(turn * 2 + k) % HOUSE_SHOPS.length]
+    if (at) out.push({ id: `${f.barriers[k * 2].id}:house`, slot: shop.slot, stretch, ...at })
+  }
+  return out
+}
+/** המגרש: מעל השביל או מתחתיו, עם מקום לעמוד מול הדלת. where = איפה בקטע מעדיפים, 0 עד 1 */
+function lot(f: Field, i: number, where: number): Omit<House, 'id' | 'slot' | 'stretch'> | null {
+  const { from, to } = span(f, i), road = roadOf(f, i), half = HOUSE.w / 2, wish = from + (to - from) * (.25 + .5 * where)
+  let best: { x: number; y: number; score: number } | null = null
+  for (let x = from + half + 40; x < to - half - HOUSE.sign; x += 20) {
+    const ys = road.filter(p => p.x > x - half - 40 && p.x < x + half + HOUSE.sign + 10).map(p => p.y)
+    if (!ys.length) continue
+    // y0, y1 = הטווח שהקיר הקדמי יכול לעמוד בו. מעל השביל נשאר מקום לעמוד מול הדלת
+    for (const [y0, y1, near] of [[f.top + 4, Math.min(...ys) - 78, 1], [Math.max(...ys) + HOUSE.tall + 26, f.bottom - 30, 0]]) {
+      if (y1 < y0) continue
+      const y = near ? Math.max(y0, y1 - 90) : Math.min(y1, y0 + 50), score = -Math.abs(x - wish)
+      if (score > (best?.score ?? -Infinity)) best = { x, y, score }
+    }
+  }
+  if (!best) return null
+  const { x, y } = best, door = { x: x + HOUSE.door, y: y + 22 }, over = road.some(p => Math.abs(p.x - x) < half && p.y < y)
+  const side = over ? { x: x - half - 60, y } : door, gate = road.reduce((a, p) => (Math.hypot(p.x - side.x, p.y - side.y) < Math.hypot(a.x - side.x, a.y - side.y) ? p : a))
+  const path = smooth(over ? [gate, { x: side.x, y: y + 34 }, { x: side.x + 50, y: y + 42 }, { x: door.x, y: y + 36 }, door] : [gate, { x: door.x, y: door.y + (gate.y - door.y) * .4 }, door])
+  return { x, y, door, path, box: { x0: x - half - 12, x1: x + half + 12, y0: y - HOUSE.deep < f.top + 30 ? f.top - 1 : y - HOUSE.deep - 8, y1: y + 6 } }   // מאחור אין רצועה צרה שנתקעים בה
+}
+/** עצם בגובה h ליד הבית: לא בתוכו, לא צמוד אליו ולא מסתיר אותו או את השבילון שלו */
+const offHouse = (g: House | undefined, x: number, y: number, h: number) => !g || !((x > g.x - HOUSE.w / 2 - 46 && x < g.x + HOUSE.w / 2 + HOUSE.sign + 30 && y > g.y - HOUSE.tall * .7 && y < g.y + 40 + h) || g.path.some(p => Math.abs(p.x - x) < 46 && y > p.y - 24 && y < p.y + h + 16))
+const houseIn = (f: Field, i: number) => f.houses.find(h => h.stretch === i)
+
+/** כמה יחידות עולם נכנסות בחלון, והשטח. במחשב הדמויות קטנות ב-50% ובטלפון לא. המרחק ביניהן: רוחב המסך ועוד השלט, כדי שלא יראו שתיים יחד */
+export function viewFor(w: number, h: number, phone: boolean, ids: string[], turn: number, place: Place) {
+  const part = (n: number) => Math.min(1, Math.max(0, n)), small = 1 - .5 * part((Math.min(w, h * 1.5) - 480) / 380)
+  const scale = Math.min(w / (510 + 714 * part((w - 360) / 740)), h / 540) * small, H = h / scale
+  const top = Math.max(200, Math.min(290, H * .36), H * .28), step = Math.max(ROOM, (w + (phone ? 100 : 172)) / scale), field = layout(ids, top, H - 44, turn, place.blocks.length, step)
+  field.houses = houses(field, turn)
+  return { scale, H, VW: w / scale, field }
+}
+/** המרחק הקטן ביותר בין דמות לדמות, כדי שגם בטלפון יהיה מקום לעיקול */
+const ROOM = 960
+
 /** קרחת: ציון דרך רחוק מהשביל, ושבילון של אבנים שמוביל אליו. at = הרגליים שלו, path = השבילון */
 const SIGHT = 1.2   // גדול קצת מהרגיל, כדי שיזמין לבוא
 export type Clearing = { at: P; thing: Thing; path: P[] }
-/** בערך בכל קטע שלישי, איפה שיש הכי הרבה מקום. בלי מקום אין קרחת */
+/** בערך בכל קטע שלישי, איפה שיש הכי הרבה מקום. בלי מקום אין קרחת, וגם לא בקטע שיש בו בית */
 export function clearing(f: Field, i: number, place: Place, seed: number): Clearing | null {
-  if ((i + seed) % 3 !== 1 || !i || i >= f.barriers.length) return null
+  if ((i + seed) % 3 !== 1 || !i || i >= f.barriers.length || houseIn(f, i)) return null
   const { from, to } = span(f, i), road = roadOf(f, i), things = [place.landmark, ...place.sights].filter(t => !isFlat(t)), thing = things[(i + seed) % things.length], tall = thing.h * 1.36 * SIGHT
   let best: { at: P; score: number } | null = null
   for (let x = from + 130; x < to - 130; x += 40) {
@@ -58,7 +109,7 @@ export function clearing(f: Field, i: number, place: Place, seed: number): Clear
 
 /** מה שהילד יכול למצוא בקטע: עצם אחד או אשכול, לפעמים ליד השביל ולפעמים בקצה השטח. האחרון ליד הקרחת, אם יש */
 export function finds(f: Field, i: number, place: Place, seed: number): Spot[] {
-  const { from, to } = span(f, i), road = viewOf(f, i), kinds = [...place.bunch, ...place.low].filter(t => !isFlat(t)), ids = f.barriers.map(b => b.id), glade = clearing(f, i, place, seed), out: Spot[] = []
+  const { from, to } = span(f, i), road = viewOf(f, i), kinds = [...place.bunch, ...place.low].filter(t => !isFlat(t)), ids = f.barriers.map(b => b.id), glade = clearing(f, i, place, seed), home = houseIn(f, i), out: Spot[] = []
   for (let n = 0; n < FINDS; n++) {
     const id = findId(ids, i, n), r = rng(hash(id)), t = kinds[Math.floor(r() * kinds.length)], parts = place.bunch.includes(t) ? bunch(t, r) : one(t, r), close = r() < .5, spot = { id, x: 0, y: 0, parts }
     // מנסים מקומות עד שאחד פנוי. בקטע צפוף מוותרים בסוף על המרחק מהשכנים
@@ -66,7 +117,8 @@ export function finds(f: Field, i: number, place: Place, seed: number): Spot[] {
       spot.x = from + (to - from) * (n + r()) / FINDS; spot.y = f.top + 34 + (f.bottom - f.top - 34) * r()
       if (close && k < 40) { const p = road[Math.floor(r() * (road.length - 2))]; spot.x = p.x + (r() - .5) * 160; spot.y = p.y + (r() < .5 ? -1 : 1) * (60 + r() * 60) }
       if (glade && n === FINDS - 1 && k < 40) { spot.x = glade.at.x + (r() < .5 ? -1 : 1) * (100 + r() * 60); spot.y = glade.at.y + 10 + r() * 50 }
-      if (spot.x < from || spot.x > to || spot.y < f.top + 24 || spot.y > f.bottom || !offRoad(road, spot.x, spot.y, t.h * 1.36)) continue
+      if (home && n === FINDS - 1 && k < 40) { spot.x = r() < .5 ? home.x - 145 - r() * 60 : home.x + HOUSE.sign + 125 + r() * 60; spot.y = home.y - 10 + r() * 60 }
+      if (spot.x < from || spot.x > to || spot.y < f.top + 24 || spot.y > f.bottom || !offRoad(road, spot.x, spot.y, t.h * 1.36) || !offHouse(home, spot.x, spot.y, t.h * 1.36)) continue
       if (k > 60 || !(onGlade(glade, spot.x, spot.y, n === FINDS - 1 ? 60 : 130) || out.some(s => Math.hypot(s.x - spot.x, s.y - spot.y) < 120))) break
     }
     out.push(spot)
@@ -78,10 +130,10 @@ const onGlade = (g: Clearing | null, x: number, y: number, room: number) => !!g 
 
 /** השטח הפתוח בקטע: המציאות והקרחת, ומסביבן חורשות ואשכולות, בלי להסתיר את השביל */
 export function openLand(f: Field, i: number, place: Place, seed: number): Spot[] {
-  const r = rng(seed * 977 + i * 31 + 7), { from, to } = span(f, i), road = viewOf(f, i), out = finds(f, i, place, seed), singles = [...place.low, ...place.bunch].filter(t => !isFlat(t)), glade = clearing(f, i, place, seed)
+  const r = rng(seed * 977 + i * 31 + 7), { from, to } = span(f, i), road = viewOf(f, i), out = finds(f, i, place, seed), singles = [...place.low, ...place.bunch].filter(t => !isFlat(t)), glade = clearing(f, i, place, seed), home = houseIn(f, i)
   /** h = הגובה שמעל הרגליים: עץ שעומד מתחת לשביל לא מכסה אותו, וגם לא את השבילון */
   const fits = (x: number, y: number, room: number, h: number) => x > from && x < to && y > f.top + 24 && y < f.bottom
-    && !out.some(s => Math.hypot(s.x - x, (s.y - y) * 1.5) < room) && offRoad(road, x, y, h) && !onGlade(glade, x, y, 190) && (!glade || offRoad(glade.path, x, y, h))
+    && !out.some(s => Math.hypot(s.x - x, (s.y - y) * 1.5) < room) && offRoad(road, x, y, h) && !onGlade(glade, x, y, 190) && (!glade || offRoad(glade.path, x, y, h)) && offHouse(home, x, y, h)
   const put = (x: number, y: number, room: number, parts: Part[], h: number) => { if (fits(x, y, room, h)) out.push({ x, y, parts }) }
   for (let cy = f.top + 70; cy < f.bottom; cy += 150) for (let cx = from + 60; cx < to; cx += 200) {
     const x = cx + (r() - .5) * 170, y = cy + (r() - .5) * 120, kind = r(), wood = Math.sin(x / 260 + seed * 1.7) + Math.sin(y / 190 + seed + i * 2)
@@ -98,7 +150,7 @@ export function openLand(f: Field, i: number, place: Place, seed: number): Spot[
 
 /** מעל הרצועה שהולכים בה: ציוני דרך בקרחות, וחורשות של מין אחד סביבם. רק נוף */
 export function woods(f: Field, i: number, place: Place, seed: number): Spot[] {
-  const r = rng(seed * 1009 + i * 53 + 3), { from, to } = span(f, i), edge = f.top - 26, glade = clearing(f, i, place, seed)
+  const r = rng(seed * 1009 + i * 53 + 3), { from, to } = span(f, i), edge = f.top - 26, glade = clearing(f, i, place, seed), home = houseIn(f, i)
   const x0 = i ? f.barriers[i - 1].x : -40, x1 = i < f.barriers.length ? f.barriers[i].x : f.length + 40
   const river = (n: number) => f.barriers[n] && place.blocks[f.barriers[n].kind].as === 'river'
   const wet = (x: number) => (river(i - 1) && x < x0 + 66) || (river(i) && x > x1 - 118)
@@ -106,7 +158,7 @@ export function woods(f: Field, i: number, place: Place, seed: number): Spot[] {
   const out: Spot[] = Array.from({ length: n }, (_, k) => {
     const t = sights[(i * n + k + seed) % sights.length], x = from + (to - from) * (k + .3 + .4 * r()) / n, y = edge - (isFlat(t) ? t.h * .7 : 0)
     return { x, y, parts: [{ t, h: Math.round(t.h * 1.4), v: 0, dx: 0, dy: 0 }] }
-  }).filter(s => !glade || glade.at.y > f.top + 260 || Math.abs(s.x - glade.at.x) > 300)   // לא צמוד לקרחת
+  }).filter(s => (!glade || glade.at.y > f.top + 260 || Math.abs(s.x - glade.at.x) > 300) && (!home || home.y > f.top + 260 || Math.abs(s.x - home.x) > 330))   // לא צמוד לקרחת או לבית
   marks.push(...out)
   for (let y = -10, odd = false; y < f.top - 24; y += 27, odd = !odd) for (let x = x0 + (odd ? 22 : 0); x < x1; x += 44) {
     const px = x + (r() - .5) * 26, wave = f.top > 300 ? 46 + 46 * Math.sin(px / 260 + seed) : 0, py = Math.min(edge, y + (r() - .5) * 14), near = py > edge - 40 - wave
