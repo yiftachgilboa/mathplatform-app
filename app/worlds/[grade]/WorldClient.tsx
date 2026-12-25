@@ -24,6 +24,7 @@ export default function WorldClient({ grade, childId, childName, initial, lastAr
   useSpellSync(childId, learned)
   return (
     <WorldApp world={getWorld(grade)!} childId={childId} childName={childName} lastArea={lastArea} signOutTo={loginHref(`/worlds/${grade}`)}
-      {...saved} onGrade={g => router.push(`/worlds/${g}?child=${childId}`)} />
+      links={{ course: `/course?child=${childId}`, parent: '/parent/dashboard' }}
+      {...saved} onGrade={(g, replace) => router[replace ? 'replace' : 'push'](`/worlds/${g}?child=${childId}`)} />
   )
 }

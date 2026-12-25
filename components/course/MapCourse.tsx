@@ -20,6 +20,7 @@ import GuideHand from './GuideHand'
 import VideoStage, { videoPos } from './VideoStage'
 import PracticeStage, { type PracticeResult } from './PracticeStage'
 import WorldMap from './WorldMap'
+import { useWayBack } from '@/lib/worlds/wayBack'
 import { BOOST_BUILDING, WARM_BUILDING, buildingOf, type Building } from '@/lib/course/buildings'
 import LessonPath from './LessonPath'
 import LessonMini from './LessonMini'
@@ -730,10 +731,11 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const actLesson = act ? course.lessons.find(l => l.id === act.lessonId) ?? lesson : null
   const worldLesson = worldDone ? course.lessons.find(l => l.id === worldDone) : null
 
+  const worlds = useWayBack(childId, test)   // מי שהגיע מהעולמות חוזר אליהם
   return (
     <div className={lpui ? 'ui-lp' : undefined} style={{ display: 'contents' }}>
       <CourseHeader hello={fill(ui.welcome, { name: childName })} avatar={avatar} avatarLabel={ui.yourAvatar} logoutLabel={ui.logout}
-        platformHref={`/child/${childId}`} platformLabel={ui.toPlatform}
+        platformHref={worlds ?? `/child/${childId}`} platformLabel={ui.toPlatform}
         parentHref={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`} parentLabel={ui.parent.link} parentButton warmLabel={wui.button} onWarm={openWarm} strip={heroProps && <div data-hide={hide} style={{ display: 'contents' }}><HeroStrip {...heroProps} noHero bubble={null} /></div>} />
       <div className="c-wrap m-wrap" data-hide={hide}>
         <div className="c-side">

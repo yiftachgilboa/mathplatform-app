@@ -41,6 +41,19 @@
 .w-meter i[data-on]{background:var(--success);box-shadow:inset 0 -3px 0 #23866E}
 .w-meter svg{position:absolute;right:-12px;top:-7px;width:22px;height:22px;border-radius:50%;background:#23866E;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 
+/* הסרגל העליון (WorldNav.tsx): מחשב, שלושה כפתורים. טלפון, תפריט אחד */
+.w-screen .c-header{position:relative;z-index:30}
+.w-nav{display:flex;align-items:center;gap:12px}
+.w-nav svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--navy);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.w-navbtn{gap:8px}
+.w-menubtn{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
+.w-navpanel{--lp-c:16px;position:absolute;top:calc(100% + 8px);padding:16px 16px 22px;display:flex;flex-direction:column;gap:12px;isolation:isolate;animation:pop .2s}
+.w-navpanel::before,.w-navpanel::after{content:'';position:absolute;inset:0;z-index:-1;background:var(--lp-cream);box-shadow:inset 0 -6px 0 var(--lp-stone);
+  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
+/* מסגרת אבן, כדי שהלוח ייפרד מהמפה */
+.w-navpanel::before{inset:-3px;background:var(--lp-stone-2);box-shadow:none}
+.w-navpanel p{margin:0;font-size:15px;color:var(--ink-soft)}
+
 /* בחירת כיתה */
 .w-grades{display:grid;grid-template-columns:repeat(6,minmax(44px,1fr));gap:4px}
 .w-grade{--lp-c:10px;min-height:52px;padding:0 0 4px;border:0;background:#FFFEFA;box-shadow:inset 0 -4px 0 var(--lp-stone);display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -50,9 +63,7 @@
 .w-grade[aria-pressed=true]{background:#DFF6EE;box-shadow:inset 0 -4px 0 var(--success)}
 .course .w-grade:disabled{opacity:1;background:none;box-shadow:none;color:var(--muted)}
 .course .w-grade:focus-visible{outline:0;box-shadow:inset 0 0 0 3px var(--primary)}
-.w-kid{grid-column:1/-1;min-width:0;display:flex;flex-direction:column;gap:8px;container-type:inline-size}
-.w-name{margin:0;font-size:21px;font-weight:500;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@container (max-width:290px){.w-grades{grid-template-columns:repeat(3,1fr)}}
+.w-name{grid-column:1/-1;min-width:0;margin:0;font-size:21px;font-weight:500;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* כרטיס המידע */
 .w-card{gap:12px;min-height:0}
@@ -94,9 +105,12 @@
   .w-screen .c-side{flex:0 1 auto;min-height:0}
   .w-card{margin:0 12px;padding:12px 16px 20px}
   .w-card:not([data-open]) .w-topics{display:none}
-  .w-gradepanel{flex:none;padding:8px 12px 0}
+  .w-nav{margin-inline-start:auto}
+  .w-nav>.w-navbtn{display:none}
+  .w-navpanel{left:12px;right:12px}
+  .w-navgo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .w-navgo .w-navbtn{justify-content:center;min-height:52px;font-size:17px}
   /* בתוך אזור: כרטיס בשורה אחת, והרשימה נפתחת כלפי מעלה מעל הטיול, בלי להקטין אותו */
-  .w-screen[data-area] .w-gradebtn{display:none}
   .w-screen[data-area] .c-wrap{gap:8px;padding:8px 0}
   .w-screen[data-area] .c-main{padding:0 8px}
   .w-screen[data-area] .c-side{position:relative;flex:none;height:76px;z-index:5}
@@ -107,7 +121,15 @@
   .w-screen[data-area] .w-title{font-size:17px}
 }
 @media (min-width:700px){
-  .w-gradebtn,.w-gradepanel,.w-more{display:none}
+  /* מסך נמוך: כותרת של 52px לכפתורים של 44px, והתוספת יורדת מהרווח שמתחתיה */
+  .w-screen .c-header{height:max(52px,calc(72*var(--u)))}
+  .w-screen .c-wrap{padding-top:calc(96*var(--u) - max(52px,calc(72*var(--u))))}
+  .w-screen .c-header .c-light{min-width:44px;min-height:44px}
+  .w-more,.w-menubtn,.w-navgo,.w-navpanel p{display:none}
+  .w-nav{position:relative}
+  .w-navbtn{font-size:max(15px,calc(17*var(--u)))}
+  .w-navpanel{right:0;width:max-content}
+  .w-navpanel .w-grades{grid-template-columns:repeat(6,56px)}
   .w-card{gap:calc(12*var(--u))}
   .w-name{font-size:max(17px,calc(24*var(--u)))}
   .w-title{font-size:max(21px,calc(26*var(--u)))}
@@ -115,5 +137,5 @@
 /* מסך צר: כרטיס הילד לא גולש מהטור */
 @media (min-width:700px) and (max-width:1000px){.w-screen .c-herocard{grid-template-columns:calc(120*var(--u)) minmax(0,1fr)}.w-screen .c-herocard .info{width:100%;min-width:0}}
 /* טלפון שוכב, בתוך אזור: הטיול והרשימה נכנסים למסך בלי לגלול את הדף */
-@media (min-width:700px) and (max-height:480px){.w-screen[data-area] .w-stage{min-height:0}.w-screen[data-area] .w-kid{display:none}.w-screen[data-area] .w-card{padding-block:8px 12px;gap:8px}}
+@media (min-width:700px) and (max-height:480px){.w-screen[data-area] .w-stage{min-height:0}.w-screen[data-area] .w-name{display:none}.w-screen[data-area] .w-card{padding-block:8px 12px;gap:8px}}
 @media (prefers-reduced-motion:reduce){.w-vortex svg,.w-vortex .turn,.w-hand{animation:none!important}.w-portal,.w-board,.w-vortex.w-vortex.w-vortex{transition:none}}

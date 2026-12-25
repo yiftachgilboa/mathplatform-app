@@ -5,15 +5,17 @@ import type { ShopState } from '@/lib/shop/config'
 import type { ShopReply } from '@/lib/shop/client'
 import { type Answer, type Level, type Progress, type World } from '@/lib/worlds/content'
 import type { OnFound } from './AreaScene'
+import type { WorldLinks } from './WorldNav'
 import WorldScreen from './WorldScreen'
 
 /** העולם של כיתה: המסך, והאזור שנכנסו אליו. מי שמציג אותו (/worlds/<כיתה>, /worlds-test) מחליט איפה ההתקדמות נשמרת */
-export default function WorldApp({ world, childId, childName, best, played, skipped, lastArea, shop, signOutTo, onPlayed, onSkipped, onFound, onShop, onGrade }: Progress & {
+export default function WorldApp({ world, childId, childName, best, played, skipped, lastArea, shop, links, signOutTo, onPlayed, onSkipped, onFound, onShop, onGrade }: Progress & {
   world: World
   childId: string
   childName: string
   lastArea?: string
   shop: ShopState
+  links: WorldLinks
   signOutTo?: string
   onPlayed: (stationId: string, level: Level, answers?: Answer[]) => Promise<number>
   /** קרב התחיל: מעכשיו המעבר פתוח, גם אם יוצאים באמצע */
@@ -21,7 +23,7 @@ export default function WorldApp({ world, childId, childName, best, played, skip
   /** נמצא מטמון (ה11). מרגע זה המטבעות שלו הם חלק מ-shop.coins */
   onFound: OnFound
   onShop: (a: { action: string; box?: string; slot?: string; take?: boolean }) => Promise<ShopReply | null>
-  onGrade: (grade: number) => void
+  onGrade: (grade: number, replace: boolean) => void
 }) {
   // האזור הפתוח הוא חלק מהכתובת, ולכן גם ״חזרה״ של הטלפון מחזירה למפה. pushState: בלי לחכות לשרת
   const open = useSearchParams().get('area'), area = world.areas.find(a => a.id === open)
@@ -40,6 +42,6 @@ export default function WorldApp({ world, childId, childName, best, played, skip
 
   return (
     <WorldScreen key={world.grade} world={world} childId={childId} childName={childName} best={best} played={played} skipped={skipped} open={area} lastArea={area?.id ?? last}
-      shop={shop} signOutTo={signOutTo} onPlayed={onPlayed} onSkipped={onSkipped} onFound={onFound} onShop={onShop} onGrade={onGrade} onStart={enter} onExit={exit} />
+      shop={shop} links={links} signOutTo={signOutTo} onPlayed={onPlayed} onSkipped={onSkipped} onFound={onFound} onShop={onShop} onGrade={onGrade} onStart={enter} onExit={exit} />
   )
 }

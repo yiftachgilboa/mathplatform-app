@@ -32,7 +32,7 @@ type HeroProps = {
   call?: boolean
 }
 
-/** מחשב: כרטיס הדמות מעל תפריט השיעורים — דמות, מטבעות וכפתור חנות (באותו גודל). children = שורה נוספת מתחת (עולמות: שם ובחירת כיתה) */
+/** מחשב: כרטיס הדמות מעל תפריט השיעורים — דמות, מטבעות וכפתור חנות (באותו גודל). children = שורה נוספת מתחת (עולמות: שם הילד) */
 export function HeroCard({ shop, act, talking, calm, onShop, onHero, bubble, call, children }: HeroProps & { children?: React.ReactNode }) {
   return (
     <div className="c-herocard">

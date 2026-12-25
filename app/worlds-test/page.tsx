@@ -18,6 +18,7 @@ function World() {
   }, [shop, setCoins])
   return (
     <WorldApp world={getWorld(grade)!} childId={TEST_CHILD} childName="בודק" best={best} played={played} skipped={skipped} lastArea="g2-area-place"
+      links={{ course: '/course/map-test', parent: '/course/report-test' }}
       shop={shop} onPlayed={onPlayed} onSkipped={onSkipped} onFound={onFound} onShop={onShop} onGrade={setGrade} />
   )
 }
