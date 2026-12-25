@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { fill } from '@/lib/course/content'
 import type { Look } from '@/lib/shop/config'
 import { WORLD_UI, gradeLetter, isDone, playedIn, type World } from '@/lib/worlds/content'
@@ -11,6 +11,7 @@ import { groundTile, picture, sized, thingEl } from './areaArt'
 import { flagArt } from './domainArt'
 import { mapScenery } from './gradeArt'
 import { postVars } from './placeArt'
+import { FullButton } from './FullScreen'
 import Meter from './Meter'
 import Vortex from './Vortex'
 
@@ -18,13 +19,15 @@ const TILE = 320    // גובה פרוסה של הקרקע
 const FLAG_H = 50
 /** איפה המפה עמדה כשנכנסו לאזור */
 export type MapSpot = { selected: number; height: number; top: number }
+/** הרשימה שבכרטיס בוחרת אזור */
+export type MapHandle = { go: (index: number) => void }
 
 /** מילה עם מקף (״אי־שוויונות״) לא נשברת לשתי שורות */
 const whole = (name: string) => name.replaceAll('־', '\u2060־\u2060')
 
-/** מפת העולם: שביל עם פורטל, מבנה ושלט לכל אזור, ומקום אחר לכל שני אזורים. גוללים חופשי.
+/** מפת העולם: שביל עם פורטל, מבנה ושלט לכל אזור, ומקום אחר לכל ארבעה אזורים. גוללים חופשי.
  * לחיצה פותחת את הפורטל וסוגרת את הקודם, ולחיצה נוספת נכנסת */
-export default function GradeMap({ world, selected, played, isNew, look, home, calm, spot, onSelect, onEnter }: {
+export default function GradeMap({ world, selected, played, isNew, look, home, calm, spot, full, onFull, ref, onSelect, onEnter }: {
   world: World
   /** מיקום האזור ברשימה */
   selected: number
@@ -38,6 +41,9 @@ export default function GradeMap({ world, selected, played, isNew, look, home, c
   calm: boolean
   /** נשמר ביציאה מהמפה, כדי לחזור בדיוק לאותו מקום */
   spot: React.RefObject<MapSpot | null>
+  full: boolean
+  onFull: () => void
+  ref: React.Ref<MapHandle>
   onSelect: (index: number) => void
   onEnter: (index: number) => void
 }) {
@@ -132,9 +138,12 @@ export default function GradeMap({ world, selected, played, isNew, look, home, c
   const px = (n: number) => map!.scale * n
   const kid = map?.stops[home]
   const press = (i: number) => { if (i === opened) onEnter(i); else { setOpened(i); onSelect(i) } }
+  useImperativeHandle(ref, () => ({ go: i => { reveal(i, true); press(i) } }))
   // מי שעוד לא שיחק: יד מצביעה על הפורטל שלידו, ואחרי שהוא נפתח, עליו
   const point = !isNew ? null : map?.stops[opened ?? selected]
   return (
+    <>
+    <FullButton on={full} toggle={onFull} />
     <div className="w-map" ref={box} dir="ltr">
       {map && (
         <div className="w-land" style={{ height: px(map.H), ...postVars(LP) }} data-big={map.scale >= 1.1 || undefined}>
@@ -143,7 +152,7 @@ export default function GradeMap({ world, selected, played, isNew, look, home, c
             {world.areas.map((a, i) => {
               const { portal, sign, dir } = map.stops[i], on = i === selected, n = playedIn(a, played), max = a.stations.length
               // כל התחנה לחיצה: מהמבנה ועד קצה השלט
-              const left = Math.min(portal.x - dir * 126, sign.x + dir * SIGN_W / 2), w = 126 + 118 + SIGN_W / 2
+              const left = Math.min(portal.x - dir * 102, sign.x + dir * SIGN_W / 2), w = 102 + 118 + SIGN_W / 2
               return (
                 <li key={a.id}>
                   <button type="button" className="w-stop" aria-current={on || undefined} aria-expanded={i === opened} aria-label={`${a.name}, ${done[i] ? WORLD_UI.done : fill(WORLD_UI.opened, { n, max })}`}
@@ -162,5 +171,6 @@ export default function GradeMap({ world, selected, played, isNew, look, home, c
         </div>
       )}
     </div>
+    </>
   )
 }

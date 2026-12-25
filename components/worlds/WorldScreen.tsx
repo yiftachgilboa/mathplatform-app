@@ -11,16 +11,17 @@ import { useIdleAct } from '@/components/course/Hero'
 import { HeroCard, HeroStrip, useHeroPose } from '@/components/course/HeroCard'
 import Shop from '@/components/course/Shop'
 import SignOutIconButton from '@/components/course/SignOutIconButton'
-import AreaCard from './AreaCard'
+import { AreaCard, GradeCard } from './AreaCard'
 import AreaScene, { type AreaHandle, type OnFound } from './AreaScene'
-import GradeMap, { type MapSpot } from './GradeMap'
+import { useFullScreen } from './FullScreen'
+import GradeMap, { type MapHandle, type MapSpot } from './GradeMap'
 import WorldNav, { type WorldLinks } from './WorldNav'
 import './worlds.css'
 
 /**
- * מסך הכיתה: המפה משמאל, כרטיס הילד מימין ומתחתיו כרטיס המידע של האזור שנבחר.
- * בתוך אזור הטיול (AreaScene) בא במקום המפה, והכרטיסים נשארים.
- * למעלה הסרגל (WorldNav): כיתה, קורס ומסך הורה. טלפון: פס עליון (דמות, מטבעות, חנות, תפריט), המפה, וכרטיס המידע בתחתית.
+ * מסך הכיתה: המפה משמאל, כרטיס הילד מימין ומתחתיו רשימת כל הנושאים.
+ * בתוך אזור הטיול (AreaScene) בא במקום המפה, והרשימה היא של השיעורים שלו.
+ * למעלה הסרגל (WorldNav): כיתה, קורס ומסך הורה. טלפון: פס עליון (דמות, מטבעות, חנות, תפריט), המפה, והרשימה נפתחת מכרטיס בתחתית.
  */
 export default function WorldScreen({ world, childId, childName, best, played, skipped, open, lastArea, shop: wallet, links, signOutTo, onPlayed, onSkipped, onFound, onShop, onGrade, onStart, onExit }: Progress & {
   world: World
@@ -49,7 +50,8 @@ export default function WorldScreen({ world, childId, childName, best, played, s
   const [selected, setSelected] = useState(home)
   const [here, setHere] = useState<string>()
   const [busy, setBusy] = useState(false)
-  const scene = useRef<AreaHandle>(null), spot = useRef<MapSpot | null>(null)
+  const scene = useRef<AreaHandle>(null), map = useRef<MapHandle>(null), spot = useRef<MapSpot | null>(null)
+  const stage = useRef<HTMLElement>(null), { full, toggle } = useFullScreen(stage)
   if (open && areas[selected] !== open) setSelected(home)   // ״קדימה״ של הדפדפן נכנס לאזור שלא נבחר במפה
   const stations = useMemo(() => (open ? stationsOf(world, open) : []), [world, open])
   const [shopOpen, setShopOpen] = useState(false)
@@ -65,7 +67,6 @@ export default function WorldScreen({ world, childId, childName, best, played, s
   useLayoutEffect(() => { shareLook(childId, shop.look) }, [childId, shop.look])
   const closeShop = useCallback(() => { setShopOpen(false); setHappy(n => n + 1) }, [])
 
-  const area = areas[selected]
   const hero = { shop, act: mood ?? idle, calm: shopOpen || busy, onShop: () => { scene.current?.leaveHouse(); setShopOpen(true) }, onHero: () => setHappy(n => n + 1) }
   // בית ומקדש הם צעד בהיסטוריה. מי שעובר מסך מתוכם מחליף את הצעד הזה, ו״חזרה״ מביאה ישר לשביל
   const leave = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -75,7 +76,7 @@ export default function WorldScreen({ world, childId, childName, best, played, s
   }
 
   return (
-    <div className="ui-lp w-screen" data-area={open?.id}>
+    <div className="ui-lp w-screen" data-area={open?.id} data-full={!!full || undefined}>
       <header className="c-header" data-strip>
         <HeroStrip {...hero} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -88,15 +89,16 @@ export default function WorldScreen({ world, childId, childName, best, played, s
           <HeroCard {...hero}>
             <p className="w-name">{childName}</p>
           </HeroCard>
-          <AreaCard key={open?.id} world={world} area={area} number={selected + 1} best={best} played={played} skipped={skipped} here={here}
-            onStart={() => onStart(area.id)} onJump={open && (id => scene.current?.jump(id))} />
+          {open
+            ? <AreaCard key={open.id} world={world} area={open} number={areas.indexOf(open) + 1} best={best} played={played} skipped={skipped} here={here} onGo={id => scene.current?.jump(id)} />
+            : <GradeCard world={world} played={played} here={areas[selected].id} onGo={id => map.current?.go(areas.findIndex(a => a.id === id))} />}
         </div>
         <main className="c-main">
-          <section className="c-stage m-stage w-stage">
+          <section ref={stage} className="c-stage m-stage w-stage">
             {open
               ? <AreaScene key={open.id} ref={scene} area={open} stations={stations} turn={areas.indexOf(open)} place={placeOf(world.places, areas.indexOf(open))} childId={childId} shop={shop} best={best} played={played} skipped={skipped}
-                  paused={shopOpen} onHere={setHere} onBusy={setBusy} onPlayed={onPlayed} onSkipped={onSkipped} onFound={find} onLanded={land} onShop={onShop} onExit={onExit} />
-              : <GradeMap world={world} selected={selected} played={played} isNew={!played.length && !skipped.length} look={shop.look} home={home} calm={shopOpen} spot={spot} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />}
+                  paused={shopOpen} full={full} onFull={toggle} onHere={setHere} onBusy={setBusy} onPlayed={onPlayed} onSkipped={onSkipped} onFound={find} onLanded={land} onShop={onShop} onExit={onExit} />
+              : <GradeMap ref={map} full={!!full} onFull={toggle} world={world} selected={selected} played={played} isNew={!played.length && !skipped.length} look={shop.look} home={home} calm={shopOpen} spot={spot} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />}
           </section>
         </main>
       </div>

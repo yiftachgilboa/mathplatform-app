@@ -158,7 +158,9 @@ export function openLand(f: Field, i: number, place: Place, seed: number): Spot[
   /** h = הגובה שמעל הרגליים: עץ שעומד מתחת לשביל לא מכסה אותו, וגם לא את השבילון */
   const fits = (x: number, y: number, room: number, h: number) => x > from && x < to && y > f.top + 24 && y < f.bottom
     && !out.some(s => Math.hypot(s.x - x, (s.y - y) * 1.5) < room) && offRoad(road, x, y, h) && !onGlade(glade, x, y, 190) && (!glade || offRoad(glade.path, x, y, h)) && offHouse(home, x, y, h) && offPlot(plot, x, y, h)
-  const put = (x: number, y: number, room: number, parts: Part[], h: number) => { if (fits(x, y, room, h)) out.push({ x, y, parts }) }
+  /** עץ לא עומד איפה שנעמדים כדי לחפש במציאה */
+  const shuts = (x: number, y: number, p: Part) => { const t = footOf(p, { x, y }, true); return out.some(s => s.id && [-50, 50].some(d => s.x + d > t.x0 - 6 && s.x + d < t.x1 + 6 && s.y + 8 > t.y0 - 6 && s.y + 8 < t.y1 + 6)) }
+  const put = (x: number, y: number, room: number, parts: Part[], h: number) => { if (fits(x, y, room, h) && !(place.tall.includes(parts[0].t) && shuts(x, y, parts[0]))) out.push({ x, y, parts }) }
   for (let cy = f.top + 70; cy < f.bottom; cy += 150) for (let cx = from + 60; cx < to; cx += 200) {
     const x = cx + (r() - .5) * 170, y = cy + (r() - .5) * 120, kind = r(), wood = Math.sin(x / 260 + seed * 1.7) + Math.sin(y / 190 + seed + i * 2)
     // גלים רחבים: חורשה ממין אחד, אחר כך שטח עם אשכולות, וביניהם שטח ריק

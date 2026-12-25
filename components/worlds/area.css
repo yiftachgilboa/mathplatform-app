@@ -1,9 +1,6 @@
 /* האזור (AreaScene.tsx): הטיול ממלא את השלב, במקום המפה */
 @import './worlds.css';
 .a-stage{position:absolute;inset:0;overflow:clip;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
-/* מסך מלא: הסצנה יוצאת מהשלב ומכסה את הכותרת והכרטיסים */
-.w-screen:has(.a-stage[data-full]) :is(.c-header,.c-side){display:none}
-.w-screen .w-stage:has(.a-stage[data-full]){position:fixed;inset:0;z-index:20;height:auto;min-height:0;clip-path:none}
 /* הכפתורים בפינות: מסך מלא משמאל, כמו במשחקים, ומפה מימין */
 .a-full,.a-map{top:12px;width:48px;height:48px;z-index:4}
 /* מסך מלא: הכרטיס מוסתר, והמטבעות ליד הכפתור */
@@ -50,8 +47,7 @@ body>.a-prize{translate:none}
 .a-bit{position:absolute;width:11px;height:10px;margin:-5px;clip-path:polygon(0 100%,45% 0,100% 80%)}
 
 .course .a-portal{position:absolute;padding:0;border:0;background:none;cursor:pointer;transform:translate(-50%,-100%)}
-/* לא נראה עד שמתקרבים אליו או בוחרים בו (data-open), ואז גדל. הכפתור עצמו תמיד שם, גם למקלדת ולקורא מסך */
-.a-portal>.w-vortex{transform:scale(0)}
+/* הפורטל לא נראה עד שמתקרבים (.w-vortex), והכפתור עצמו תמיד שם, גם למקלדת ולקורא מסך */
 .a-portal:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
 
 /* בית שהוא חנות (houseArt.ts): הקיר והגג מצוירים עם הנוף, והכפתור מעליהם מחזיק את הדלת ואת השלט */

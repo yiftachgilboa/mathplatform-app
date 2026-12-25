@@ -33,7 +33,7 @@ export function mapScenery(LP: any, m: MapLayout, domains: Domain[], places: Pla
   /** כמה כל מקום נוכח בנקודה (הסכום 1): לפי המרחק מהאזורים שלו, עם גבול מתפתל */
   const mixAt = (x: number, y: number): number[] => {
     const wave = 15 * Math.sin(x / 58 + y / 300) + 8 * Math.sin(x / 23 + 2)
-    const far = zones.map(z => Math.min(...z.stops.map(s => Math.hypot((x - s.mid.x) * (m.cols === 3 ? .8 : .12), y - s.mid.y + wave)))), least = Math.min(...far)
+    const far = zones.map(z => Math.min(...z.stops.map(s => Math.hypot((x - s.mid.x) * .12, y - s.mid.y + wave)))), least = Math.min(...far)
     const all = far.map(d => Math.exp((least - d) / SOFT)), sum = all.reduce((a, b) => a + b)
     return all.map(v => v / sum)
   }

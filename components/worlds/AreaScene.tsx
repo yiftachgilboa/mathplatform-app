@@ -16,11 +16,12 @@ import Shop, { CoinPill, type ShopHandle } from '@/components/course/Shop'
 import { HouseIcon } from '@/components/course/ShopArt'
 import { TILT } from '@/components/course/mapBuildings'
 import { footstep } from '@/components/course/mapArt'
-import PracticeStage, { EnlargeIcon, ShrinkIcon } from '@/components/course/PracticeStage'
+import PracticeStage from '@/components/course/PracticeStage'
 import { PRACTICE_ASSETS, prefetch } from '@/lib/course/practice'
 import { fill } from '@/lib/course/content'
 import { duelCoins } from '@/lib/shop/config'
 import StarRow, { Back } from './StarRow'
+import { FullButton, type Full } from './FullScreen'
 import { depth, frameOf, groundTile, heroScale, landscape, release, thingEl } from './areaArt'
 import { HANG, doorEl } from './houseArt'
 import { postVars } from './placeArt'
@@ -73,7 +74,7 @@ export type AreaHandle = { jump: (id: string) => void; /** יוצא מהחנות
  * הנוף נבנה בפסים סביב המצלמה, ומה שהתרחק משתחרר.
  * React בונה את האלמנטים; לולאה אחת מזיזה אותם ב-transform, בלי רינדור בכל פריים.
  */
-export default function AreaScene({ area, stations, turn, place, childId, shop, best, played, skipped, paused, ref, onHere, onBusy, onPlayed, onSkipped, onFound, onLanded, onShop, onExit }: {
+export default function AreaScene({ area, stations, turn, place, childId, shop, best, played, skipped, paused, full, onFull, ref, onHere, onBusy, onPlayed, onSkipped, onFound, onLanded, onShop, onExit }: {
   area: Area
   stations: Station[]
   /** מספר האזור בכיתה: קובע באיזה מחסום מתחילים */
@@ -89,6 +90,8 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
   skipped: string[]
   /** החנות פתוחה מעל: הכול עומד */
   paused: boolean
+  full: Full
+  onFull: () => void
   ref: React.Ref<AreaHandle>
   /** השיעור שהילד עומד הכי קרוב אליו */
   onHere: (stationId: string) => void
@@ -130,7 +133,6 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
   const fought = useRef(false), gaveUp = useRef(false)
   /** הדמות שהילד נפגש איתה ועוד עומד לידה: נגיעה בה לא פותחת שוב, עד שהתרחק וחזר (ה18). ref, כי הסצנה נבנית מחדש כשהגודל משתנה */
   const met = useRef<string | null>(null)
-  const [full, setFull] = useState(false)
   /** נגיעה לפני שהסצנה מוכנה: מחכה לפריים הראשון */
   const early = useRef<{ x: number; y: number } | null>(null), wanted = useRef<string | null>(null)
 
@@ -245,7 +247,10 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
       ? settle(field, open, carry(kept.current.field, field, kept.current.pos))
       : before(field, first ? field.barriers.indexOf(first) : 0, Math.max(190, field.step * .2))
     kept.current = { field, pos }
-    if (!live.current.full || !tempo.current) {
+    const { full } = live.current
+    if (!full || !tempo.current) {
+      // נכנסו כשהמסך כבר מלא: המהירות נקבעת לפי הגודל הרגיל של השלב
+      const { scale: sc, field } = full ? viewFor(full.w, full.h, window.innerWidth < 700, area.stations, turn, place) : view
       const paces = field.lengths.map(n => Math.max(SPEED, n / BETWEEN, field.step * 1.1 / BETWEEN))
       tempo.current = { slow: Math.max(165, Math.min(...paces) * .45) * sc, paces: paces.map(n => n * sc) }
     }
@@ -644,32 +649,14 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
   useEffect(() => { onBusy(busy) }, [busy, onBusy])
   useEffect(warmSound, [])
 
-  // ---- מסך מלא: כמו במשחקי הקורס. אמיתי איפה שאפשר, ובאייפון שכבה על כל המסך ----
-  // מבקשים על כל הדף ולא על הסצנה, כי הקרב נפתח לידה, באותו גודל
-  const toggleFull = () => {
-    setFull(!full)
-    if (!full) document.documentElement.requestFullscreen?.().catch(() => {})
-    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-  }
-  useEffect(() => {
-    const onFs = () => { if (!document.fullscreenElement) setFull(false) }
-    document.addEventListener('fullscreenchange', onFs)
-    return () => {
-      document.removeEventListener('fullscreenchange', onFs)
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-    }
-  }, [])
-
   // ליד דמות: הקרב שלה מתחיל לרדת ברקע
   const beside = stations.find(s => s.id === near), ahead = beside && hasDuel(beside) ? duelSrc(beside) : null
   useEffect(() => { if (ahead) prefetch([ahead, ...PRACTICE_ASSETS, '/practices/kidodo-spells.js']) }, [ahead])
 
   return (
     <>
-      <div className="a-stage" ref={box} dir="ltr" data-full={full || undefined} inert={!!inside || !!duel} onPointerDown={e => { if (!act.current) early.current = { x: e.clientX, y: e.clientY } }}>
-        <button type="button" className="press c-practice-corner a-full" aria-label={full ? WORLD_UI.shrink : WORLD_UI.enlarge} title={full ? WORLD_UI.shrink : WORLD_UI.enlarge} onClick={toggleFull}>
-          {full ? <ShrinkIcon /> : <EnlargeIcon />}
-        </button>
+      <div className="a-stage" ref={box} dir="ltr" data-full={!!full || undefined} inert={!!inside || !!duel} onPointerDown={e => { if (!act.current) early.current = { x: e.clientX, y: e.clientY } }}>
+        <FullButton on={!!full} toggle={onFull} />
         <button type="button" className="press c-practice-corner a-map" aria-label={WORLD_UI.back} title={WORLD_UI.back} onClick={onExit}><MapIcon /></button>
         {full && <div className="a-purse"><CoinPill coins={coins} id="c-coins-full" /></div>}
         {LP && size && <MagicMeter ref={meter} LP={LP} n={held ?? magic} tall={size.w < WIDE && size.h >= LOWEST} long={Math.min(210, Math.round(size.w * .34))} onTemple={standing === null ? undefined : () => act.current?.visit(TEMPLE_ID)} />}
@@ -712,7 +699,7 @@ export default function AreaScene({ area, stations, turn, place, childId, shop, 
         </div>
         <p className="sr-only" dir="rtl" aria-live="polite">{said?.text}</p>
       </div>
-      {duel && <PracticeStage key={duel.src} src={duel.src} full={{ on: full, label: full ? WORLD_UI.shrink : WORLD_UI.enlarge, toggle: toggleFull }} paused={paused} autoPlay bg="#DFF3FF" enlargeLabel={fill(WORLD_UI.duelOf, { name: stations.find(s => s.id === duel.id)!.name })} startLabel={WORLD_UI.duel}
+      {duel && <PracticeStage key={duel.src} src={duel.src} full={{ on: !!full, label: full ? WORLD_UI.shrink : WORLD_UI.enlarge, toggle: onFull }} paused={paused} autoPlay bg="#DFF3FF" enlargeLabel={fill(WORLD_UI.duelOf, { name: stations.find(s => s.id === duel.id)!.name })} startLabel={WORLD_UI.duel}
         onAnswer={(ok, id) => { if (ok && id && !asked.current.has(id)) { asked.current.add(id); onSolved() } }}
         onStarted={() => { asked.current.clear(); if (!passed.includes(duel.id)) { gaveUp.current = true; onSkipped(duel.id) } }}
         onComplete={(_passed, r) => { fought.current = true; return onPlayed(duel.id, r!.level!, r!.asked) }} onNext={leaveDuel} onExit={leaveDuel} />}

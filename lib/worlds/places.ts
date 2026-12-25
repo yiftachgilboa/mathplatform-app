@@ -1,4 +1,4 @@
-// המקומות במפה (סבב הערות 1, ה3): כל שני נושאים הם מקום אחר. נתונים בלבד, והציור ב-components/worlds/placeArt.ts.
+// המקומות במפה (ה3, ה19): כל ארבעה נושאים הם מקום אחר. כיתה ב׳ משתמשת בשבעת השונים ביותר (World.places), והשאר מחכים לכיתות הבאות. נתונים בלבד, והציור ב-components/worlds/placeArt.ts.
 // להחליף מקום או סדר: משנים כאן, והמפה, האזור והזירה של הקרב מתחלפים יחד.
 
 /** חומר של הספרייה (LP.mat). [ערכה, חומר] = חומר מערכת צבע אחרת */
@@ -165,6 +165,6 @@ export const widthOf = (t: Thing) => t.h * WIDE[t.mk]
 
 export const getPlace = (id: string): Place => PLACES[id]
 /** כמה נושאים בכל מקום */
-const EACH = 2
+export const EACH = 4
 /** @param route המקומות לפי סדר המפה (World.places) */
 export const placeOf = (route: string[], area: number): Place => PLACES[route[Math.floor(area / EACH) % route.length]]
