@@ -2,7 +2,7 @@ const ambience=(()=>{
   const chords=[[57,60,64,67],[53,57,60,64],[60,64,67,71],[55,59,62,69]];
   const notes=[[76,79,81,79],[76,77,81,84],[79,76,74,76],[74,71,69,71]];
   const Audio=window.AudioContext||window.webkitAudioContext;
-  let context, master, timer, next, beat=0, enabled=Boolean(Audio), starting=false;
+  let context, master, timer, next, beat=0, enabled=false, starting=false;
 
   function tone(note,time,length,volume,type='sine'){
     const oscillator=context.createOscillator();
