@@ -301,7 +301,7 @@ const mathRows = b => b.figure.lines ?? [b.figure.text]
 const RELATION = { 'קטן מ־': '<', 'גדול מ־': '>', 'שווה ל־': '=' }
 const missingSign = (b, _n, bad) => only(b, c => mathRows(b).every(r => sayTrue(r.replace('?', c))), bad)
 SKILLS['g2-signs'] = byText([
-  [/^איזה סימן מתאים|התנין|איזה סימן חסר|^איזה מספר (מתאים|אפשר)/, missingSign],
+  [/איזה סימן מתאים|איזה סימן חסר|^איזה מספר (מתאים|אפשר)/, missingSign],
   [/^איך קוראים/, (b, _n, bad) => only(b, c => { const [, x, r, y] = c.match(/^(\d+) (.*?־)(\d+)$/); return `${x} ${RELATION[r]} ${y}` === b.figure.text && sayTrue(b.figure.text) }, bad)],
   [/^איך כותבים בסימנים/, (b, [x, y], bad) => { need(x < y, bad, `${x} לא קטן מ־${y}`); expect(b, `${x} < ${y}`, bad) }],
   [/^איזו שורה נכונה/, (b, _n, bad) => only(b, sayTrue, bad)],
@@ -354,9 +354,9 @@ const lineRule = (onTicks, table) => (b, q, v, bad) => {
 }
 const readDot = (b, _n, bad) => expect(b, b.figure.dots[0], bad)
 SKILLS['g2-line-exact'] = lineRule(true, [
-  [/איזו אות (עומדת|מתאימה)/, (b, n, bad) => letterOf(b, d => d === n.at(-1), bad)],
+  [/איזו אות (עומדת|מתאימה)|באיזו אות/, (b, n, bad) => letterOf(b, d => d === n.at(-1), bad)],
   [/קווים ימינה/, (b, [m], bad) => expect(b, b.figure.dots[0] + m * b.figure.step, bad)],
-  [/עומדת האות א|היא יושבת|ליד איזה מספר זה/, readDot],
+  [/עומדת האות א|על איזה מספר עוצרים/, readDot],
 ])
 /* מיקום מקורב: התשובה היא המקום של הנקודה, והשגויות רחוקות ממנו מספיק כדי להכריע בעין */
 const readNear = (b, _n, bad) => {
@@ -407,7 +407,7 @@ SKILLS['g2-line-compare'] = (b, q, v, bad) => /מימין ל־/.test(b.text)
     [/איזה משפט נכון/, (b, _n, bad) => { const [x, y] = b.figure.dots; expect(b, x > y ? 'א גדול מ־ב' : x < y ? 'א קטן מ־ב' : 'א שווה ל־ב', bad) }],
     [/באמצע/, (b, _n, bad) => letterOf(b, d => d !== mostOf(b.figure.dots) && d !== leastOf(b.figure.dots), bad)],
     [/באות א וקטן|שבאות א וקטן/, (b, _n, bad) => { const [x, y] = b.figure.dots; need(x < y, bad, 'א לא קטן מ־ב'); only(b, c => c > x && c < y, bad) }],
-    [/הישר מראה נקודות/, (b, _n, bad) => expect(b, ['לליאם', 'לנגה', 'לאורי'][b.figure.dots.indexOf(mostOf(b.figure.dots))], bad)],
+    [/מי הכי רחוק/, (b, _n, bad) => expect(b, ['ליאם', 'נגה', 'אורי'][b.figure.dots.indexOf(mostOf(b.figure.dots))], bad)],
   ])(b, q, v, bad)
 
 /* ---- זוגיים ואי־זוגיים ---- */
@@ -470,7 +470,7 @@ SKILLS['g2-count-up'] = byText([
   [/באים עכשיו/, (b, [x, y], bad) => { need(y === x + 1, bad, 'לא סופרים 1 בכל פעם'); crosses(y, y + 1, bad); expect(b, `${y + 1} ו־${y + 2}`, bad) }],
   [/בא עכשיו/, (b, n, bad) => { need(n.every((x, i) => !i || x === n[i - 1] + 1), bad, 'לא סופרים 1 בכל פעם'); crosses(n.at(-1), n.at(-1) + 1, bad); expect(b, n.at(-1) + 1, bad) }],
   [/עם סימן השאלה/, (b, _n, bad) => { const f = b.figure; need((f.step ?? 1) === 1 && f.ask.length === 1, bad, 'צריך שורה בקפיצות של 1 ומספר חסר אחד'); crosses(f.from, f.ask[0], bad); expect(b, f.ask[0], bad) }],
-  [/^מעלית|^דנה/, (b, [s, k], bad) => { crosses(s, onward(s, k), bad); expect(b, onward(s, k), bad) }],
+  [/^במשחק מסלול|^דנה/, (b, [s, k], bad) => { crosses(s, onward(s, k), bad); expect(b, onward(s, k), bad) }],
   [/^איזו ספירה/, (b, _n, bad) => only(b, c => numbers(c).every((x, i, all) => !i || x === all[i - 1] + 1), bad)],
   [/^נועה/, (b, [x, y], bad) => { crosses(x, y, bad); expect(b, between(x, y).length, bad) }],
   [/^רון/, (b, [k, s], bad) => { crosses(s, onward(s, k - 1), bad); expect(b, onward(s, k - 1), bad) }],

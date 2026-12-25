@@ -106,6 +106,25 @@ function checkExplain(q, b, v, bad) {
   })
 }
 
+/*
+ * טקסט ושרטוט שמספרים אותו סיפור (docs/worlds/figures.md ← ״השרטוט והטקסט״). הקוד בודק רק מה שאפשר לקבוע לפי מילים:
+ *   1. טקסט, רמז או צעד שמדבר על משהו מצויר (הישר, אות א, הספרה הצהובה) ← יש שרטוט.
+ *   2. שאלה עם ישר מספרים ← הטקסט קורא בשם למה שמצויר: הישר, קו, אות, סרט מדידה, או ״שבציור״.
+ *   3. חפצים מצוירים (item) ← הטקסט אומר מה הם.
+ * אם הסיפור מתאים לציור הוא עניין של שיקול דעת: ״מספרי העמודים כתובים על הישר״ עובר כאן, והוא מנותק.
+ */
+const POINTS = /שבציור|(?<![א-ת])[הב]?ישר(?![א-ת])|(?<![א-ת])(?:ש?ב|ש?ה|ל|מה)?אות [א-ד](?![א-ת])|הצהובה?(?![א-ת])/
+const ON_LINE = /שבציור|סרט מדידה|(?<![א-ת])[הבל]?ישר(?![א-ת])|(?<![א-ת])[הבלמ]?קו(?:וים)?(?![א-ת])|(?<![א-ת])(?:ש?ב|ש?ה|ל|מה)?אות(?:יות)?(?![א-ת])/
+const ITEM_NAMES = { circle: 'עיגול', square: 'ריבוע', triangle: 'משולש', star: 'כוכב', apple: 'תפוח', cookie: 'עוגי', flower: 'פרח', fish: 'דג', cup: 'כוס', sock: 'גרב', child: 'ילד', cube: 'קובי' }
+const parts = f => isFigure(f) ? f.type === 'row' ? f.of.flatMap(parts) : [f] : []
+function checkStory(q, bad) {
+  const drawn = [q.figure, q.answer, ...(q.wrong ?? [])].flatMap(parts)
+  if (!drawn.length) for (const t of [q.text, q.hint ?? '']) if (POINTS.test(t)) bad(`הטקסט מדבר על שרטוט שאין: ${t.match(POINTS)[0]}`)
+  for (const s of q.explain ?? []) if (!s.figure && !drawn.length && POINTS.test(s.text)) bad(`צעד שמדבר על שרטוט שאין: ${s.text}`)
+  if (parts(q.figure).some(f => f.type === 'line') && !ON_LINE.test(q.text)) bad('ישר מספרים שהטקסט לא מזכיר: לדבר על הישר, על קו או על אות')
+  for (const f of drawn) { const name = ITEM_NAMES[String(f.item ?? '').split(':')[0]]; if (name && !q.text.includes(name)) bad(`מצויר ${name}, והטקסט לא מזכיר אותו`) }
+}
+
 /* המיומנות של כל תחנה: פותרים מהשרטוט, בלי להסתכל על answer. תחנה חדשה מוסיפה כלל ב-question-skills.mjs */
 const SKILLS = {
   ...STATIONS,
@@ -141,6 +160,7 @@ function checkQuestion(q, topic, max, min) {
   if (q.choices?.some(isFigure)) bad('תשובות מצוירות נכתבות ב-answer וב-wrong, לא ב-choices')
   const pics = [q.answer, ...(q.wrong ?? [])].filter(isFigure).length
   if (pics && pics !== 3) return [...found, 'או ששלוש התשובות מצוירות או שאף אחת']
+  checkStory(q, bad)
   if (pics && q.unit) bad('unit לא נכתב ליד תשובה מצוירת. לשרטוט יש unit משלו')
   const body = JSON.stringify({ ...q, vars: undefined })
   for (const k of Object.keys(q.vars ?? {})) if (!new RegExp(`\\b${k}\\b`).test(body.replace(/"\w+":/g, ''))) bad(`המשתנה ${k} לא בשימוש`)
@@ -328,6 +348,12 @@ if (process.argv.includes('--self-test')) {
     ['pick יחד עם answer', 'g2-compare2', 1, q => { q.answer = 'לנועה' }, /pick נכתב/],
     ['ניסוח שהכלל לא מכיר', 'g2-money', 4, q => { q.text = 'כמה זה {a}?' }, /לא יודע לפתור/],
     ['1 לפני שם עצם ברבים', 'g2-place-hundreds', 5, q => { q.vars.t = [1, 9] }, /ברבים/],
+    // טקסט ושרטוט שמספרים אותו סיפור
+    ['סיפור שלא מזכיר את הישר', L, 3, q => { q.text = 'בספרייה מסמנים את המדפים בדילוגים של 100. איזה מספר חסר?' }, /שהטקסט לא מזכיר/],
+    ['טקסט על ישר שלא מצויר', 'g2-line-tens', 6, q => { q.text = 'על הישר, ' + q.text }, /שרטוט שאין/],
+    ['רמז על ישר שלא מצויר', 'g2-line-tens', 1, q => { q.hint = 'מסתכלים על הישר.' }, /שרטוט שאין/],
+    ['חפצים אחרים בציור', 'g2-odd', 4, q => { q.figure.item = 'apple' }, /מצויר תפוח/],
+    ['חפצים אחרים בתשובה מצוירת', 'g2-odd', 1, q => { q.wrong[0].item = 'star' }, /מצויר כוכב/],
     // ההסברים (explain)
     ['חישוב שגוי בצעד', C, 12, q => { q.explain[0].figure.lines[1] = '{s+1} + 1 = {s+12}' }, /חישוב שגוי/],
     ['חישוב שגוי במשפט', C, 7, q => { q.explain[1].text = '{100*h+99} + 1 = {100*h+101}' }, /חישוב שגוי/],
