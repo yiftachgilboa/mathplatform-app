@@ -9,7 +9,7 @@ type Part = { t: Thing; h: number; v: number; dx: number; dy: number }
 /** קבוצה שעומדת במקום אחד. id = רק למה שהילד יכול למצוא (finds): קבוע לאזור, בכל גודל מסך */
 export type Spot = { id?: string; x: number; y: number; parts: Part[] }
 
-const hash = (s: string) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261)
+export const hash = (s: string) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261)
 
 /** כמה דברים אפשר למצוא בכל קטע. אותו מספר בטלפון ובמחשב */
 export const FINDS = 5

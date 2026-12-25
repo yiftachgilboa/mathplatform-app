@@ -1,16 +1,18 @@
 'use client'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { fill } from '@/lib/course/content'
 import type { ShopState } from '@/lib/shop/config'
 import { shareLook, type ShopReply } from '@/lib/shop/client'
 import { WORLD_UI, gradeLetter, stationsOf, type Answer, type Area, type Level, type Progress, type World } from '@/lib/worlds/content'
 import { placeOf } from '@/lib/worlds/places'
+import { WORTH, type Prize } from '@/lib/worlds/treasure'
 import { useIdleAct } from '@/components/course/Hero'
 import { HeroCard, HeroStrip, useHeroPose } from '@/components/course/HeroCard'
 import Shop from '@/components/course/Shop'
 import SignOutIconButton from '@/components/course/SignOutIconButton'
 import AreaCard from './AreaCard'
-import AreaScene, { type AreaHandle } from './AreaScene'
+import AreaScene, { type AreaHandle, type OnFound } from './AreaScene'
 import GradeMap, { type MapSpot } from './GradeMap'
 import GradePicker from './GradePicker'
 import './worlds.css'
@@ -20,7 +22,7 @@ import './worlds.css'
  * בתוך אזור הטיול (AreaScene) בא במקום המפה, והכרטיסים נשארים.
  * טלפון: פס עליון (דמות, מטבעות, חנות, כיתה), המפה, וכרטיס המידע בתחתית.
  */
-export default function WorldScreen({ world, childId, childName, best, played, skipped, open, lastArea, shop, signOutTo, onPlayed, onSkipped, onShop, onGrade, onStart, onExit }: Progress & {
+export default function WorldScreen({ world, childId, childName, best, played, skipped, open, lastArea, shop: wallet, signOutTo, onPlayed, onSkipped, onFound, onShop, onGrade, onStart, onExit }: Progress & {
   world: World
   childId: string
   childName: string
@@ -34,6 +36,7 @@ export default function WorldScreen({ world, childId, childName, best, played, s
   onPlayed: (stationId: string, level: Level, answers?: Answer[]) => Promise<number>
   /** קרב התחיל: מעכשיו המעבר פתוח, גם אם יוצאים באמצע */
   onSkipped: (stationId: string) => void
+  onFound: OnFound
   onShop: (a: { action: string; box?: string; take?: boolean }) => Promise<ShopReply | null>
   onGrade: (grade: number) => void
   onStart: (areaId: string) => void
@@ -49,6 +52,12 @@ export default function WorldScreen({ world, childId, childName, best, played, s
   const [shopOpen, setShopOpen] = useState(false)
   const [grades, setGrades] = useState(false)
   const [happy, setHappy] = useState(0)
+  /** מטבעות שנמצאו ועוד באוויר: המספר על הכרטיס עולה רק כשהם נוחתים */
+  const [flying, setFlying] = useState(0)
+  const shop = useMemo(() => ({ ...wallet, coins: wallet.coins - flying }), [wallet, flying])
+  // יחד, באותו רינדור: אחרת המספר עולה לרגע וחוזר
+  const find = useCallback<OnFound>((id, day, prize) => flushSync(() => { setFlying(n => n + WORTH[prize]); onFound(id, day, prize) }), [onFound])
+  const land = useCallback((prize: Prize) => { setFlying(n => n - WORTH[prize]); setHappy(n => n + 1) }, [])
   const mood = useHeroPose(happy), idle = useIdleAct(!mood && !shopOpen && !busy)
 
   useLayoutEffect(() => { shareLook(childId, shop.look) }, [childId, shop.look])
@@ -84,8 +93,8 @@ export default function WorldScreen({ world, childId, childName, best, played, s
         <main className="c-main">
           <section className="c-stage m-stage w-stage">
             {open
-              ? <AreaScene key={open.id} ref={scene} area={open} stations={stations} turn={areas.indexOf(open)} place={placeOf(world.places, areas.indexOf(open))} childId={childId} look={shop.look} best={best} played={played} skipped={skipped}
-                  paused={shopOpen} onHere={setHere} onBusy={setBusy} onPlayed={onPlayed} onSkipped={onSkipped} onExit={onExit} />
+              ? <AreaScene key={open.id} ref={scene} area={open} stations={stations} turn={areas.indexOf(open)} place={placeOf(world.places, areas.indexOf(open))} childId={childId} look={shop.look} coins={shop.coins} best={best} played={played} skipped={skipped}
+                  paused={shopOpen} onHere={setHere} onBusy={setBusy} onPlayed={onPlayed} onSkipped={onSkipped} onFound={find} onLanded={land} onExit={onExit} />
               : <GradeMap world={world} selected={selected} played={played} isNew={!played.length && !skipped.length} look={shop.look} home={home} calm={shopOpen} spot={spot} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />}
           </section>
         </main>

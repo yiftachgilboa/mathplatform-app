@@ -1,9 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { SHOP, duelCoins } from '@/lib/shop/config'
+import { forgetSearched } from './searched'
+import { WORTH, type Prize } from './treasure'
 import { afterPlay, afterSkip, fromLevels, type Answer, type Level, type Progress } from './content'
 
 /** זמני, לעמודי /worlds-test: ההתקדמות נשמרת בדפדפן הזה בלבד (העולם האמיתי: savedProgress.ts). איפוס: ‎?reset=1 */
 const KEY = 'kidodo-worlds-test'
+export const TEST_CHILD = 'worlds-test'
 const EMPTY: Progress & { coins: number } = { best: {}, played: [], skipped: [], coins: SHOP.startCoins }
 let memo = { raw: '', value: EMPTY }
 
@@ -14,7 +17,7 @@ const load = ({ stars, ...p }: Partial<typeof EMPTY> & { stars?: Record<string, 
 function read() {
   const url = new URL(location.href)
   if (url.searchParams.has('reset')) {
-    localStorage.removeItem(KEY)
+    localStorage.removeItem(KEY); forgetSearched(TEST_CHILD)
     url.searchParams.delete('reset')
     history.replaceState(null, '', url)
   }
@@ -38,6 +41,7 @@ export function useTestProgress() {
       return coins
     },
     onSkipped: (topicId: string) => { const now = read(), next = afterSkip(now, topicId); if (next !== now) save(next) },
+    onFound: (_find: string, _day: string, prize: Prize) => save({ coins: read().coins + WORTH[prize] }),
     setCoins: (coins: number) => save({ coins }),
   }
 }

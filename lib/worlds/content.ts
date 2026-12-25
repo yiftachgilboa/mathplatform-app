@@ -48,6 +48,8 @@ export const getWorld = (grade: number): World | null => WORLDS[grade] ?? null
 
 /** תחנה לפי המזהה, מכל הכיתות שנבנו */
 export const getStation = (id: string) => Object.values(WORLDS).flatMap(w => w.stations).find(s => s.id === id)
+/** האזור של תחנה */
+export const areaOf = (stationId: string) => Object.values(WORLDS).flatMap(w => w.areas).find(a => a.stations.includes(stationId))
 export const stationsOf = (world: World, area: Area) => area.stations.map(id => world.stations.find(s => s.id === id)!)
 export const hasDuel = (s: Station) => s.games.includes('wordduel')
 export const DUEL_QUESTIONS = 5

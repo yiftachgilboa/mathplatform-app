@@ -5,6 +5,7 @@ import { useArt } from '@/components/course/LowPoly'
 import { TILT } from '@/components/course/mapBuildings'
 import { css, groundTile, landscape, picture, sized, type Scenery } from '@/components/worlds/areaArt'
 import { domainArt, flagArt } from '@/components/worlds/domainArt'
+import { prizeArt } from '@/components/worlds/prizeArt'
 import { gateArt, placeKit, postArt, postVars, toneOf } from '@/components/worlds/placeArt'
 import Meter from '@/components/worlds/Meter'
 import Vortex from '@/components/worlds/Vortex'
@@ -64,6 +65,8 @@ export default function ArtPage() {
       <div className="g-grid">{DOMAINS.map(([d, name]) => <Card key={d} name={name} paint={alone(LP => domainArt(LP, d, 125))} />)}</div>
       <h2>מאושרים מהספרייה, להשוואה</h2>
       <div className="g-grid">
+        <Card name="מטמון: מטבע" paint={alone(LP => prizeArt(LP, 'coin', .45))} />
+        <Card name="מטמון: יהלום" paint={alone(LP => prizeArt(LP, 'gem', .3))} />
         <Card name="בית" paint={alone(LP => LP.make.house({ size: 84, seed: 2 }))} />
         <Card name="מגדל" paint={alone(LP => LP.make.tower({ size: 120, seed: 2 }))} />
         <Card name="תיבה" paint={alone(LP => LP.make.chest({ size: 110, open: 0 }))} />

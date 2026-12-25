@@ -82,7 +82,7 @@ const pebble = (p: P, n: number): P[] => Array.from({ length: 7 }, (_, j) => {
 })
 
 /** מה שמצויר כאלמנט אחד: עצם, או אשכול שלם */
-export type Piece = { parts: Thing[]; foot: number }
+export type Piece = { /** מציאה: כך הסצנה מוצאת את האלמנט שלה (data-find) */ id?: string; parts: Thing[]; foot: number }
 /** קטע של הדרך: היער שמאחור (flat), מה שעומד ברצועה, והאבנים של השביל */
 type Stretch = { flat: Thing[]; pieces: Piece[]; road: P[]; bits: Road['bits']; stones: P[][] }
 const WIDTH = 44
@@ -99,7 +99,7 @@ export function landscape(LP: any, f: Field, H: number, place: Place, k: number,
   const BIG = 1.36   // העצמים באזור גדולים מאשר במפה, כמו הילד
   const grow = (t: Spec, h: number, v: number, x: number, y: number): Thing => ({ x, y, foot: y, get pic() { return kit.pic(t, v * 7 + 3, Math.round(h * BIG)) } })
   const still = (key: string, make: () => Pic, x: number, y: number, foot = y): Thing => ({ x, y, foot, get pic() { return once(key, make) } })
-  const group = ({ x, y, parts }: Spot): Piece => ({ foot: y, parts: parts.map(p => grow(p.t, p.h, p.v, x + p.dx, y + p.dy)) })
+  const group = ({ id, x, y, parts }: Spot): Piece => ({ id, foot: y, parts: parts.map(p => grow(p.t, p.h, p.v, x + p.dx, y + p.dy)) })
   const end = H + BELOW
 
   /** מחסום: מלמעלה ועד מתחת לחלון, חוץ מהמעבר */
@@ -228,12 +228,13 @@ export function groundTile(s: Scenery, x0: number, y0: number, w: number, h: num
 }
 
 /** עצם או אשכול כאלמנט, במקום ובעומק שלו. k = פיקסלים ליחידה */
-export function thingEl({ parts, foot }: Piece, scale: number, k: number): HTMLCanvasElement {
+export function thingEl({ id, parts, foot }: Piece, scale: number, k: number): HTMLCanvasElement {
   const x0 = Math.min(...parts.map(t => t.x + t.pic.box.x0)), y0 = Math.min(...parts.map(t => t.y + t.pic.box.y0)), x1 = Math.max(...parts.map(t => t.x + t.pic.box.x1)), y1 = Math.max(...parts.map(t => t.y + t.pic.box.y1))
   const cv = document.createElement('canvas'), c = cv.getContext('2d')!
   cv.width = Math.ceil((x1 - x0) * k); cv.height = Math.ceil((y1 - y0) * k)
   for (const { pic, x, y } of parts) c.drawImage(pic.cv, Math.round((x + pic.box.x0 - x0) * k), Math.round((y + pic.box.y0 - y0) * k))
   cv.style.cssText = `position:absolute;left:${(x0 * scale).toFixed(1)}px;top:${(y0 * scale).toFixed(1)}px;width:${(cv.width / k * scale).toFixed(1)}px;height:${(cv.height / k * scale).toFixed(1)}px;z-index:${depth(foot)}`
+  if (id) cv.dataset.find = id
   return cv
 }
 export const depth = (y: number) => Math.max(1, Math.round(y * 4) + 10)

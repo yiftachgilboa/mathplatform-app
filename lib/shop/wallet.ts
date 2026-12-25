@@ -61,6 +61,16 @@ export async function rewardDuel(childId: string, roundId: string, level: number
   }
 }
 
+/** מטמון שנמצא בדרך בעולמות. ref = המציאה והיום (checkFind), ולכן היא משולמת פעם אחת. זורק כשאי אפשר לשלם עכשיו */
+export const rewardFind = (childId: string, ref: string, coins: number) => award(childId, coins, ref)
+
+/** מה שהילד כבר מצא ביום הזה, גם במכשיר אחר: המזהים של המציאות */
+export async function foundOn(childId: string, day: string): Promise<string[]> {
+  const { data, error } = await adminClient().from('coin_ledger').select('ref').eq('child_id', childId).like('ref', `find:%:${day}`)
+  if (error) console.error('[shop] found', error.message)
+  return (data ?? []).map(r => r.ref.split(':').slice(2, -1).join(':'))
+}
+
 async function pay(childId: string, first: number, again: number, base: string, perDay: number, boxes = 0): Promise<number | null> {
   try {
     if (await award(childId, first, base, boxes)) return first

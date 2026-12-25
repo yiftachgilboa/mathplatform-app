@@ -3,12 +3,12 @@ import { Suspense, useCallback, useMemo, useState } from 'react'
 import WorldApp from '@/components/worlds/WorldApp'
 import { SHOP, mockShop, type ShopState } from '@/lib/shop/config'
 import { getWorld } from '@/lib/worlds/content'
-import { useTestProgress } from '@/lib/worlds/testProgress'
+import { TEST_CHILD, useTestProgress } from '@/lib/worlds/testProgress'
 
 /** זמני: העולם בלי כניסה ובלי שרת, ההתקדמות נשמרת בדפדפן הזה בלבד. להסיר לפני השקה. */
 function World() {
   const [grade, setGrade] = useState(2)
-  const { best, played, skipped, coins, onPlayed, onSkipped, setCoins } = useTestProgress()
+  const { best, played, skipped, coins, onPlayed, onSkipped, onFound, setCoins } = useTestProgress()
   const [bought, setBought] = useState<ShopState>({ coins: SHOP.startCoins, look: {}, pending: null, gifts: 0, started: true })
   const shop = useMemo(() => ({ ...bought, coins }), [bought, coins])
   const onShop = useCallback(async (a: { action: string; box?: string; take?: boolean }) => {
@@ -17,8 +17,8 @@ function World() {
     return { result, shop: next }
   }, [shop, setCoins])
   return (
-    <WorldApp world={getWorld(grade)!} childId="worlds-test" childName="בודק" best={best} played={played} skipped={skipped} lastArea="g2-area-place"
-      shop={shop} onPlayed={onPlayed} onSkipped={onSkipped} onShop={onShop} onGrade={setGrade} />
+    <WorldApp world={getWorld(grade)!} childId={TEST_CHILD} childName="בודק" best={best} played={played} skipped={skipped} lastArea="g2-area-place"
+      shop={shop} onPlayed={onPlayed} onSkipped={onSkipped} onFound={onFound} onShop={onShop} onGrade={setGrade} />
   )
 }
 

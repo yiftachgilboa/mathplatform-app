@@ -3,8 +3,12 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useSt
 import type { Look } from '@/lib/shop/config'
 import { LEVELS, WORLD_UI, hasDuel, topStars, type Answer, type Area, type Best, type Level, type Station } from '@/lib/worlds/content'
 import type { Place } from '@/lib/worlds/places'
+import { finds, openLand, type Spot } from '@/lib/worlds/land'
+import { markSearched, searchedToday } from '@/lib/worlds/searched'
+import { dayAt, treasure, type Prize } from '@/lib/worlds/treasure'
 import { before, carry, guardAt, layout, meetAt, route, settle, stretchAt, walk, type Barrier, type Field, type P } from '@/lib/worlds/field'
 import { useArt } from '@/components/course/LowPoly'
+import { CoinPill } from '@/components/course/Shop'
 import { TILT } from '@/components/course/mapBuildings'
 import { footstep } from '@/components/course/mapArt'
 import PracticeStage, { EnlargeIcon, ShrinkIcon } from '@/components/course/PracticeStage'
@@ -14,6 +18,7 @@ import { duelCoins } from '@/lib/shop/config'
 import StarRow, { Back } from './StarRow'
 import { depth, frameOf, groundTile, heroScale, landscape, release, thingEl } from './areaArt'
 import { postVars } from './placeArt'
+import { flyToPurse, prizeEl, warmPrizes, rustle, sounds } from './prizeArt'
 import Vortex from './Vortex'
 import './area.css'
 
@@ -31,9 +36,17 @@ const GAIT = { walk: { stride: 125, cycle: 1 / 1.5 }, run: { stride: 160, cycle:
 const TILE = 640        // רוחב פס של העולם
 const AHEAD = .7, KEEP = 1   // כמה רוחבי מסך מכל צד נבנים מראש, ומעבר לכמה משתחררים
 const NEAR = 150        // מכאן השלט המלא מופיע והדמות מסתכלת על הילד
+const TOUCH = 86        // מכאן הילד נוגע במציאה שליד הדרך
+const SHOW: Record<Prize, number> = { coin: 1300, gem: 1900 }   // כמה זמן המטמון מסתובב מעל הראש
+const LOW = 62          // עד הגובה הזה עצם הוא פרח, שיח או סלע שאפשר לחפש בו
+const PRIZE = 46        // הגודל שלו, ביחידות העולם
+const KID = 'kid'       // מי שמדבר ב-said, כשזה הילד עצמו
 const KEYS: Record<string, P> = { ArrowRight: { x: 1, y: 0 }, ArrowLeft: { x: -1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } }
 
-type Goal = { path: P[]; then?: () => void }
+/** find = הולכים אל מציאה: היא נפתחת כשמגיעים, ולא בדרך */
+type Goal = { path: P[]; then?: () => void; find?: string }
+/** נמצא מטמון, ביום day */
+export type OnFound = (find: string, day: string, prize: Prize) => void
 /** הכרטיס שליד האזור קופץ לשיעור */
 export type AreaHandle = { jump: (id: string) => void }
 
@@ -43,7 +56,7 @@ export type AreaHandle = { jump: (id: string) => void }
  * הנוף נבנה בפסים סביב המצלמה, ומה שהתרחק משתחרר.
  * React בונה את האלמנטים; לולאה אחת מזיזה אותם ב-transform, בלי רינדור בכל פריים.
  */
-export default function AreaScene({ area, stations, turn, place, childId, look, best, played, skipped, paused, ref, onHere, onBusy, onPlayed, onSkipped, onExit }: {
+export default function AreaScene({ area, stations, turn, place, childId, look, coins, best, played, skipped, paused, ref, onHere, onBusy, onPlayed, onSkipped, onFound, onLanded, onExit }: {
   area: Area
   stations: Station[]
   /** מספר האזור בכיתה: קובע באיזה מחסום מתחילים */
@@ -52,6 +65,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
   place: Place
   childId: string
   look: Look
+  /** מוצג רק במסך מלא, כשהכרטיס מוסתר */
+  coins: number
   best: Best
   /** המעבר פתוח אצל מי ששיחקו איתו, וגם אצל מי שהתחילו איתו קרב ויצאו */
   played: string[]
@@ -67,15 +82,18 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
   onPlayed: (stationId: string, level: Level, answers?: Answer[]) => Promise<number>
   /** קרב התחיל: מעכשיו המעבר פתוח, גם אם יוצאים באמצע */
   onSkipped: (stationId: string) => void
+  onFound: OnFound
+  /** המטמון הגיע לארנק */
+  onLanded: (prize: Prize) => void
   onExit: () => void
 }) {
   const LP = useArt()
   const box = useRef<HTMLDivElement>(null), world = useRef<HTMLDivElement>(null), ground = useRef<HTMLDivElement>(null), things = useRef<HTMLDivElement>(null)
-  const heroEl = useRef<HTMLDivElement>(null), mark = useRef<HTMLDivElement>(null), exit = useRef<HTMLButtonElement>(null)
+  const heroEl = useRef<HTMLDivElement>(null), aura = useRef<HTMLDivElement>(null), glint = useRef<HTMLDivElement>(null), mark = useRef<HTMLDivElement>(null), exit = useRef<HTMLButtonElement>(null)
   const guards = useRef(new Map<string, HTMLButtonElement>())
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const [near, setNear] = useState<string | null>(null)
-  /** דמות שאומרת עכשיו שהמעבר פתוח: אין לה שאלות, או שיצאו מהקרב שלה */
+  /** דמות שאומרת עכשיו שהמעבר פתוח (אין לה שאלות, או שיצאו מהקרב שלה), או הילד (KID) שמצא מטמון */
   const [said, setSaid] = useState<{ id: string; text: string } | null>(null)
   const passed = useMemo(() => [...played, ...skipped], [played, skipped])
   /** הקרב הפתוח. הוא מכסה את האזור, והאזור נשאר מתחתיו ועומד: כך חוזרים בדיוק לאותו מקום */
@@ -113,12 +131,12 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
   }
   useEffect(() => {
     if (!said) return
-    const t = setTimeout(() => setSaid(null), 4500)
+    const t = setTimeout(() => setSaid(null), said.id === KID ? 2400 : 4500)
     return () => clearTimeout(t)
   }, [said])
 
-  const live = useRef({ passed, skipped, stop: !!duel || paused, onExit, onHere, onMeet, look })
-  useLayoutEffect(() => { live.current = { passed, skipped, stop: !!duel || paused, onExit, onHere, onMeet, look } })
+  const live = useRef({ passed, skipped, stop: !!duel || paused, onExit, onHere, onMeet, onFound, onLanded, look })
+  useLayoutEffect(() => { live.current = { passed, skipped, stop: !!duel || paused, onExit, onHere, onMeet, onFound, onLanded, look } })
   // פריט חדש מהחנות: הדמות נבנית מחדש. השוואה לפי התוכן, כי השמירה מחזירה אובייקט חדש
   const dressed = JSON.stringify(look)
   /** המקום של הילד נשמר כשגודל החלון משתנה, והשטח איתו */
@@ -228,6 +246,63 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     })
     const personOf = (id: string) => people.find(g => g.b.id === id)!
 
+    // ---- מציאות: מה שמוסתר בעצמים שליד הדרך (lib/worlds/treasure.ts) ----
+    let day = dayAt(), seen = searchedToday(childId), pauseUntil = 0, show: { el: HTMLElement; prize: Prize; timer: number } | null = null
+    const spots = new Map<number, (Spot & { id: string; prize: Prize | null })[]>()
+    /** המציאות של קטע אחד, מחושבות כשהילד נכנס אליו */
+    const spotsAt = (x: number) => {
+      const i = stretchAt(field, x)
+      let list = spots.get(i)
+      if (!list) spots.set(i, list = finds(field, i, place, turn + 1).map(s => ({ ...s, id: s.id!, prize: treasure(childId, area.id, s.id!, day) })))
+      return list
+    }
+    const halo = aura.current!
+    warmPrizes(LP)
+    halo.style.setProperty('--top', el.style.getPropertyValue('--top'))
+    /** המטמון עוזב את הראש: עף לארנק, או נספר מיד כשהאזור עוצר (קרב, חנות) */
+    const send = (now = false) => {
+      if (!show) return
+      const { el, prize, timer } = show
+      clearTimeout(timer); show = null
+      flyToPurse(el, now || still || live.current.stop, () => { live.current.onLanded(prize); if (!now) sounds.land() })
+    }
+    const shake = (s: Spot) => { if (!still) rustle(LP, place, s, s.id ? things.current!.querySelector<HTMLElement>(`[data-find="${s.id}"]`) : null, things.current!, sc, depth(s.y) + 1) }
+    const search = (id: string, x: number) => {
+      if (dayAt() !== day) { day = dayAt(); seen = searchedToday(childId); spots.clear() }   // עבר חצות
+      const spot = spotsAt(x).find(s => s.id === id)!, { prize } = spot, now = performance.now()
+      shake(spot)
+      if (seen.has(id) || !prize) sounds.rustle()
+      if (seen.has(id)) return
+      seen.add(id); markSearched(childId, [id])
+      if (!prize) return
+      send()
+      const size = Math.max(34, PRIZE * sc), item = prizeEl(LP, prize, size), z = .9 + .2 * (pos.y - field.top) / (field.bottom - field.top)
+      halo.append(item); halo.style.setProperty('--prize', size + 'px')
+      if (!still) item.animate([
+        { transform: `translate(${(spot.x - pos.x) * sc / z}px,${(spot.y - pos.y - tallOf(spot) * .6) * sc / z + size - parseFloat(halo.style.getPropertyValue('--top'))}px) scale(.3)` },
+        { transform: `translate(${(spot.x - pos.x) * sc / z * .5}px,${-size * .9}px) scale(1.1)`, offset: .6, easing: 'ease-in-out' }, { transform: 'none' },
+      ], { duration: 480, easing: 'ease-out' })
+      show = { el: item, prize, timer: window.setTimeout(send, SHOW[prize]) }
+      sounds[prize]()
+      setSaid({ id: KID, text: prize === 'gem' ? WORLD_UI.foundGem : WORLD_UI.foundCoin })
+      cheerUntil = now + SHOW[prize]
+      if (goal && !held) { pauseUntil = now + SHOW[prize]; face = .3 }   // בהליכה לבד עוצרים לשמוח, וממשיכים
+      live.current.onFound(id, day, prize)
+    }
+    const tallOf = (s: Spot) => Math.max(...s.parts.map(p => p.h)) * 1.36
+    /** מה שנגעו בו באצבע: מציאה, ואם אין אז פרח או שיח שהוא רק נוף, שמתנער כמו עצם ריק. עצים ומבנים לא */
+    const spotOn = (p: P): Spot | undefined => {
+      const on = (s: Spot) => Math.abs(p.x - s.x) < Math.max(36, 24 / sc) && p.y < s.y + 16 && p.y > s.y - Math.max(tallOf(s) + 10, 40 / sc)
+      return spotsAt(p.x).find(on) ?? openLand(field, stretchAt(field, p.x), place, turn + 1).find(s => tallOf(s) < LOW && on(s))
+    }
+    let glintAt = performance.now() + 2500
+    /** מדי פעם עצם אחד שיש בו משהו נוצץ לרגע, כדי שכדאי יהיה להסתכל מסביב */
+    const twinkle = (now: number) => {
+      glintAt = now + 2600 + Math.random() * 2600
+      const g = glint.current, full = spotsAt(pos.x).filter(s => s.prize && !seen.has(s.id) && Math.abs(s.x - camX - VW / 2) < VW / 2 - 30), s = full[Math.floor(Math.random() * full.length)]
+      if (g && s) { g.style.left = (s.x + tallOf(s) * .2) * sc + 'px'; g.style.top = (s.y - tallOf(s) * .8) * sc + 'px'; g.style.zIndex = String(depth(s.y) + 1); g.classList.remove('on'); void g.offsetWidth; g.classList.add('on') }
+    }
+
     // ---- לאן הולכים ----
     const meet = (b: Barrier) => {
       const g = personOf(b.id)
@@ -276,8 +351,12 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       if (isUi(e.target) || e.button) return
       stage.setPointerCapture(e.pointerId)
       held = { x: e.clientX, y: e.clientY }
-      const p = aim()
-      goTo(p); ring(p)
+      const p = aim(), s = spotOn(p)
+      pauseUntil = 0
+      if (!s) { goTo(p); ring(p); return }
+      held = null
+      goTo({ x: s.x + (pos.x > s.x ? 50 : -50), y: s.y + 8 }, () => { face = pos.x > s.x ? -.8 : .8; if (s.id) search(s.id, s.x); else { shake(s); sounds.rustle() } }); ring(s)
+      if (goal?.then) goal.find = s.id
     }
     const onMove = (e: PointerEvent) => { if (held) held = { x: e.clientX, y: e.clientY } }
     const onUp = () => { held = null }
@@ -309,7 +388,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
       for (const key of down) { arrows.x += KEYS[key].x; arrows.y += KEYS[key].y }
       if (held && now - heldAt > 120 && !goal?.then) { heldAt = now; const p = aim(); if (Math.hypot(p.x - pos.x, p.y - pos.y) > 24) goTo(p) }
       let dir = arrows, stepLen = speed * dt, p = pos, stuck = false
-      if (!arrows.x && !arrows.y && goal) {
+      if (!arrows.x && !arrows.y && goal && now >= pauseUntil) {
         // לאורך הנקודות של הדרך, כמה שמספיקים בפריים אחד
         let left = stepLen
         while (goal.path.length && left > 0) {
@@ -344,7 +423,10 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
         }
       }
       if (!walking) speed = slow
+      else for (const s of spotsAt(pos.x)) if (Math.hypot(s.x - pos.x, (s.y - pos.y) * 1.2) < TOUCH && !seen.has(s.id) && goal?.find !== s.id) { search(s.id, s.x); break }
+      if (now > glintAt && !still) twinkle(now)
       at(el, pos, liftAt(pos))
+      halo.style.transform = el.style.transform
       const hop = walking && speed > RUN && !still ? Math.abs(Math.sin(gait * 2 * Math.PI)) * HOP : 0
       if (hop !== hopped) { hopped = hop; heroBody.style.transform = `translateY(${(-hop * sc).toFixed(1)}px)` }
       if (!left && Math.hypot(pos.x - field.portal.x, (pos.y - field.portal.y) * 1.6) < 34) { left = true; live.current.onExit(); return }
@@ -387,12 +469,12 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
     follow.current?.(camX)
     raf = requestAnimationFrame(frame)
     return () => {
-      cancelAnimationFrame(raf); stopHero?.(); people.forEach(g => g.stop?.()); act.current = null
+      cancelAnimationFrame(raf); send(true); stopHero?.(); people.forEach(g => g.stop?.()); act.current = null
       window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', drop)
       stage.removeEventListener('pointerdown', onDown); stage.removeEventListener('pointermove', onMove)
       stage.removeEventListener('pointerup', onUp); stage.removeEventListener('pointercancel', onUp)
     }
-  }, [LP, view, stations, dressed, place])
+  }, [LP, view, stations, dressed, place, childId, area, turn])
 
   useImperativeHandle(ref, () => ({ jump: id => { if (act.current) act.current.jump(id); else wanted.current = id } }), [])
 
@@ -438,6 +520,7 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
           {full ? <ShrinkIcon /> : <EnlargeIcon />}
         </button>
         <button type="button" className="press c-practice-corner a-map" aria-label={WORLD_UI.back} title={WORLD_UI.back} onClick={onExit}><MapIcon /></button>
+        {full && <div className="a-purse"><CoinPill coins={coins} id="c-coins-full" /></div>}
         <div className="a-world" ref={world} style={postVars(LP)}>
           <div ref={ground} className="a-ground" style={view ? { width: view.field.length * view.scale, height: view.H * view.scale } : undefined} aria-hidden />
           <div ref={mark} className="a-mark" aria-hidden />
@@ -460,6 +543,8 @@ export default function AreaScene({ area, stations, turn, place, childId, look, 
                 style={{ left: view.field.portal.x * view.scale, top: view.field.portal.y * view.scale, width: Math.max(56, 92 * view.scale), zIndex: depth(view.field.portal.y) }}><Vortex /></button>
             )}
             <div ref={heroEl} className="a-kid" aria-hidden><svg className="a-shadow" /><div className="a-body" data-lp="" /></div>
+            <div ref={glint} className="a-glint" aria-hidden><svg viewBox="0 0 24 24"><path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" /></svg></div>
+            <div ref={aura} className="a-aura" aria-hidden>{said?.id === KID && <span className="a-say" dir="rtl">{said.text}</span>}</div>
           </div>
         </div>
         <p className="sr-only" dir="rtl" aria-live="polite">{said?.text}</p>
