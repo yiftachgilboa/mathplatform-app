@@ -159,7 +159,7 @@ export const isFlat = (t: Thing) => FLAT.has(t.mk)
 /** הרוחב ביחס לגובה, בערך: מה שצריך כדי לבחור מקום בלי לצייר קודם */
 const WIDE: Record<string, number> = {
   tree: .85, pine: .5, cactus: .6, palm: .95, shard: .8, lamp: .35, rock: 1.5, bush: 1.5, flower: 1, toadstool: 1.1, stump: 1.3, log: 3, pond: 3.4, lilyPond: 3.4, crater: 3.4,
-  house: 1.5, stepTemple: 1.5, igloo: 1.8, officeTower: .6, bay: 1.7, stumpHouse: 1.1, mushroomHouse: 1.1, skyscraper: .6, ruin: 1.7, tallTower: .4, vent: 1.4, mooring: 1.7, tower: .5, ufo: 1.2,
+  house: 1.5, stepTemple: 1.5, igloo: 1.8, officeTower: .6, bay: 1.7, stumpHouse: 1.1, mushroomHouse: 1.1, skyscraper: .6, ruin: 1.7, tallTower: .4, vent: 1.4, mooring: 1.7, tower: .5, ufo: 1.2, well: .7, satellite: .7,
 }
 export const widthOf = (t: Thing) => t.h * WIDE[t.mk]
 

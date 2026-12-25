@@ -48,13 +48,10 @@ body>.a-prize{translate:none}
 .a-aura .a-say{transform:translate(-50%,-100%) translateY(calc(-24px - var(--prize)));font-size:19px;white-space:nowrap}
 /* פאה שעפה מעצם שחיפשו בו */
 .a-bit{position:absolute;width:11px;height:10px;margin:-5px;clip-path:polygon(0 100%,45% 0,100% 80%)}
-/* יש כאן משהו */
-.a-glint{position:absolute;width:20px;height:20px;margin:-10px;opacity:0;pointer-events:none}
-.a-glint svg{display:block;fill:#FFC531}
-.a-glint.on{animation:aGlint .9s ease-in-out}
-@keyframes aGlint{0%,100%{opacity:0;transform:scale(.2)}45%{opacity:.95;transform:rotate(35deg)}}
 
 .course .a-portal{position:absolute;padding:0;border:0;background:none;cursor:pointer;transform:translate(-50%,-100%)}
+/* לא נראה עד שמתקרבים אליו או בוחרים בו (data-open), ואז גדל. הכפתור עצמו תמיד שם, גם למקלדת ולקורא מסך */
+.a-portal>.w-vortex{transform:scale(0)}
 .a-portal:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
 
 /* בית שהוא חנות (houseArt.ts): הקיר והגג מצוירים עם הנוף, והכפתור מעליהם מחזיק את הדלת ואת השלט */

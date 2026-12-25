@@ -3,17 +3,20 @@
 // x = לאורך הטיול (ימינה), y = לעומק (גדל כלפי מטה), ביחידות של העולם. נקודה = הרגליים של הדמות.
 
 import type { Slot } from '@/lib/shop/config'
+import type { Spot } from './land'
 import { along, lengthOf, smooth, trail } from './trail'
 
 export type P = { x: number; y: number }
 /** מחסום לכל רוחב הקרקע, עם מעבר אחד במרכז gap. kind = איזה מהמחסומים של המקום (Place.blocks) */
 export type Barrier = { id: string; kind: number; x: number; gap: number }
+/** מלבן על הקרקע שאי אפשר לעבור דרכו */
+export type Box = { x0: number; x1: number; y0: number; y1: number }
 /** מגרש ליד השביל בקטע stretch. x, y = אמצע הקיר הקדמי, על הקרקע. door = איפה עומדים מול הדלת. box = מה שאי אפשר לעבור דרכו */
-export type Site = { id: string; stretch: number; x: number; y: number; door: P; path: P[]; box: { x0: number; x1: number; y0: number; y1: number } }
+export type Site = { id: string; stretch: number; x: number; y: number; door: P; path: P[]; box: Box }
 /** בית שהוא חנות של סוג לבוש אחד (ה12) */
 export type House = Site & { slot: Slot }
 /** roads = השביל, קטע אחרי קטע: מהמעבר הקודם עד מעבר i, והאחרון עד הפורטל. lengths = האורך של כל קטע. step = המרחק בין דמות לדמות. נגזר מרוחב המסך (AreaScene), כדי שתמיד תהיה דמות אחת במסך */
-export type Field = { length: number; top: number; bottom: number; step: number; barriers: Barrier[]; portal: P; roads: P[][]; lengths: number[]; houses: House[]; /** מגרש פנוי בכל קטע, שמור למקדש (ה13) */ plots: Site[]; /** המקדש, כשהוא עומד */ temple?: Site }
+export type Field = { length: number; top: number; bottom: number; step: number; barriers: Barrier[]; portal: P; roads: P[][]; lengths: number[]; houses: House[]; /** מגרש פנוי בכל קטע, שמור למקדש (ה13) */ plots: Site[]; /** המקדש, כשהוא עומד */ temple?: Site; /** מה שעומד בכל קטע (openLand), ומתוכו מה שחוסם: עצים וציוני דרך (ה17) */ land: Spot[][]; trees: Box[][] }
 
 /** חצי הרוחב של המחסום וחצי הגובה של המעבר */
 export const HALF = 34, GAP = 36
@@ -41,7 +44,7 @@ export function layout(ids: string[], top: number, bottom: number, turn: number,
     const x0 = a.x + AFTER, x1 = b.x - (i < ids.length ? BEFORE : 90)
     return smooth([a, { x: x0, y: a.y, cut: 70 }, ...list.map(([t, k]) => ({ x: x0 + (x1 - x0) * t, y: Math.min(bottom - 24, at(k)) })), { x: x1, y: b.y, cut: 70 }, b])
   })
-  return { top, bottom, step, length: last + end, barriers, portal, roads, lengths: roads.map(lengthOf), houses: [], plots: [] }
+  return { top, bottom, step, length: last + end, barriers, portal, roads, lengths: roads.map(lengthOf), houses: [], plots: [], land: [], trees: [] }
 }
 
 /** השביל בקטע i, כנקודות צפופות. הוא יכול לפנות גם אחורה, ולכן ה-x לא תמיד גדל */
@@ -78,7 +81,10 @@ export function carry(a: Field, b: Field, p: P): P {
 
 /** מה שעומד בדרך ואי אפשר לעבור דרכו */
 export const solids = (f: Field): Site[] => (f.temple ? [...f.houses, f.temple] : f.houses)
-const inHouse = ({ box }: Site, p: P) => p.x > box.x0 && p.x < box.x1 && p.y > box.y0 && p.y < box.y1
+const inBox = (box: Box, p: P) => p.x > box.x0 && p.x < box.x1 && p.y > box.y0 && p.y < box.y1
+const inHouse = ({ box }: Site, p: P) => inBox(box, p)
+/** העץ או ציון הדרך שתופס את הנקודה */
+const treeAt = (f: Field, p: P) => f.trees[stretchAt(f, p.x)]?.find(t => inBox(t, p))
 const inGap = (b: Barrier, y: number) => Math.abs(y - b.gap) < GAP
 
 /** המחסום תופס את הנקודה הזאת? */
@@ -90,7 +96,30 @@ function blocks(b: Barrier, open: boolean, p: P): boolean {
 /** אפשר לעמוד כאן? open = המעברים שנפתחו */
 export function free(f: Field, open: ReadonlySet<string>, p: P): boolean {
   if (p.x < EDGE || p.x > f.length - EDGE || p.y < f.top || p.y > f.bottom) return false
-  return !f.barriers.some(b => blocks(b, open.has(b.id), p)) && !solids(f).some(h => inHouse(h, p))
+  const i = stretchAt(f, p.x)
+  return ![f.barriers[i - 1], f.barriers[i]].some(b => b && blocks(b, open.has(b.id), p)) && !solids(f).some(h => inHouse(h, p)) && !treeAt(f, p)
+}
+/** פנוי, ולא רווח קטן שסגור מכל הצדדים בין עצים: מתפשטים ממנו, ומספיק שמגיעים ל-ROOMY נקודות. פתח צר נחשב סגור */
+const ROOMY = 320
+function roomy(f: Field, open: ReadonlySet<string>, p: P): boolean {
+  if (!free(f, open, p)) return false
+  const S = 12, C = 12, seen = new Set([0]), todo: [number, number][] = [[0, 0]]
+  for (let n = 0; n < todo.length && todo.length < ROOMY; n++) for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const i = todo[n][0] + di, j = todo[n][1] + dj, key = i * 4096 + j, x = p.x + i * S, y = p.y + j * S
+    if (seen.has(key) || !free(f, open, { x, y })) continue
+    if (Math.abs(i) + Math.abs(j) > 2 && [[C, C], [C, -C], [-C, C], [-C, -C]].some(([a, b]) => treeAt(f, { x: x + a, y: y + b }))) continue
+    seen.add(key); todo.push([i, j])
+  }
+  return todo.length >= ROOMY
+}
+/** המקום הקרוב שאפשר לעמוד בו וגם לצאת ממנו */
+function freeNear(f: Field, open: ReadonlySet<string>, p: P): P {
+  if (roomy(f, open, p)) return p
+  for (let r = 6; r < 400; r += 6) for (let n = 0; n < 16; n++) {
+    const q = { x: p.x + Math.cos(n * Math.PI / 8) * r, y: p.y + Math.sin(n * Math.PI / 8) * r }
+    if (roomy(f, open, q)) return q
+  }
+  return p
 }
 
 /** גובה הרצועה השתנה (מסך מלא, סיבוב הטלפון), והמקום הישן אולי בתוך מחסום: המקום הפנוי הקרוב, באותו צד */
@@ -98,19 +127,31 @@ export function settle(f: Field, open: ReadonlySet<string>, from: P): P {
   const p = { x: Math.max(EDGE, Math.min(f.length - EDGE, from.x)), y: Math.max(f.top, Math.min(f.bottom, from.y)) }
   const b = f.barriers.find(b => blocks(b, open.has(b.id), p)), home = solids(f).find(h => inHouse(h, p))
   if (home) return { ...home.door }
-  if (!b) return p
+  if (!b) return freeNear(f, open, p)
   if (open.has(b.id)) return { x: p.x, y: b.gap + Math.sign(p.y - b.gap) * (GAP - 1) }
   return { x: p.x < b.x ? b.x - GUARD : b.x + BEHIND, y: p.y }
 }
 
-/** צעד: כל ציר לבד, כדי להחליק לאורך מחסום ולא להיתקע בו. צעד ארוך מתחלק, כדי לא לדלג מעל מחסום */
+/** צעד. כשהוא חסום: כל ציר לבד, כדי להחליק לאורך מחסום ולא להיתקע בו. צעד ארוך מתחלק, כדי לא לדלג מעל מחסום */
 export function walk(f: Field, open: ReadonlySet<string>, from: P, dx: number, dy: number): P {
   const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8), p = { ...from }
   for (let i = 0; i < n; i++) {
+    if (free(f, open, { x: p.x + dx / n, y: p.y + dy / n })) { p.x += dx / n; p.y += dy / n; continue }
     if (free(f, open, { x: p.x + dx / n, y: p.y })) p.x += dx / n
     if (free(f, open, { x: p.x, y: p.y + dy / n })) p.y += dy / n
   }
   return p
+}
+
+/** צעד בחצים: מי שנתקל ישר בעץ, או בבית מהצד ומאחור, גולש לצד הקצר שלו וממשיך. side = הצד שכבר בחר, 0 = עוד לא נתקל */
+export function stroll(f: Field, open: ReadonlySet<string>, from: P, dx: number, dy: number, side: number): { p: P; side: number } {
+  const p = walk(f, open, from, dx, dy), step = Math.hypot(dx, dy)
+  if (!step || Math.hypot(p.x - from.x, p.y - from.y) > step * .2) return { p, side: 0 }
+  const at = { x: from.x + dx / step * 9, y: from.y + dy / step * 9 }, t = treeAt(f, at) ?? (dy < -step * .1 ? undefined : solids(f).find(h => inHouse(h, at))?.box), across = Math.abs(dx) > Math.abs(dy)
+  if (!t) return { p, side: 0 }
+  // צד שאין בו מקום (קצה השטח) לא נבחר
+  const near = (across ? Math.sign(from.y - (t.y0 + t.y1) / 2) : Math.sign(from.x - (t.x0 + t.x1) / 2)) || 1, way = side || (across && t.y0 <= f.top ? 1 : across && t.y1 >= f.bottom ? -1 : near)
+  return { p: walk(f, open, from, across ? 0 : way * step, across ? way * step : 0), side: way }
 }
 
 /** איפה הדמות עומדת: במעבר, וכשהוא פתוח לידו */
@@ -134,12 +175,22 @@ function round(f: Field, b: Barrier, from: P, to: P): P[] {
 /** הדרך אל נקודה: דרך המעברים, ובין מעבר למעבר לאורך השביל כשהוא בכיוון. blocked = המחסום הסגור שעצר */
 export function route(f: Field, open: ReadonlySet<string>, from: P, target: P): { path: P[]; blocked?: Barrier } {
   const { path, blocked } = legs(f, open, from, target)
-  const whole = path.flatMap((to, i) => { const a = path[i - 1] ?? from; return along(f.roads[stretchAt(f, (a.x + to.x) / 2)], a, to) })
-  return { blocked, path: whole.flatMap((to, i) => around(f, whole[i - 1] ?? from, to, solids(f))) }
+  const whole = path.flatMap((to, i) => { const a = path[i - 1] ?? from; return along(f.roads[stretchAt(f, (a.x + to.x) / 2)], a, to).map(p => ({ x: Math.max(EDGE, p.x), y: p.y })) })
+  // מה שעומד בדרך: עוקפים, ונשארים על הדרך בשאר
+  const out: P[] = []
+  for (const to of whole) {
+    const a = out.at(-1) ?? from
+    if (to !== whole.at(-1) && !free(f, open, to)) continue   // נקודה של השביל שנמצאת מתחת לדמות שבמעבר סגור
+    if (!cut(f, a, to)) { out.push(to); continue }
+    const way = detour(f, open, a, to)
+    out.push(...way.path)
+    if (!way.there) break
+  }
+  return { blocked, path: out }
 }
 
-/** הקו הישר עובר דרך הבית? */
-function cuts({ box }: Site, a: P, b: P): boolean {
+/** הקו הישר עובר דרך המלבן? */
+function cuts(box: Box, a: P, b: P): boolean {
   let t0 = 0, t1 = 1
   for (const [p, d, lo, hi] of [[a.x, b.x - a.x, box.x0, box.x1], [a.y, b.y - a.y, box.y0, box.y1]]) {
     if (!d) { if (p <= lo || p >= hi) return false; continue }
@@ -148,18 +199,40 @@ function cuts({ box }: Site, a: P, b: P): boolean {
   }
   return t1 - t0 > 1e-6
 }
-/** צעד בדרך שעובר דרך בית: עוקפים אותו דרך הפינות, מהצד הקצר. all = מה שעוד לא עקפנו */
-function around(f: Field, a: P, b: P, all: Site[]): P[] {
-  const h = all.find(h => cuts(h, a, b))
-  if (!h) return [b]
-  const { x0, x1, y0, y1 } = h.box, corners = [{ x: x0 - 2, y: y0 - 2 }, { x: x1 + 2, y: y0 - 2 }, { x: x1 + 2, y: y1 + 2 }, { x: x0 - 2, y: y1 + 2 }]
-  let best = Infinity, way = [b]
-  for (const first of [0, 1, 2, 3]) for (const dir of [1, 3]) for (const n of [1, 2, 3]) {
-    const line = [a, ...Array.from({ length: n }, (_, k) => corners[(first + k * dir) % 4]), b], long = lengthOf(line)
-    if (long < best && !line.some((p, i) => i && ((i <= n && (p.y < f.top || p.y > f.bottom)) || cuts(h, line[i - 1], p)))) { best = long; way = line.slice(1) }
+/** הקו הישר עובר דרך בית, מקדש או עץ? */
+function cut(f: Field, a: P, b: P): boolean {
+  if (solids(f).some(h => cuts(h.box, a, b))) return true
+  for (let i = stretchAt(f, Math.min(a.x, b.x)), n = stretchAt(f, Math.max(a.x, b.x)); i <= n; i++) if (f.trees[i]?.some(t => cuts(t, a, b))) return true
+  return false
+}
+
+/** עקיפה מ-a אל b: הדרך הקצרה ביותר שעוברת בפינות של מה שעומד בדרך (A*). there = הגיע. אם אי אפשר: עד הפינה הכי קרובה */
+function detour(f: Field, open: ReadonlySet<string>, a: P, b: P): { path: P[]; there: boolean } {
+  type Node = { p: P; gone: number; prev?: Node; done?: boolean }
+  const far = (p: P, q: P) => Math.hypot(p.x - q.x, p.y - q.y), x0 = Math.min(a.x, b.x) - 900, x1 = Math.max(a.x, b.x) + 900
+  const boxes = [...solids(f).map(h => h.box), ...f.trees.slice(stretchAt(f, x0), stretchAt(f, x1) + 1).flat()].filter(t => t.x1 > x0 && t.x0 < x1)
+  /** רואים מ-p את q: בלי עצים ובתים ובלי מחסום */
+  const clear = (p: P, q: P) => {
+    if (boxes.some(t => cuts(t, p, q))) return false
+    const n = Math.ceil(far(p, q) / 8), near = f.barriers.filter(g => g.x > Math.min(p.x, q.x) - 100 && g.x < Math.max(p.x, q.x) + 100)
+    for (let k = 1; near.length && k < n; k++) { const m = { x: p.x + (q.x - p.x) * k / n, y: p.y + (q.y - p.y) * k / n }; if (near.some(g => blocks(g, open.has(g.id), m))) return false }
+    return true
   }
-  const rest = all.filter(s => s !== h)
-  return way.flatMap((p, i) => around(f, way[i - 1] ?? a, p, rest))
+  const OFF = .5, goal: Node = { p: b, gone: Infinity }, first: Node = { p: a, gone: 0 }
+  const nodes = [first, goal, ...boxes.flatMap(t => [t.x0 - OFF, t.x1 + OFF].flatMap(x => [t.y0 - OFF, t.y1 + OFF].map(y => ({ x, y })))).filter(p => free(f, open, p)).map((p): Node => ({ p, gone: Infinity }))]
+  let best = first
+  for (;;) {
+    let n: Node | null = null
+    for (const m of nodes) if (!m.done && m.gone < Infinity && (!n || m.gone + far(m.p, b) < n.gone + far(n.p, b))) n = m
+    if (!n) break
+    n.done = true
+    if (far(n.p, b) < far(best.p, b)) best = n
+    if (n === goal) break
+    for (const m of nodes) { const gone = n.gone + far(n.p, m.p); if (!m.done && gone < m.gone && clear(n.p, m.p)) { m.gone = gone; m.prev = n } }
+  }
+  const path: P[] = []
+  for (let n: Node | undefined = best; n && n !== first; n = n.prev) path.unshift(n.p)
+  return { path, there: best === goal }
 }
 
 /** המעברים בדרך אל נקודה. blocked = המחסום הסגור שעצר, משני הכיוונים: הדרך נגמרת מול הדמות שלו */
@@ -170,6 +243,7 @@ function legs(f: Field, open: ReadonlySet<string>, from: P, target: P): { path: 
     else to.x = to.x < b.x ? b.x - GUARD - 2 : b.x + BEHIND + 2
   }
   for (const h of solids(f)) if (inHouse(h, to)) to.y = h.box.y1 + 1
+  Object.assign(to, freeNear(f, open, to))
   const dir = Math.sign(to.x - from.x), path: P[] = []
   for (const b of dir < 0 ? [...f.barriers].reverse() : f.barriers) {
     const a = side(b, from.x), z = side(b, to.x)

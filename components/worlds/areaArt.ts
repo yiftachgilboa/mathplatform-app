@@ -2,7 +2,7 @@
 import { TILT } from '@/components/course/mapBuildings'
 import { shadowCam, type Box } from '@/components/course/mapArt'
 import { GAP, roadOf, type Barrier, type Field, type P } from '@/lib/worlds/field'
-import { clearing, openLand, woods, type Spot } from '@/lib/worlds/land'
+import { BIG, clearing, openLand, woods, type Spot } from '@/lib/worlds/land'
 import { widthOf, type Place, type Thing as Spec } from '@/lib/worlds/places'
 import { rng } from '@/lib/worlds/trail'
 import { houseArt } from './houseArt'
@@ -97,7 +97,6 @@ const REACH = 260
 export function landscape(LP: any, f: Field, H: number, place: Place, k: number, seed: number) {
   const kit = placeKit(LP, place, k), pics = new Map<string, Pic>(), stretches = new Map<number, Stretch>()
   const once = (key: string, make: () => Pic) => { let p = pics.get(key); if (!p) { p = make(); pics.set(key, p) } return p }
-  const BIG = 1.36   // העצמים באזור גדולים מאשר במפה, כמו הילד
   const grow = (t: Spec, h: number, v: number, x: number, y: number): Thing => ({ x, y, foot: y, get pic() { return kit.pic(t, v * 7 + 3, Math.round(h * BIG)) } })
   const still = (key: string, make: () => Pic, x: number, y: number, foot = y): Thing => ({ x, y, foot, get pic() { return once(key, make) } })
   const group = ({ id, x, y, parts }: Spot): Piece => ({ id, foot: y, parts: parts.map(p => grow(p.t, p.h, p.v, x + p.dx, y + p.dy)) })
@@ -145,7 +144,7 @@ export function landscape(LP: any, f: Field, H: number, place: Place, k: number,
       const home = f.houses.find(h => h.stretch === i), side = home?.path ?? clearing(f, i, place, seed)?.path ?? []
       // האבנים מתחילות מחוץ לשביל
       const stones = side.filter(p => !road.some(q => Math.hypot(p.x - q.x, p.y - q.y) < WIDTH * .8)).filter((_, n) => n % 3 === 0).map(pebble)
-      s = { flat: [...wall.under, ...woods(f, i, place, seed).flatMap(w => group(w).parts)], pieces: [...wall.pieces, ...openLand(f, i, place, seed).map(group), ...(home ? [{ foot: home.y, parts: [still('house', () => picture(LP, houseArt(LP), k), home.x, home.y)] }] : [])], road, bits: pave(road, WIDTH, place.path.made, rng(seed * 61 + i)), stones }
+      s = { flat: [...wall.under, ...woods(f, i, place, seed).flatMap(w => group(w).parts)], pieces: [...wall.pieces, ...(f.land[i] ?? openLand(f, i, place, seed)).map(group), ...(home ? [{ foot: home.y, parts: [still('house', () => picture(LP, houseArt(LP), k), home.x, home.y)] }] : [])], road, bits: pave(road, WIDTH, place.path.made, rng(seed * 61 + i)), stones }
       stretches.set(i, s)
     }
     return s

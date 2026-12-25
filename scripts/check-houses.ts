@@ -16,7 +16,7 @@ const SIZES: [string, number, number, boolean][] = [['מחשב', 860, 640, false
 function go(f: Field, open: Set<string>, from: P, to: P): { at: P | null; long: number; end: P } {
   const { path } = route(f, open, from, to)
   let p = from, long = 0
-  for (const q of path) for (let d = Math.hypot(q.x - p.x, q.y - p.y); d >= 1; d = Math.hypot(q.x - p.x, q.y - p.y)) {
+  for (const q of path) for (let d = Math.hypot(q.x - p.x, q.y - p.y); d >= .01; d = Math.hypot(q.x - p.x, q.y - p.y)) {
     const m = Math.min(12, d), n = walk(f, open, p, (q.x - p.x) / d * m, (q.y - p.y) / d * m)
     if (Math.hypot(n.x - p.x, n.y - p.y) < m * .2) return { at: null, long, end: p }
     p = n; long += m

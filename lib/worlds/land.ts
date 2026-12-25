@@ -1,8 +1,8 @@
 // מה עומד בשטח של אזור: עצים, אשכולות, סלעים וציוני דרך, קטע אחרי קטע. נתונים בלבד, והציור ב-components/worlds/areaArt.ts.
 // קטע i = הדרך מהדמות הקודמת עד דמות i. האחרון נגמר בפורטל. כל קטע מחושב לבד, ולכן אפשר לבנות רק את מה שליד הילד.
 import { HOUSE_SHOPS } from '@/lib/shop/config'
-import { guardAt, layout, meetAt, roadOf, type Field, type House, type P, type Site } from './field'
-import { isFlat, type Place, type Thing } from './places'
+import { guardAt, layout, meetAt, roadOf, type Box, type Field, type House, type P, type Site } from './field'
+import { isFlat, widthOf, type Place, type Thing } from './places'
 import { rng, smooth } from './trail'
 
 /** עצם אחד בקבוצה. dx, dy = ביחס לרגליים של הקבוצה, v = גרסת הציור */
@@ -95,6 +95,8 @@ export function viewFor(w: number, h: number, phone: boolean, ids: string[], tur
   const top = Math.max(200, Math.min(290, H * .36), H * .28), step = Math.max(ROOM, (w + (phone ? 100 : 172)) / scale), field = layout(ids, top, H - 44, turn, place.blocks.length, step)
   field.houses = houses(field, turn)
   field.plots = plots(field)
+  field.land = field.roads.map((_, i) => openLand(field, i, place, turn + 1))
+  field.trees = field.land.map(list => list.flatMap(s => s.parts.flatMap(p => (standsIn(place, p.t) ? [footOf(p, s, place.tall.includes(p.t))] : []))))
   return { scale, H, VW: w / scale, field }
 }
 /** המרחק הקטן ביותר בין דמות לדמות, כדי שגם בטלפון יהיה מקום לעיקול */
@@ -168,6 +170,21 @@ export function openLand(f: Field, i: number, place: Place, seed: number): Spot[
   }
   if (glade) out.push({ ...glade.at, parts: [{ t: glade.thing, h: Math.round(glade.thing.h * SIGHT), v: 0, dx: 0, dy: 0 }] })
   return out
+}
+
+/** העצמים באזור גדולים מאשר במפה, כמו הילד */
+export const BIG = 1.36
+/** עד הגובה הזה עצם הוא פרח, שיח או סלע שאפשר לחפש בו */
+export const LOW = 62
+export const tallOf = (s: Spot) => Math.max(...s.parts.map(p => p.h)) * BIG
+/** איפה עומדים כשמחפשים בו, למי שבא מ-from */
+export const findSpot = (s: P, from: P): P => ({ x: s.x + (from.x > s.x ? 50 : -50), y: s.y + 8 })
+/** חוסם את הדרך (ה17): עץ או ציון דרך. אבן, פרח, שיח ושאר מה שאפשר לחפש בו לא חוסמים */
+const standsIn = (place: Place, t: Thing) => place.tall.includes(t) || sightsOf(place).includes(t)
+/** השטח על הקרקע שהעצם תופס, עם מקום לגוף של הילד. ציון דרך תופס את כל הרוחב שלו, ועץ את רוב הצמרת: פחות מזה נראה כאילו הילד עובר דרכו */
+function footOf({ t, h, dx, dy }: Part, s: P, tree: boolean): Box {
+  const half = widthOf({ ...t, h: h * BIG }) / 2 * (tree ? .7 : .8) + 14, x = s.x + dx, y = s.y + dy
+  return { x0: x - half, x1: x + half, y0: y - (tree ? 30 : 40), y1: y + 20 }
 }
 
 /** מעל הרצועה שהולכים בה: ציוני דרך בקרחות, וחורשות של מין אחד סביבם. רק נוף */
