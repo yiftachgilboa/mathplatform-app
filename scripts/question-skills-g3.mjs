@@ -1336,3 +1336,81 @@ spoil('g3-grow', 'הוסיפו 10 במקום פי 10', 1, q => { [q.answer, q.wr
 spoil('g3-shrink', 'פי 10 במקום פי 100', 2, q => { q.answer = '10*n'; q.wrong[0] = 'n' })
 spoil('g3-meter-cm', 'פי 10 במקום פי 100', 1, q => { q.answer = '10*a'; q.wrong[0] = '100*a' })
 spoil('g3-shekel-agorot', 'פי 10 במקום פי 100', 1, q => { q.answer = '10*a'; q.wrong[0] = '100*a' })
+
+/* 28. כפל בעשרות, במאות ובאלפים */
+const UNITS = { יחידות: 1, עשרות: 10, מאות: 100, אלפים: 1000 }
+const amount = c => { const m = String(c).match(/(\d+) (יחידות|עשרות|מאות|אלפים)/); return m ? m[1] * UNITS[m[2]] : NaN }
+const lined = (n, _b, need) => { need(mult(n) === n[2], 'התרגיל שכתוב שגוי'); return n[3] * n[4] }
+rule('g3-mult10', [
+  [/^כמה הם|חפיסה/, mult], [/איזה תרגיל נותן/, n => c => value(c) === n[0]], [/מחסן/, mult], [/הגדול ביותר/, most], [/^\d+ × /, lined], [/איזה סימן/, signOf], [/שטרות/, n => n[0] * n[1] + n[2] * n[3]], [/^כופלים/, n => n[0] * n[1] * n[2]],
+])
+rule('g3-mult-tens', [
+  [/^כמה הם/, mult], [/עשרות הם כמה/, n => c => amount(c) === mult(n) * 10], [/אוטובוס/, mult], [/איזה תרגיל נותן/, n => c => value(c) === n[0]], [/שווה ל/, n => c => value(c) === mult(n)], [/שבורים/, n => mult(n) - n[2]], [/הכי קטנה/, least], [/פעם אחת/, n => mult(n) + n[2]], [/מיכל/, (n, _b, need) => { need(mult(n) !== n[2], 'צריך טעות'); return mult(n) }], [/אספו/, n => mult(n) + n[2]],
+])
+rule('g3-mult-hundreds', [
+  [/^כמה הם/, mult], [/מאות הם כמה/, n => c => amount(c) === mult(n) * 100], [/המרחק/, mult], [/איזה תרגיל נותן/, n => c => value(c) === n[0]], [/שווה ל/, n => c => value(c) === mult(n)], [/מסמרים/, n => mult(n) - n[2]], [/הכי גדולה/, most], [/אבי/, n => mult(n) / n[2]], [/כרטיסי/, n => mult(n) + n[2]],
+])
+rule('g3-mult-round', [
+  [/^כמה הם/, mult], [/כפול \d+ עשרות/, n => c => amount(c) === mult(n) * 100], [/בניין|גן/, mult], [/נותן/, n => c => value(c) === n[0]], [/שווה ל/, n => c => value(c) === mult(n)], [/^\d+ × /, lined], [/ספרייה/, n => mult(n) + n[2]], [/איזה סימן/, signOf], [/בשעה שלמה/, n => 60 * n[0]],
+])
+rule('g3-big-missing', [
+  [/^\d+ כפול איזה/, n => n[1] / n[0]], [/חלקי 100 נותן/, mult], [/סיכות/, n => n[1] / n[0]], [/ויצא/, n => n[2] / n[0] / n[1]], [/שטרות/, n => n[0] / n[1] - n[2]],
+])
+spoil('g3-mult10', 'חיבור במקום כפל', 6, q => { q.answer = 'n+10'; q.wrong[0] = '10*n' })
+spoil('g3-mult-tens', 'שכחו את העשרות', 5, q => { q.answer = 'a*b'; q.wrong[0] = '10*a*b' })
+spoil('g3-mult-hundreds', 'עשרות במקום מאות', 4, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer]; if (q.choices) q.choices = [q.choices[1], q.choices[0], q.choices[2]] })
+spoil('g3-mult-round', 'שכחו עשר אחת', 5, q => { q.answer = '10*a*b'; q.wrong[0] = '100*a*b' })
+spoil('g3-big-missing', 'פי 10 במקום פי 100', 7, q => { q.answer = '10*n'; q.wrong[0] = '100*n' })
+
+/* 29. סדר פעולות החשבון. ביטוי שכתוב בטקסט נפתר לפי סדר הפעולות */
+const EXPR = /\(?\d+\)?(?: [×:+−] \(?\d+\)?)+/g
+const exprs = t => t.match(EXPR) ?? []
+const bare = s => s.replace(/[()]/g, '')
+const equalTo = x => c => value(c) === x
+/* מה מחשבים קודם: סוגריים, אחריהם כפל וחילוק, אחריהם משמאל */
+const firstOp = s => s.match(/\(([^)]+)\)/)?.[1] ?? s.match(/\d+ [×:] \d+/)?.[0] ?? s.match(/\d+ [+−] \d+/)[0]
+rule('g3-ord-addsub', [
+  [/מה מחשבים קודם/, (_n, b) => firstOp(exprs(b.text)[0])], [/אותה תוצאה/, (_n, b) => equalTo(value(exprs(b.text)[0]))], [/אוטובוס/, n => n[0] - n[1] + n[2]], [/רוני/, (n, b, need) => { const x = value(exprs(b.text)[0]); need(x !== n[3], 'צריך טעות'); return x }], [/איזה סימן/, signOf], [/ארנק/, n => n[0] + n[1] - n[2] - n[3]],
+], (b, _n, need) => need(!/[×:(]/.test(signs(b.figure ?? { text: '' })), 'רק חיבור וחיסור'))
+rule('g3-ord-mult', [
+  [/מה מחשבים קודם/, (_n, b) => firstOp(exprs(b.text)[0])], [/גלית/, (n, b, need) => { const x = value(exprs(b.text)[0]); need(x !== n[3], 'צריך טעות'); return x }], [/אותה תוצאה/, (_n, b) => equalTo(value(exprs(b.text)[0]))], [/הגדולה ביותר/, most],
+], (b, _n, need) => need(!/\(/.test(signs(b.figure ?? { text: '' }) + b.text), 'בתחנה הזו אין סוגריים'))
+rule('g3-paren', [
+  [/מה מחשבים קודם/, (_n, b) => firstOp(exprs(b.text)[0])], [/^בכמה גדול/, (_n, b) => { const [x, y] = exprs(b.text); return value(x) - value(y) }], [/איזה סימן/, signOf], [/ירדן/, (n, b, need) => { const x = value(exprs(b.text)[0]); need(x !== n[3], 'צריך טעות'); return x }],
+], (b, _n, need) => need(/\(/.test(signs(b.figure ?? { text: '' }) + b.text), 'צריך סוגריים'))
+rule('g3-paren-place', [
+  [/^לאיזה תרגיל התוצאה \d/, n => equalTo(n[0])], [/אפשר למחוק/, () => c => value(c) === value(bare(c))], [/אסור למחוק/, () => c => value(c) !== value(bare(c))], [/^היכן/, (n, b) => { const e = exprs(b.text).at(-1); return c => /צריך/.test(c) ? value(e) === n[0] : bare(c) === e && value(c) === n[0] }], [/האם הסוגריים/, (_n, b, need) => { const e = exprs(b.text)[0]; need(value(e) === value(bare(e)), 'הסוגריים כן משנים'); return 'לא, הכפל בכל מקרה קודם' }],
+  [/צריכה להיות/, n => equalTo(n[0])], [/הגדולה ביותר/, most], [/^כמה יוצא בלי/, (_n, b) => value(bare(exprs(b.text)[0]))], [/^מחקו/, (_n, b) => { const e = exprs(b.text)[0], d = value(bare(e)) - value(e); return d > 0 ? `היא גדלה ב־${d}` : d < 0 ? `היא קטנה ב־${-d}` : 'היא לא השתנתה' }], [/שווה ל/, (_n, b) => equalTo(value(exprs(b.text)[0]))],
+])
+rule('g3-ord-word', [
+  [/לחמניות/, n => `${n[0]} × ${n[1]} + ${n[2]}`], [/כחולים/, n => `(${n[0]} + ${n[1]}) × ${n[2]}`], [/עטים ב/, n => `${n[0]} − ${n[1]} × ${n[2]}`], [/בנות הסתדרו/, (n, _b, need) => { need((n[0] + n[1]) % n[2] === 0, 'לא מתחלק'); return `(${n[0]} + ${n[1]}) : ${n[2]}` }], [/שולחנות/, n => mult(n) + n[2]], [/תותים/, n => n[0] * (n[1] + n[2])],
+  [/^איזה סיפור/, (n, b) => c => { const k = numbers(c); return /בכל אחד/.test(c) ? (k[1] + k[2]) * k[0] === value(exprs(b.text)[0]) : /שקיות של \d+$/.test(c) ? k[0] + k[1] * k[2] === value(exprs(b.text)[0]) : false }], [/מגשים/, n => mult(n) - n[2]], [/נגה/, n => `${n[0]} − (${n[1]} + ${n[2]})`], [/קלפים/, n => quot(n) + n[2]], [/מבוגר/, n => n[0] + n[1] * n[2]],
+])
+spoil('g3-ord-addsub', 'מחברים לפני שמחסרים', 6, q => { q.answer = 'a-b-c'; q.wrong[0] = 'a-b+c' })
+spoil('g3-ord-mult', 'מחברים לפני שכופלים', 3, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer] })
+spoil('g3-paren', 'התעלמו מהסוגריים', 8, q => { q.answer = 'a*c'; q.wrong[0] = 'a*c-a' })
+spoil('g3-paren-place', 'בלי הסוגריים', 1, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer] })
+spoil('g3-ord-word', 'הסוגריים במקום הלא נכון', 1, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer] })
+
+/* 30. חוק הפילוג */
+const blue = f => (f.split ? f.split * f.h : f.splitRows * f.w), yellow = f => areaOf(f) - blue(f)
+const given = (t, need) => { for (const m of t.matchAll(/(\d+) × (\d+) = (\d+)/g)) need(m[1] * m[2] === +m[3], 'הכפל שכתוב שגוי') }   // כל ״3 × 4 = 12״ שבטקסט
+rule('g3-dist-model', [
+  [/בחלק הכחול\?/, (_n, b) => blue(b.figure)], [/מחברים את שני החלקים|לשורות כחולות/, (_n, b) => areaOf(b.figure)], [/מספר אחר|כמה טורים/, (_n, b) => b.figure.w - b.figure.split], [/בחלק הצהוב\?/, (_n, b) => c => /×/.test(c) && value(c) === yellow(b.figure) && numbers(c)[0] === b.figure.h], [/^חותכים/, n => `${n[0]} על ${n[1] - n[3]}`],
+  [/^סידרו/, n => n[0] * (n[1] + n[2])], [/לשני מלבנים/, n => n[0] * (n[1] + n[2])], [/הקו זז/, (_n, b) => b.figure.h], [/חתכו ממנו/, take2], [/מערך/, n => n[0] * (n[1] + n[2])],
+])
+rule('g3-dist-table', [
+  [/כמה הם \d+ × \d+\?$/, (n, b, need) => { given(b.text, need); const [x, y] = b.text.match(/כמה הם (\d+) × (\d+)\?$/).slice(1).map(Number); if (/פעמיים/.test(b.text)) need(n[2] * 2 === x && n[3] === y && n[4] * n[5] === n[6], 'החצי שגוי'); return x * y }], [/^איך מפרקים/, n => c => numbers(c)[0] === 5 && sum(numbers(c)) === n[0]], [/מה מוסיפים/, (n, b, need) => { given(b.text, need); return n[3] * n[4] - n[2] }], [/מה מורידים/, (n, b, need) => { given(b.text, need); return n[2] - n[3] * n[4] }],
+  [/אילה/, (n, _b, need) => { need(n[2] + n[3] === mult(n), 'הפירוק שגוי'); return n[2] + n[3] }], [/^חיברו/, n => equalTo(n[0] * n[1] + n[2] * n[3])], [/שבוע/, n => n[0] * (n[1] + n[2])],
+])
+const last2 = b => { const m = [...b.text.matchAll(/(\d+) (?:×|כפול) (\d+)/g)].at(-1); return m[1] * m[2] }
+rule('g3-dist-add', [
+  [/^איך מפרקים/, n => c => { const [x, y] = numbers(c); return x % 10 === 0 && y < 10 && x + y === n[0] }], [/כמה הם \d+ × \d+\?$/, (_n, b, need) => { given(b.text, need); return last2(b) }], [/^כמה הם/, mult], [/לימונים/, mult], [/טל/, (n, _b, need) => { need(mult(n) !== n[2], 'צריך טעות'); return mult(n) }], [/הנחה/, n => mult(n) - n[2]], [/לאיזה תרגיל/, n => equalTo(n[0])], [/^כמה מוסיפים/, n => n[2] * n[3] - n[0] * n[1]], [/קומות/, n => mult(n) + n[2]],
+])
+rule('g3-dist-sub', [
+  [/כמה מורידים/, (_n, b, need) => { given(b.text, need); return numbers(b.text)[2] - last2(b) }], [/^כמה הם|חולצה/, mult], [/חישוב קל/, (n, b) => c => value(c) === last2(b)], [/מיה/, mult], [/^99/, mult], [/איזה פירוק/, n => c => { const [x, y] = numbers(c); return x % 10 === 0 && x - y === n[0] }], [/^בכמה גדול/, n => n[0] * n[1] - n[2] * n[3]], [/גומיות/, n => mult(n) - n[2]],
+])
+spoil('g3-dist-model', 'החלק השני במקום הראשון', 1, q => { q.answer = 'b*m'; q.wrong[0] = 'b*k'; q.then = 'part2' })
+spoil('g3-dist-table', 'חיברו רק את המספר', 3, q => { q.answer = '5*a+k'; q.wrong[1] = '5*a+a*k' })
+spoil('g3-dist-add', 'שכחו לכפול את היחידות', 7, q => { q.answer = '10*t*k+u'; q.wrong[0] = 'k*n' })
+spoil('g3-dist-sub', 'חיסרו רק פעם אחת', 5, q => { q.answer = '10*t*k-r'; q.wrong[0] = 'n*k' }, /./)

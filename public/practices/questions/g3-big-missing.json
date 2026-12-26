@@ -1,0 +1,98 @@
+{
+  "topic": "g3-big-missing",
+  "questions": [
+    {
+      "id": "g3-big-missing-01", "level": 1,
+      "text": "במה כפלו את {n}?",
+      "vars": { "n": [12, 99], "k": { "in": [10, 100] } },
+      "answer": "k",
+      "wrong": ["1000", "110-k"],
+      "figure": { "type": "math", "text": "{n} × ? = {n*k}" }
+    },
+    {
+      "id": "g3-big-missing-02", "level": 1,
+      "text": "איזה מספר כפלו כאן?",
+      "vars": { "n": [12, 90], "k": { "in": [10, 100] } },
+      "answer": "n",
+      "wrong": ["10*n", "n+k"],
+      "figure": { "type": "math", "text": "? × {k} = {n*k}" }
+    },
+    {
+      "id": "g3-big-missing-03", "level": 1,
+      "text": "במה חילקו?",
+      "vars": { "n": [12, 99], "k": { "in": [10, 100] } },
+      "answer": "k",
+      "wrong": ["1000", "110-k"],
+      "figure": { "type": "math", "text": "{n*k} : ? = {n}" }
+    },
+    {
+      "id": "g3-big-missing-04", "level": 1,
+      "text": "מה היה המספר לפני שחילקו אותו?",
+      "vars": { "n": [12, 99], "k": { "in": [10, 100] } },
+      "answer": "n*k",
+      "wrong": ["n", "n+k"],
+      "figure": { "type": "math", "text": "? : {k} = {n}" }
+    },
+    {
+      "id": "g3-big-missing-05", "level": 2,
+      "text": "{n} כפול איזה מספר הם {1000*n}?",
+      "vars": { "n": [2, 9] },
+      "answer": "1000",
+      "wrong": ["100", "10"]
+    },
+    {
+      "id": "g3-big-missing-06", "level": 2,
+      "text": "איזה מספר חסר, כשהתוצאה כתובה בצד שמאל?",
+      "vars": { "n": [12, 90] },
+      "answer": "100",
+      "wrong": ["10", "1000"],
+      "figure": { "type": "math", "text": "{100*n} = {n} × ?" }
+    },
+    {
+      "id": "g3-big-missing-07", "level": 2,
+      "text": "איזה מספר חלקי 100 נותן {n}?",
+      "vars": { "n": [12, 99] },
+      "answer": "100*n",
+      "wrong": ["10*n", "n+100"]
+    },
+    {
+      "id": "g3-big-missing-08", "level": 2,
+      "text": "בכל קופסה 100 סיכות, וביחד יש {100*n}. כמה קופסאות יש?",
+      "vars": { "n": [12, 90] },
+      "answer": "n",
+      "wrong": ["10*n", "n+10"]
+    },
+    {
+      "id": "g3-big-missing-09", "level": 3,
+      "text": "כפל ב־100 שווה לכפל ב־10. איזה מספר חסר?",
+      "vars": { "n": [12, 90] },
+      "answer": "10*n",
+      "wrong": ["n", "100*n"],
+      "figure": { "type": "math", "text": "{n} × 100 = ? × 10" }
+    },
+    {
+      "id": "g3-big-missing-10", "level": 3,
+      "text": "כפלו מספר ב־10, ואז שוב ב־10, ויצא {100*n}. מה היה המספר?",
+      "vars": { "n": [12, 90] },
+      "where": ["n>12"],
+      "answer": "n",
+      "wrong": ["10*n", "n-10"]
+    },
+    {
+      "id": "g3-big-missing-11", "level": 3,
+      "text": "בקופה {10*n} שקלים בשטרות של 10. הוציאו ממנה {k} שטרות. כמה שטרות נשארו?",
+      "vars": { "n": [21, 90], "k": [2, 9] },
+      "answer": "n-k",
+      "wrong": ["n", "10*n-k"]
+    },
+    {
+      "id": "g3-big-missing-12", "level": 3,
+      "text": "אותו מספר חסר בכפל ובחילוק. מהו?",
+      "vars": { "n": [12, 90], "m": [12, 90] },
+      "where": ["n!=m"],
+      "answer": "100",
+      "wrong": ["10", "1000"],
+      "figure": { "type": "math", "lines": ["{n} × ? = {100*n}", "{100*m} : ? = {m}"] }
+    }
+  ]
+}
