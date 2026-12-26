@@ -1,0 +1,98 @@
+{
+  "topic": "g3-angle-right",
+  "questions": [
+    {
+      "id": "g3-angle-right-01", "level": 1,
+      "text": "סובבו את הזוויות. איזו מהן ישרה?",
+      "vars": { "a": { "in": [35, 45, 55, 65] }, "b": { "in": [115, 125, 135, 145] }, "t": [0, 23] },
+      "answer": { "type": "angle", "deg": 90, "turn": "15*t" },
+      "wrong": [{ "type": "angle", "deg": "a", "turn": "15*t+20" }, { "type": "angle", "deg": "b", "turn": "15*t+50" }],
+      "then": "right==1"
+    },
+    {
+      "id": "g3-angle-right-02", "level": 1,
+      "text": "הניחו פתקית על הזווית. האם זו זווית ישרה?",
+      "vars": { "d": { "in": [50, 60, 90, 125, 140] }, "t": [0, 23] },
+      "choices": ["לא, היא קטנה", "כן", "לא, היא גדולה"], "pick": "1+(d==90)+2*(d>90)",
+      "then": "deg==d",
+      "figure": { "type": "angle", "deg": "d", "turn": "15*t", "note": 1 }
+    },
+    {
+      "id": "g3-angle-right-03", "level": 1,
+      "text": "סובבו את הזווית. איזו זווית רואים עכשיו?",
+      "vars": { "t": { "in": [2, 3, 4, 8, 9, 10] } },
+      "choices": ["ישרה", "חדה", "קהה"], "answer": "ישרה",
+      "then": "right==1",
+      "figure": { "type": "angle", "deg": 90, "turn": "15*t" }
+    },
+    {
+      "id": "g3-angle-right-04", "level": 1,
+      "text": "איפה יש תמיד זווית ישרה?",
+      "choices": ["בפינה של דף", "בקצה של ביצה", "בשפה של כוס"], "answer": "בפינה של דף"
+    },
+    {
+      "id": "g3-angle-right-05", "level": 2,
+      "text": "באיזה שעון המחוגים יוצרים זווית ישרה?",
+      "vars": { "h": { "in": [3, 9] }, "k": { "in": [1, 2, 11] } },
+      "answer": { "type": "clock", "hour": "h" },
+      "wrong": [{ "type": "clock", "hour": "k" }, { "type": "clock", "hour": 6 }],
+      "then": "hour%6==3&&min==0"
+    },
+    {
+      "id": "g3-angle-right-06", "level": 2,
+      "text": "לאיזה משולש יש זווית ישרה אחת?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "kind": "tri-right", "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "tri-equal", "turn": "17*t" }, { "type": "shape", "kind": "tri-iso", "turn": "17*t" }],
+      "then": "right==1"
+    },
+    {
+      "id": "g3-angle-right-07", "level": 2,
+      "text": "כמה זוויות ישרות יש במלבן הזה?",
+      "vars": { "t": [1, 20] },
+      "answer": "4",
+      "wrong": ["2", "3"],
+      "then": "right",
+      "figure": { "type": "shape", "kind": "rect", "turn": "17*t" }
+    },
+    {
+      "id": "g3-angle-right-08", "level": 2,
+      "text": "איזו זווית אינה זווית ישרה?",
+      "vars": { "d": { "in": [60, 65, 115, 120] }, "t": [0, 23] },
+      "answer": { "type": "angle", "deg": "d", "turn": "15*t" },
+      "wrong": [{ "type": "angle", "deg": 90, "turn": "15*t+30" }, { "type": "angle", "deg": 90, "turn": "15*t+75", "arms": [0.5, 1] }],
+      "then": "right==0"
+    },
+    {
+      "id": "g3-angle-right-09", "level": 3,
+      "text": "כמה מהזוויות שבציור הן ישרות?",
+      "vars": { "x": { "in": [90, 55] }, "y": { "in": [90, 125] }, "a": { "in": [35, 45, 55, 65] } },
+      "where": ["x+y>145"],
+      "answer": "2+(x==90)+(y==90)-1",
+      "wrong": ["3+(x==90)+(y==90)-1", "4+(x==90)+(y==90)-1"],
+      "then": "a_right+b_right+c_right+d_right",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "angle", "deg": "x", "turn": 20 }, { "type": "angle", "deg": 90, "turn": 50 }, { "type": "angle", "deg": "y", "turn": 0 }, { "type": "angle", "deg": "a", "turn": 10 }] }
+    },
+    {
+      "id": "g3-angle-right-10", "level": 3,
+      "text": "המחוג הארוך זז מ־12 ל־3. איזו זווית הוא עבר?",
+      "choices": ["ישרה", "חדה", "קהה"], "answer": "ישרה"
+    },
+    {
+      "id": "g3-angle-right-11", "level": 3,
+      "text": "האם הזווית הצהובה במשולש היא ישרה?",
+      "vars": { "t": [1, 20] },
+      "choices": ["כן", "לא, היא חדה", "לא, היא קהה"], "answer": "כן",
+      "then": "angle1==2",
+      "figure": { "type": "shape", "kind": "tri-right", "turn": "17*t", "angle": 2 }
+    },
+    {
+      "id": "g3-angle-right-12", "level": 3,
+      "text": "באיזו צורה אין אף זווית ישרה?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "kind": "rhombus", "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "rect", "turn": "17*t" }, { "type": "shape", "kind": "tri-right", "turn": "17*t" }],
+      "then": "right==0"
+    }
+  ]
+}

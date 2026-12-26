@@ -1,0 +1,97 @@
+{
+  "topic": "g3-angle-acute",
+  "questions": [
+    {
+      "id": "g3-angle-acute-01", "level": 1,
+      "text": "איזו זווית היא זווית חדה?",
+      "vars": { "a": { "in": [35, 45, 55, 65] }, "b": { "in": [115, 125, 135, 145] }, "t": [0, 23] },
+      "answer": { "type": "angle", "deg": "a", "turn": "15*t" },
+      "wrong": [{ "type": "angle", "deg": 90, "turn": "15*t+40" }, { "type": "angle", "deg": "b", "turn": "15*t+80" }],
+      "then": "size==1"
+    },
+    {
+      "id": "g3-angle-acute-02", "level": 1,
+      "text": "זווית חדה היא זווית ש…",
+      "choices": ["קטנה מישרה", "גדולה מישרה", "שווה לישרה"], "answer": "קטנה מישרה"
+    },
+    {
+      "id": "g3-angle-acute-03", "level": 1,
+      "text": "הפינה של הפתקית גדולה מהזווית. איזו זווית זו?",
+      "vars": { "a": { "in": [35, 45, 55, 65] }, "t": [0, 23] },
+      "choices": ["חדה", "ישרה", "קהה"], "answer": "חדה",
+      "then": "size==1",
+      "figure": { "type": "angle", "deg": "a", "turn": "15*t", "note": 1 }
+    },
+    {
+      "id": "g3-angle-acute-04", "level": 1,
+      "text": "באיזה שעון המחוגים יוצרים זווית חדה?",
+      "vars": { "h": { "in": [1, 2, 10, 11] }, "k": { "in": [4, 5, 7, 8] } },
+      "answer": { "type": "clock", "hour": "h" },
+      "wrong": [{ "type": "clock", "hour": "k" }, { "type": "clock", "hour": 3 }],
+      "then": "min==0&&hour!=3&&hour!=4&&hour!=5&&hour!=6&&hour!=7&&hour!=8&&hour!=9"
+    },
+    {
+      "id": "g3-angle-acute-05", "level": 2,
+      "text": "איזו מהזוויות אינה חדה?",
+      "vars": { "a": { "in": [35, 45, 55, 65] }, "b": { "in": [115, 125, 135, 145] }, "t": [0, 23] },
+      "where": ["a!=50"],
+      "answer": { "type": "angle", "deg": "b", "turn": "15*t" },
+      "wrong": [{ "type": "angle", "deg": "a", "turn": "15*t+30" }, { "type": "angle", "deg": 50, "turn": "15*t+100", "arms": [1, 0.5] }],
+      "then": "size!=1"
+    },
+    {
+      "id": "g3-angle-acute-06", "level": 2,
+      "text": "השוקיים קצרות מאוד. איזו זווית זו?",
+      "vars": { "a": { "in": [35, 45, 55, 65] }, "t": [0, 23] },
+      "choices": ["חדה", "קהה", "ישרה"], "answer": "חדה",
+      "then": "size==1",
+      "figure": { "type": "angle", "deg": "a", "turn": "15*t", "arms": [0.45, 0.45] }
+    },
+    {
+      "id": "g3-angle-acute-07", "level": 2,
+      "text": "כמה זוויות חדות יש במשולש הזה?",
+      "vars": { "t": [1, 20] },
+      "answer": "3",
+      "wrong": ["2", "4"],
+      "then": "acute",
+      "figure": { "type": "shape", "kind": "tri-equal", "turn": "17*t" }
+    },
+    {
+      "id": "g3-angle-acute-08", "level": 2,
+      "text": "איזו זווית מסומנת בצהוב בצורה?",
+      "vars": { "t": [1, 20] },
+      "choices": ["חדה", "ישרה", "קהה"], "answer": "חדה",
+      "then": "angle1==1",
+      "figure": { "type": "shape", "kind": "parallelogram", "turn": "17*t", "angle": 2 }
+    },
+    {
+      "id": "g3-angle-acute-09", "level": 3,
+      "text": "כמה מהזוויות שבציור הן חדות?",
+      "vars": { "x": { "in": [40, 120] }, "y": { "in": [60, 135] }, "a": { "in": [35, 45, 55, 65] } },
+      "where": ["x+y<255"],
+      "answer": "1+(x<90)+(y<90)",
+      "wrong": ["2+(x<90)+(y<90)", "3+(x<90)+(y<90)"],
+      "then": "(a_size==1)+(b_size==1)+(c_size==1)+(d_size==1)",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "angle", "deg": "a", "turn": 30 }, { "type": "angle", "deg": "x", "turn": 0 }, { "type": "angle", "deg": 90, "turn": 20 }, { "type": "angle", "deg": "y", "turn": 10 }] }
+    },
+    {
+      "id": "g3-angle-acute-10", "level": 3,
+      "text": "חתכו זווית ישרה לשתי זוויות. אילו זוויות התקבלו?",
+      "choices": ["שתיהן חדות", "אחת קהה", "שתיהן ישרות"], "answer": "שתיהן חדות"
+    },
+    {
+      "id": "g3-angle-acute-11", "level": 3,
+      "text": "באיזו צורה יש זווית חדה?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "kind": "tri-iso", "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "square", "turn": "17*t" }, { "type": "shape", "kind": "hexagon", "turn": "17*t" }],
+      "then": "acute>0"
+    },
+    {
+      "id": "g3-angle-acute-12", "level": 3,
+      "text": "המחוג הארוך זז מ־12 ל־{k}. איזו זווית הוא עבר?",
+      "vars": { "k": [1, 5] },
+      "choices": ["חדה", "ישרה", "קהה"], "pick": "1+(k==3)+2*(k>3)"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "topic": "g3-angle-poly",
+  "questions": [
+    {
+      "id": "g3-angle-poly-01", "level": 1,
+      "text": "איזו זווית מסומנת במצולע?",
+      "vars": { "t": [1, 20] },
+      "choices": ["קהה", "חדה", "ישרה"], "answer": "קהה",
+      "then": "angle1==3",
+      "figure": { "type": "shape", "kind": "hexagon", "turn": "17*t", "angle": 3 }
+    },
+    {
+      "id": "g3-angle-poly-02", "level": 1,
+      "text": "כמה זוויות ישרות יש במשולש הזה?",
+      "vars": { "t": [1, 20] },
+      "choices": ["אחת", "שתיים", "אף אחת"], "answer": "אחת",
+      "then": "right==1",
+      "figure": { "type": "shape", "kind": "tri-right", "turn": "17*t" }
+    },
+    {
+      "id": "g3-angle-poly-03", "level": 1,
+      "text": "איזו זווית מסומנת בפינה של המלבן?",
+      "vars": { "t": [1, 20], "k": [1, 4] },
+      "choices": ["ישרה", "חדה", "קהה"], "answer": "ישרה",
+      "then": "angle1==2",
+      "figure": { "type": "shape", "kind": "rect", "turn": "17*t", "angle": "k" }
+    },
+    {
+      "id": "g3-angle-poly-04", "level": 1,
+      "text": "באיזו צורה כל הזוויות קהות?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "kind": "octagon", "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "square", "turn": "17*t" }, { "type": "shape", "kind": "rhombus", "turn": "17*t" }],
+      "then": "obtuse==corners"
+    },
+    {
+      "id": "g3-angle-poly-05", "level": 2,
+      "text": "כמה זוויות קהות יש במחומש הזה?",
+      "vars": { "t": [1, 20] },
+      "answer": "5",
+      "wrong": ["4", "6"],
+      "then": "obtuse",
+      "figure": { "type": "shape", "kind": "pentagon", "turn": "17*t" }
+    },
+    {
+      "id": "g3-angle-poly-06", "level": 2,
+      "text": "אילו זוויות יש במעוין הזה?",
+      "vars": { "t": [1, 20] },
+      "choices": ["חדות וקהות", "רק חדות", "רק קהות"], "answer": "חדות וקהות",
+      "then": "acute==2&&obtuse==2",
+      "figure": { "type": "shape", "kind": "rhombus", "turn": "17*t" }
+    },
+    {
+      "id": "g3-angle-poly-07", "level": 2,
+      "text": "כמה זוויות חדות יש בטרפז הזה?",
+      "vars": { "t": [1, 20] },
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "acute",
+      "figure": { "type": "shape", "kind": "trapezoid", "turn": "17*t" }
+    },
+    {
+      "id": "g3-angle-poly-08", "level": 2,
+      "text": "באיזו צורה יש גם זווית ישרה וגם זווית קהה?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "points": [0, 0, 2, 0, 4, 2, 0, 2], "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "square", "turn": "17*t" }, { "type": "shape", "kind": "tri-equal", "turn": "17*t" }],
+      "then": "right>0&&obtuse>0"
+    },
+    {
+      "id": "g3-angle-poly-09", "level": 3,
+      "text": "חתכו מלבן לאורך האלכסון. כמה זוויות חדות יש בכל משולש?",
+      "vars": { "t": [1, 20] },
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "corners/2",
+      "figure": { "type": "shape", "kind": "rect", "turn": "17*t", "cut": [1, 3] }
+    },
+    {
+      "id": "g3-angle-poly-10", "level": 3,
+      "text": "כמה זוויות של הצורה אינן ישרות?",
+      "vars": { "t": [1, 20] },
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "corners-right",
+      "figure": { "type": "shape", "points": [0, 0, 2, 0, 4, 2, 0, 2], "turn": "17*t" }
+    },
+    {
+      "id": "g3-angle-poly-11", "level": 3,
+      "text": "חתכו פינה אחת מריבוע. כמה זוויות יש לצורה עכשיו?",
+      "vars": { "t": [1, 20] },
+      "answer": "5",
+      "wrong": ["3", "4"],
+      "then": "corners",
+      "figure": { "type": "shape", "points": [1, 0, 4, 0, 4, 4, 0, 4, 0, 1], "turn": "17*t" }
+    },
+    {
+      "id": "g3-angle-poly-12", "level": 3,
+      "text": "לאיזו צורה יש יותר זוויות קהות מזוויות חדות?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "kind": "hexagon", "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "parallelogram", "turn": "17*t" }, { "type": "shape", "kind": "tri-iso", "turn": "17*t" }],
+      "then": "obtuse>acute"
+    }
+  ]
+}

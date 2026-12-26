@@ -1,0 +1,98 @@
+{
+  "topic": "g3-angle-obtuse",
+  "questions": [
+    {
+      "id": "g3-angle-obtuse-01", "level": 1,
+      "text": "איזו זווית היא זווית קהה?",
+      "vars": { "a": { "in": [35, 45, 55, 65] }, "b": { "in": [115, 125, 135, 145] }, "t": [0, 23] },
+      "answer": { "type": "angle", "deg": "b", "turn": "15*t" },
+      "wrong": [{ "type": "angle", "deg": 90, "turn": "15*t+40" }, { "type": "angle", "deg": "a", "turn": "15*t+80" }],
+      "then": "size==3"
+    },
+    {
+      "id": "g3-angle-obtuse-02", "level": 1,
+      "text": "לזווית קהה יש פתיחה ש…",
+      "choices": ["גדולה מישרה", "קטנה מישרה", "שווה לישרה"], "answer": "גדולה מישרה"
+    },
+    {
+      "id": "g3-angle-obtuse-03", "level": 1,
+      "text": "הזווית גדולה מהפינה של הפתקית. איזו זווית זו?",
+      "vars": { "b": { "in": [115, 125, 135, 145] }, "t": [0, 23] },
+      "choices": ["קהה", "ישרה", "חדה"], "answer": "קהה",
+      "then": "size==3",
+      "figure": { "type": "angle", "deg": "b", "turn": "15*t", "note": 1 }
+    },
+    {
+      "id": "g3-angle-obtuse-04", "level": 1,
+      "text": "באיזה שעון המחוגים יוצרים זווית קהה?",
+      "vars": { "h": { "in": [4, 5, 7, 8] }, "k": { "in": [1, 2, 10, 11] } },
+      "answer": { "type": "clock", "hour": "h" },
+      "wrong": [{ "type": "clock", "hour": "k" }, { "type": "clock", "hour": 9 }],
+      "then": "min==0&&hour>3&&hour<9&&hour!=6"
+    },
+    {
+      "id": "g3-angle-obtuse-05", "level": 2,
+      "text": "איזו מהזוויות אינה קהה?",
+      "vars": { "a": { "in": [35, 45, 55, 65] }, "b": { "in": [115, 125, 135, 145] }, "t": [0, 23] },
+      "answer": { "type": "angle", "deg": "a", "turn": "15*t" },
+      "wrong": [{ "type": "angle", "deg": "b", "turn": "15*t+30" }, { "type": "angle", "deg": 150, "turn": "15*t+100", "arms": [1, 0.5] }],
+      "then": "size!=3"
+    },
+    {
+      "id": "g3-angle-obtuse-06", "level": 2,
+      "text": "השוקיים באורך שונה. איזו זווית זו?",
+      "vars": { "b": { "in": [115, 125, 135, 145] }, "t": [0, 23] },
+      "choices": ["קהה", "חדה", "ישרה"], "answer": "קהה",
+      "then": "size==3",
+      "figure": { "type": "angle", "deg": "b", "turn": "15*t", "arms": [1, 0.45] }
+    },
+    {
+      "id": "g3-angle-obtuse-07", "level": 2,
+      "text": "איזו זווית צבועה כאן במשולש?",
+      "vars": { "t": [1, 20] },
+      "choices": ["קהה", "חדה", "ישרה"], "answer": "קהה",
+      "then": "angle1==3",
+      "figure": { "type": "shape", "kind": "tri-scalene", "turn": "17*t", "angle": 2 }
+    },
+    {
+      "id": "g3-angle-obtuse-08", "level": 2,
+      "text": "כמה זוויות קהות יש במקבילית הזו?",
+      "vars": { "t": [1, 20] },
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "obtuse",
+      "figure": { "type": "shape", "kind": "parallelogram", "turn": "17*t" }
+    },
+    {
+      "id": "g3-angle-obtuse-09", "level": 3,
+      "text": "כמה מהזוויות שבציור הן קהות?",
+      "vars": { "x": { "in": [40, 120] }, "y": { "in": [60, 135] }, "b": { "in": [115, 125, 135, 145] } },
+      "where": ["x+y>100"],
+      "answer": "1+(x>90)+(y>90)",
+      "wrong": ["2+(x>90)+(y>90)", "3+(x>90)+(y>90)"],
+      "then": "(a_size==3)+(b_size==3)+(c_size==3)+(d_size==3)",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "angle", "deg": "x", "turn": 30 }, { "type": "angle", "deg": "b", "turn": 0 }, { "type": "angle", "deg": 90, "turn": 20 }, { "type": "angle", "deg": "y", "turn": 10 }] }
+    },
+    {
+      "id": "g3-angle-obtuse-10", "level": 3,
+      "text": "מחברים זו לזו זווית ישרה וזווית חדה קטנה. איזו זווית מתקבלת?",
+      "choices": ["קהה", "חדה", "ישרה"], "answer": "קהה"
+    },
+    {
+      "id": "g3-angle-obtuse-11", "level": 3,
+      "text": "באיזה משולש יש זווית קהה?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "kind": "tri-scalene", "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "tri-right", "turn": "17*t" }, { "type": "shape", "kind": "tri-equal", "turn": "17*t" }],
+      "then": "obtuse>0"
+    },
+    {
+      "id": "g3-angle-obtuse-12", "level": 3,
+      "text": "שעון המחוגים מראה {h}:00. איזו זווית יש בין המחוגים?",
+      "vars": { "h": { "in": [1, 2, 3, 4, 5] } },
+      "choices": ["חדה", "ישרה", "קהה"], "pick": "1+(h==3)+2*(h>3)",
+      "then": "hour==h",
+      "figure": { "type": "clock", "hour": "h" }
+    }
+  ]
+}
