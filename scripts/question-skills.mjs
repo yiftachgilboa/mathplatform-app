@@ -1390,3 +1390,66 @@ SKILLS['g2-box'] = SKILLS['g2-prism'] = SKILLS['g2-pyramid'] = SKILLS['g2-round'
   if (/צלעות יש לבסיס/.test(t)) return expect(b, o.n, bad)
   expect(b, countOf(t, o), bad)
 }
+
+/* ---- נפחים ומבנים מקוביות ---- */
+const volOf = f => f.w * f.h * f.d
+SKILLS['g2-vol-direct'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text
+  if (f?.type !== 'row' || !f.of.every(x => x.kind === 'box' && x.w)) return bad('צריך תיבות עם מידות')
+  const V = f.of.map(volOf)
+  if (b.choices.every(c => LETTERS.includes(c))) {
+    const target = /באמצע/.test(t) ? middle(V) : /הכי קטנה|לתוך כל אחת|ראשונה/.test(t) ? Math.min(...V) : Math.max(...V)
+    return only(b, c => V[LETTERS.indexOf(c)] === target, bad)
+  }
+  const [x, y] = f.of, inside = x.w < y.w && x.h < y.h && x.d < y.d, outside = x.w > y.w && x.h > y.h && x.d > y.d
+  if (/נכנסת בתוך/.test(t)) return expect(b, inside ? 'כן היא קטנה יותר' : outside ? 'לא היא גדולה יותר' : 'הן באותו גודל', bad)
+  const k = /קטנה יותר/.test(t) ? (inside ? 0 : 1) : (outside ? 0 : 1)
+  need(inside || outside, bad, 'אחת התיבות לא גדולה מהשנייה בכל המידות')
+  expect(b, `של ${f.names[k]}`, bad)
+}
+SKILLS['g2-vol-between'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text, n = numbers(t)
+  if (f?.type !== 'picto') return bad('צריך פיקטוגרם של כוסות')
+  const val = name => f.values[f.names.indexOf(name)], named = f.names.filter(x => t.includes(x))
+  need(f.values.every(x => x % f.each === 0), bad, 'הכמות לא מתחלקת בציורים')
+  if (/הכי הרבה/.test(t)) return expect(b, f.names[f.values.indexOf(Math.max(...f.values))], bad)
+  if (/הכי מעט/.test(t)) return expect(b, f.names[f.values.indexOf(Math.min(...f.values))], bad)
+  if (/יותר כוסות, ב/.test(t)) { const [x, y] = named; return expect(b, val(x) === val(y) ? 'באותה כמות' : `ב${val(x) > val(y) ? x : y}`, bad) }
+  if (/שלושת הכלים/.test(t)) return expect(b, sum(f.values), bad)
+  if (/חסרות/.test(t)) return expect(b, val(named[0]) - n[0], bad)
+  if (/יותר|פחות/.test(t)) return expect(b, Math.abs(val(named[0]) - val(named[1])), bad)
+  if (named.length === 2) return expect(b, val(named[0]) + val(named[1]), bad)
+  expect(b, val(named.find(x => !t.startsWith(`כל ציור`)) ?? named[0]), bad)
+}
+SKILLS['g2-cubes-build'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text, n = numbers(t)
+  const tot = m => sum(m.map.flat())
+  if (b.choices.every(isFig)) return only(b, c => tot(c) === n[0], bad)
+  if (f?.type === 'row') return expect(b, tot(f.of[0]) - tot(f.of[1]), bad)
+  if (f?.type !== 'cubes' || !f.map) return bad('צריך מבנה מקוביות')
+  const h = f.map.flat(), T = sum(h), top = Math.max(...h)
+  if (/הכי גבוה\?|כמה שכבות/.test(t)) return expect(b, top, bad)
+  if (/גבוהים כמו הגבוה/.test(t)) return expect(b, h.length * top - T, bad)
+  if (/שני המבנים/.test(t)) return expect(b, 2 * T, bad)
+  if (/מכל מגדל/.test(t)) return expect(b, T - h.length, bad)
+  if (/כמה מגדלים|שכבה התחתונה/.test(t)) return expect(b, h.filter(x => x > 0).length, bad)
+  if (/מוסיפים/.test(t)) return expect(b, T + n[0], bad)
+  expect(b, T, bad)
+}
+SKILLS['g2-cubes-box'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text, n = numbers(t), tot = x => x.w * x.d * x.h
+  if (b.choices.every(isFig)) return only(b, c => tot(c) === n[0], bad)
+  if (f?.type === 'row') return expect(b, tot(f.of[0]) - tot(f.of[1]), bad)
+  if (f?.type !== 'cubes' || !f.w) return bad('צריך תיבה מקוביות')
+  const layer = f.w * f.d, all = tot(f)
+  if (b.choices.some(c => /×/.test(c))) return only(b, c => c === `${layer} × ${f.h}`, bad)
+  if (/בשכבה הצבועה\?/.test(t)) return expect(b, layer, bad)
+  if (/כמה שכבות/.test(t)) return expect(b, f.h, bad)
+  if (/עוד שכבה/.test(t)) return expect(b, all + layer, bad)
+  if (/השכבה העליונה/.test(t)) return expect(b, all - layer, bad)
+  if (/בשתי שכבות/.test(t)) return expect(b, 2 * layer, bad)
+  if (/בשלוש שכבות/.test(t)) return expect(b, 3 * layer, bad)
+  if (/חסרות/.test(t)) return expect(b, n[0] - all, bad)
+  if (/בכל שכבה \d+/.test(t)) { need(n[0] === layer, bad, 'מספר הקוביות בשכבה לא כמו בציור'); return expect(b, all, bad) }
+  expect(b, all, bad)
+}

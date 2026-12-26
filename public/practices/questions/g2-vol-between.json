@@ -1,0 +1,138 @@
+{
+  "topic": "g2-vol-between",
+  "questions": [
+    {
+      "id": "g2-vol-between-01",
+      "level": 1,
+      "text": "כמה כוסות מים נכנסות בדלי?",
+      "vars": { "a": [6, 9], "b": [3, 5], "c": [2, 5] },
+      "where": ["b!=c", "a+1!=b"],
+      "answer": "a",
+      "wrong": ["a+1", "b"],
+      "then": "v1",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 1, "item": "cup" }
+    },
+    {
+      "id": "g2-vol-between-02",
+      "level": 1,
+      "text": "באיזה כלי נכנסות הכי הרבה כוסות?",
+      "vars": { "a": [3, 5], "b": [6, 9], "c": [2, 5] },
+      "where": ["c!=a"],
+      "choices": ["דלי", "סיר", "קנקן"],
+      "answer": "סיר",
+      "then": "most==v2",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 1, "item": "cup" }
+    },
+    {
+      "id": "g2-vol-between-03",
+      "level": 1,
+      "text": "בכמה כוסות יותר נכנסות בדלי מאשר בקנקן?",
+      "vars": { "a": [6, 9], "b": [3, 5], "c": [2, 5] },
+      "where": ["b!=c", "a-c!=b", "a-c!=1"],
+      "answer": "a-c",
+      "wrong": ["a+c", "a-c+1"],
+      "then": "v1-v3",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 1, "item": "cup" }
+    },
+    {
+      "id": "g2-vol-between-04",
+      "level": 1,
+      "text": "כמה כוסות נכנסות בדלי ובסיר יחד?",
+      "vars": { "a": [6, 9], "b": [3, 5], "c": [2, 5] },
+      "where": ["b!=c"],
+      "answer": "a+b",
+      "wrong": ["a", "b"],
+      "then": "v1+v2",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 1, "item": "cup" }
+    },
+    {
+      "id": "g2-vol-between-05",
+      "level": 2,
+      "text": "כל ציור הוא 2 כוסות. כמה כוסות נכנסות בסיר?",
+      "vars": { "x": [3, 5], "y": [1, 2], "z": [2, 4] },
+      "let": { "a": "2*x", "b": "2*y", "c": "2*z" },
+      "where": ["y!=z", "y!=1"],
+      "answer": "b",
+      "wrong": ["y", "b+2"],
+      "then": "v2",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 2, "item": "cup" }
+    },
+    {
+      "id": "g2-vol-between-06",
+      "level": 2,
+      "text": "באיזה כלי נכנסות הכי מעט כוסות?",
+      "vars": { "a": [6, 9], "b": [4, 5], "c": [2, 3] },
+      "choices": ["קנקן", "סיר", "דלי"],
+      "answer": "קנקן",
+      "then": "least==v3",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 1, "item": "cup" }
+    },
+    {
+      "id": "g2-vol-between-07",
+      "level": 2,
+      "text": "באיזה כלי נכנסות יותר כוסות, בסיר או בקנקן?",
+      "vars": { "a": [6, 9], "b": [3, 5], "c": [2, 5] },
+      "where": ["b>c"],
+      "choices": ["בסיר", "בקנקן", "באותה כמות"],
+      "answer": "בסיר",
+      "then": "v2>v3",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 1, "item": "cup" }
+    },
+    {
+      "id": "g2-vol-between-08",
+      "level": 2,
+      "text": "מזגו לדלי {k} כוסות. כמה כוסות עוד חסרות כדי למלא אותו?",
+      "vars": { "a": [6, 9], "b": [3, 5], "c": [2, 5], "k": [2, 4] },
+      "where": ["b!=c", "a-k!=k"],
+      "answer": "a-k",
+      "wrong": ["a", "k"],
+      "then": "v1-k",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 1, "item": "cup" }
+    },
+    {
+      "id": "g2-vol-between-09",
+      "level": 3,
+      "text": "כמה כוסות נכנסות בכל שלושת הכלים יחד?",
+      "vars": { "a": [6, 9], "b": [3, 5], "c": [2, 5] },
+      "where": ["b!=c", "a+b!=b+c"],
+      "answer": "a+b+c",
+      "wrong": ["a+b", "b+c"],
+      "then": "sum",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 1, "item": "cup" }
+    },
+    {
+      "id": "g2-vol-between-10",
+      "level": 3,
+      "text": "בכמה כוסות פחות נכנסות בסיר מאשר בדלי?",
+      "vars": { "a": [6, 9], "b": [3, 5], "c": [2, 5] },
+      "where": ["b!=c", "a-b!=b", "a-b!=1"],
+      "answer": "a-b",
+      "wrong": ["b", "a+b"],
+      "then": "v1-v2",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 1, "item": "cup" }
+    },
+    {
+      "id": "g2-vol-between-11",
+      "level": 3,
+      "text": "כל ציור הוא 5 כוסות. כמה כוסות נכנסות בקנקן?",
+      "vars": { "x": [3, 5], "y": [1, 2], "z": [2, 4] },
+      "let": { "a": "5*x", "b": "5*y", "c": "5*z" },
+      "where": ["y!=z"],
+      "answer": "c",
+      "wrong": ["z", "c+5"],
+      "then": "v3",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 5, "item": "cup" }
+    },
+    {
+      "id": "g2-vol-between-12",
+      "level": 3,
+      "text": "כמה כוסות צריך כדי למלא את הדלי ואת הקנקן?",
+      "vars": { "a": [6, 9], "b": [3, 5], "c": [2, 5] },
+      "where": ["b!=c"],
+      "answer": "a+c",
+      "wrong": ["a+b+c", "a+c+2"],
+      "then": "v1+v3",
+      "figure": { "type": "picto", "names": ["דלי", "סיר", "קנקן"], "values": ["a", "b", "c"], "each": 1, "item": "cup" }
+    }
+  ]
+}

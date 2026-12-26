@@ -488,6 +488,10 @@ if (process.argv.includes('--self-test')) {
     ['קודקודים של פירמידה במנסרה', 'g2-vertices', 3, q => { q.figure.kind = 'pyramid3' }, /לפי מה שרואים/],
     ['בסיס משושה למחומשת', 'g2-bases', 11, q => { q.answer = 'משושה'; q.choices = ['מחומש', 'מלבן', 'משושה'] }, /לפי מה שרואים/],
     ['מנסרה שנספרת כפירמידה', 'g2-solids-sort', 5, q => { q.figure.of[1] = { type: 'solid', kind: 'pyramid6' } }, /לפי מה שרואים/],
+    ['התיבה הקטנה במקום הגדולה', 'g2-vol-direct', 1, q => { q.figure = { ...q.figure, of: q.figure.of.map(f => ({ ...f, w: f.w.replace('a+', 'a+5-'), h: f.h.replace('b+', 'b+5-'), d: f.d.replace('c+', 'c+5-') })) } }, /לפי מה שרואים|לפי השרטוט/],
+    ['כמות בלי הערך של כל ציור', 'g2-vol-between', 5, q => { q.answer = 'y'; q.wrong = ['b', 'b+2'] }, /לפי מה שרואים/],
+    ['מבנה בלי מגדל אחד', 'g2-cubes-build', 1, q => { q.answer = 'a+b'; q.wrong = ['a+b+c', 'b+c'] }, /לפי מה שרואים/],
+    ['שכבה אחת במקום כל התיבה', 'g2-cubes-box', 3, q => { q.answer = 'w*d'; q.wrong = ['w*d*h', 'w+d+h'] }, /לפי מה שרואים/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {
