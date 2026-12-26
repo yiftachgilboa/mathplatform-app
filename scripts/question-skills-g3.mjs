@@ -893,3 +893,61 @@ spoil('g3-change-sum', 'שינוי אחד במקום שניים', 5, q => { q.an
 spoil('g3-change-diff', 'כיוון הפוך', 5, q => { q.answer = 'd+k'; q.wrong[0] = 'd-k' })
 spoil('g3-same-sum', 'הסכום השתנה', 7, q => { q.answer = '{a+10} ו־{100*h+10}'; q.wrong[0] = '{a-10} ו־{100*h+10}' })
 spoil('g3-parity-sum', 'זוגי במקום אי־זוגי', 5, q => { q.answer = '{2*a+2} + {2*b}' })
+
+/* 15. לוח הכפל, ו-17. חילוק. K: הכפולה של התחנה, וחייבים לראות אותה בשאלה */
+const mult = n => n[0] * n[1]
+const uses = (b, Ks) => numbers(b.text + ' ' + (b.figure ? signs(b.figure.lines || b.figure.text ? b.figure : { text: `${b.figure.each ?? ''}` }) : '') + ' ' + b.choices.join(' ')).some(x => Ks.includes(x))
+const kSkill = Ks => (b, _n, need) => { need(uses(b, Ks) || /שלשות/.test(b.text), `לא רואים כפולה של ${Ks.join(', ')}`); topTrue(b, need) }
+const timesTable = (id, ...Ks) => rule(id, [
+  [/כמה הם \d+ כפול/, mult], [/^בכל קבוצה \d+ עיגולים/, (n, b, need) => { need(n[0] === b.figure.each, 'המספר בטקסט שונה מהציור'); return b.figure.groups * b.figure.each }],
+  [/שייך לכפולות/, n => c => c % n[0] === 0], [/^\d+ × \d+ = /, (n, _b, need) => { need(mult(n) === n[2] && n[1] === n[4], 'התרגיל שכתוב שגוי'); return n[3] * n[4] }],
+  [/איזה תרגיל מתאים/, n => c => value(c) === n[0]], [/איזה סימן/, (_n, b) => c => value(b.figure.text.replace(' ? ', ` ${c} `)) === true],
+  [/אלון/, (n, _b, need) => { need(mult(n) !== n[2], 'צריך טעות'); return mult(n) }],
+  [/כדי לקבל/, (n, b) => c => c * n[0] === n[1] && fits(b.figure, c)], [/ועוד \d+ (?:בקלמר|אצל|בקבוקים|על|טושים|פרחים)/, n => mult(n) + n[2]], [/מה התוצאה למטה/, (_n, b) => c => fits(b.figure, c)], [/./, mult],
+], kSkill(Ks))
+timesTable('g3-table-old', 2, 4, 5, 10); timesTable('g3-table3', 3); timesTable('g3-table6', 6); timesTable('g3-table9', 9); timesTable('g3-table8', 8); timesTable('g3-table7', 7)
+rule('g3-table-all', [
+  [/מכפלה של איזה תרגיל/, n => c => value(c) === n[0]], [/גם כפולה/, n => c => c % n[0] === 0 && c % n[1] === 0], [/בכרם/, mult], [/מה השני/, n => n[0] / n[1]],
+  [/איזה סימן/, (_n, b) => c => value(b.figure.text.replace(' ? ', ` ${c} `)) === true], [/גדולה מ־/, n => c => value(c) > n[0]], [/מדבקות/, n => mult(n) - n[2]],
+  [/בעצמו/, n => c => c * c === n[0]], [/ועוד פעם אחת/, n => mult(n) + n[2]], [/שולחנות/, n => mult(n) + n[2] * n[3]],
+])
+const jumpsMult = f => `${f.jumps[2]} × ${Math.abs(f.jumps[1])}`
+rule('g3-table-models', [
+  [/תרגיל כפל\. איזה|תרגיל עוד/, (n, b) => { const s = [`${b.figure.rows} × ${b.figure.cols}`, `${b.figure.cols} × ${b.figure.rows}`]; return /עוד/.test(b.text) ? s[1] : s[0] }],
+  [/איזה תרגיל כפל מתאים לקפיצות/, (_n, b) => jumpsMult(b.figure)], [/כמה ריבועים יש בציור/, (_n, b) => b.figure.rows * b.figure.cols],
+  [/עוד קפיצה/, (_n, b) => jumpsLand(b.figure) + b.figure.jumps[1]], [/בקפיצה האחרונה/, (_n, b) => jumpsLand(b.figure)],
+  [/שורות של/, n => c => c.rows === n[0] && c.cols === n[1]], [/כמה קפיצות/, (n, b, need) => { need(b.figure.jumps[1] === n[0], 'הקפיצה בטקסט שונה מהישר'); return b.figure.jumps[2] }],
+  [/עוד שורה/, (_n, b) => (b.figure.rows + 1) * b.figure.cols], [/בכל הקבוצות/, (_n, b) => `${b.figure.groups} × ${b.figure.each}`], [/טור אחד/, (_n, b) => b.figure.rows * (b.figure.cols - 1)],
+  [/סידרו/, n => n[0] / n[1]],
+])
+const quot = n => n[0] / n[1]
+rule('g3-div-mean', [
+  [/כמו בציור/, (n, b, need) => { need(n[0] === b.figure.groups * b.figure.each, 'המספר שונה מהציור'); return b.figure.each }], [/כמה קבוצות יצאו/, (n, b, need) => { need(n[1] === b.figure.groups * b.figure.each && n[0] === b.figure.each, 'המספר שונה מהציור'); return b.figure.groups }],
+  [/סוכריות/, n => `${n[0]} : ${n[1]}`], [/ב־\d+ סלים שווים/, n => `${n[4]} תפוחים בכל סל`], [/תפוחים בכל סל, ו/, n => `${n[3]} סלים`],
+  [/כמה בכל שורה/, (_n, b) => `${b.figure.rows * b.figure.cols} : ${b.figure.rows}`], [/קופצים/, (n, b, need) => { need(b.figure.jumps[1] === -n[1] && jumpsLand(b.figure) === 0, 'הקפיצות לא מגיעות ל־0'); return n[2] / n[1] }],
+  [/החילוק שווה/, (_n, b) => { const [x, y, z] = b.figure.counts; return x === y && y === z ? 'כן, בכולן אותו מספר' : z < x ? 'לא, יש קבוצה קטנה' : 'לא, יש קבוצה גדולה' }],
+  [/קבוצות של/, quot], [/שני אחים/, n => n[0] / 2], [/ליותר ילדים/, () => 'הוא מקבל פחות'], [/חרוזים/, n => `כמה שרשראות של ${n[2]}`],
+])
+const dividing = (id, ...Ks) => rule(id, [
+  [/חלקי/, quot], [/כמה פעמים נכנס/, n => n[1] / n[0]], [/נותן \d+\?/, n => c => value(c) === n[1]], [/בלי שיישאר/, n => c => c % n[0] === 0],
+  [/אורי/, (n, _b, need) => { need(quot(n) !== n[2], 'צריך טעות'); return quot(n) }], [/^\d+ : \d+ = /, (n, _b, need) => { need(quot(n) === n[2] && n[1] === n[4], 'התרגיל שכתוב שגוי'); return n[3] / n[4] }],
+  [/למטה|מה היה המספר/, (_n, b) => c => fits(b.figure, c)], [/שלשות/, n => n[0] / 3], [/הוסיפו (\d+)/, n => quot(n) + n[2]], [/(?:אכלו|לקחו|הניח) (\d+)/, n => quot(n) - n[2]],
+  [/ ו־\d+ (?:מטבעות|צופים|עציצים|נגנים|גפרורים)/, n => n[0] / n[2]], [/^(?:לכל|בכל|בשבוע)/, n => n[1] / n[0]], [/./, quot],
+], kSkill(Ks))
+dividing('g3-div-old', 2, 4, 5, 10); dividing('g3-div3', 3); dividing('g3-div6', 6); dividing('g3-div9', 9); dividing('g3-div8', 8); dividing('g3-div7', 7)
+rule('g3-div-all', [
+  [/תרגיל חילוק מתאים/, n => c => value(c) === n[0]], [/תזמורת/, quot], [/איזה סימן/, (_n, b) => c => value(b.figure.text.replace(' ? ', ` ${c} `)) === true], [/מתחלק גם/, n => c => c % n[0] === 0 && c % n[1] === 0],
+  [/אותו מספר שוב/, n => c => c * c === n[0]], [/ריקים/, n => quot(n) + n[2]], [/כופלים ב־2/, n => 2 * quot(n)], [/הגדולה ביותר/, (_n, b) => c => value(c) === Math.max(...b.choices.map(value))], [/נשארו בבית/, n => (n[0] - n[1]) / n[2]],
+])
+rule('g3-inverse-mult', [
+  [/^איזה כפל/, ([p, x, y]) => c => /×/.test(c) && value(c) === p && numbers(c).includes(x) && numbers(c).includes(y)], [/^איזה חילוק/, ([x, y, p]) => c => /:/.test(c) && [x, y].includes(value(c)) && numbers(c)[0] === p],
+  [/מאיה/, ([p, x, w, , , t], _b, need) => { need(w * x === t, 'הבדיקה לא נכונה'); return t === p ? 'היא צדקה' : 'היא טעתה' }], [/ואז מחלקים/, n => n[0] * n[1] / n[2]], [/לא מתאים/, l => c => !l.includes(value(c))],
+  [/מחזירה/, n => `לחלק ב־${n[0]}`], [/חשבתי/, mult], [/^לפי \d+ :/, ([p, x, q, , y], _b, need) => { need(p / x === q && y === q, 'התרגיל לא מתאים'); return p / y }], [/^לפי \d+ ×/, ([x, y, p, q], _b, need) => { need(x * y === p, 'התרגיל לא מתאים'); return q / y }],
+], (b, _n, need) => topTrue(b, need))
+for (const id of ['g3-table-old', 'g3-table3', 'g3-table6', 'g3-table9', 'g3-table8', 'g3-table7']) spoil(id, 'שורה אחת פחות', 4, q => { q.text = q.text.replace('{n}', '{n+1}') })
+spoil('g3-table-all', 'כופלים פעם אחת פחות', 5, q => { q.answer = 'a*b-b'; q.wrong[0] = 'a*b' })
+spoil('g3-table-models', 'הטורים במקום השורות', 5, q => { q.answer.rows = 'b'; q.answer.cols = 'a'; q.wrong[0].rows = 'a'; q.wrong[0].cols = 'b'; q.then = 'rows==b' })
+spoil('g3-div-mean', 'כמה קבוצות במקום כמה בקבוצה', 1, q => { q.answer = 'g'; q.wrong[0] = 'e'; q.then = 'groups' })
+for (const id of ['g3-div-old', 'g3-div3', 'g3-div6', 'g3-div9', 'g3-div8', 'g3-div7']) spoil(id, 'המנה גדולה באחד', 1, q => { q.answer = 'n+1'; q.wrong[1] = 'n' })
+spoil('g3-div-all', 'הסימן ההפוך', 6, q => { q.choices = ['>', '<', '='] })
+spoil('g3-inverse-mult', 'התרגיל העליון שגוי', 1, q => { q.figure.lines[0] = '{a} × {b} = {a*b+1}' }, /שגוי/)

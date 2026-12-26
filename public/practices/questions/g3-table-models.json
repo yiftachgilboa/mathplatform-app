@@ -1,0 +1,113 @@
+{
+  "topic": "g3-table-models",
+  "questions": [
+    {
+      "id": "g3-table-models-01", "level": 1,
+      "text": "שורות הריבועים מראות תרגיל כפל. איזה?",
+      "vars": { "a": [3, 6], "b": [4, 8] },
+      "where": ["a!=b", "a+1!=b", "a!=b+1"],
+      "answer": "{a} × {b}",
+      "wrong": ["{a} × {b+1}", "{a+1} × {b}"],
+      "then": "rows==a&&cols==b",
+      "figure": { "type": "array", "rows": "a", "cols": "b", "item": "square" }
+    },
+    {
+      "id": "g3-table-models-02", "level": 1,
+      "text": "איזה תרגיל כפל מתאים לקפיצות שעל הישר?",
+      "vars": { "n": [3, 6], "k": [6, 9] },
+      "where": ["n!=k"],
+      "answer": "{n} × {k}",
+      "wrong": ["{n+1} × {k}", "{n} × {k+1}"],
+      "then": "jump==k&&land==n*k",
+      "figure": { "type": "line", "from": 0, "to": "k*(n+1)", "step": "k", "labels": [0, "k"], "jumps": [0, "k", "n"] }
+    },
+    {
+      "id": "g3-table-models-03", "level": 1,
+      "text": "כמה ריבועים יש בציור? אפשר לכפול.",
+      "vars": { "a": [4, 8], "b": [6, 9] },
+      "where": ["a!=b"],
+      "answer": "a*b",
+      "wrong": ["a*b-b", "a*b-a"],
+      "then": "total",
+      "figure": { "type": "array", "rows": "a", "cols": "b", "item": "square" }
+    },
+    {
+      "id": "g3-table-models-04", "level": 1,
+      "text": "מתחילים ב־0 על הישר. לאיזה מספר מגיעים בקפיצה האחרונה?",
+      "vars": { "n": [3, 6], "k": [6, 9] },
+      "answer": "n*k",
+      "wrong": ["n*k+1", "n*k+k"],
+      "then": "land",
+      "figure": { "type": "line", "from": 0, "to": "k*(n+1)", "step": "k", "labels": [0, "k"], "jumps": [0, "k", "n"] }
+    },
+    {
+      "id": "g3-table-models-05", "level": 2,
+      "text": "באיזה ציור רואים {a} שורות של {b} ריבועים?",
+      "vars": { "a": [2, 4], "b": [5, 6] },
+      "answer": { "type": "array", "rows": "a", "cols": "b", "item": "square" },
+      "wrong": [{ "type": "array", "rows": "b", "cols": "a", "item": "square" }, { "type": "array", "rows": "a", "cols": "b-1", "item": "square" }],
+      "then": "rows==a&&cols==b"
+    },
+    {
+      "id": "g3-table-models-06", "level": 2,
+      "text": "הקפיצות על הישר הן של {k}. כמה קפיצות עשו?",
+      "vars": { "n": [3, 6], "k": [6, 9] },
+      "answer": "n",
+      "wrong": ["n-1", "n+1"],
+      "then": "jumps",
+      "figure": { "type": "line", "from": 0, "to": "k*(n+1)", "step": "k", "labels": [0, "k"], "jumps": [0, "k", "n"] }
+    },
+    {
+      "id": "g3-table-models-07", "level": 2,
+      "text": "מוסיפים לציור עוד שורה. כמה ריבועים יהיו בו?",
+      "vars": { "a": [4, 7], "b": [6, 9] },
+      "answer": "a*b+b",
+      "wrong": ["a*b", "a*b+1"],
+      "then": "(rows+1)*cols",
+      "figure": { "type": "array", "rows": "a", "cols": "b", "item": "square" }
+    },
+    {
+      "id": "g3-table-models-08", "level": 2,
+      "text": "כמה עיגולים יש בכל הקבוצות? איזה תרגיל מתאים?",
+      "vars": { "g": [3, 6], "e": [6, 8] },
+      "answer": "{g} × {e}",
+      "wrong": ["{g} + {e}", "{g+1} × {e}"],
+      "then": "groups==g&&each==e",
+      "figure": { "type": "groups", "groups": "g", "each": "e" }
+    },
+    {
+      "id": "g3-table-models-09", "level": 3,
+      "text": "עושים על הישר עוד קפיצה אחת כזאת. לאיזה מספר מגיעים?",
+      "vars": { "n": [3, 5], "k": [6, 9] },
+      "answer": "n*k+k",
+      "wrong": ["n*k", "n*k+2*k"],
+      "then": "land+jump",
+      "figure": { "type": "line", "from": 0, "to": "k*(n+1)", "step": "k", "labels": [0, "k"], "jumps": [0, "k", "n"] }
+    },
+    {
+      "id": "g3-table-models-10", "level": 3,
+      "text": "מורידים מהציור טור אחד. כמה ריבועים יישארו?",
+      "vars": { "a": [4, 7], "b": [6, 9] },
+      "answer": "a*b-a",
+      "wrong": ["a*b", "a*b-1"],
+      "then": "rows*(cols-1)",
+      "figure": { "type": "array", "rows": "a", "cols": "b", "item": "square" }
+    },
+    {
+      "id": "g3-table-models-11", "level": 3,
+      "text": "לפי הריבועים, איזה תרגיל עוד מתאים חוץ מ־{a} × {b}?",
+      "vars": { "a": [3, 5], "b": [6, 8] },
+      "answer": "{b} × {a}",
+      "wrong": ["{b} + {a}", "{b} × {b}"],
+      "then": "rows*cols==a*b",
+      "figure": { "type": "array", "rows": "a", "cols": "b", "item": "square" }
+    },
+    {
+      "id": "g3-table-models-12", "level": 3,
+      "text": "סידרו {a*b} ריבועים ב־{a} שורות שוות. כמה ריבועים בכל שורה?",
+      "vars": { "a": [4, 9], "b": [6, 9] },
+      "answer": "b",
+      "wrong": ["b-1", "b-2"]
+    }
+  ]
+}
