@@ -1203,3 +1203,66 @@ spoil('g3-rect-hidden', 'שורה אחת יותר מדי', 8, q => { q.answer = 
 spoil('g3-rect-same', 'השטח שונה', 2, q => { q.answer = '{2*a} על {2*b}'; q.wrong[0] = '{2*a} על {b}' })
 spoil('g3-rect-side', 'חיסור במקום חילוק', 2, q => { q.answer = 'a*b-a'; q.wrong[0] = 'b' }, /./)
 spoil('g3-rect-life', 'שכחו להוריד את השטיח', 6, q => { q.answer = 'a*b'; q.wrong[0] = 'a*b-k' })
+
+/* 24. שאלות מילוליות בכפל ובחילוק */
+rule('g3-mq-basic', [
+  [/אשכוליות|תחנות|לכל עוגה|טושים/, mult], [/מדבקות|עצים/, quot], [/^בכל תיק|^ליד כל/, n => n[1] / n[0]], [/מחברות/, n => n[1] / n[0]], [/לטיול/, n => n[0] / n[2]], [/צב/, n => n[1] / n[0]], [/רון/, quot],
+])
+rule('g3-mq-times', [
+  [/גולות|סרגל|מגדילים|הצב/, mult], [/בולים|מגדל|ספר|מקטינים|סבתא/, quot], [/לשניהם/, n => n[0] + mult(n)], [/בכד/, n => mult(n) - n[0]], [/^מאיזה/, quot],
+])
+rule('g3-mq-times-how', [
+  [/קטן \d+ מ־/, n => n[1] / n[0]], [/בכלב/, (_n, b) => b.figure.values[0] / b.figure.values[1]], [/גור/, n => n[1] / n[0]], [/באיזה זוג/, n => c => quot(numbers(c)) === n[0]], [/בקופה/, n => (n[0] + n[1]) / n[0]], [/הפך/, n => n[1] / n[0]], [/./, quot],
+], (b, _n, need) => need(/פי כמה|פי \d|בכמה כפלו/.test(b.text), 'צריך לשאול פי כמה'))
+rule('g3-mq-times-or-by', [
+  [/^מה נכון על/, ([x, y]) => c => { const k = numbers(c)[0]; return c.startsWith('גדול ב') ? x - y === k : c.startsWith('גדול פי') ? x === y * k : c.startsWith('קטן ב') ? y - x === k : y === x * k }], [/^ליעל .* פי/, mult], [/^ליעל/, add2], [/שגדול פי/, n => `${n[1]} × ${n[0]}`], [/שגדול ב/, n => `${n[1]} + ${n[0]}`],
+  [/ההפרש/, n => n[0] * n[2] - (n[0] + n[1])], [/שתילים/, (n, _b, need) => { need(n[0] * n[2] > n[0] + n[1], 'אין הבדל'); return `זה שגדל פי ${n[2]}` }], [/קטן פי/, n => n[1] / n[0]], [/קטן ב/, n => n[1] - n[0]], [/אותו דבר/, () => c => +c + 2 === 2 * c], [/המחיר/, (n, _b, need) => { need(n[1] === 2 * n[0] && n[0] !== 2, 'לא פי 2'); return 'הוא גדל פי 2' }],
+])
+rule('g3-mq-two', [
+  [/על השולחן/, n => mult(n) + n[2]], [/אפו/, n => (n[0] - n[1]) / n[2]], [/עודף/, n => n[2] - mult(n)], [/שולחנות/, n => n[0] * n[1] + n[2] * n[3]], [/חבילות/, n => mult(n) / n[2]], [/בספר/, n => n[0] - n[1] * n[2]], [/הוסיפו/, n => quot(n) + n[2]], [/הבנים/, n => (n[0] + n[1]) * n[2]], [/^3 כרטיסים/, n => n[1] / n[0] * n[2]], [/קרטונים/, n => quot(n) * n[2]], [/נשברו/, n => mult(n) - n[2]], [/כיתה/, n => (n[0] + n[1]) / n[2]],
+])
+/* תשובה שהיא סיפור ← תרגיל */
+const tale = c => { const [x, y] = numbers(c); return /סלים שווים/.test(c) ? `${x} : ${y}` : /ועוד/.test(c) ? `${x} + ${y}` : /פחות/.test(c) ? `${x} − ${y}` : `${x} × ${y}` }
+const exprIn = t => t.match(/\d+(?: [×:+−] \d+)+/)?.[0]
+rule('g3-mq-match', [
+  [/^איזה סיפור מתאים/, (_n, b) => c => tale(c) === exprIn(b.text)], [/^איזה סיפור לא/, (_n, b) => c => value(tale(c)) !== value(exprIn(b.text))], [/דגים/, n => `${n[0]} : ${n[1]}`], [/אוהל/, n => `${n[1]} × ${n[0]}`], [/ספרים/, n => `${n[0]} × ${n[1]}`], [/חרוזים/, n => `${n[0]} : ${n[1]}`], [/ילדים הסתדרו/, () => 'כמה ילדים בכל קבוצה'],
+  [/שישיות/, n => `${n[0]} × 6 + ${n[1]}`], [/בכל ארגז/, () => 'כמה ארגזים יש'], [/עוגיות/, n => `${n[0]} : ${n[1]} − ${n[2]}`], [/העודף/, n => `${n[2]} − ${n[1]} × ${n[0]}`],
+])
+spoil('g3-mq-basic', 'חיבור במקום כפל', 1, q => { q.answer = 'a+b'; q.wrong[0] = 'a*b' }, /./)
+spoil('g3-mq-times', 'ועוד במקום פי', 1, q => { q.answer = 'a+k'; q.wrong[0] = 'a*k' })
+spoil('g3-mq-times-how', 'ההפרש במקום פי כמה', 1, q => { q.answer = 'a*k-a'; q.wrong[0] = 'k' })
+spoil('g3-mq-times-or-by', 'פי במקום ב', 1, q => { q.answer = 'גדול פי {k}'; q.wrong[0] = 'גדול ב־{k}'; q.choices &&= [q.choices[1], q.choices[0], q.choices[2]] })
+spoil('g3-mq-two', 'רק הצעד הראשון', 1, q => { q.answer = 'a*b'; q.wrong[0] = 'a*b+c' })
+spoil('g3-mq-match', 'סיפור של חיבור', 1, q => { q.choices &&= [q.choices[1], q.choices[0], q.choices[2]]; if (q.wrong) [q.answer, q.wrong[0]] = [q.wrong[0], q.answer] })
+
+/* 25. חילוק עם שארית. ״3 + (1 : 4)״ ← מנה ושארית, בלי לחשב שבר */
+const qr = (n, k) => [Math.floor(n / k), n % k]
+const parts = c => { const m = String(c).match(/^(\d+) \+ \((\d+) : (\d+)\)$/); return m ? m.slice(1).map(Number) : [] }
+const isQr = (n, k) => c => { const [q, r, d] = parts(c); return d === k && same([q, r], qr(n, k)) }
+const remOf = c => { const [x, y] = numbers(c); return x % y }
+const some = (n, need) => need(n[0] % n[1] !== 0, 'אין שארית')
+rule('g3-rem-meaning', [
+  [/הקטנה/, (n, b, need) => { need(b.figure.counts.slice(0, -1).every(x => x === n[0]), 'הקבוצות לא כמו שכתוב'); return b.figure.counts.at(-1) }], [/קבוצות שלמות/, (_n, b) => b.figure.counts.filter(x => x === b.figure.counts[0]).length], [/^עושים/, n => n[0] % n[1]], [/ריבועים שלמים/, n => qr(n[0], 4)[0]], [/סוכריות/, n => n[0] % n[1]],
+  [/ועוד/, (n, _b, need) => { need(n[1] + n[2] === n[0] && n[1] % n[4] === 0, 'הפירוק שגוי'); return n[0] % n[4] }], [/לא יכולה/, n => c => c >= n[0]], [/בלי שארית/, n => c => c % n[0] === 0], [/להוסיף/, n => n[0] - n[1]], [/שלשות/, (n, _b, need) => { need(n[0] % 3 === 1, 'לא נשאר אחד'); return (n[0] + 1) % 3 }],
+  [/בציור/, (_n, b) => `${sum(b.figure.counts)} : ${b.figure.counts[0]}`], [/הגדולה ביותר/, n => n[0] - 1],
+])
+rule('g3-rem-calc', [
+  [/^מה התוצאה/, (n, _b, need) => { some(n, need); return isQr(n[0], n[1]) }], [/^מה השארית/, n => n[0] % n[1]], [/פעמים שלמות/, n => qr(n[1], n[0])[0]], [/איזה מספר שלם/, (_n, b) => { const [x, k] = numbers(b.figure.text); return qr(x, k)[0] }], [/לא כתובה/, (_n, b) => { const [x, k] = numbers(b.figure.text); return x % k }], [/^\d+ ×/, (n, _b, need) => { need(mult(n) === n[2], 'הכפל שגוי'); return n[3] % n[4] }],
+  [/איזו כפולה/, n => n[0] - n[0] % n[1]], [/באיזה מספר חילקו/, n => c => same(qr(n[0], c), [n[1], n[2]])], [/יש שארית/, n => c => remOf(c) === n[0]], [/^השארית של/, (n, _b, need) => { need(n[0] % n[1] === n[2], 'השארית שגויה'); return n[3] % n[4] }], [/מחברים/, n => sum(qr(n[0], n[1]))], [/הגדולה ביותר/, (_n, b) => c => remOf(c) === Math.max(...b.choices.map(remOf))],
+])
+rule('g3-rem-check', [
+  [/איזה תרגיל בודק/, (_n, b) => c => { const [x, k] = numbers(b.figure.text); return value(c) === x && /×/.test(c) && numbers(c)[0] === qr(x, k)[0] }], [/^חילקו מספר ב־\d+, ויצאו/, n => n[0] * n[1] + n[2]], [/ייתכן/, n => n[1] < n[0] ? 'כן, זה אפשרי' : 'לא, היא גדולה מדי'], [/נועם/, (n, _b, need) => { need(n[2] * n[1] + n[3] === n[0] && n[3] >= n[1], 'צריך שארית גדולה מדי'); const [q, r] = qr(n[0], n[1]); return `${q}, שארית ${r}` }],
+  [/ועוד/, (n, _b, need) => { need(n[2] * n[3] + n[4] === n[0], 'הבדיקה לא מתאימה'); return n[2] * n[3] + n[4] }], [/^המספר הוא/, n => n[0] - n[3]], [/יכול להיות/, n => c => c % n[0] === n[1]], [/הגדול ביותר/, n => n[0] * n[1] + n[0] - 1], [/עוברת/, n => isQr(n[0], n[1])], [/התחתונה/, (_n, b) => { const [x, k] = numbers(b.figure.lines[0]); return x % k }],
+])
+rule('g3-rem-word', [
+  [/עפרונות|קופסאות/, n => qr(n[0], n[1])[0]], [/בלונים|סרט|פרחים/, n => n[0] % n[1]], [/תפוזים/, n => { const [q, r] = qr(n[0], n[1]); return `${q} בכל סל, ${r} נשארו` }], [/קלפים/, n => { const [q, r] = qr(n[0], n[1]); return `${q} לכל אחד, ${r} נשארו` }], [/כרטיס/, n => n[1] % n[0]], [/שבועות/, n => { const [q, r] = qr(n[0], 7); return `${q} שבועות ו־${r} ימים` }], [/דפים/, n => n[1] % n[0]], [/נשברו/, n => qr(n[0] - n[1], n[2])[0]], [/שקדים/, (n, _b, need) => { need(n[0] % n[1] === n[2], 'השארית שגויה'); return qr(n[0], n[1])[0] }],
+])
+const need1 = (n, k) => Math.ceil(n / k)
+rule('g3-rem-more', [
+  [/לטיול|שותים/, n => need1(n[0], n[1])], [/בלי מקום/, n => n[0] - n[1] * n[2]], [/באחרונה/, n => n[0] % n[1]], [/ריקים/, n => n[1] - n[0] % n[1]], [/עוגיות/, n => `${need1(n[0], n[1])} תבניות`], [/הורים/, n => need1(n[0] + n[1], n[2])], [/./, n => need1(n[1], n[0])],
+], (b, n, need) => { const [x, y] = [Math.max(...n), /הורים/.test(b.text) ? 5 : /רכבים מלאים|וכל הרכבים/.test(b.text) ? n[2] : n.find(v => v !== Math.max(...n))]; need(/הורים/.test(b.text) ? (n[0] + n[1]) % 5 : x % y, 'אין שארית') })
+spoil('g3-rem-meaning', 'השארית שווה למחלק', 12, q => { q.answer = 'k'; q.wrong[0] = 'k-1' })
+spoil('g3-rem-calc', 'השלמים קטנים באחד', 1, q => { [q.answer, q.wrong[1]] = [q.wrong[1], q.answer] })
+spoil('g3-rem-check', 'שכחו להוסיף את השארית', 2, q => { q.answer = 'n-r'; q.wrong[0] = 'n' })
+spoil('g3-rem-word', 'עיגלו כלפי מעלה', 1, q => { q.answer = 'q+1'; q.wrong[0] = 'q' })
+spoil('g3-rem-more', 'שכחו את הקבוצה האחרונה', 1, q => { q.answer = 'q'; q.wrong[0] = 'q+1' })
