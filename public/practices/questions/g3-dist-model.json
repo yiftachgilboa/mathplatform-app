@@ -1,0 +1,114 @@
+{
+  "topic": "g3-dist-model",
+  "questions": [
+    {
+      "id": "g3-dist-model-01", "level": 1,
+      "text": "המלבן מחולק לשניים. כמה משבצות יש בחלק הכחול?",
+      "vars": { "b": [3, 6], "k": [3, 5], "m": [2, 4] },
+      "where": ["k!=m"],
+      "answer": "b*k",
+      "wrong": ["b*m", "b*k+b*m"],
+      "then": "part1",
+      "figure": { "type": "rect", "w": "k+m", "h": "b", "grid": 1, "split": "k" }
+    },
+    {
+      "id": "g3-dist-model-02", "level": 1,
+      "text": "מחברים את שני החלקים של המלבן. כמה משבצות יש בכולו?",
+      "vars": { "b": [3, 6], "k": [3, 5], "m": [2, 4] },
+      "answer": "b*k+b*m",
+      "wrong": ["b*k", "b*k+m"],
+      "then": "part1+part2",
+      "figure": { "type": "rect", "w": "k+m", "h": "b", "grid": 1, "split": "k" }
+    },
+    {
+      "id": "g3-dist-model-03", "level": 1,
+      "text": "החלק הכחול הוא {b} × {k}. החלק הצהוב הוא {b} כפול מספר אחר. איזה?",
+      "vars": { "b": [3, 6], "k": [3, 5], "m": [2, 4] },
+      "where": ["k!=m"],
+      "answer": "m",
+      "wrong": ["k", "k+m"],
+      "then": "part2/side2",
+      "figure": { "type": "rect", "w": "k+m", "h": "b", "grid": 1, "split": "k" }
+    },
+    {
+      "id": "g3-dist-model-04", "level": 1,
+      "text": "איזה תרגיל נותן את מספר המשבצות בחלק הצהוב?",
+      "vars": { "b": [3, 6], "k": [3, 5], "m": [2, 4] },
+      "where": ["k!=m"],
+      "answer": "{b} × {m}",
+      "wrong": ["{b} × {k}", "{b} × {k+m}"],
+      "then": "part2==b*m&&side2==b",
+      "figure": { "type": "rect", "w": "k+m", "h": "b", "grid": 1, "split": "k" }
+    },
+    {
+      "id": "g3-dist-model-05", "level": 2,
+      "text": "חותכים מלבן של {b} על {k+m} לשני מלבנים. אחד הוא {b} על {k}. מה השני?",
+      "vars": { "b": [3, 9], "k": [3, 9], "m": [2, 9] },
+      "where": ["k!=m", "m!=b", "k!=b"],
+      "answer": "{b} על {m}",
+      "wrong": ["{b} על {k+m}", "{m} על {k}"]
+    },
+    {
+      "id": "g3-dist-model-06", "level": 2,
+      "text": "סידרו {b} שורות: בכל שורה {k} עיגולים כחולים ו־{m} ירוקים. כמה עיגולים יש?",
+      "vars": { "b": [3, 9], "k": [2, 6], "m": [2, 6] },
+      "where": ["b*k!=b+k"],
+      "answer": "b*k+b*m",
+      "wrong": ["b*k+m", "b+k+m"]
+    },
+    {
+      "id": "g3-dist-model-07", "level": 2,
+      "text": "לשני מלבנים אותו גובה, {b}. האורכים הם {k} ו־{m}. מה השטח כשמחברים אותם?",
+      "vars": { "b": [3, 9], "k": [3, 9], "m": [2, 9] },
+      "where": ["b*k*m!=b*k+b*m", "b*k*m>b*k+b*m"],
+      "answer": "b*k+b*m",
+      "wrong": ["b*k*m", "b+k+m"],
+      "unit": "משבצות"
+    },
+    {
+      "id": "g3-dist-model-08", "level": 2,
+      "text": "המלבן השלם הוא {b} על {k+m}. כמה טורים יש בחלק הצהוב?",
+      "vars": { "b": [3, 6], "k": [3, 5], "m": [2, 4] },
+      "where": ["k!=m", "b!=m", "b!=k"],
+      "answer": "m",
+      "wrong": ["k", "b"],
+      "then": "part2/side2",
+      "figure": { "type": "rect", "w": "k+m", "h": "b", "grid": 1, "split": "k" }
+    },
+    {
+      "id": "g3-dist-model-09", "level": 3,
+      "text": "הקו זז טור אחד ימינה. בכמה משבצות גדל החלק הכחול?",
+      "vars": { "b": [3, 6], "k": [2, 4], "m": [3, 5] },
+      "where": ["b!=k"],
+      "answer": "b",
+      "wrong": ["1", "k"],
+      "then": "side2",
+      "figure": { "type": "rect", "w": "k+m", "h": "b", "grid": 1, "split": "k" }
+    },
+    {
+      "id": "g3-dist-model-10", "level": 3,
+      "text": "קו מחלק את המלבן לשורות כחולות ולשורות צהובות. כמה משבצות יש בכולו?",
+      "vars": { "a": [6, 9], "k": [2, 3], "m": [2, 3] },
+      "answer": "a*k+a*m",
+      "wrong": ["a*k", "a*k+a*m-a"],
+      "then": "part1+part2",
+      "figure": { "type": "rect", "w": "a", "h": "k+m", "grid": 1, "splitRows": "k" }
+    },
+    {
+      "id": "g3-dist-model-11", "level": 3,
+      "text": "השטח של מלבן הוא {b*k+b*m}. חתכו ממנו חלק ששטחו {b*k}. מה השטח של החלק השני?",
+      "vars": { "b": [3, 9], "k": [3, 9], "m": [2, 9] },
+      "where": ["k!=m", "k!=m+1"],
+      "answer": "b*m",
+      "wrong": ["b*k", "b*m+b"]
+    },
+    {
+      "id": "g3-dist-model-12", "level": 3,
+      "text": "הוסיפו למערך של {b} שורות עם {k} כיסאות עוד {m} טורים. כמה כיסאות יש עכשיו?",
+      "vars": { "b": [3, 9], "k": [3, 9], "m": [2, 4] },
+      "where": ["b!=k"],
+      "answer": "b*k+b*m",
+      "wrong": ["b*k+m", "b*k+k*m"]
+    }
+  ]
+}
