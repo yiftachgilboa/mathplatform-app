@@ -492,6 +492,14 @@ if (process.argv.includes('--self-test')) {
     ['כמות בלי הערך של כל ציור', 'g2-vol-between', 5, q => { q.answer = 'y'; q.wrong = ['b', 'b+2'] }, /לפי מה שרואים/],
     ['מבנה בלי מגדל אחד', 'g2-cubes-build', 1, q => { q.answer = 'a+b'; q.wrong = ['a+b+c', 'b+c'] }, /לפי מה שרואים/],
     ['שכבה אחת במקום כל התיבה', 'g2-cubes-box', 3, q => { q.answer = 'w*d'; q.wrong = ['w*d*h', 'w+d+h'] }, /לפי מה שרואים/],
+    ['המחוג הקצר על המספר הבא', 'g2-clock-hour', 4, q => { q.answer = 'h+1'; q.wrong = ['h', '12'] }, /לפי מה שרואים/],
+    ['חצי שעה כשהשעון עגול', 'g2-clock-half', 1, q => { q.figure.min = 0 }, /לפי מה שרואים/],
+    ['שעה אחת יותר מבין השעונים', 'g2-digital-hour', 7, q => { q.answer = 'd+1'; q.wrong = ['d', 'd-1'] }, /לפי מה שרואים/],
+    ['שעה עגולה בשעון של חצי', 'g2-digital-half', 2, q => { q.answer = '{h}:00'; q.wrong = ['{h+1}:30', '{h}:30'] }, /לפי מה שרואים/],
+    ['השעה הדיגיטלית בלי להוריד 12', 'g2-clock-24', 5, q => { q.answer = 'h'; q.wrong = ['h-12', 'h-10'] }, /לפי מה שרואים/],
+    ['משך שסופר את שעת ההתחלה', 'g2-time-hours', 1, q => { q.answer = 'd+1'; q.wrong = ['d', 'h+d'] }, /לפי מה שרואים/],
+    ['וחצי כשהסוף עגול', 'g2-time-half', 1, q => { q.figure.of[1].min = 0 }, /לפי מה שרואים/],
+    ['כל הקפיצות במקום אלה שאחרי 12', 'g2-time-noon', 10, q => { q.answer = 'd'; q.wrong = ['h+d-12', 'h+d-13'] }, /לפי מה שרואים/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

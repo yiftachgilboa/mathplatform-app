@@ -1,0 +1,144 @@
+{
+  "topic": "g2-time-noon",
+  "questions": [
+    {
+      "id": "g2-time-noon-01",
+      "level": 1,
+      "text": "מ־{h}:00 בבוקר עד {e}:00 אחר הצוהריים. כמה שעות עוברות על הישר?",
+      "vars": { "h": [8, 10], "e": [1, 4] },
+      "let": { "d": "12-h+e" },
+      "where": ["h-e>=2", "h-e!=d"],
+      "answer": "d",
+      "wrong": ["d+1", "h-e"],
+      "unit": "שעות",
+      "then": "jumps",
+      "figure": { "type": "line", "from": "h", "to": "13+e", "step": 1, "time": 24, "labels": ["h", "13+e"], "jumps": ["h", 1, "d"] }
+    },
+    {
+      "id": "g2-time-noon-02",
+      "level": 1,
+      "text": "הטיול התחיל ב־{h}:00 ונמשך {d} שעות. הוא נגמר אחר הצוהריים. באיזו שעה, לפי הישר?",
+      "vars": { "h": [8, 10], "d": [3, 6] },
+      "let": { "e": "h+d-12" },
+      "where": ["e>=1"],
+      "answer": "{e}:00",
+      "wrong": ["{d}:00", "{e+1}:00"],
+      "then": "{land-12}:00",
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+    },
+    {
+      "id": "g2-time-noon-03",
+      "level": 1,
+      "text": "כמה שעות על הישר מ־10 בבוקר עד 4 אחר הצוהריים?",
+      "answer": "6",
+      "wrong": ["4", "5"],
+      "unit": "שעות",
+      "then": "jumps",
+      "figure": { "type": "line", "from": 10, "to": 17, "step": 1, "time": 24, "labels": [10, 17], "jumps": [10, 1, 6] }
+    },
+    {
+      "id": "g2-time-noon-04",
+      "level": 1,
+      "text": "כמה מהקפיצות על הישר הן לפני 12:00?",
+      "vars": { "h": [8, 10], "d": [4, 6] },
+      "where": ["h+d>12", "d!=13-h"],
+      "answer": "12-h",
+      "wrong": ["d", "12-h+1"],
+      "unit": "שעות",
+      "then": "12-start",
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+    },
+    {
+      "id": "g2-time-noon-05",
+      "level": 2,
+      "text": "הלימודים התחילו ב־8:00 ונמשכו {d} שעות, עד אחר הצוהריים. מתי נגמרו, לפי הישר?",
+      "vars": { "d": [5, 9] },
+      "answer": "{d-4}:00",
+      "wrong": ["{d}:00", "{d-3}:00"],
+      "then": "{land-12}:00",
+      "figure": { "type": "line", "from": 8, "to": "9+d", "step": 1, "time": 24, "labels": [8, "9+d"], "jumps": [8, 1, "d"] }
+    },
+    {
+      "id": "g2-time-noon-06",
+      "level": 2,
+      "text": "כמה שעות עוברות מ־{h}:00 בבוקר עד 12:00 בצוהריים, לפי הישר?",
+      "vars": { "h": [5, 10] },
+      "where": ["12-h!=h"],
+      "answer": "12-h",
+      "wrong": ["12+h", "h"],
+      "unit": "שעות",
+      "then": "jumps",
+      "figure": { "type": "line", "from": "h", "to": 13, "step": 1, "time": 24, "labels": ["h", 13], "jumps": ["h", 1, "12-h"] }
+    },
+    {
+      "id": "g2-time-noon-07",
+      "level": 2,
+      "text": "כמה שעות מ־12:00 בצוהריים עד {e}:00 אחר הצוהריים, לפי הישר?",
+      "vars": { "e": [2, 7] },
+      "where": ["12-e!=e"],
+      "answer": "e",
+      "wrong": ["12-e", "e+12"],
+      "unit": "שעות",
+      "then": "jumps",
+      "figure": { "type": "line", "from": 11, "to": "13+e", "step": 1, "time": 24, "labels": [11, "13+e"], "jumps": [12, 1, "e"] }
+    },
+    {
+      "id": "g2-time-noon-08",
+      "level": 2,
+      "text": "הסבא הגיע ב־{h}:00 בבוקר ויצא ב־{e}:00 אחר הצוהריים. כמה שעות היה, לפי הישר?",
+      "vars": { "h": [8, 10], "e": [2, 4] },
+      "let": { "d": "12-h+e" },
+      "answer": "d",
+      "wrong": ["d-1", "e"],
+      "unit": "שעות",
+      "then": "jumps",
+      "figure": { "type": "line", "from": "h", "to": "13+e", "step": 1, "time": 24, "labels": ["h", "13+e"], "jumps": ["h", 1, "d"] }
+    },
+    {
+      "id": "g2-time-noon-09",
+      "level": 3,
+      "text": "המשחק התחיל ב־11:00 ונמשך {d} שעות. באיזו שעה בשעון של 12 שעות נגמר, לפי הישר?",
+      "vars": { "d": [2, 6] },
+      "answer": "{d-1}:00",
+      "wrong": ["{d+11}:00", "{d}:00"],
+      "then": "{land-12}:00",
+      "figure": { "type": "line", "from": 10, "to": "12+d", "step": 1, "time": 24, "labels": [10, "12+d"], "jumps": [11, 1, "d"] }
+    },
+    {
+      "id": "g2-time-noon-10",
+      "level": 3,
+      "text": "כמה שעות אחרי 12:00 נוחתת הקפיצה האחרונה, לפי הישר?",
+      "vars": { "h": [8, 10], "d": [4, 7] },
+      "where": ["h+d>14"],
+      "answer": "h+d-12",
+      "wrong": ["d", "h+d-13"],
+      "unit": "שעות",
+      "then": "land-12",
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+    },
+    {
+      "id": "g2-time-noon-11",
+      "level": 3,
+      "text": "החנות פתוחה מ־{h}:00 בבוקר עד {e}:00 אחר הצוהריים. כמה שעות, לפי הישר?",
+      "vars": { "h": [8, 10], "e": [2, 5] },
+      "let": { "d": "12-h+e" },
+      "answer": "d",
+      "wrong": ["d-1", "e"],
+      "unit": "שעות",
+      "then": "jumps",
+      "figure": { "type": "line", "from": "h", "to": "13+e", "step": 1, "time": 24, "labels": ["h", "13+e"], "jumps": ["h", 1, "d"] }
+    },
+    {
+      "id": "g2-time-noon-12",
+      "level": 3,
+      "text": "מ־{h}:00 בבוקר יוצאים לטיול של {d} שעות. כמה מהן אחרי 12:00, לפי הישר?",
+      "vars": { "h": [8, 10], "d": [4, 7] },
+      "where": ["h+d>13", "12-h!=h+d-12"],
+      "answer": "h+d-12",
+      "wrong": ["12-h", "d"],
+      "unit": "שעות",
+      "then": "land-12",
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+    }
+  ]
+}

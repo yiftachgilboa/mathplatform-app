@@ -1,0 +1,138 @@
+{
+  "topic": "g2-time-hours",
+  "questions": [
+    {
+      "id": "g2-time-hours-01",
+      "level": 1,
+      "text": "החוג התחיל ונגמר לפי השעונים. כמה שעות הוא נמשך?",
+      "vars": { "h": [2, 8], "d": [2, 4] },
+      "answer": "d",
+      "wrong": ["h+d", "d+1"],
+      "unit": "שעות",
+      "then": "b_hour-a_hour",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h+d" }] }
+    },
+    {
+      "id": "g2-time-hours-02",
+      "level": 1,
+      "text": "השיעור התחיל ב־{h}:00 ונמשך {d} שעות. על איזה מספר יצביע המחוג הקצר בסוף?",
+      "vars": { "h": [2, 7], "d": [2, 4] },
+      "answer": "h+d",
+      "wrong": ["h+d-1", "d"],
+      "then": "hour+d",
+      "figure": { "type": "clock", "hour": "h" }
+    },
+    {
+      "id": "g2-time-hours-03",
+      "level": 1,
+      "text": "הטיול התחיל ב־{h}:00 ונמשך {d} שעות. מתי נגמר, לפי הישר?",
+      "vars": { "h": [7, 10], "d": [2, 4] },
+      "answer": "{h+d}:00",
+      "wrong": ["{h+d-1}:00", "{d}:00"],
+      "then": "{land}:00",
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+    },
+    {
+      "id": "g2-time-hours-04",
+      "level": 1,
+      "text": "הסרט התחיל ב־{h}:00 ונמשך {d} שעות. על איזה מספר בשעון יצביע המחוג הקצר בסוף?",
+      "vars": { "h": [2, 8], "d": [2, 3] },
+      "answer": "h+d",
+      "wrong": ["h+d-1", "d"],
+      "then": "hour+d",
+      "figure": { "type": "clock", "hour": "h" }
+    },
+    {
+      "id": "g2-time-hours-05",
+      "level": 2,
+      "text": "הסרט נגמר ב־{e}:00 ונמשך {d} שעות. מתי התחיל?",
+      "vars": { "h": [1, 8], "d": [2, 3] },
+      "let": { "e": "h+d" },
+      "answer": "{h}:00",
+      "wrong": ["{e+d}:00", "{h+1}:00"],
+      "then": "{a_hour}:00",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "e" }] }
+    },
+    {
+      "id": "g2-time-hours-06",
+      "level": 2,
+      "text": "על הישר: כל קפיצה היא שעה. כמה שעות נמשך המשחק?",
+      "vars": { "h": [8, 11], "d": [2, 4] },
+      "answer": "d",
+      "wrong": ["d+1", "h"],
+      "unit": "שעות",
+      "then": "jumps",
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+    },
+    {
+      "id": "g2-time-hours-07",
+      "level": 2,
+      "text": "הלימודים מ־8:00 עד {e}:00. כמה שעות לומדים?",
+      "vars": { "d": [3, 7] },
+      "let": { "e": "8+d" },
+      "answer": "d",
+      "wrong": ["e", "d+1"],
+      "unit": "שעות",
+      "then": "b_hour-a_hour",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": 8, "digital": 1 }, { "type": "clock", "hour": "e", "digital": 1 }] }
+    },
+    {
+      "id": "g2-time-hours-08",
+      "level": 2,
+      "text": "דנה ישנה מהשעה שבשעון הראשון עד השעה שבשני. כמה שעות?",
+      "vars": { "h": [1, 4], "d": [5, 8] },
+      "where": ["h+d<=12"],
+      "answer": "d",
+      "wrong": ["h+d", "d-1"],
+      "unit": "שעות",
+      "then": "b_hour-a_hour",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h+d" }] }
+    },
+    {
+      "id": "g2-time-hours-09",
+      "level": 3,
+      "text": "האוטובוס יצא ב־{h}:00 ונסע {d} שעות. באיזו שעה הגיע, לפי הישר?",
+      "vars": { "h": [6, 10], "d": [2, 5] },
+      "answer": "{h+d}:00",
+      "wrong": ["{h+d+1}:00", "{h}:00"],
+      "then": "{land}:00",
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+    },
+    {
+      "id": "g2-time-hours-10",
+      "level": 3,
+      "text": "כמה שעות נמשכה המסיבה לפי השעונים?",
+      "vars": { "h": [3, 7], "d": [2, 4] },
+      "where": ["h+d<=12", "d-1!=1"],
+      "answer": "d",
+      "wrong": ["d+1", "d-1"],
+      "unit": "שעות",
+      "then": "b_hour-a_hour",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h+d" }] }
+    },
+    {
+      "id": "g2-time-hours-11",
+      "level": 3,
+      "text": "החנות פתוחה מהשעה בשעון הראשון עד השעה בשני. כמה שעות?",
+      "vars": { "h": [8, 10], "d": [6, 8] },
+      "where": ["h+d<=20"],
+      "answer": "d",
+      "wrong": ["h+d", "d-2"],
+      "unit": "שעות",
+      "then": "b_hour-a_hour",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h", "digital": 1 }, { "type": "clock", "hour": "h+d", "digital": 1 }] }
+    },
+    {
+      "id": "g2-time-hours-12",
+      "level": 3,
+      "text": "כמה שעות יש על הישר מ־{h}:00 עד {e}:00, ועוד שעה?",
+      "vars": { "h": [7, 10], "d": [2, 4] },
+      "let": { "e": "h+d" },
+      "answer": "d+1",
+      "wrong": ["d", "e"],
+      "unit": "שעות",
+      "then": "jumps+1",
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+    }
+  ]
+}

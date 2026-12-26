@@ -1419,7 +1419,7 @@ SKILLS['g2-vol-between'] = (b, q, v, bad) => {
   if (/חסרות/.test(t)) return expect(b, val(named[0]) - n[0], bad)
   if (/יותר|פחות/.test(t)) return expect(b, Math.abs(val(named[0]) - val(named[1])), bad)
   if (named.length === 2) return expect(b, val(named[0]) + val(named[1]), bad)
-  expect(b, val(named.find(x => !t.startsWith(`כל ציור`)) ?? named[0]), bad)
+  expect(b, val(named[0]), bad)
 }
 SKILLS['g2-cubes-build'] = (b, q, v, bad) => {
   const f = b.figure, t = b.text, n = numbers(t)
@@ -1452,4 +1452,73 @@ SKILLS['g2-cubes-box'] = (b, q, v, bad) => {
   if (/חסרות/.test(t)) return expect(b, n[0] - all, bad)
   if (/בכל שכבה \d+/.test(t)) { need(n[0] === layer, bad, 'מספר הקוביות בשכבה לא כמו בציור'); return expect(b, all, bad) }
   expect(b, all, bad)
+}
+
+/* ---- זמן: שעון (מחוגים או דיגיטלי), שני שעונים בשורה, וישר של שעות ---- */
+const clockT = f => f.hour + (f.min ?? 0) / 60
+const SHIFT = [[/שעתיים וחצי/, 2.5], [/שעה וחצי/, 1.5], [/חצי שעה/, 0.5], [/שעתיים/, 2], [/(\d+) שעות/, null], [/שעה/, 1]]
+const shiftOf = t => { const m = t.match(/(בעוד|לפני|ונמשך|ונמשכה|ונסע|והגיע אחרי) (.*?)[,.?]/); if (!m) return 0; const s = SHIFT.find(([re]) => re.test(m[2])); const x = s[1] ?? +m[2].match(/(\d+) שעות/)[1]; return m[1] === 'לפני' ? -x : x }
+const at = (x, h24) => { let h = Math.floor(x + 1e-9), mm = Math.round((x - h) * 60); if (!h24) h = (h + 11) % 12 + 1; return `${h}:${String(mm).padStart(2, '0')}` }
+const lasts = x => x === 0.5 ? 'חצי שעה' : x % 1 ? `${Math.floor(x)} וחצי שעות` : x === 1 ? 'שעה שלמה' : `${x} שעות`
+const HOURW = { אחת: 1, שתיים: 2, שלוש: 3, ארבע: 4, חמש: 5, שש: 6, שבע: 7, שמונה: 8, תשע: 9 }
+const sameTime = (c, x, h24) => c.type === 'clock' && (h24 || c.digital ? c.hour : c.hour % 12) === (h24 || c.digital ? Math.floor(x) : Math.floor(x) % 12) && (c.min ?? 0) === Math.round((x % 1) * 60)
+SKILLS['g2-clock-hour'] = SKILLS['g2-clock-half'] = SKILLS['g2-digital-hour'] = SKILLS['g2-digital-half'] = SKILLS['g2-clock-24'] = SKILLS['g2-time-hours'] = SKILLS['g2-time-half'] = SKILLS['g2-time-noon'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text, n = numbers(t), times = [...t.matchAll(/(\d+):(\d\d)/g)].map(m => +m[1] + +m[2] / 60)
+  const isTime = b.choices.every(c => /^\d+:\d\d$/.test(c))
+  if (b.choices.every(isFig)) {
+    let x = times[0], h24 = false
+    if (/חצי שעה אחרי/.test(t)) x += 0.5
+    if (/שעה אחת אחרי/.test(t)) x += 1
+    const w = Object.keys(HOURW).find(k => t.includes(`${k} בערב`)); if (w) { x = HOURW[w] + 12; h24 = true }
+    if (/(\d+) בערב/.test(t)) { x = n[0] + 12; h24 = true }
+    if (f?.type === 'clock' || (x === undefined && f)) { x = clockT(f); return only(b, c => sameTime(c, x, false) && (c.digital ?? 0) !== (f.digital ?? 0), bad) }
+    if (/איזה שעון מחוגים/.test(t)) return only(b, c => sameTime(c, x, false) && !c.digital, bad)
+    if (/דיגיטלי/.test(t)) h24 = true
+    return only(b, c => sameTime(c, x, h24 && c.digital), bad)
+  }
+  if (f?.type === 'clock') {
+    const x = clockT(f) + shiftOf(t)
+    if (b.choices.every(c => /^ל־/.test(c))) return expect(b, f.min ? 'ל־6' : 'ל־12', bad)
+    if (b.choices.every(c => /^בין/.test(c))) return expect(b, `בין ${f.hour} ל־${f.hour + 1}`, bad)
+    if (b.choices.includes('אחר הצוהריים')) return expect(b, f.hour > 12 ? 'אחר הצוהריים' : 'בבוקר', bad)
+    if (isTime) {
+      if (/שלוש אחר הצוהריים/.test(t)) return expect(b, at(15, true), bad)
+      if (/אחר הצוהריים\. מה יראה השעון הדיגיטלי/.test(t)) return expect(b, at(x + 12, true), bad)
+      const h24 = !!f.digital && !/שעון מחוגים|של 12 שעות/.test(t) || /שעון דיגיטלי/.test(t) && !!f.digital
+      return expect(b, at(x, h24), bad)
+    }
+    if (/דקות יש בחצי שעה/.test(t)) return expect(b, 30, bad)
+    if (/דקות יש בשעה שלמה/.test(t)) return expect(b, 60, bad)
+    if (/דקות חסרות/.test(t)) return expect(b, 60 - (f.min ?? 0), bad)
+    if (/כמה דקות עברו מ־/.test(t)) return expect(b, Math.round((clockT(f) - times[0]) * 60), bad)
+    if (/המחוג הארוך/.test(t)) return expect(b, f.min ? f.min / 5 : 12, bad)
+    if (/יצביע המחוג הקצר בסוף/.test(t)) return expect(b, (x + 11) % 12 + 1, bad)
+    if (/מהשעה \d+:00 ועד/.test(t)) return expect(b, f.hour - times[0], bad)
+    if (/עד שהמחוג הקצר יגיע/.test(t)) return expect(b, n[0] - f.hour, bad)
+    if (/מ־12:00/.test(t)) return expect(b, f.hour > 12 ? f.hour - 12 : f.hour, bad)
+    if (/מ־12:00 בצוהריים/.test(t)) return expect(b, f.hour - 12, bad)
+    return expect(b, f.hour, bad)
+  }
+  if (f?.type === 'row') {
+    const [x, y] = f.of.map(clockT), d = y - x
+    if (/אותה שעה/.test(t)) { need(x % 12 === y % 12, bad, 'השעונים לא מראים אותה שעה'); return expect(b, at(y, true), bad) }
+    if (/מתי (הוא )?נגמר|מתי התחיל|באיזו שעה הגיע|מתי הגיע|מתי נגמרה/.test(t)) {
+      const s = /מתי התחיל/.test(t) ? -shiftOf(t.replace(/ונמשך/, 'ונמשך')) : shiftOf(t), base = /נגמר ב־/.test(t) ? times[0] : times[0] ?? x, r = /מתי התחיל/.test(t) ? times[0] - n[2] : base + s
+      need(Math.abs((r % 12) - (/מתי התחיל/.test(t) ? x : y) % 12) < 1e-9, bad, 'השעון לא מתאים לטקסט'); return expect(b, at(r, false), bad)
+    }
+    if (/כמה דקות/.test(t)) return expect(b, Math.round(d * 60), bad)
+    if (b.choices.every(c => typeof c === 'number')) return expect(b, d, bad)
+    return expect(b, lasts(d), bad)
+  }
+  if (f?.type === 'line' && f.time && f.jumps) {
+    const [s, size, k] = f.jumps, land = s + size * k
+    if (/לפני 12:00/.test(t)) return expect(b, 12 - s, bad)
+    if (/אחרי 12:00/.test(t)) return expect(b, land - 12, bad)
+    if (/ועוד שעה/.test(t)) return expect(b, size * k + 1, bad)
+    if (isTime) return expect(b, at(land, !/אחר הצוהריים|12 שעות/.test(t)), bad)
+    if (b.choices.every(c => typeof c === 'number')) return expect(b, size * k, bad)
+    return expect(b, lasts(size * k), bad)
+  }
+  if (/כמה שעות יש ביממה/.test(t)) return expect(b, 24, bad)
+  bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
 }

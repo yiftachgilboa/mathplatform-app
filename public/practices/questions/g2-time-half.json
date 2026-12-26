@@ -1,0 +1,136 @@
+{
+  "topic": "g2-time-half",
+  "questions": [
+    {
+      "id": "g2-time-half-01",
+      "level": 1,
+      "text": "השיעור התחיל ונגמר לפי השעונים. כמה זמן נמשך?",
+      "vars": { "h": [1, 8], "n": [3, 4] },
+      "where": ["h!=6", "h+n!=6", "h+n<=12"],
+      "answer": "{n} וחצי שעות",
+      "wrong": ["{n} שעות", "{n+1} שעות"],
+      "then": "{b_hour-a_hour} וחצי שעות",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h+n", "min": 30 }] }
+    },
+    {
+      "id": "g2-time-half-02",
+      "level": 1,
+      "text": "מ־{h}:00 עד {h+n}:30. כמה זמן עובר?",
+      "vars": { "h": [7, 10], "n": [3, 4] },
+      "answer": "{n} וחצי שעות",
+      "wrong": ["{n} שעות", "{n+1} וחצי שעות"],
+      "then": "{b_hour-a_hour} וחצי שעות",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h", "digital": 1 }, { "type": "clock", "hour": "h+n", "min": 30, "digital": 1 }] }
+    },
+    {
+      "id": "g2-time-half-03",
+      "level": 1,
+      "text": "החוג מתחיל ב־{h}:00 ונמשך חצי שעה. מתי הוא נגמר?",
+      "vars": { "h": [1, 11] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h}:30",
+      "wrong": ["{h+1}:00", "{h}:50"],
+      "then": "{a_hour}:30",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h", "min": 30 }] }
+    },
+    {
+      "id": "g2-time-half-04",
+      "level": 1,
+      "text": "כל קפיצה על הישר היא חצי שעה. כמה זמן עבר?",
+      "vars": { "h": [6, 8], "n": [7, 9] },
+      "where": ["n!=8"],
+      "answer": "{(n-1)/2} וחצי שעות",
+      "wrong": ["{n} שעות", "{(n+1)/2} שעות"],
+      "then": "{(jumps-1)/2} וחצי שעות",
+      "figure": { "type": "line", "from": "h", "to": "h+5", "step": 0.5, "time": 24, "labels": ["h", "h+5"], "jumps": ["h", 0.5, "n"] }
+    },
+    {
+      "id": "g2-time-half-05",
+      "level": 2,
+      "text": "המשחק התחיל ב־{h}:30 ונגמר ב־{h+n}:00. כמה זמן נמשך?",
+      "vars": { "h": [1, 7], "n": [4, 5] },
+      "where": ["h!=6", "h!=5", "h+n<=12"],
+      "answer": "{n-1} וחצי שעות",
+      "wrong": ["{n} שעות", "{n} וחצי שעות"],
+      "then": "{b_hour-a_hour-1} וחצי שעות",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h", "min": 30 }, { "type": "clock", "hour": "h+n" }] }
+    },
+    {
+      "id": "g2-time-half-06",
+      "level": 2,
+      "text": "כמה זמן נמשך הטיול לפי השעונים הדיגיטליים?",
+      "vars": { "h": [8, 11], "n": [3, 5] },
+      "answer": "{n} וחצי שעות",
+      "wrong": ["{n} שעות", "{n+1} שעות"],
+      "then": "{b_hour-a_hour} וחצי שעות",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h", "digital": 1 }, { "type": "clock", "hour": "h+n", "min": 30, "digital": 1 }] }
+    },
+    {
+      "id": "g2-time-half-07",
+      "level": 2,
+      "text": "הארוחה התחילה ב־{h}:30 ונמשכה שעה וחצי. מתי נגמרה?",
+      "vars": { "h": [1, 9] },
+      "where": ["h!=5", "h!=6", "h!=4"],
+      "answer": "{h+2}:00",
+      "wrong": ["{h+1}:30", "{h+1}:00"],
+      "then": "{a_hour+2}:00",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h", "min": 30 }, { "type": "clock", "hour": "h+2" }] }
+    },
+    {
+      "id": "g2-time-half-08",
+      "level": 2,
+      "text": "כמה דקות עברו בין השעונים?",
+      "vars": { "h": [1, 8] },
+      "where": ["h!=5", "h!=6"],
+      "answer": "30",
+      "wrong": ["60", "50"],
+      "then": "(b_hour-a_hour)*60+b_min-a_min",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h", "min": 30 }] }
+    },
+    {
+      "id": "g2-time-half-09",
+      "level": 3,
+      "text": "הסדנה מ־{h}:30 עד {h+n}:30. כמה שעות?",
+      "vars": { "h": [8, 10], "n": [2, 4] },
+      "answer": "n",
+      "wrong": ["n+1", "n-1"],
+      "unit": "שעות",
+      "then": "b_hour-a_hour",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h", "min": 30, "digital": 1 }, { "type": "clock", "hour": "h+n", "min": 30, "digital": 1 }] },
+      "where": ["n-1!=1"]
+    },
+    {
+      "id": "g2-time-half-10",
+      "level": 3,
+      "text": "גל יצא ב־{h}:00 והגיע אחרי שעתיים וחצי. מתי הגיע?",
+      "vars": { "h": [1, 8] },
+      "where": ["h!=4", "h!=3"],
+      "answer": "{h+2}:30",
+      "wrong": ["{h+2}:00", "{h+3}:00"],
+      "then": "{a_hour+2}:30",
+      "figure": { "type": "row", "names": ["יציאה", "הגעה"], "of": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h+2", "min": 30 }] }
+    },
+    {
+      "id": "g2-time-half-11",
+      "level": 3,
+      "text": "על הישר כל שנתה היא חצי שעה. מתי נוחתת הקפיצה האחרונה?",
+      "vars": { "h": [6, 8], "n": [7, 9] },
+      "where": ["n!=8"],
+      "answer": "{h+(n-1)/2}:30",
+      "wrong": ["{h+(n+1)/2}:00", "{h+n}:00"],
+      "then": "{land-1/2}:30",
+      "figure": { "type": "line", "from": "h", "to": "h+5", "step": 0.5, "time": 24, "labels": ["h", "h+5"], "jumps": ["h", 0.5, "n"] }
+    },
+    {
+      "id": "g2-time-half-12",
+      "level": 3,
+      "text": "ההרצאה התחילה ונגמרה לפי השעונים. כמה דקות היא נמשכה?",
+      "vars": { "h": [1, 7] },
+      "where": ["h!=5", "h!=6"],
+      "answer": "90",
+      "wrong": ["30", "60"],
+      "then": "(b_hour-a_hour)*60+b_min-a_min",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h+1", "min": 30 }] }
+    }
+  ]
+}
