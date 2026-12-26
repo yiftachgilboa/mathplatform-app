@@ -1,0 +1,133 @@
+{
+  "topic": "g2-div-fit",
+  "questions": [
+    {
+      "id": "g2-div-fit-01",
+      "level": 1,
+      "text": "שמים את העוגיות שבציור בשקיות, {t} בכל שקית. כמה שקיות צריך?",
+      "vars": { "t": { "in": [2, 4, 5] }, "n": [2, 6] },
+      "let": { "p": "n*t" },
+      "where": ["p<=25", "n-1!=1"],
+      "answer": "n",
+      "wrong": ["n+1", "n-1"],
+      "then": "count/t",
+      "figure": { "type": "items", "count": "p", "item": "cookie" }
+    },
+    {
+      "id": "g2-div-fit-02",
+      "level": 1,
+      "text": "סידרו את הפרחים באגרטלים, אותו מספר בכל אגרטל. כמה אגרטלים יש?",
+      "vars": { "n": [2, 5], "t": { "in": [2, 4, 5] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t"],
+      "answer": "n",
+      "wrong": ["t", "p"],
+      "then": "groups",
+      "figure": { "type": "groups", "groups": "n", "each": "t", "item": "flower" }
+    },
+    {
+      "id": "g2-div-fit-03",
+      "level": 1,
+      "text": "{p} ילדים מתחלקים לקבוצות של {t}. כמה קבוצות יהיו?",
+      "vars": { "t": { "in": [2, 4, 5, 10] }, "n": [2, 9] },
+      "let": { "p": "n*t" },
+      "where": ["t<n-1"],
+      "answer": "n",
+      "wrong": ["n-1", "t"]
+    },
+    {
+      "id": "g2-div-fit-04",
+      "level": 1,
+      "text": "כמה פעמים נכנס {t} ב־{p}?",
+      "vars": { "t": { "in": [2, 4, 5, 10] }, "n": [2, 9] },
+      "let": { "p": "n*t" },
+      "where": ["p-t!=n", "p-t!=n-1", "n-1!=1"],
+      "answer": "n",
+      "wrong": ["n-1", "p-t"]
+    },
+    {
+      "id": "g2-div-fit-05",
+      "level": 2,
+      "text": "את הדגים שבציור שמים באקווריומים, {t} דגים בכל אקווריום. כמה אקווריומים צריך?",
+      "vars": { "t": { "in": [2, 4, 5] }, "n": [2, 6] },
+      "let": { "p": "n*t" },
+      "where": ["p<=25", "t!=n", "t!=n+1"],
+      "answer": "n",
+      "wrong": ["t", "n+1"],
+      "then": "count/t",
+      "figure": { "type": "items", "count": "p", "item": "fish" }
+    },
+    {
+      "id": "g2-div-fit-06",
+      "level": 2,
+      "text": "כמה קבוצות של כוכבים יצאו מהחלוקה?",
+      "vars": { "n": [2, 6], "t": { "in": [2, 4, 5] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "p!=n+1"],
+      "answer": "n",
+      "wrong": ["p", "n+1"],
+      "then": "groups",
+      "figure": { "type": "groups", "groups": "n", "each": "t", "item": "star" }
+    },
+    {
+      "id": "g2-div-fit-07",
+      "level": 2,
+      "text": "יש {p} שקלים. כל כדור עולה {t} שקלים. כמה כדורים אפשר לקנות?",
+      "vars": { "t": { "in": [2, 4, 5, 10] }, "n": [2, 9] },
+      "let": { "p": "n*t" },
+      "where": ["p-t!=n", "p-t!=n+1"],
+      "answer": "n",
+      "wrong": ["n+1", "p-t"]
+    },
+    {
+      "id": "g2-div-fit-08",
+      "level": 2,
+      "text": "איזה תרגיל מתאים ל־{p} עוגיות, {t} בכל שקית?",
+      "vars": { "t": { "in": [2, 4, 5] }, "n": [2, 8] },
+      "let": { "p": "n*t" },
+      "answer": "{p} : {t}",
+      "wrong": ["{p} − {t}", "{p} × {t}"]
+    },
+    {
+      "id": "g2-div-fit-09",
+      "level": 3,
+      "text": "יש {q} תפוחים. אוכלים {k}, ואת השאר שמים בשקיות של {t}. כמה שקיות צריך?",
+      "vars": { "t": { "in": [2, 4, 5] }, "n": [2, 8], "k": [2, 4] },
+      "let": { "p": "n*t", "q": "p+k" },
+      "answer": "n",
+      "wrong": ["n+1", "p"]
+    },
+    {
+      "id": "g2-div-fit-10",
+      "level": 3,
+      "text": "כמה קבוצות של דגים יהיו אם יוסיפו עוד קבוצה שווה?",
+      "vars": { "n": [2, 5], "t": { "in": [2, 4, 5] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t"],
+      "answer": "n+1",
+      "wrong": ["n", "n+t"],
+      "then": "groups+1",
+      "figure": { "type": "groups", "groups": "n", "each": "t", "item": "fish" }
+    },
+    {
+      "id": "g2-div-fit-11",
+      "level": 3,
+      "text": "בגן {p} ילדים. ליד כל שולחן יושבים {t}. כמה שולחנות צריך?",
+      "vars": { "t": { "in": [2, 4, 5, 10] }, "n": [2, 9] },
+      "let": { "p": "n*t" },
+      "where": ["t<n-1"],
+      "answer": "n",
+      "wrong": ["n-1", "t"]
+    },
+    {
+      "id": "g2-div-fit-12",
+      "level": 3,
+      "text": "{p} ילדים עלו לסירות, {t} בכל סירה. כמה סירות יצאו לשוט?",
+      "vars": { "t": { "in": [2, 4, 5, 10] }, "n": [2, 9] },
+      "let": { "p": "n*t" },
+      "where": ["t<n-1"],
+      "answer": "n",
+      "wrong": ["n-1", "t"]
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "topic": "g2-div-share",
+  "questions": [
+    {
+      "id": "g2-div-share-01",
+      "level": 1,
+      "text": "מחלקים את העוגיות שבציור ל־{n} ילדים שווה בשווה. כמה עוגיות יקבל כל ילד?",
+      "vars": { "n": { "in": [2, 4, 5] }, "t": [2, 5] },
+      "let": { "p": "n*t" },
+      "answer": "t",
+      "wrong": ["t+1", "t-1"],
+      "then": "count/n",
+      "figure": { "type": "items", "count": "p", "item": "cookie" },
+      "where": ["t-1!=1"]
+    },
+    {
+      "id": "g2-div-share-02",
+      "level": 1,
+      "text": "חילקו את הפרחים ל־{n} אגרטלים שווה בשווה. כמה פרחים יש בכל אגרטל?",
+      "vars": { "n": [2, 5], "t": { "in": [2, 4, 5] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t"],
+      "answer": "t",
+      "wrong": ["n", "p"],
+      "then": "each",
+      "figure": { "type": "groups", "groups": "n", "each": "t", "item": "flower" }
+    },
+    {
+      "id": "g2-div-share-03",
+      "level": 1,
+      "text": "{p} מדבקות מחלקים שווה בשווה ל־{n} ילדים. כמה מדבקות יקבל כל ילד?",
+      "vars": { "n": { "in": [2, 4, 5] }, "t": [2, 8] },
+      "let": { "p": "n*t" },
+      "where": ["n<t-1"],
+      "answer": "t",
+      "wrong": ["t-1", "n"]
+    },
+    {
+      "id": "g2-div-share-04",
+      "level": 1,
+      "text": "פתרו את תרגיל החילוק.",
+      "vars": { "n": { "in": [2, 4, 5, 10] }, "t": [2, 9] },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "n!=t+1"],
+      "answer": "t",
+      "wrong": ["t+1", "n"],
+      "figure": { "type": "math", "text": "{p} : {n} = ?" }
+    },
+    {
+      "id": "g2-div-share-05",
+      "level": 2,
+      "text": "{n} ילדים מקבלים את הדגים שבציור, כל ילד אותו מספר. כמה דגים יקבל כל ילד?",
+      "vars": { "n": { "in": [2, 4, 5] }, "t": [2, 8] },
+      "let": { "p": "n*t" },
+      "where": ["n<t-1"],
+      "answer": "t",
+      "wrong": ["t-1", "n"],
+      "then": "count/n",
+      "figure": { "type": "items", "count": "p", "item": "fish" }
+    },
+    {
+      "id": "g2-div-share-06",
+      "level": 2,
+      "text": "אחרי החלוקה כל ילד קיבל קבוצה של עוגיות. כמה עוגיות קיבל כל ילד?",
+      "vars": { "n": [2, 5], "t": { "in": [2, 4, 5] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "n!=t+1"],
+      "answer": "t",
+      "wrong": ["n", "t+1"],
+      "then": "each",
+      "figure": { "type": "groups", "groups": "n", "each": "t", "item": "cookie" }
+    },
+    {
+      "id": "g2-div-share-07",
+      "level": 2,
+      "text": "{p} תפוחים מחלקים ל־{n} סלים שווים. כמה תפוחים יש בכל סל?",
+      "vars": { "n": [2, 6], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["p-n!=t-1", "p-n!=t", "t-1!=1"],
+      "answer": "t",
+      "wrong": ["t-1", "p-n"]
+    },
+    {
+      "id": "g2-div-share-08",
+      "level": 2,
+      "text": "איזה תרגיל מתאים לחלוקה של {p} עוגיות ל־{n} ילדים?",
+      "vars": { "n": { "in": [2, 4, 5] }, "t": [2, 8] },
+      "let": { "p": "n*t" },
+      "answer": "{p} : {n}",
+      "wrong": ["{p} − {n}", "{p} + {n}"]
+    },
+    {
+      "id": "g2-div-share-09",
+      "level": 3,
+      "text": "בקופסה {a} עוגיות ובשקית {b}. מחלקים את כולן ל־{n} ילדים שווה בשווה. כמה יקבל כל ילד?",
+      "vars": { "n": { "in": [2, 4, 5] }, "t": [2, 8], "a": [2, 30] },
+      "let": { "p": "n*t", "b": "p-a" },
+      "where": ["b>=2", "a!=b", "p-n!=t+1", "p-n!=t"],
+      "answer": "t",
+      "wrong": ["t+1", "p-n"]
+    },
+    {
+      "id": "g2-div-share-10",
+      "level": 3,
+      "text": "חילקו את התפוחים לילדים. אחד הילדים אכל {k} מהתפוחים שלו. כמה נשארו לו?",
+      "vars": { "n": [2, 5], "t": { "in": [4, 5] }, "k": [2, 3] },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "t-k!=1"],
+      "answer": "t-k",
+      "wrong": ["t", "p-k"],
+      "then": "each-k",
+      "figure": { "type": "groups", "groups": "n", "each": "t", "item": "apple" }
+    },
+    {
+      "id": "g2-div-share-11",
+      "level": 3,
+      "text": "{p} ילדים מתחלקים ל־{n} קבוצות שוות. כמה ילדים יש בכל קבוצה?",
+      "vars": { "n": { "in": [2, 4, 5, 10] }, "t": [2, 9] },
+      "let": { "p": "n*t" },
+      "where": ["n<t-1"],
+      "answer": "t",
+      "wrong": ["t-1", "n"]
+    },
+    {
+      "id": "g2-div-share-12",
+      "level": 3,
+      "text": "יש {q} עוגיות. {k} שמים בצד, ואת השאר מחלקים ל־{n} ילדים. כמה יקבל כל ילד?",
+      "vars": { "n": { "in": [2, 4, 5] }, "t": [2, 8], "k": [2, 6] },
+      "let": { "p": "n*t", "q": "p+k" },
+      "answer": "t",
+      "wrong": ["t+1", "p"]
+    }
+  ]
+}

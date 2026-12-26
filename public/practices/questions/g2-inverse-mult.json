@@ -1,0 +1,134 @@
+{
+  "topic": "g2-inverse-mult",
+  "questions": [
+    {
+      "id": "g2-inverse-mult-01",
+      "level": 1,
+      "text": "איזה תרגיל חילוק בודק את {n} × {t} = {p}?",
+      "vars": { "n": [2, 9], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t"],
+      "answer": "{p} : {t} = {n}",
+      "wrong": ["{p} : {t} = {n+1}", "{p} : {n} = {t+1}"]
+    },
+    {
+      "id": "g2-inverse-mult-02",
+      "level": 1,
+      "text": "לפי תרגיל הכפל, כמה יוצא בחילוק?",
+      "vars": { "n": [2, 9], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["p-t!=n", "p-t!=n+1"],
+      "answer": "n",
+      "wrong": ["p-t", "n+1"],
+      "figure": { "type": "math", "lines": ["{n} × {t} = {p}", "{p} : {t} = ?"] }
+    },
+    {
+      "id": "g2-inverse-mult-03",
+      "level": 1,
+      "text": "איזה מספר חסר בתרגיל החילוק שמתחת לכפל?",
+      "vars": { "n": [2, 9], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t"],
+      "answer": "n",
+      "wrong": ["t", "p"],
+      "figure": { "type": "math", "lines": ["{n} × {t} = {p}", "{p} : ? = {t}"] }
+    },
+    {
+      "id": "g2-inverse-mult-04",
+      "level": 1,
+      "text": "בציור {p} כוכבים ב־{n} שורות. כמה כוכבים יש בכל שורה?",
+      "vars": { "n": [2, 5], "t": { "in": [2, 4, 5] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "t+1!=n"],
+      "answer": "t",
+      "wrong": ["n", "t+1"],
+      "then": "cols",
+      "figure": { "type": "array", "rows": "n", "cols": "t", "item": "star" }
+    },
+    {
+      "id": "g2-inverse-mult-05",
+      "level": 2,
+      "text": "איזה תרגיל כפל בודק את {p} : {t} = {n}?",
+      "vars": { "n": [2, 9], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t"],
+      "answer": "{n} × {t} = {p}",
+      "wrong": ["{n} × {t} = {p+t}", "{n} + {t} = {p}"]
+    },
+    {
+      "id": "g2-inverse-mult-06",
+      "level": 2,
+      "text": "לפי החילוק, איזה מספר חסר בכפל?",
+      "vars": { "n": [2, 9], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["p-t!=n+1", "p-t!=n"],
+      "answer": "n",
+      "wrong": ["n+1", "p-t"],
+      "figure": { "type": "math", "lines": ["{p} : {t} = {n}", "? × {t} = {p}"] }
+    },
+    {
+      "id": "g2-inverse-mult-07",
+      "level": 2,
+      "text": "איזה תרגיל חילוק מתאים לעיגולים?",
+      "vars": { "n": [2, 5], "t": { "in": [2, 4, 5] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t"],
+      "answer": "{p} : {t} = {n}",
+      "wrong": ["{p} : {t} = {n+1}", "{p} : {n} = {t+1}"],
+      "then": "rows==n",
+      "figure": { "type": "array", "rows": "n", "cols": "t", "item": "circle" }
+    },
+    {
+      "id": "g2-inverse-mult-08",
+      "level": 2,
+      "text": "גל פתרה {p} : {t} = {n}. כמה יוצא כשבודקים בכפל {n} × {t}?",
+      "vars": { "n": [2, 9], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["n+t<p-t"],
+      "answer": "p",
+      "wrong": ["p-t", "n+t"]
+    },
+    {
+      "id": "g2-inverse-mult-09",
+      "level": 3,
+      "text": "דן כתב {p} : {t} = {w}. כדי לבדוק, הוא כפל {w} × {t}. כמה יצא לו?",
+      "vars": { "n": [2, 8], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t", "w": "n+1" },
+      "where": ["w+t<p"],
+      "answer": "w*t",
+      "wrong": ["p", "w+t"]
+    },
+    {
+      "id": "g2-inverse-mult-10",
+      "level": 3,
+      "text": "{p} : {t} = {n}, כי {n} × {t} = ?",
+      "vars": { "n": [2, 9], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "answer": "p",
+      "wrong": ["p+t", "p-t"]
+    },
+    {
+      "id": "g2-inverse-mult-11",
+      "level": 3,
+      "text": "איזה מספר חסר בשני התרגילים?",
+      "vars": { "n": [2, 9], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "p-t!=n", "p-t!=t"],
+      "answer": "n",
+      "wrong": ["t", "p-t"],
+      "figure": { "type": "math", "lines": ["? × {t} = {p}", "{p} : {t} = ?"] }
+    },
+    {
+      "id": "g2-inverse-mult-12",
+      "level": 3,
+      "text": "בציור {n} שורות של ריבועים. איזה תרגיל חילוק נותן את מספר הריבועים בשורה?",
+      "vars": { "n": [2, 5], "t": { "in": [2, 4, 5] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t"],
+      "answer": "{p} : {n} = {t}",
+      "wrong": ["{p} : {n} = {t+1}", "{p} : {t} = {n+1}"],
+      "then": "rows==n",
+      "figure": { "type": "array", "rows": "n", "cols": "t", "item": "square" }
+    }
+  ]
+}

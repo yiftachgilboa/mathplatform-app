@@ -867,3 +867,93 @@ const tableRule = T => (b, q, v, bad) => {
   bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
 }
 for (const T of TABLES) SKILLS[`g2-table${T}`] = tableRule(T)
+
+/* ---- חילוק: המחלק או המנה בלוחות 2, 4, 5 ו־10, ותמיד בלי שארית ---- */
+const divide = (p, d, bad) => { need(d > 0 && p % d === 0, bad, `${p} לא מתחלק ב־${d}`); inTables(d, p / d, bad); return p / d }
+const divRow = r => { const m = r.match(/(\d+) : (\d+)/); return m ? [+m[1], +m[2]] : null }
+/* תרגילים בשורות: כל תרגיל נכון, ורק תשובה אחת משלימה את התרגילים הפתוחים */
+const solveRows = (b, bad, form) => {
+  const rows = mathRows(b), m = form?.(rows)
+  if (m) bad(`${m}: ${rows.join(' | ')}`)
+  for (const r of rows) {
+    if (!r.includes('?') && !truth(r)) bad(`התרגיל הכתוב לא נכון: ${r}`)
+    const d = divRow(r.replaceAll('?', '0')), x = r.match(/(\d+) × (\d+)/)
+    if (d && !r.includes('?')) divide(d[0], d[1], bad)
+    if (x) inTables(+x[1], +x[2], bad)
+  }
+  const open = rows.filter(r => r.includes('?'))
+  if (!open.length) return bad('אין מה לפתור בתרגיל')
+  only(b, c => typeof c === 'number' && open.every(r => truth(r.replaceAll('?', c))), bad)
+}
+/* share: כמה בכל קבוצה (בקבוצות: each). fit: כמה קבוצות (בקבוצות: groups) */
+const divStory = (mode, table = []) => (b, q, v, bad) => {
+  const t = b.text, f = b.figure, n = numbers(t), hit = table.find(([re]) => re.test(t))
+  if (hit) return hit[1](b, n, bad)
+  if (f?.type === 'math') return solveRows(b, bad, rows => rows.some(r => r.includes(':')) ? null : 'אין תרגיל חילוק')
+  if (f?.type === 'items') { need(n.length === 1, bad, 'צריך מספר אחד בטקסט'); return expect(b, divide(f.count, n[0], bad), bad) }
+  if (f?.type === 'groups') {
+    const G = groupsOf(f); need(G.same, bad, 'הקבוצות לא שוות'); inTables(G.g, G.e, bad)
+    if (n.length) need(n[0] === (mode === 'share' ? G.g : G.e), bad, 'הטקסט והציור לא מתאימים')
+    return expect(b, mode === 'share' ? G.e : G.g, bad)
+  }
+  if (f) return bad('השרטוט לא של התחנה')
+  if (/איזה תרגיל מתאים/.test(t)) return only(b, c => c === `${n[0]} : ${n[1]}`, bad)
+  need(n.length === 2, bad, `הכלל לא יודע לפתור את השאלה: ${t}`)
+  expect(b, divide(n[0], n[1], bad), bad)
+}
+SKILLS['g2-div-share'] = divStory('share', [
+  [/בקופסה \d+ עוגיות ובשקית/, (b, [a, c, d], bad) => expect(b, divide(a + c, d, bad), bad)],
+  [/שמים בצד/, (b, [q, k, d], bad) => expect(b, divide(q - k, d, bad), bad)],
+  [/אכל \d+/, (b, [k], bad) => { const G = groupsOf(b.figure); need(G.same && b.figure.type === 'groups', bad, 'צריך קבוצות שוות'); expect(b, G.e - k, bad) }],
+])
+SKILLS['g2-div-fit'] = divStory('fit', [
+  [/אוכלים \d+/, (b, [q, k, d], bad) => expect(b, divide(q - k, d, bad), bad)],
+  [/נכנס/, (b, [d, p], bad) => expect(b, divide(p, d, bad), bad)],
+  [/יוסיפו עוד קבוצה/, (b, _n, bad) => { const G = groupsOf(b.figure); need(G.same, bad, 'הקבוצות לא שוות'); expect(b, G.g + 1, bad) }],
+])
+const divTable = T => (b, q, v, bad) => {
+  const t = b.text, f = b.figure, n = numbers(t), isT = d => need(d === T, bad, `זה לא חילוק ב־${T}: ${d}`)
+  if (f?.type === 'math') return solveRows(b, bad, rows => rows.every(r => new RegExp(`: ${T}( |$)`).test(r)) ? null : `התרגיל לא בחילוק ב־${T}`)
+  if (f?.type === 'groups') { const G = groupsOf(f); need(G.same, bad, 'הקבוצות לא שוות'); isT(G.e); return expect(b, G.g, bad) }
+  if (f) return bad('השרטוט לא של התחנה')
+  if (/איזה תרגיל/.test(t)) return only(b, c => side(c) === n.at(-1) && new RegExp(`: ${T}$`).test(c), bad)
+  if (/^\d+ : \d+ = \d+, ולכן/.test(t)) { const [p, d, r, x, y] = n; isT(d); isT(y); need(divide(p, d, bad) === r, bad, 'החילוק הכתוב לא נכון'); return expect(b, times(x, y, bad), bad) }
+  if (/לחלק ל־\d+ חלקים/.test(t)) { isT(n[0]); return only(b, c => typeof c === 'number' && c % T === 0, bad) }
+  if (/^\d+ : \d+ = \d+\. כמה זה/.test(t)) { const [p, d, r, p2, d2] = n; isT(d); isT(d2); need(divide(p, d, bad) === r, bad, 'התרגיל הכתוב לא נכון'); return expect(b, divide(p2, d2, bad), bad) }
+  if (/^\d+ × \d+ = \d+\. כמה זה/.test(t)) { const [x, y, p, p2, d] = n; isT(y); isT(d); need(x * y === p, bad, 'התרגיל הכתוב לא נכון'); return expect(b, divide(p2, d, bad), bad) }
+  if (/נשברו/.test(t)) { const [qq, k, d] = n; isT(d); return expect(b, divide(qq - k, d, bad), bad) }
+  if (/נכנס/.test(t)) { const [d, p] = n; isT(d); return expect(b, divide(p, d, bad), bad) }
+  if (/בזוגות/.test(t)) { need(T === 2 && n.length === 1, bad, 'זוגות הם חילוק ב־2'); return expect(b, divide(n[0], 2, bad), bad) }
+  need(n.length === 2, bad, `הכלל לא יודע לפתור את השאלה: ${t}`)
+  const [p, d] = n; isT(d); expect(b, divide(p, d, bad), bad)
+}
+for (const T of TABLES) SKILLS[`g2-div${T}`] = divTable(T)
+SKILLS['g2-half'] = (b, q, v, bad) => {
+  const t = b.text, f = b.figure, n = numbers(t), half = p => { need(p % 2 === 0, bad, `ל־${p} אין חצי שלם`); return p / 2 }
+  need(/חצי|חצא/.test(t), bad, 'השאלה לא על חצי')
+  if (f?.type === 'math') return solveRows(b, bad, rows => rows.every(r => /: 2( |$)/.test(r)) ? null : 'התרגיל לא חילוק ב־2')
+  if (f?.type === 'groups') { const G = groupsOf(f); need(G.same && G.g === 2, bad, 'צריך שתי קבוצות שוות'); return expect(b, /אכלו \d+/.test(t) ? G.e - n[0] : G.e, bad) }
+  if (f?.type === 'items') return expect(b, half(f.count), bad)
+  if (f) return bad('השרטוט לא של התחנה')
+  if (/גדול יותר/.test(t)) { const h = c => half(numbers(c)[0]); return only(b, c => b.choices.every(o => h(o) <= h(c)), bad) }
+  if (/הם חצי מ|שהן חצי/.test(t)) return expect(b, 2 * n[0], bad)
+  need(n.length === 1, bad, `הכלל לא יודע לפתור את השאלה: ${t}`)
+  expect(b, half(n[0]), bad)
+}
+SKILLS['g2-inverse-mult'] = (b, q, v, bad) => {
+  const t = b.text, f = b.figure, n = numbers(t), [p, d, w] = n
+  if (f?.type === 'array') {
+    inTables(f.rows, f.cols, bad)
+    if (/איזה תרגיל חילוק/.test(t)) return only(b, c => truth(c) && c.includes(':') && numbers(c)[0] === f.rows * f.cols && numbers(c)[2] === (/בשורה/.test(t) ? f.cols : f.rows), bad)
+    need(n[0] === f.rows * f.cols && n[1] === f.rows, bad, 'הטקסט והציור לא מתאימים'); return expect(b, f.cols, bad)
+  }
+  if (f?.type === 'math' && /איזה תרגיל חילוק/.test(t)) { const [r] = mathRows(b); need(truth(r), bad, 'תרגיל הכפל לא נכון'); const [x, y, z] = numbers(r); return only(b, c => truth(c) && c.includes(':') && numbers(c)[0] === z && [x, y].includes(numbers(c)[1]), bad) }
+  if (f?.type === 'math') return solveRows(b, bad, rows => rows.some(r => r.includes(':')) && rows.some(r => r.includes('×')) ? null : 'צריך כפל וחילוק')
+  if (f) return bad('השרטוט לא של התחנה')
+  if (/איזה תרגיל חילוק בודק/.test(t)) { need(times(p, d, bad) === w, bad, 'הכפל לא נכון'); return only(b, c => truth(c) && c.includes(':') && numbers(c)[0] === w && [p, d].includes(numbers(c)[1]), bad) }
+  if (/איזה תרגיל כפל/.test(t)) { need(divide(p, d, bad) === w, bad, 'החילוק לא נכון'); return only(b, c => truth(c) && c.includes('×') && numbers(c)[2] === p, bad) }
+  if (/כי \d+ × \d+ = \?/.test(t)) { need(divide(p, d, bad) === w, bad, 'החילוק לא נכון'); return expect(b, times(w, d, bad), bad) }
+  if (/גל פתרה/.test(t)) { need(divide(p, d, bad) === w, bad, 'החילוק לא נכון'); return expect(b, times(n[3], n[4], bad), bad) }
+  if (/דן כתב/.test(t)) return expect(b, times(n[3], n[4], bad), bad)
+  bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
+}
