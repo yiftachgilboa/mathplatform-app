@@ -1,12 +1,13 @@
 # אתר הקורס — איך זה עובד
 
-קוראים לפני שינוי בקורס, במפה או בחיבור של משחקים. הסטטוס והמשימות: `CLAUDE.md` בריפו `kidodo`.
+קוראים לפני שינוי בקורס, במפה או בחיבור של משחקים. הסטטוס והמשימות: `status/map.md` ו-`status/games.md` בריפו `kidodo`.
 
 ## אתר הקורס kidodo — `/course`
 
 אפיון: `docs/course/course-spec.md` · עיצוב: `docs/course/course-design.md` · מוקאפים: `docs/course/*.dc.html`.
 
 ### זרימה
+**המסך המרכזי הוא המפה** (`/course/<id>/map`): אליה מגיעים מהכניסה, מ-`/course`, מההרשמה ומלוח הילד במתיקה. עמוד השיעור הישן (`/course/<id>/<lesson>`) נשאר בכתובת שלו. הכניסה: `/course/login`.
 `/login?next=/course` → `/course`: אין הרשאה → `no-access` · רכישה בלי ילד משויך → `welcome` · קורס אחד → השיעור הנוכחי · כמה → "הקורסים שלי".
 הוספת ילד ממסך ההורה: ״+ ילד חדש״ → `welcome?new=1`. רכישה אחת פותחת את הקורס לכל ילדי ההורה.
 כתובת שיעור: `/course/<courseId>/<lessonId>?child=<id>&stage=<1-5>`. הכתובת מתעדכנת (replaceState) בכל מעבר שלב/שיעור.
