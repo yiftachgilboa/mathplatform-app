@@ -528,7 +528,7 @@ SKILLS['g2-add20-break'] = within20(true, true, [
   [/אחותו אספה/, pick([0, ADD], [1, ADD])],
 ])
 SKILLS['g2-sub20'] = within20(false, false, [
-  [/ייעלמו|נשברו/, (b, n) => [b.figure.count, -n[1]]],
+  [/ייעלמו|יישברו/, (b, n) => [b.figure.count, -n[1]]],
   [/^לאורי/, pick([0, ADD], [1, SUB])],
   [/מכנסיים/, pick([0, ADD], [2, SUB])],
   [/^בקופסה/, pick([0, ADD], [1, SUB], [2, SUB])],

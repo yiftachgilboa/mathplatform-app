@@ -9,7 +9,7 @@
       "let": { "a": "10+u" },
       "where": ["u+b<=9"],
       "answer": "a+b",
-      "wrong": ["a-b", "a+b+1"],
+      "wrong": ["a+b+1", "10*(1+b)+u"],
       "figure": { "type": "math", "text": "{a} + {b} = ?" }
     },
     {
@@ -26,14 +26,14 @@
     {
       "id": "g2-add20-03",
       "level": 1,
-      "text": "בצד אחד {a} תפוחים ובצד השני {b}. כמה תפוחים יש בסך הכול?",
+      "text": "בקבוצה אחת {a} תפוחים ובשנייה {b}. כמה תפוחים יש בסך הכול?",
       "vars": { "u": [1, 6], "b": [2, 8] },
       "let": { "a": "10+u" },
       "where": ["u+b<=9"],
       "answer": "a+b",
       "wrong": ["a+b-1", "a+b+1"],
-      "then": "a_count+b_count",
-      "figure": { "type": "row", "of": [{ "type": "items", "count": "a", "item": "apple", "per": 10 }, { "type": "items", "count": "b", "item": "apple" }] }
+      "then": "total",
+      "figure": { "type": "groups", "counts": ["a", "b"], "item": "apple" }
     },
     {
       "id": "g2-add20-04",
@@ -55,7 +55,7 @@
       "let": { "a": "10+u" },
       "where": ["u+b<=9"],
       "answer": "a+b",
-      "wrong": ["a-b", "a+b+1"]
+      "wrong": ["a+b+1", "10*(1+b)+u"]
     },
     {
       "id": "g2-add20-06",
@@ -65,7 +65,7 @@
       "let": { "a": "10+u" },
       "where": ["u+b<=9"],
       "answer": "a+b",
-      "wrong": ["a+b+1", "u+b"]
+      "wrong": ["a+b+1", "10*(1+b)+u"]
     },
     {
       "id": "g2-add20-07",
@@ -108,7 +108,7 @@
       "text": "לרוני {a} קלפים ולאחיה {b} קלפים. אחיה בן {c}. כמה קלפים יש לשניהם יחד?",
       "vars": { "u": [1, 7], "b": [2, 8], "c": [5, 9] },
       "let": { "a": "10+u" },
-      "where": ["u+b<=9", "c!=b"],
+      "where": ["u+b<=9", "c>b"],
       "answer": "a+b",
       "wrong": ["a+b+c", "a+c"]
     },
@@ -130,7 +130,7 @@
       "let": { "a": "10+u" },
       "where": ["u+b+c<=9"],
       "answer": "a+b+c",
-      "wrong": ["a+b+c-1", "a+b"],
+      "wrong": ["a+b+c-1", "a+b+c+1"],
       "then": "total",
       "figure": { "type": "groups", "counts": ["a", "b", "c"], "item": "cookie" }
     }
