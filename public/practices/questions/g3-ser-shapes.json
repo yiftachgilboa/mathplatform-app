@@ -1,0 +1,96 @@
+{
+  "topic": "g3-ser-shapes",
+  "questions": [
+    {
+      "id": "g3-ser-shapes-01", "level": 1,
+      "text": "איזו צורה ממשיכה את הסדרה?",
+      "answer": { "type": "items", "list": ["triangle"] },
+      "wrong": [{ "type": "items", "list": ["circle"] }, { "type": "items", "list": ["square"] }],
+      "then": "kind1==q_next",
+      "figure": { "type": "items", "list": ["triangle", "circle", "circle", "triangle", "circle", "circle", "?"] }
+    },
+    {
+      "id": "g3-ser-shapes-02", "level": 1,
+      "text": "איזו צורה חסרה באמצע הסדרה?",
+      "answer": { "type": "items", "list": ["star"] },
+      "wrong": [{ "type": "items", "list": ["circle"] }, { "type": "items", "list": ["square"] }],
+      "then": "kind1==q_next",
+      "figure": { "type": "items", "list": ["square", "star", "circle", "square", "?", "circle", "square", "star", "circle"] }
+    },
+    {
+      "id": "g3-ser-shapes-03", "level": 1,
+      "text": "הסדרה: עיגול, ריבוע, כוכב, וחוזר חלילה. מה הצורה במקום ה־{n}?",
+      "vars": { "n": [7, 21] },
+      "choices": ["עיגול", "ריבוע", "כוכב"], "pick": "(n-1)%3+1"
+    },
+    {
+      "id": "g3-ser-shapes-04", "level": 1,
+      "text": "כמה ריבועים יהיו בסרטוט הרביעי?",
+      "vars": { "a": [1, 3], "d": [1, 2] },
+      "answer": "a+1+3*d",
+      "wrong": ["a+1+2*d", "a+2+3*d"],
+      "then": "c_count+c_count-b_count",
+      "figure": { "type": "row", "names": ["ראשון", "שני", "שלישי"], "of": [{ "type": "tiles", "rows": [[0, "a"], [0, 1]] }, { "type": "tiles", "rows": [[0, "a+d"], [0, 1]] }, { "type": "tiles", "rows": [[0, "a+2*d"], [0, 1]] }] }
+    },
+    {
+      "id": "g3-ser-shapes-05", "level": 2,
+      "text": "בסרטוט הראשון {a} ריבועים, ובכל סרטוט {d} יותר מבקודם. כמה ריבועים בסרטוט השביעי?",
+      "vars": { "a": [2, 9], "d": [2, 6] },
+      "answer": "a+6*d",
+      "wrong": ["a+7*d", "a+7*d+1"]
+    },
+    {
+      "id": "g3-ser-shapes-06", "level": 2,
+      "text": "כל סרטוט הוא ריבוע גדול יותר. כמה ריבועים קטנים יהיו בסרטוט הרביעי?",
+      "answer": "16",
+      "wrong": ["12", "13"],
+      "then": "c_count+c_count-b_count+2",
+      "figure": { "type": "row", "names": ["ראשון", "שני", "שלישי"], "of": [{ "type": "tiles", "rows": [[0, 1]] }, { "type": "tiles", "rows": [[0, 2], [0, 2]] }, { "type": "tiles", "rows": [[0, 3], [0, 3], [0, 3]] }] }
+    },
+    {
+      "id": "g3-ser-shapes-07", "level": 2,
+      "text": "המדרגות גדלות מסרטוט לסרטוט. כמה ריבועים יהיו במדרגות הבאות?",
+      "answer": "10",
+      "wrong": ["9", "12"],
+      "then": "c_count+c_count-b_count+1",
+      "figure": { "type": "row", "names": ["ראשון", "שני", "שלישי"], "of": [{ "type": "tiles", "rows": [[0, 1]] }, { "type": "tiles", "rows": [[0, 1], [0, 2]] }, { "type": "tiles", "rows": [[0, 1], [0, 2], [0, 3]] }] }
+    },
+    {
+      "id": "g3-ser-shapes-08", "level": 2,
+      "text": "הסדרה: אדום, כחול, כחול, וחוזר חלילה. כמה פעמים מופיע כחול ב־{3*n} המקומות הראשונים?",
+      "vars": { "n": [2, 9] },
+      "answer": "2*n",
+      "wrong": ["n", "2*n-1"]
+    },
+    {
+      "id": "g3-ser-shapes-09", "level": 3,
+      "text": "בסרטוט הראשון 3 קיסמים, ובכל סרטוט מוסיפים 2. כמה קיסמים בסרטוט ה־{n}?",
+      "vars": { "n": [5, 12] },
+      "where": ["n>3"],
+      "answer": "2*n+1",
+      "wrong": ["2*n+3", "3*n"]
+    },
+    {
+      "id": "g3-ser-shapes-10", "level": 3,
+      "text": "שימו לב גם לצורה וגם לצבע. מה בא עכשיו בסדרה?",
+      "answer": { "type": "items", "list": ["circle:green"] },
+      "wrong": [{ "type": "items", "list": ["circle:purple"] }, { "type": "items", "list": ["square:green"] }],
+      "then": "kind1==q_next",
+      "figure": { "type": "items", "list": ["square:purple", "circle:green", "square:green", "circle:purple", "square:purple", "circle:green", "square:green", "circle:purple", "square:purple", "?"] }
+    },
+    {
+      "id": "g3-ser-shapes-11", "level": 3,
+      "text": "בסרטוט הרביעי {a+3*d} ריבועים, ובכל סרטוט הוסיפו {d}. כמה ריבועים היו בסרטוט הראשון?",
+      "vars": { "a": [2, 9], "d": [2, 6] },
+      "answer": "a",
+      "wrong": ["a+d", "a+2*d"]
+    },
+    {
+      "id": "g3-ser-shapes-12", "level": 3,
+      "text": "הסדרה: כוכב אחד ואחריו {k} עיגולים, וחוזר חלילה. באיזה מקום יהיה הכוכב השלישי?",
+      "vars": { "k": [2, 8] },
+      "answer": "2*k+3",
+      "wrong": ["3*k+3", "2*k+2"]
+    }
+  ]
+}

@@ -1004,3 +1004,86 @@ spoil('g3-surface-grid', 'חצי נספר כשלם', 2, q => { q.choices = ['9',
 spoil('g3-surface-order', 'הסדר ההפוך', 6, q => { q.choices[0] = 'ב, א, ג'; q.choices[2] = 'ג, א, ב'; q.answer = q.choices[0] })
 spoil('g3-surface-unit-pick', 'ס״מ במקום סמ״ר', 7, q => { q.answer = '{n} ס״מ'; q.wrong[0] = '{n} סמ״ר' })
 spoil('g3-surface-vs-per', 'שטח במקום היקף', 2, q => { q.answer = 'a+b'; q.wrong[0] = '2*a+4'; q.then = 'area' })
+
+/* 18. סדרות. eq: הקפיצות של המספרים בסדרה שוות */
+const gaps = l => l.slice(1).map((x, i) => x - l[i])
+const eq = (l, need, m = 'הקפיצות לא שוות') => { const g = gaps(l); need(g.every(x => x === g[0]), m); return g[0] }
+const nextOf = (l, need) => l.at(-1) + eq(l, need)
+const isEq = c => gaps(numbers(c)).every((x, _i, g) => x === g[0])
+const counts = b => b.figure.of.map(areaOf)
+const inTable = f => (at, dr = 0) => at + dr * f.cols * (f.step ?? 1)
+rule('g3-ser-shapes', [
+  [/ממשיכה|באמצע הסדרה|בא עכשיו/, (_n, b, need) => { const l = b.figure.list, q = l.indexOf('?'), p = [2, 3, 4, 5].find(p => l.every((x, i) => x === '?' || i < p || l[i - p] === '?' || l[i - p] === x)); need(p && l.length >= 2 * p, 'אין חלק שחוזר'); const x = l[q - p]; return c => c.list[0] === x }],
+  [/עיגול, ריבוע, כוכב/, n => ['כוכב', 'עיגול', 'ריבוע'][n[0] % 3]], [/בסרטוט הרביעי\?$/, (_n, b, need) => { const l = counts(b); return /ריבוע גדול/.test(b.text) ? (need(same(l, [1, 4, 9]), 'לא ריבועים'), 16) : nextOf(l, need) }],
+  [/השביעי/, n => n[0] + 6 * n[1]], [/המדרגות/, (_n, b, need) => { need(same(counts(b), [1, 3, 6]), 'לא מדרגות'); return 10 }], [/כחול/, n => n[0] / 3 * 2], [/קיסמים/, n => n[0] + n[1] * (n[2] - 1)], [/הראשון\?$/, n => n[0] - 3 * n[1]], [/הכוכב השלישי/, n => 2 * (n[0] + 1) + 1],
+])
+rule('g3-ser-steps', [
+  [/מה המספר הבא/, (n, _b, need) => nextOf(n, need)], [/^בכמה גדל/, (n, _b, need) => eq(n, need)], [/כרטיסים/, (_n, b) => b.figure.ask[0]], [/האיבר הרביעי\?/, n => n[0] + 3 * n[1]], [/בא לפני/, n => n[1] + n[0]],
+  [/קופה/, n => n[0] + n[1] * n[2]], [/לא יופיע/, (n, _b, need) => { const d = eq(n, need); return c => (c - n[0]) % d !== 0 }], [/__/, n => (n[0] + n[1]) / 2], [/לבנים/, n => (n[0] - n[2]) / n[1]], [/החמישי/, n => n[1] + (n[1] - n[0]) / 2],
+])
+rule('g3-ser-round', [
+  [/ממשיך את הסדרה|^\d+, .*הרביעי|המספר הבא/, (n, _b, need) => nextOf(n, need)], [/מה הקפיצה/, (n, _b, need) => eq(n, need)], [/כרטיס/, (_n, b) => b.figure.ask[0]], [/האיבר השלישי\?/, n => n[0] + 2 * n[1]], [/בכמה היא יורדת/, (n, _b, need) => -eq(n, need)],
+  [/__/, n => (n[0] + n[1]) / 2], [/מיכל/, n => n[0] - n[1] * n[2]], [/אחרי כמה/, n => (n[2] - n[0]) / n[1]], [/האיבר הראשון/, n => n[0] - 2 * n[1]],
+], (b, n, need) => { const d = b.figure?.step ?? (/__/.test(b.text) ? (n[1] - n[0]) / 2 : /^\d+, |הסדרה \d+, |אלף: |הקפיצה בסדרה/.test(b.text) ? Math.abs(n[1] - n[0]) : n[1]); need(d >= 20 && d % 10 === 0, 'ההפרש צריך להיות עשרות, מאות או אלפים שלמים') })
+rule('g3-ser-mult', [
+  [/מה הכפולה הבאה/, (n, _b, need) => { need(eq(n.slice(0, 3), need) === n[3] && n[0] % n[3] === 0, 'לא כפולות'); return n[2] + n[3] }], [/יורדות/, (n, _b, need) => { need(eq(n.slice(1), need) === -n[0], 'לא כפולות'); return n[3] - n[0] }], [/כרטיסים/, (n, b, need) => { need(b.figure.step === n[0], 'הקפיצה שונה'); return b.figure.ask[0] }],
+  [/עוקבות/, (n, _b, need) => { const d = eq(n, need); need(n[0] % d === 0, 'לא כפולות'); return d }], [/במקום ה/, n => n[0] * n[4]], [/לא שייך/, n => c => c % n[0] !== 0], [/__/, n => (n[0] + n[1]) / 2], [/עכביש/, n => 8 * n[3]], [/וגם בסדרת/, n => c => c % n[0] === 0 && c % n[1] === 0],
+  [/^כמה כפולות/, ([k, x, y]) => { let c = 0; for (let i = x + 1; i < y; i++) if (i % k === 0) c++; return c }], [/ועוד 1/, (n, _b, need) => nextOf(n.slice(2), need)], [/מיד אחרי/, n => n[0] + n[1]],
+])
+rule('g3-ser-uneven', [
+  [/הקפיצות (גדלות|קטנות) ב/, ([d, ...l], b, need) => { const g = gaps(l), k = /גדלות/.test(b.text) ? d : -d; need(gaps(g).every(x => x === k), 'הקפיצות לא כמו שכתוב'); return l.at(-1) + g.at(-1) + k }], [/מה הקפיצה הבאה/, (n, _b, need) => nextOf(gaps(n), need)],
+  [/פעם ב/, ([s, l1, l2, l3, a, x], _b, need) => { need(same(gaps([s, l1, l2, l3]), [a, x, a]) && a !== x, 'הקפיצות לא כמו שכתוב'); return l3 + x }], [/גדול פי 2/, n => 2 * n.at(-1)], [/מחלקים ב־2/, n => n[0] / 4], [/אינן שוות/, () => c => !isEq(c)], [/תפוזים/, n => 3 * n[0] + 3 * n[1]],
+  [/ואחר כך/, sum], [/__/, ([s, x, y, z]) => c => { const g = gaps([s, x, c, y, z]); return gaps(g).every(v => v === 1) }], [/יורדת, והקפיצות/, (n, _b, need) => n.at(-1) + nextOf(gaps(n), need)], [/הסכום של/, (n, _b, need) => { need(n[2] === n[0] + n[1] && n[3] === n[1] + n[2], 'לא סכומים'); return n[2] + n[3] }],
+])
+/* הסדרה הנכונה: משנים איבר אחד, והקפיצות שוות */
+const fixSer = (l, need) => { const all = []; l.forEach((x, i) => { const a = i === 0 ? 2 * l[1] - l[2] : i === l.length - 1 ? 2 * l[i - 1] - l[i - 2] : (l[i - 1] + l[i + 1]) / 2, t = l.map((y, j) => j === i ? a : y); if (a !== x && isEq(t.join(','))) all.push([i, x, a]) }); need(all.length === 1, 'צריכה להיות טעות אחת'); return all[0] ?? [] }
+rule('g3-ser-error', [
+  [/לא מתאים לסדרה/, (n, _b, need) => fixSer(n, need)[1]], [/יורדת ב/, (n, _b, need) => fixSer(n.slice(0, 4), need)[1]], [/במקומה/, (n, _b, need) => fixSer(n, need)[2]], [/כפולות/, n => n.slice(0, 4).find(x => x % n[4])], [/שכחו/, (n, _b, need) => { need(n[1] - n[0] === n[3] - n[2] && n[2] - n[1] === 2 * (n[1] - n[0]), 'לא חסר איבר אחד'); return (n[1] + n[2]) / 2 }],
+  [/המספר הנכון/, (n, _b, need) => { const f = fixSer(n.slice(0, 4), need); need(f[1] === n[4], 'לא זה השגוי'); return f[2] }], [/^כל סדרה/, n => c => !(isEq(c) && gaps(numbers(c))[0] === n[0])], [/נועה/, (n, _b, need) => { const d = eq(n.slice(0, 3), need); need(d !== n[3], 'צריך טעות'); return d }], [/האיבר האחרון/, (n, _b, need) => nextOf(n.slice(0, 3), need)],
+  [/התחלפו/, (n, _b, need) => { const [x, y] = [n[2], n[1]]; eq([n[0], x, y, n[3]], need); return `${x} ו־${y}` }], [/אורן/, (n, _b, need) => ['', 'באיבר השני', 'באיבר השלישי', 'באיבר הרביעי'][fixSer(n.slice(1), need)[0]]], [/האם/, (n, _b, need) => isEq(n.join()) ? 'אין טעות' : ['', '', 'יש, באמצע', '', 'יש, בסוף'][fixSer(n, need)[0]]],
+])
+rule('g3-ser-rule', [
+  [/איזו סדרה יוצאת/, n => c => numbers(c)[0] === n[0] && isEq(c) && gaps(numbers(c))[0] === n[1]], [/^מה הכלל/, (n, _b, need) => `מוסיפים ${eq(n, need)}`], [/איזה כלל יוצר/, (n, _b, need) => { need(n.slice(1).every((x, i) => x === 2 * n[i]), 'לא פי 2'); return 'כופלים ב־2' }], [/לחסר/, n => n[1] - 2 * n[0]], [/אחר כך מחסרים/, n => n[2] + n[0] - n[1]],
+  [/יורדת ב/, n => c => isEq(c) && gaps(numbers(c))[0] === -n[0]], [/התחלתי/, n => c => c > n[0] && (c - n[0]) % n[1] === 0], [/לא מתאים/, (n, _b, need) => { need(n[1] === 2 * n[0], 'לא פי 2'); return 'מוסיפים 2' }], [/באיזה מספר התחילו/, n => n[1] - 3 * n[0]], [/קפיצות שוות/, n => (n[1] - n[0]) / 4], [/ומוסיפים 1/, n => 2 * (2 * n[2] + 1) + 1], [/שתי סדרות/, n => 2 * (n[2] - n[1])],
+])
+rule('g3-num-table', [
+  [/מתחת ל/, (n, b) => inTable(b.figure)(n[0], 1)], [/מעל/, (n, b) => inTable(b.figure)(n[0], -1)], [/כשיורדים/, (_n, b) => inTable(b.figure)(0, 1)], [/בעוד שורה/, (_n, b) => inTable(b.figure)(b.figure.from, b.figure.rows)], [/שני מספרים/, (_n, b) => Math.max(...b.figure.ask)],
+  [/./, (_n, b) => b.figure.ask[0]],
+], (b, n, need) => { need(b.figure?.type === 'numbers', 'צריך לוח'); if (/ב־10\b|ב־100\b|של \d+\./.test(b.text)) need(n[0] === b.figure.step, 'הקפיצה שונה מהלוח') })
+spoil('g3-ser-shapes', 'סרטוט אחד יותר מדי', 5, q => { q.answer = 'a+7*d'; q.wrong[0] = 'a+6*d' })
+spoil('g3-ser-steps', 'קפיצה נוספת', 5, q => { q.answer = 's+4*d'; q.wrong[0] = 's+3*d' })
+spoil('g3-ser-round', 'ההפרש לא עגול', 1, q => { q.vars.d = { in: [215] } }, /ההפרש/)
+spoil('g3-ser-mult', 'גם השגויה כפולה משותפת', 9, q => { q.wrong[0] = '18*n+18' })
+spoil('g3-ser-uneven', 'קפיצה שלא גדלה', 1, q => { q.answer = 's+13'; q.wrong[0] = 's+14' })
+spoil('g3-ser-error', 'אין טעות בסדרה', 1, q => { q.text = q.text.replace('+5}', '}') }, /טעות אחת/)
+spoil('g3-ser-rule', 'האיבר השני במקום השלישי', 4, q => { q.answer = 's-d'; q.wrong[1] = 's-2*d' })
+spoil('g3-num-table', 'שורה לא נכונה', 7, q => { q.answer = 's+10*j+40'; q.wrong[1] = 's+10*j+50' }, /./)
+
+/* 19. תכונות הכפל והחילוק */
+const signOf = (_n, b) => c => value(b.figure.text.replace(' ? ', ` ${c} `)) === true
+const most = (_n, b) => c => value(c) === Math.max(...b.choices.map(value)), least = (_n, b) => c => value(c) === Math.min(...b.choices.map(value))
+const sees01 = (b, _n, need) => { need(/(?<!\d)[01](?!\d)/.test(b.text + ' ' + signs(b.figure ?? { text: '' }) + ' ' + b.choices.join(' ')) || /אין אף|עצמו/.test(b.text) || /(?<!\d)(\d+) : \1(?!\d)/.test(signs(b.figure ?? { text: '' })) || /ילדים חילקו/.test(b.text) && _n[0] === _n[1], 'אין 0 או 1 בשאלה'); need(!/: 0(?!\d)/.test(b.text + b.choices.join(' ') + signs(b.figure ?? { text: '' })), 'חילוק ב־0') }
+rule('g3-zero-one-mult', [
+  [/^כופלים את \d+ ב־\d\./, mult], [/ועוד/, n => n[0] * n[1] + n[2] * n[3]], [/הכי גדולה/, most], [/קופסאות/, n => n[1]], [/איזה סימן/, signOf], [/מה בטוח נכון/, () => 'אחד מהם הוא 0'], [/כפלתי/, () => 1], [/ההפרש/, n => Math.abs(n[0] * n[1] - n[2] * n[3])],
+], sees01)
+rule('g3-zero-one-div', [
+  [/^מחלקים 0|^מחלקים את \d+ ב־1/, quot], [/^מחלקים את \d+ בעצמו/, () => 1], [/חלקי/, n => n[0] / n[1] + n[2] / n[3]], [/בלונים/, n => n[1] / n[0] + n[2]], [/איזה סימן/, signOf], [/היא 1\?/, () => c => value(c) === 1], [/חילקתי/, n => n[1] * n[0] / n[2]], [/הכי קטנה/, least],
+], sees01)
+const flipped = c => { const [x, y] = numbers(c); return [y, x] }
+rule('g3-commut-mult', [
+  [/^לפי/, ([x, y, p, z, w], _b, need) => { need(x * y === p && z === y && w === x, 'התרגיל לא מתאים'); return p }], [/הופכים את הציור/, (_n, b) => c => same(flipped(c), [b.figure.rows, b.figure.cols])], [/אותה תוצאה/, n => c => value(c) === mult(n)], [/כיסאות/, (n, _b, need) => { need(mult(n) === n[2] * n[3], 'לא אותו מספר'); return 'אין הבדל' }],
+  [/תפוחים/, n => n[0] * n[1] / n[2]], [/^\d+ × 5 הם/, (n, _b, need) => { need(n[0] * n[1] === n[2] && n[4] === n[0], 'התרגיל לא מתאים'); return n[2] }], [/באיזו פעולה/, () => 'חילוק'], [/איזה סימן/, signOf], [/כבר יודעים/, n => c => numbers(c).includes(n[0]) && numbers(c).includes(n[1])], [/על הצד/, n => n[0] + 1],
+])
+rule('g3-assoc-mult', [
+  [/איזה תרגיל נשאר/, n => c => same(numbers(c), [n[0], n[3] * n[4]])], [/הכי קל/, () => '5 × 2'], [/חדרים/, n => n[0] * n[1] * n[2]], [/שווה ל/, n => c => value(c) === mult(n)], [/תוצאה אחרת/, (_n, b) => c => b.choices.filter(x => value(x) === value(c)).length === 1], [/במקום\?/, n => n[1] * n[2]], [/שלוש פעמים/, n => n[0] * 8], [/עוגיות/, n => n[0] * n[1] * n[2]],
+])
+rule('g3-change-factor', [
+  [/מה תהיה המכפלה\?/, (n, b, need) => { need(mult(n) === n[2], 'התרגיל שגוי'); return n[2] * n[4] }], [/והשני קטן/, () => 'היא לא משתנה'], [/^לפי/, ([x, y, p, z, w], _b, need) => { need(x * y === p && z === x, 'התרגיל לא מתאים'); return x * w }], [/שווה ל/, n => c => value(c) === mult(n)],
+  [/פי כמה/, (_n, b, need) => { const [x, y] = b.figure.lines.map(numbers); need(x[0] * 2 === y[0] && x[1] * 2 === y[1] && x[0] * x[1] === x[2] && y[0] * y[1] === y[2], 'הדוגמה שגויה'); return y[2] / x[2] }], [/יקטן פי 2/, (n, _b, need) => { need(mult(n) === n[2] && n[3] === n[1], 'התרגיל שגוי'); return n[2] / 2 }],
+  [/כיסאות/, n => n[0]], [/בכמה קטנה/, n => n[0] * n[1] - n[2] * n[3]], [/כופלים אחד/, n => n[0] * n[1]], [/מגשים/, n => n[0] / 2],
+])
+spoil('g3-zero-one-mult', 'חיבור במקום כפל ב־1', 2, q => { q.answer = 'n+1'; q.wrong[0] = 'n' })
+spoil('g3-zero-one-div', 'חילוק ב־0', 12, q => { q.wrong[0] = '{n} : 0' }, /./)
+spoil('g3-commut-mult', 'גורם אחד השתנה', 4, q => { q.answer = '{b} × {a+1}'; q.wrong[1] = '{b} × {a}' })
+spoil('g3-assoc-mult', 'חיבור במקום כפל', 2, q => { q.answer = '{b} × {a+2}'; q.wrong[0] = '{b} × {2*a}' })
+spoil('g3-change-factor', 'מוסיפים את הגורם השני', 4, q => { q.answer = 'a*b+b'; q.wrong[1] = 'a*b+a' })
