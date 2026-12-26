@@ -113,58 +113,40 @@ body>.a-prize{translate:none}
 .t-say{position:absolute;margin:0;text-wrap:balance;box-sizing:border-box;padding:12px 18px;border-radius:22px;background:#fff;color:var(--ink);font-size:20px;line-height:1.35;text-align:center;animation:fadeIn .3s}
 .t-say::after{content:'';position:absolute;left:calc(var(--tail) - 9px);top:calc(100% - 1px);border:9px solid transparent;border-top:12px solid #fff;border-bottom:0}
 .t-close{position:absolute;top:12px;right:12px}
-/* ספר הקסמים (SpellBook.tsx): כריכה סגולה, שני עמודים וקפל ביניהם. בטלפון עמוד מתחת לעמוד */
-.t-air{position:absolute;inset:0 0 auto;padding:12px;display:grid;place-items:center;pointer-events:none}
-.t-air[data-narrow]{padding-top:66px}
-.t-air[data-short]{bottom:0}
-.t-book{--lp-c:20px;pointer-events:auto;display:flex;max-width:100%;padding:10px 10px 14px;background:#7656B4;outline:0;transform-origin:62% 100%;animation:tBook .4s ease-out;
-  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
-@keyframes tBook{from{transform:scaleX(.08);opacity:0}}
-.t-page{padding:12px 16px 14px;background:var(--lp-cream);box-shadow:inset 0 -5px 0 var(--lp-stone)}
-.t-pick{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
-.t-mine{clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px),0 14px);border-right:6px solid var(--lp-stone)}
-.t-page :is(h2,h3){margin:0 0 10px;font-size:21px;font-weight:500;line-height:1.2;text-align:center;color:var(--ink)}
-.t-page h3{font-size:17px;color:var(--ink-soft)}
-.t-cards{display:flex;justify-content:center;gap:10px}
-.course .t-spell{--lp-c:14px;width:124px;padding:8px 6px 14px;border:0;background:#FFFEFA;box-shadow:inset 0 -5px 0 var(--lp-stone);color:var(--ink);font:inherit;font-size:17px;font-weight:500;line-height:1.2;
-  display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;text-wrap:balance;
-  clip-path:polygon(var(--lp-c) 0,calc(100% - var(--lp-c)) 0,100% var(--lp-c),100% calc(100% - var(--lp-c)),calc(100% - var(--lp-c)) 100%,var(--lp-c) 100%,0 calc(100% - var(--lp-c)),0 var(--lp-c))}
-.t-spell:is(:hover,:focus-visible){background:#E9DFFF}
-.t-spell:focus-visible{box-shadow:inset 0 -5px 0 var(--primary)}
-.t-spell .t-icon{width:92px;height:92px}
-.t-spell span{min-height:2.4em;display:grid;place-items:center}
+/* בחירת הקסם (SpellBook.tsx, bookArt.ts): החדר מתעמעם, והספרים זוהרים מעל הדמויות. בחדר נמוך הם מעל הכול */
+.t-dim{position:absolute;inset:0;background:linear-gradient(rgba(14,10,30,.74) 55%,rgba(14,10,30,.12));pointer-events:none;animation:fadeIn .5s}
+.t-dim[data-over]{background:rgba(14,10,30,.82)}
+.t-air{position:absolute;inset:0 0 auto;padding:8px 12px;box-sizing:border-box;display:grid;place-items:center;pointer-events:none}
+.t-air[data-top]{padding-top:66px}
+.t-books{pointer-events:auto;outline:0;display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--lp-cream)}
+.t-books h2{margin:0;font-size:22px;font-weight:500;line-height:1.25;text-align:center;text-wrap:balance}
+.t-shelf{display:flex;justify-content:center;align-items:flex-start}
+.course .t-spell{padding:0;border:0;background:none;color:inherit;font:inherit;font-size:19px;font-weight:500;line-height:1.2;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;outline:0;animation:tRise .5s ease-out both;animation-delay:calc(var(--i)*90ms)}
+.t-cover{position:relative;display:block;width:100%;transition:transform .22s ease-out}
+.t-cover::before{content:'';position:absolute;inset:-22%;background:radial-gradient(closest-side,rgba(var(--glow),.8),rgba(var(--glow),.36) 62%,transparent);animation:tGlow 3.6s ease-in-out infinite;animation-delay:calc(var(--i)*-1.1s)}
+.t-cover>svg:first-child{position:relative;display:block;width:100%;height:100%;overflow:visible}
+.t-stamp{display:block;aspect-ratio:1}
+.t-cover .t-stamp{position:absolute}
+.t-name{text-wrap:balance;min-height:2.4em}
+.t-spell:is(:hover,:focus-visible) .t-cover{transform:translateY(-6px)}
+.t-spell:active .t-cover{transform:translateY(1px)}
+.t-spell:focus-visible .t-name{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+.t-spell:focus-visible .t-cover{outline:3px solid var(--lp-cream);outline-offset:5px}
+.t-hand{position:absolute;left:46%;top:54%;width:clamp(30px,24%,46px);overflow:visible;pointer-events:none;animation:tTap 1.2s ease-in-out infinite}
+.t-open{position:relative;animation:tOpen .55s ease-out}
+.t-open::before{content:'';position:absolute;inset:-14% -8%;background:radial-gradient(closest-side,rgba(255,196,110,.42),transparent)}
+.t-open>svg{position:relative;display:block;width:100%;height:100%}
+.t-open ul{position:absolute;margin:0;padding:0;list-style:none;display:grid;place-content:space-evenly;place-items:center}
+.t-open li[data-fresh]{animation:tStamp .45s .55s ease-in both}
+.course .t-go{min-height:48px;padding:8px 28px 12px;border:0;background:var(--lp-cream);box-shadow:inset 0 -5px 0 var(--lp-stone);color:var(--ink);font:inherit;font-size:19px;font-weight:500;cursor:pointer;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
+.t-go:focus-visible{outline:0;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
 .t-icon{display:block}
-.t-mine ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,44px);gap:6px}
-.t-mine li{height:44px;display:grid;place-items:center}
-.t-mine li .t-icon{width:44px;height:44px}
-.t-mine li:empty{background:var(--lp-stone);opacity:.55;clip-path:polygon(50% 18%,78% 34%,78% 66%,50% 82%,22% 66%,22% 34%)}
-.t-air[data-narrow] .t-book{flex-direction:column;width:100%;max-width:420px;padding:8px 8px 12px}
-.t-air[data-narrow] .t-page{padding:10px 8px 12px}
-.t-air[data-narrow] .t-pick{clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%,0 14px)}
-.t-air[data-narrow] .t-mine{clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px));border-right:0;border-top:5px solid var(--lp-stone);padding-top:6px}
-.t-air[data-narrow] h2{font-size:19px;margin-bottom:6px}
-.t-air[data-narrow] h3{display:none}
-.t-air[data-narrow] .t-cards{gap:6px}
-.t-air[data-narrow] .t-spell{flex:1;width:auto;max-width:128px;font-size:15px;padding:4px 2px 11px;gap:0}
-.t-air[data-narrow] .t-spell .t-icon{width:72px;height:72px}
-.t-air[data-narrow] .t-mine ul{grid-template-columns:repeat(6,34px);gap:2px 10px;justify-content:center}
-.t-air[data-narrow] .t-mine :is(li,li .t-icon){height:32px}
-.t-air[data-narrow] .t-mine li .t-icon{width:32px}
-/* חדר נמוך בטלפון: ספר נמוך יותר, כדי שהפנים של הילד והקוסם יישארו מעליו או מתחתיו */
-.t-air[data-low]{align-items:start}
-.t-air[data-low] .t-spell .t-icon{width:60px;height:60px}
-.t-air[data-low] .t-mine :is(li,li .t-icon){height:26px}
-/* טלפון לרוחב: שני העמודים זה ליד זה, משמאל לכפתור היציאה */
-.t-air[data-side]{padding:8px 68px 8px 8px}
-.t-air[data-side] .t-book{flex-direction:row;width:auto;max-width:100%}
-.t-air[data-side] .t-pick{flex:1;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
-.t-air[data-side] .t-mine{clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px),0 14px);border-top:0;border-right:5px solid var(--lp-stone);display:grid;place-items:center}
-.t-air[data-side] .t-mine ul{grid-template-columns:repeat(2,26px);gap:3px 8px}
-.t-air[data-side] .t-mine :is(li,li .t-icon){height:22px}
-.t-air[data-side] .t-mine li .t-icon{width:26px}
-/* להטיל שוב את הקסם שנלמד, מעל הראש של הילד */
-.course .t-again{position:absolute;width:60px;height:60px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(23,111,190,.22);display:grid;place-items:center;cursor:pointer;translate:-50% -100%;animation:fadeIn .3s}
-.t-again .t-icon{width:50px;height:50px}
+@media (max-width:699px){.t-books{gap:10px}.t-books h2{font-size:20px}.course .t-spell{font-size:16px}}
+@keyframes tRise{from{transform:translateY(18px);opacity:0}}
+@keyframes tGlow{50%{opacity:.62}}
+@keyframes tTap{50%{transform:translateY(7px)}}
+@keyframes tOpen{from{transform:scaleX(.1);opacity:0}}
+@keyframes tStamp{from{transform:scale(1.7);opacity:0}}
 
 /* לאן הולכים: טבעת קצרה במקום שנגעו בו */
 .a-mark{position:absolute;width:44px;height:16px;margin:-8px 0 0 -22px;border:3px solid #fff;border-radius:50%;opacity:0;pointer-events:none}
@@ -181,4 +163,4 @@ body>.a-prize{translate:none}
   .a-guard[data-near] .a-no{display:none}
   .a-guard[data-near] .a-name{display:block}
 }
-@media (prefers-reduced-motion:reduce){.a-say,.a-mark.on,.a-prize,.a-house:hover .a-tag,.a-flow svg,.a-orb,.course .a-orbbtn,.t-book,.course .t-again{animation:none}.t-slab,.t-day{transition:none}.a-flow>div{transition:none}.a-sign,.a-door,.a-slab svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.a-say,.a-mark.on,.a-prize,.a-house:hover .a-tag,.a-flow svg,.a-orb,.course .a-orbbtn,.t-dim,.course .t-spell,.t-cover::before,.t-hand,.t-open,.t-open li[data-fresh]{animation:none}.t-cover{transition:none}.t-slab,.t-day{transition:none}.a-flow>div{transition:none}.a-sign,.a-door,.a-slab svg{transition:none}}
