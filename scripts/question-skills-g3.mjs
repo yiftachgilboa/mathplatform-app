@@ -572,3 +572,101 @@ spoil('g3-vsub', 'חיבור במקום חיסור', 1, q => { delete q.figure.m
 spoil('g3-vsub3-break', 'ההמרה בטור אחר', 1, q => { Object.assign(q.vars, { c: [1, 4], g: [5, 9], d: [5, 9], h: [1, 4], f: [1, 3] }) }, /במקום שכתוב/)
 spoil('g3-vsub4-break', 'שכחו מה שפרטו', 5, q => { q.answer = 'a-e'; q.wrong[0] = 'a-e-1'; delete q.then })
 spoil('g3-vsub-zero', 'אין 0 למעלה', 3, q => { q.vars.b = [3, 9]; q.vars.c = [2, 9]; q.vars.d = [1, 9]; q.where = ['s>900', 'h>d'] }, /צריך 0/)
+
+/* 9. ספירה קדימה ואחורה. מהסדרה, מהלוח או מהקפיצות */
+const jumpsLand = f => f.jumps[0] + f.jumps[1] * f.jumps[2]
+const ones1 = (list, by, need) => need(list.slice(1).every((x, i) => x - list[i] === by), `הספירה לא ב־${by}`)
+const crosses = (x, y, need) => need(Math.floor(x / 100) !== Math.floor(y / 100), 'הספירה צריכה לעבור מאה או אלף')
+rule('g3-count-up', [
+  [/ממשיכים לספור/, (n, _b, need) => { ones1(n, 1, need); crosses(n[0], n[2] + 1, need); return n[2] + 1 }],
+  [/הכרטיסים|חסר בלוח/, (_n, b, need) => { need(!b.figure.step || b.figure.step === 1, 'הלוח לא באחדות'); return b.figure.ask[0] }],
+  [/מיד אחרי/, n => n[0] + 1],
+  [/על הישר/, (_n, b, need) => { need(b.figure.step === 1, 'הישר לא באחדות'); return b.figure.ask[0] }],
+  [/סופרים עוד|על המסך/, (n, _b, need) => { crosses(n[0], n[0] + n[1], need); return n[0] + n[1] }],
+  [/רועי/, (n, _b, need) => { ones1(n.slice(0, 2), 1, need); need(n[2] === n[3] && n[2] !== n[1] + 1, 'צריך טעות'); return n[1] + 1 }],
+  [/כמה מספרים אומרים/, n => n[1] - n[0] + 1],
+  [/שקד/, n => n[1] + n[0] - 1],
+  [/מד הקילומטרים/, n => n[1] - n[0]],
+  [/מספר סודי/, n => n[1] - n[0]],
+])
+rule('g3-count-down', [
+  [/ממשיכים לספור/, (n, _b, need) => { ones1(n, -1, need); crosses(n[0], n[2] - 1, need); return n[2] - 1 }],
+  [/הכרטיסים/, (n, _b, need) => { need(n[0] === n[1] && n[2] === n[1] - 1 && n[3] === n[1] - 3, 'הסדרה לא נכונה'); return n[2] - 1 }],
+  [/לפני \d+/, n => n[0] - 1],
+  [/על הישר/, (_n, b, need) => { need(b.figure.jumps[1] === -1, 'הקפיצות לא אחורה באחדות'); return jumpsLand(b.figure) }],
+  [/מתחילים ב־|לשיגור/, n => n[0] - n[1]],
+  [/נטע/, (n, _b, need) => { need(n[2] === n[3] && n[2] !== n[1] - 1, 'צריך טעות'); return n[1] - 1 }],
+  [/לא נגיד/, n => c => c > n[0]],
+  [/כמה מספרים אומרים/, n => n[0] - n[1] + 1],
+  [/מספר סודי/, n => n[0] + n[1]],
+  [/המעלית/, n => n[0] - n[1]],
+  [/בלי שניהם/, n => n[0] - n[1] - 1],
+])
+const skipping = (id, steps) => {
+  const read = (b, need) => { const m = b.text.match(/של (\d+)/) ?? b.text.match(/(?:מדלגים|יורדים|נושרים|מוסיפים|שילמו|עולים|לוקחות ממנו) (\d+)|(\d+) בכל|(\d+) ליטרים כל/) ?? [], K = +(m[1] ?? m[2] ?? m[3]); need(steps.includes(K), `הדילוג ${K} לא של התחנה`); return [K, numbers(b.text.replace(m[0], ''))] }
+  const on = f => (_n, b, need) => { const [K, n] = read(b, need); return f(K, n, b, need) }
+  const figStep = (K, f, need) => need(Math.abs(f.jumps ? f.jumps[1] : f.step) === K, 'הדילוג בשרטוט שונה מהטקסט')
+  rule(id, [
+    [/ממשיכים בדילוגים/, on((K, n, _b, need) => { ones1(n, K, need); return n[2] + K })],
+    [/מה בא אחר כך/, on((K, n, _b, need) => { ones1(n, -K, need); return n[2] - K })],
+    [/על הישר/, on((K, _n, b, need) => { figStep(K, b.figure, need); need((b.figure.jumps[1] < 0) === /אחורה/.test(b.text), 'הכיוון שונה מהטקסט'); return jumpsLand(b.figure) })],
+    [/הכרטיס החסר|מסתתר/, on((K, _n, b, need) => { figStep(K, b.figure, need); return b.figure.ask[0] })],
+    [/לא יבוא בספירה/, on((K, n) => c => (c - n[0]) % K !== 0)],
+    [/איזה מספר שגוי/, on((K, n) => c => n.includes(c) && n.filter(x => x !== c).every(x => (x - n[0]) % K === 0) && (c - n[0]) % K !== 0)],
+    [/מאיזה מספר התחלנו/, on((K, n) => n[1] - n[0] * K)],
+    [/חרוזים ו־/, on((K, n) => n[0] + n[2] * K)],
+    [/יישארו|יורדים|נושרים/, on((K, n) => n[0] - n[1] * K)],
+    [/./, on((K, n) => n[0] + n[1] * K)],
+  ])
+}
+skipping('g3-skip-place', [2, 10, 100, 1000]); skipping('g3-skip20', [20]); skipping('g3-skip25', [25]); skipping('g3-skip50', [50]); skipping('g3-skip200', [200, 500])
+const steps = (from, to, by, need) => { need((to - from) % by === 0, 'מספר הדילוגים לא שלם'); return Math.abs(to - from) / by }
+const passes = (from, to, by) => Math.floor(Math.abs(to - from) / by) + 1
+rule('g3-skip-many', [
+  [/על הישר/, (n, b, need) => { need(b.figure.step === n[2] && b.figure.from === n[0] && b.figure.to === n[1], 'הישר שונה מהטקסט'); return steps(n[0], n[1], n[2], need) }],
+  [/בלוח/, (_n, b) => b.figure.cols - 1],
+  [/של כמה כל דילוג/, n => (n[1] - n[0]) / n[2]],
+  [/סופרים בעשרות/, n => passes(n[0], n[1], 10)], [/סופרים במאות/, n => passes(n[0], n[1], 100)],
+  [/מתחת ל־/, n => passes(n[1], n[2], n[0])],
+  [/^מ־\d+ עד/, (n, _b, need) => { need((n[1] - n[0]) / n[3] === n[2], 'מספר הדילוגים שכתוב לא נכון'); return steps(n[0], n[1], n[4], need) }],
+  [/^מ־\d+ קופצים/, (n, _b, need) => steps(n[0] + n[1] * n[2], n[4], n[3], need)],
+  [/חוסך/, (n, _b, need) => steps(n[0], n[2], n[1], need)],
+  [/בכל דקה נוספים/, (n, _b, need) => steps(n[1], n[3], n[2], need)],
+  [/./, (n, _b, need) => steps(n[1], n[2], n[0], need)],
+])
+spoil('g3-count-up', 'אין מעבר מאה', 1, q => { q.let.s = '1000*a+100*b+52' }, /לעבור מאה/)
+spoil('g3-count-down', 'ספרו קדימה', 5, q => { q.answer = 's+k'; q.wrong = ['s-k', 's-k-1'] })
+spoil('g3-skip-place', 'דילוג של תחנה אחרת', 6, q => { q.text = q.text.replace('100 בכל', '50 בכל'); q.answer = 's+50*n'; q.wrong = ['s+n', 's+20*n'] }, /לא של התחנה/)
+for (const id of ['g3-skip20', 'g3-skip25', 'g3-skip50', 'g3-skip200']) spoil(id, 'דילוג אחד פחות', 6, q => { const w = q.wrong[0]; q.wrong[0] = q.answer; q.answer = w })
+spoil('g3-skip-many', 'ספרו את המספרים ולא את הדילוגים', 1, q => { q.answer = 'k+1'; q.wrong[0] = 'k'; delete q.then })
+
+/* 10. עיגול */
+const TO = { 'לעשרות שלמות': 10, 'למאות שלמות': 100, 'לאלפים שלמים': 1000 }
+const near = (n, to, need) => { need(n % to !== to / 2, 'המספר בדיוק באמצע'); return round(n, to) }
+const rounding = (id, to) => rule(id, [
+  [/על הישר/, (_n, b, need) => { const { from, to: end, dots: [x] } = b.figure; need(end - from === to, 'הישר לא בין שני עיגולים'); return near(x, to, need) }],
+  [/בדיוק באמצע/, (n, _b, need) => { need(n[0] % to === to / 2, 'המספר לא באמצע'); return n[0] + to / 2 }],
+  [/איזו ספרה קובעת/, () => ({ 10: 'יחידות', 100: 'עשרות', 1000: 'מאות' })[to]],
+  [/עיגלה/, (n, _b, need) => { const r = near(n[0], to, need); need(r !== n[1], 'צריך טעות'); return r }],
+  [/הספרה הצהובה/, (_n, b, need) => { need(b.figure.mark[0] === to / 10, 'הספרה הצהובה לא קובעת'); return near(b.figure.n, to, need) }],
+  [/מחברים/, (n, _b, need) => near(n[0], to, need) + near(n[1], to, need)],
+  [/בכמה גדול/, (n, _b, need) => near(n[0], to, need) - n[0]],
+  [/לא מתעגל/, (n) => c => round(c, to) !== n[0]],
+  [/ או /, (n, _b, need) => { need(n[2] === Math.min(Math.max(n[0], n[2]), n[1]), 'המספר לא בין השניים'); return near(n[2], to, need) }],
+  [/./, (n, _b, need) => near(n[0], to, need)],
+], (b, _n, need) => need({ 10: /עשר/, 100: /מא[הו]/, 1000: /אל[פף]/ }[to].test(b.text), 'לא כתוב לְמה מעגלים'))
+rounding('g3-round-tens', 10); rounding('g3-round-hundreds', 100); rounding('g3-round-thousands', 1000)
+const toOf = b => TO[Object.keys(TO).find(k => b.text.includes(k))]
+rule('g3-round-back', [
+  [/איך עיגלו/, ([n, r]) => c => round(n, TO[c]) === r],
+  [/אות על הישר/, ([r], b) => letter(b.figure.dots.findIndex(x => round(x, 1000) === r))],
+  [/הקטן ביותר/, ([r], b) => c => round(c, toOf(b)) === r && round(c - 1, toOf(b)) !== r],
+  [/הגדול ביותר/, ([r], b) => c => round(c, toOf(b)) === r && round(c + 1, toOf(b)) !== r],
+  [/יכולה להסתתר/, ([r], b, need) => { need(b.figure.hide[0] === 10, 'הספרה המוסתרת לא קובעת'); return c => round(Math.floor(b.figure.n / 100) * 100 + 10 * c + b.figure.n % 10, 100) === r }],
+  [/לא מתעגל/, ([r], b) => c => round(c, toOf(b)) !== r],
+  [/מי אני/, ([x, y, r]) => c => within(x, y)(c) && round(c, 100) === r],
+  [/יוצא \d+, ובעיגול/, ([r, t]) => c => round(c, 100) === r && round(c, 10) === t],
+  [/./, ([r], b) => c => round(c, toOf(b)) === r],
+])
+for (const id of ['g3-round-tens', 'g3-round-hundreds', 'g3-round-thousands']) spoil(id, 'עיגלו לצד השני', 1, q => { const w = q.wrong[0]; q.wrong[0] = q.answer; q.answer = w })
+spoil('g3-round-back', 'השגויה מתעגלת גם היא', 1, q => { q.wrong[0] = 'R-i' })
