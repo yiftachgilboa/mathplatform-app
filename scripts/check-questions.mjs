@@ -472,6 +472,9 @@ if (process.argv.includes('--self-test')) {
     ['אורכים שלא סוגרים משולש', 'g2-tri-scalene', 4, q => { q.where = ['a<b', 'b<c']; q.vars = { a: [2, 3], b: [4, 5], c: [9, 10] } }, /לא סוגרים|אין מצולע/],
     ['שונה־צלעות שנקרא שווה־שוקיים', 'g2-tri-sort', 3, q => { q.pick = '2'; q.then = 'equal==0' }, /לפי מה שרואים/],
     ['קו קיפול שאינו סימטרייה', 'g2-tri-sym', 1, q => { q.figure.fold = [1, 2.5] }, /לפי מה שרואים|מתאים/],
+    ['זווית חדה שנקראת ישרה', 'g2-right', 2, q => { q.figure.deg = 50; q.then = 'deg<90' }, /לפי מה שרואים/],
+    ['מעוין עם 4 זוויות ישרות', 'g2-right-poly', 3, q => { q.answer = { type: 'shape', kind: 'rhombus' }; q.wrong = [{ type: 'shape', kind: 'square' }, { type: 'shape', kind: 'trapezoid' }] }, /מתאימות|לא מתאים/],
+    ['צלחת עם זווית ישרה', 'g2-right-life', 1, q => { q.answer = 'פרוסה של פיצה'; q.choices = ['פינה של ספר', 'קצה של עיפרון מחודד', 'פרוסה של פיצה'] }, /מתאימות/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

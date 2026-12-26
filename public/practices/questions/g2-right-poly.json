@@ -1,0 +1,120 @@
+{
+  "topic": "g2-right-poly",
+  "questions": [
+    {
+      "id": "g2-right-poly-01",
+      "level": 1,
+      "text": "כמה זוויות ישרות יש במלבן?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "4",
+      "wrong": ["2", "3"],
+      "then": "right",
+      "figure": { "type": "shape", "kind": "rect", "turn": "t" }
+    },
+    {
+      "id": "g2-right-poly-02",
+      "level": 1,
+      "text": "כמה זוויות ישרות יש בשני המשולשים יחד?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "2",
+      "wrong": ["3", "6"],
+      "then": "a_right+b_right",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-right", "turn": "t" }, { "type": "shape", "kind": "tri-right-iso" }] }
+    },
+    {
+      "id": "g2-right-poly-03",
+      "level": 1,
+      "text": "לאיזו צורה יש 4 זוויות ישרות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "square", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "rhombus", "turn": "t" }, { "type": "shape", "kind": "trapezoid", "turn": "t" }],
+      "then": "right==4"
+    },
+    {
+      "id": "g2-right-poly-04",
+      "level": 1,
+      "text": "באיזה משולש יש זווית ישרה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-right", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-equal", "turn": "t" }, { "type": "shape", "kind": "tri-iso", "turn": "t" }],
+      "then": "right==1"
+    },
+    {
+      "id": "g2-right-poly-05",
+      "level": 2,
+      "text": "לאיזו צורה אין אף זווית ישרה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "hexagon", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "rect", "turn": "t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "t" }],
+      "then": "right==0"
+    },
+    {
+      "id": "g2-right-poly-06",
+      "level": 2,
+      "text": "הפינה המסומנת במקבילית. איזו זווית היא?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["היא ישרה", "קטנה מזווית ישרה", "גדולה מזווית ישרה"],
+      "answer": "גדולה מזווית ישרה",
+      "then": "right==0",
+      "figure": { "type": "shape", "kind": "parallelogram", "turn": "t", "part": "corner" }
+    },
+    {
+      "id": "g2-right-poly-07",
+      "level": 2,
+      "text": "כמה זוויות ישרות יש בריבוע ובמשולש יחד?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "5",
+      "wrong": ["4", "7"],
+      "then": "a_right+b_right",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "square", "turn": "t" }, { "type": "shape", "kind": "tri-right" }] }
+    },
+    {
+      "id": "g2-right-poly-08",
+      "level": 2,
+      "text": "לאיזה מצולע יש בדיוק זווית ישרה אחת?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-right-iso", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "square", "turn": "t" }, { "type": "shape", "kind": "pentagon", "turn": "t" }],
+      "then": "right==1"
+    },
+    {
+      "id": "g2-right-poly-09",
+      "level": 3,
+      "text": "בכמה זוויות ישרות יש למלבן יותר מלמשולש הישר?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "3",
+      "wrong": ["4", "5"],
+      "then": "a_right-b_right",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "rect", "turn": "t" }, { "type": "shape", "kind": "tri-right", "turn": "t" }], "letters": 1 }
+    },
+    {
+      "id": "g2-right-poly-10",
+      "level": 3,
+      "text": "כמה פינות של המחומש אינן זוויות ישרות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "5",
+      "wrong": ["4", "3"],
+      "then": "corners-right",
+      "figure": { "type": "shape", "kind": "pentagon", "turn": "t" }
+    },
+    {
+      "id": "g2-right-poly-11",
+      "level": 3,
+      "text": "לאיזו צורה הכי הרבה זוויות ישרות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "rect", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-right", "turn": "t" }, { "type": "shape", "kind": "parallelogram", "turn": "t" }],
+      "then": "right==4"
+    },
+    {
+      "id": "g2-right-poly-12",
+      "level": 3,
+      "text": "כמה זוויות ישרות יש בשלוש הצורות יחד?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "9",
+      "wrong": ["8", "12"],
+      "then": "a_right+b_right+c_right",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "square", "turn": "t" }, { "type": "shape", "kind": "rect" }, { "type": "shape", "kind": "tri-right-iso", "turn": "t" }] }
+    }
+  ]
+}

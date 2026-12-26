@@ -1217,7 +1217,7 @@ const triRule = (b, q, v, bad) => {
   if (f?.type === 'shape') return /סוג|נקרא|שם/.test(t) ? expect(b, TRI[eqOf(f)], bad) : expect(b, sidesOf(f), bad)
   if (f?.type !== 'poly') return bad('צריך משולש')
   const s = f.sides, e = eqOf(f)
-  need(s.length === 3 && s.every((x, i) => x < sum(s) - x), bad, 'האורכים לא סוגרים משולש')
+  need(s.length === 3 && s.every(x => x < sum(s) - x), bad, 'האורכים לא סוגרים משולש')
   if (/שווה־צלעות הוא גם/.test(t)) return expect(b, 'כן יש בו שתי צלעות שוות', bad)
   if (/סכום הצלעות גדול מצלע/.test(t)) return expect(b, sum(s) - s[0], bad)
   if (/הארוכה ביותר/.test(t)) return expect(b, Math.max(...s), bad)
@@ -1256,4 +1256,46 @@ SKILLS['g2-tri-sym'] = (b, q, v, bad) => {
   const k = FOLDS[f.kind] ?? 0
   if (b.choices.every(c => typeof c === 'number')) return expect(b, k, bad)
   expect(b, b.choices.find(c => (k === 0 ? /אין/ : k === 1 ? /אחד/ : /שלושה/).test(c)), bad)
+}
+
+/* ---- זווית ישרה: מעלות בזווית, זוויות ישרות לפי סוג הצורה, ועצמים במילים ---- */
+const RIGHTS = { square: 4, rect: 4, kite: 1, 'tri-right': 1, 'tri-right-iso': 1 }
+const rightsOf = f => f.type === 'angle' ? +(f.deg === 90) : RIGHTS[f.kind] ?? 0
+const CORNER1 = { square: 90, rect: 90, parallelogram: 120, trapezoid: 115, rhombus: 60 }   // הפינה ש־part: corner מסמן
+const cmp = deg => deg === 90 ? 0 : deg < 90 ? 1 : 2
+SKILLS['g2-right'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text
+  if (b.choices.every(isFig)) { const want = /קטנה/.test(t) ? 1 : /גדולה/.test(t) ? 2 : 0; return only(b, c => cmp(c.deg) === want, bad) }
+  if (f?.type === 'row') { const r = f.of.filter(x => x.deg === 90).length; return expect(b, /אינן/.test(t) ? f.of.length - r : r, bad) }
+  if (f?.type !== 'angle') return bad('צריך זווית')
+  expect(b, b.choices.find(c => [/^(היא )?ישרה$/, /^קטנה/, /^גדולה/][cmp(f.deg)].test(c)), bad)
+}
+SKILLS['g2-right-poly'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text
+  if (b.choices.every(isFig)) {
+    if (/הכי הרבה/.test(t)) return only(b, c => b.choices.every(o => rightsOf(o) <= rightsOf(c)), bad)
+    const want = /אין אף/.test(t) ? 0 : /אחת/.test(t) ? 1 : numbers(t)[0] ?? 1
+    return only(b, c => rightsOf(c) === want, bad)
+  }
+  if (f?.type === 'row') { const r = f.of.map(rightsOf); return expect(b, /יותר/.test(t) ? r[0] - r[1] : sum(r), bad) }
+  if (f?.type !== 'shape') return bad('צריך צורה')
+  if (f.part === 'corner') return expect(b, b.choices.find(c => [/^(היא )?ישרה$/, /^קטנה/, /^גדולה/][cmp(CORNER1[f.kind])].test(c)), bad)
+  if (/אינן/.test(t)) return expect(b, sidesOf(f) - rightsOf(f), bad)
+  expect(b, rightsOf(f), bad)
+}
+const RIGHT_THINGS = /ספר|שולחן|דלת|חלון|מחברת|קיר|דף/, SHARP = /פיצה|ליצן|עיפרון/, WIDE = /מניפה/
+const HANDS = { אחת: 1, שתיים: 2, שלוש: 3, ארבע: 4, חמש: 5, שבע: 7, שמונה: 8, תשע: 9, עשר: 10 }
+SKILLS['g2-right-life'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text, n = numbers(t)
+  if (f?.type === 'angle') return only(b, c => (f.deg === 90 ? RIGHT_THINGS : f.deg < 90 ? SHARP : WIDE).test(c), bad)
+  if (f) return bad('השרטוט לא של התחנה')
+  if (/באיזה דבר יש זווית ישרה/.test(t)) return only(b, c => RIGHT_THINGS.test(c), bad)
+  if (/באיזה דבר אין/.test(t)) return only(b, c => !RIGHT_THINGS.test(c), bad)
+  const hour = Object.keys(HANDS).find(w => t.includes(`בשעה ${w} `))
+  if (hour) { const h = HANDS[hour], deg = Math.min(h, 12 - h) * 30; return expect(b, ['ישרה', 'קטנה מישרה', 'גדולה מישרה'][cmp(deg)], bad) }
+  if (/בשתי מחברות/.test(t)) return expect(b, 8, bad)
+  if (/בדף של מחברת/.test(t)) return expect(b, 4, bad)
+  if (/בתקרה/.test(t)) return expect(b, 2 * n[0], bad)
+  if (/לכל חלון/.test(t)) return expect(b, n[0] * n[1], bad)
+  bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
 }

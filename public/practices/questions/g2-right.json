@@ -1,0 +1,121 @@
+{
+  "topic": "g2-right",
+  "questions": [
+    {
+      "id": "g2-right-01",
+      "level": 1,
+      "text": "איזו מהזוויות ישרה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "angle", "deg": 90, "turn": "t" },
+      "wrong": [{ "type": "angle", "deg": 55, "turn": "t" }, { "type": "angle", "deg": 130, "turn": "t" }],
+      "then": "right==1"
+    },
+    {
+      "id": "g2-right-02",
+      "level": 1,
+      "text": "פתקית מונחת על הזווית. איזו זווית זו?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["היא ישרה", "קטנה מזווית ישרה", "גדולה מזווית ישרה"],
+      "answer": "היא ישרה",
+      "then": "right==1",
+      "figure": { "type": "angle", "deg": 90, "turn": "t", "note": 1 }
+    },
+    {
+      "id": "g2-right-03",
+      "level": 1,
+      "text": "הפינה של הפתקית על הזווית. מה נכון?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["היא ישרה", "קטנה מזווית ישרה", "גדולה מזווית ישרה"],
+      "answer": "קטנה מזווית ישרה",
+      "then": "deg<90",
+      "figure": { "type": "angle", "deg": 50, "turn": "t", "note": 1 }
+    },
+    {
+      "id": "g2-right-04",
+      "level": 1,
+      "text": "השוו את הזווית לפינה של הפתקית. איזו זווית זו?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["היא ישרה", "קטנה מזווית ישרה", "גדולה מזווית ישרה"],
+      "answer": "גדולה מזווית ישרה",
+      "then": "deg>90",
+      "figure": { "type": "angle", "deg": 130, "turn": "t", "note": 1 }
+    },
+    {
+      "id": "g2-right-05",
+      "level": 2,
+      "text": "איזו זווית קטנה מזווית ישרה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "angle", "deg": 45, "turn": "t" },
+      "wrong": [{ "type": "angle", "deg": 90, "turn": "t" }, { "type": "angle", "deg": 140, "turn": "t" }],
+      "then": "deg<90"
+    },
+    {
+      "id": "g2-right-06",
+      "level": 2,
+      "text": "איזו זווית גדולה מזווית ישרה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "angle", "deg": 135, "turn": "t" },
+      "wrong": [{ "type": "angle", "deg": 90, "turn": "t" }, { "type": "angle", "deg": 40, "turn": "t" }],
+      "then": "deg>90"
+    },
+    {
+      "id": "g2-right-07",
+      "level": 2,
+      "text": "כמה זוויות ישרות יש בשורה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "a_right+b_right+c_right",
+      "figure": { "type": "row", "of": [{ "type": "angle", "deg": 90, "turn": "t" }, { "type": "angle", "deg": 50 }, { "type": "angle", "deg": 90 }] }
+    },
+    {
+      "id": "g2-right-08",
+      "level": 2,
+      "text": "כמה מהזוויות בשורה ישרות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "3",
+      "wrong": ["2", "4"],
+      "then": "a_right+b_right+c_right+d_right",
+      "figure": { "type": "row", "of": [{ "type": "angle", "deg": 90 }, { "type": "angle", "deg": 90, "turn": "t" }, { "type": "angle", "deg": 140 }, { "type": "angle", "deg": 90, "turn": "t" }] }
+    },
+    {
+      "id": "g2-right-09",
+      "level": 3,
+      "text": "בלי פתקית: איזו זווית מצוירת?",
+      "vars": { "d": { "in": [35, 45, 55, 60] }, "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["היא ישרה", "קטנה מזווית ישרה", "גדולה מזווית ישרה"],
+      "answer": "קטנה מזווית ישרה",
+      "then": "deg<90",
+      "figure": { "type": "angle", "deg": "d", "turn": "t" }
+    },
+    {
+      "id": "g2-right-10",
+      "level": 3,
+      "text": "איזו זווית ישרה, גם כשהיא מסובבת?",
+      "vars": { "t": { "in": [100, 130, 160, 200, 240] } },
+      "answer": { "type": "angle", "deg": 90, "turn": "t" },
+      "wrong": [{ "type": "angle", "deg": 60, "turn": "t" }, { "type": "angle", "deg": 120, "turn": "t" }],
+      "then": "right==1"
+    },
+    {
+      "id": "g2-right-11",
+      "level": 3,
+      "text": "כמה זוויות בשורה אינן ישרות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "4",
+      "wrong": ["3", "2"],
+      "then": "4-a_right-b_right-c_right-d_right",
+      "figure": { "type": "row", "of": [{ "type": "angle", "deg": 130 }, { "type": "angle", "deg": 50, "turn": "t" }, { "type": "angle", "deg": 60 }, { "type": "angle", "deg": 140, "turn": "t" }] }
+    },
+    {
+      "id": "g2-right-12",
+      "level": 3,
+      "text": "איזו זווית מצוירת, אם משווים לפינה של דף?",
+      "vars": { "d": { "in": [120, 130, 140, 150] }, "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["היא ישרה", "קטנה מזווית ישרה", "גדולה מזווית ישרה"],
+      "answer": "גדולה מזווית ישרה",
+      "then": "deg>90",
+      "figure": { "type": "angle", "deg": "d", "turn": "t" }
+    }
+  ]
+}
