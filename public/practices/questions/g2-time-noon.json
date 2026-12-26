@@ -12,7 +12,7 @@
       "wrong": ["d+1", "h-e"],
       "unit": "שעות",
       "then": "jumps",
-      "figure": { "type": "line", "from": "h", "to": "13+e", "step": 1, "time": 24, "labels": ["h", "13+e"], "jumps": ["h", 1, "d"] }
+      "figure": { "type": "line", "from": "h", "to": "13+e", "step": 1, "time": 12, "labels": ["h", "13+e"], "jumps": ["h", 1, "d"] }
     },
     {
       "id": "g2-time-noon-02",
@@ -24,7 +24,7 @@
       "answer": "{e}:00",
       "wrong": ["{d}:00", "{e+1}:00"],
       "then": "{land-12}:00",
-      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 12, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
     },
     {
       "id": "g2-time-noon-03",
@@ -34,7 +34,7 @@
       "wrong": ["4", "5"],
       "unit": "שעות",
       "then": "jumps",
-      "figure": { "type": "line", "from": 10, "to": 17, "step": 1, "time": 24, "labels": [10, 17], "jumps": [10, 1, 6] }
+      "figure": { "type": "line", "from": 10, "to": 17, "step": 1, "time": 12, "labels": [10, 17], "jumps": [10, 1, 6] }
     },
     {
       "id": "g2-time-noon-04",
@@ -46,7 +46,7 @@
       "wrong": ["d", "12-h+1"],
       "unit": "שעות",
       "then": "12-start",
-      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 12, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
     },
     {
       "id": "g2-time-noon-05",
@@ -56,7 +56,7 @@
       "answer": "{d-4}:00",
       "wrong": ["{d}:00", "{d-3}:00"],
       "then": "{land-12}:00",
-      "figure": { "type": "line", "from": 8, "to": "9+d", "step": 1, "time": 24, "labels": [8, "9+d"], "jumps": [8, 1, "d"] }
+      "figure": { "type": "line", "from": 8, "to": "9+d", "step": 1, "time": 12, "labels": [8, "9+d"], "jumps": [8, 1, "d"] }
     },
     {
       "id": "g2-time-noon-06",
@@ -68,7 +68,7 @@
       "wrong": ["12+h", "h"],
       "unit": "שעות",
       "then": "jumps",
-      "figure": { "type": "line", "from": "h", "to": 13, "step": 1, "time": 24, "labels": ["h", 13], "jumps": ["h", 1, "12-h"] }
+      "figure": { "type": "line", "from": "h", "to": 13, "step": 1, "time": 12, "labels": ["h", 13], "jumps": ["h", 1, "12-h"] }
     },
     {
       "id": "g2-time-noon-07",
@@ -80,7 +80,7 @@
       "wrong": ["12-e", "e+12"],
       "unit": "שעות",
       "then": "jumps",
-      "figure": { "type": "line", "from": 11, "to": "13+e", "step": 1, "time": 24, "labels": [11, "13+e"], "jumps": [12, 1, "e"] }
+      "figure": { "type": "line", "from": 11, "to": "13+e", "step": 1, "time": 12, "labels": [11, "13+e"], "jumps": [12, 1, "e"] }
     },
     {
       "id": "g2-time-noon-08",
@@ -92,7 +92,7 @@
       "wrong": ["d-1", "e"],
       "unit": "שעות",
       "then": "jumps",
-      "figure": { "type": "line", "from": "h", "to": "13+e", "step": 1, "time": 24, "labels": ["h", "13+e"], "jumps": ["h", 1, "d"] }
+      "figure": { "type": "line", "from": "h", "to": "13+e", "step": 1, "time": 12, "labels": ["h", "13+e"], "jumps": ["h", 1, "d"] }
     },
     {
       "id": "g2-time-noon-09",
@@ -102,7 +102,7 @@
       "answer": "{d-1}:00",
       "wrong": ["{d+11}:00", "{d}:00"],
       "then": "{land-12}:00",
-      "figure": { "type": "line", "from": 10, "to": "12+d", "step": 1, "time": 24, "labels": [10, "12+d"], "jumps": [11, 1, "d"] }
+      "figure": { "type": "line", "from": 10, "to": "12+d", "step": 1, "time": 12, "labels": [10, "12+d"], "jumps": [11, 1, "d"] }
     },
     {
       "id": "g2-time-noon-10",
@@ -114,7 +114,7 @@
       "wrong": ["d", "h+d-13"],
       "unit": "שעות",
       "then": "land-12",
-      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 12, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
     },
     {
       "id": "g2-time-noon-11",
@@ -126,7 +126,7 @@
       "wrong": ["d-1", "e"],
       "unit": "שעות",
       "then": "jumps",
-      "figure": { "type": "line", "from": "h", "to": "13+e", "step": 1, "time": 24, "labels": ["h", "13+e"], "jumps": ["h", 1, "d"] }
+      "figure": { "type": "line", "from": "h", "to": "13+e", "step": 1, "time": 12, "labels": ["h", "13+e"], "jumps": ["h", 1, "d"] }
     },
     {
       "id": "g2-time-noon-12",
@@ -138,7 +138,7 @@
       "wrong": ["12-h", "d"],
       "unit": "שעות",
       "then": "land-12",
-      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 24, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
+      "figure": { "type": "line", "from": "h", "to": "h+d+1", "step": 1, "time": 12, "labels": ["h", "h+d+1"], "jumps": ["h", 1, "d"] }
     }
   ]
 }
