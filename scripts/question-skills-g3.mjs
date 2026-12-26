@@ -523,3 +523,52 @@ spoil('g3-line-fill', 'הקפיצה בטקסט אחרת', 1, q => { q.text = q.t
 spoil('g3-line-exact', 'הנקודה לא על שנתה', 2, q => { q.figure.dots = ['s+100*k+50']; q.answer = 's+100*k+50' }, /על שנתות/)
 spoil('g3-line-approx', 'שגויה קרובה מדי', 3, q => { q.wrong[0] = 's+520' }, /קרובה מדי/)
 spoil('g3-line-between', 'המאה הקודמת', 4, q => { q.answer = 's'; q.wrong[0] = 's+100' })
+
+/* 8. חיבור וחיסור במאונך. המספרים מהתרגיל המצויר, ואם אין שרטוט מהסיפור */
+const COLS = [[1, 'יחידות'], [10, 'עשרות'], [100, 'מאות'], [1000, 'אלפים']]
+const converts = (x, y, minus) => { let c = 0, k = 0; for (const [at] of COLS) { const s = minus ? digit(x, at) - c - digit(y, at) : digit(x, at) + digit(y, at) + c; c = minus ? +(s < 0) : +(s > 9); k += c } return k }
+const TIMES = { 'אף פעם': 0, 'פעם אחת': 1, פעמיים: 2, '3 פעמים': 3, 'המרה אחת': 1, '2 המרות': 2, '3 המרות': 3 }
+const vertical = (id, { minus = 0, times, size, zero }) => {
+  const go = (x, y, need) => {
+    const k = converts(x, y, minus)
+    need(times ? k > 0 : k === 0, times ? 'בתחנה הזו צריך להמיר' : 'אין המרה בתחנה הזו')
+    need(Math.max(x, y) > (size === 3 ? 99 : zero ? 99 : 999) && (size !== 3 || Math.max(x, y, minus ? 0 : x + y) <= 1000), 'המספרים מחוץ לתחום של התחנה')
+    if (zero) need(String(x).slice(1).includes('0'), 'צריך 0 במספר העליון')
+    return minus ? x - y : x + y
+  }
+  const fig = (b, need) => go(b.figure.top, b.figure.bottom, need)
+  const gap = (b, at) => minus ? digit(b.figure.top, at) - digit(b.figure.bottom, at) : digit(b.figure.top, at) + digit(b.figure.bottom, at)
+  rule(id, [
+    [/כוכבי ים|ספסלים/, (n, _b, need) => go(n[0], n[2], need)],
+    [/מנופים|שיחים|ו־\d+ דגים/, (n, _b, need) => go(n[0], n[2], need)],
+    [/עוגות|מרוץ|בשחור־לבן/, (n, _b, need) => go(n[0], n[1], need)],
+    [/באיזה טור/, (_n, b, need) => { fig(b, need); const g = COLS.slice(0, 3).map(([at]) => gap(b, at)); return COLS[g.indexOf(Math.max(...g))][1] }],
+    [/כמה פעמים|סופרים את ההמרות/, (_n, b, need) => { fig(b, need); const k = converts(b.figure.top, b.figure.bottom, minus); return c => TIMES[c] === k }],
+    [/איזו ספרה כותבים שם/, (n, b, need) => { need(n[0] === gap(b, 1), 'הסכום ביחידות לא נכון'); fig(b, need); return n[0] % 10 }],
+    [/כמה יחידות יש עכשיו/, (_n, b, need) => { fig(b, need); need(gap(b, 1) < 0, 'אין מה לפרוט ביחידות'); return digit(b.figure.top, 1) + 10 }],
+    [/אי אפשר לחסר/, (_n, b, need) => { fig(b, need); need(gap(b, 1) < 0, 'אין מה לפרוט ביחידות'); return 'פורטים עשרת' }],
+    [/מעל טור העשרות/, (_n, b, need) => { need(b.figure.top % 1000 === 0 && b.figure.bottom % 10 > 0, 'צריך אלף שלם פחות מספר עם יחידות'); return 9 }],
+    [/המספר העליון גדל ב־/, (n, b, need) => fig(b, need) + n[0]],
+    [/המספר התחתון גדל ב־/, (n, b, need) => fig(b, need) - n[0]],
+    [/טעות|שכח|הפך|העתיק/, (n, b, need) => { const r = fig(b, need); need(n[0] !== r, 'התוצאה שכתובה צריכה להיות שגויה'); return r }],
+    [/המרה אחת, ב|פורטים פעם אחת, ב|אין מספיק|ביחידות יוצא יותר|בעשרות יוצא יותר/, (_n, b, need) => {
+      const r = fig(b, need), at = /ביחידות|יחידות למעלה/.test(b.text) ? 1 : /במאות/.test(b.text) ? 100 : 10
+      need(converts(b.figure.top, b.figure.bottom, minus) === 1 && (minus ? gap(b, at) < 0 : gap(b, at) > 9), 'ההמרה לא במקום שכתוב'); return r
+    }],
+    [/./, (n, b, need) => {
+      const r = fig(b, need), f = b.figure, big = n.filter(x => x > 99)
+      need(big.every(x => x === f.top || x === f.bottom), 'המספרים בטקסט שונים מהתרגיל')
+      return f.hide ? digit([f.top, f.bottom, r][f.hide[0] - 1], f.hide[1]) : r
+    }],
+  ], (b, _n, need) => need(!b.figure || b.figure.type === 'column' && !!b.figure.minus === !!minus, 'צריך תרגיל במאונך של הפעולה הזו'))
+}
+vertical('g3-vadd', { size: 4 }); vertical('g3-vadd3-break', { times: 1, size: 3 }); vertical('g3-vadd4-break', { times: 1, size: 4 })
+vertical('g3-vsub', { minus: 1, size: 4 }); vertical('g3-vsub3-break', { minus: 1, times: 1, size: 3 }); vertical('g3-vsub4-break', { minus: 1, times: 1, size: 4 })
+vertical('g3-vsub-zero', { minus: 1, times: 1, size: 4, zero: 1 })
+spoil('g3-vadd', 'יש המרה', 1, q => { q.vars.d = [6, 9]; q.vars.h = [5, 9] }, /אין המרה/)
+spoil('g3-vadd3-break', 'שכחו את ההמרה', 1, q => { q.answer = 's-10'; q.wrong[0] = 's'; delete q.then })
+spoil('g3-vadd4-break', 'אין המרה', 4, q => { Object.assign(q.vars, { b: [1, 4], f: [1, 4], d: [1, 4], h: [1, 4] }) }, /צריך להמיר/)
+spoil('g3-vsub', 'חיבור במקום חיסור', 1, q => { delete q.figure.minus; q.then = 'top-bottom' }, /של הפעולה הזו/)
+spoil('g3-vsub3-break', 'ההמרה בטור אחר', 1, q => { Object.assign(q.vars, { c: [1, 4], g: [5, 9], d: [5, 9], h: [1, 4], f: [1, 3] }) }, /במקום שכתוב/)
+spoil('g3-vsub4-break', 'שכחו מה שפרטו', 5, q => { q.answer = 'a-e'; q.wrong[0] = 'a-e-1'; delete q.then })
+spoil('g3-vsub-zero', 'אין 0 למעלה', 3, q => { q.vars.b = [3, 9]; q.vars.c = [2, 9]; q.vars.d = [1, 9]; q.where = ['s>900', 'h>d'] }, /צריך 0/)
