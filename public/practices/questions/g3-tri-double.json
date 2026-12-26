@@ -1,0 +1,95 @@
+{
+  "topic": "g3-tri-double",
+  "questions": [
+    {
+      "id": "g3-tri-double-01", "level": 1,
+      "text": "מה נכון על המשולש, גם לפי הצלעות וגם לפי הזוויות?",
+      "vars": { "t": [1, 20] },
+      "choices": ["ישר־זווית ושווה־שוקיים", "ישר־זווית ושונה־צלעות", "קהה־זווית ושווה־שוקיים"], "answer": "ישר־זווית ושווה־שוקיים",
+      "then": "right==1&&equal==2",
+      "figure": { "type": "shape", "kind": "tri-right-iso", "turn": "17*t" }
+    },
+    {
+      "id": "g3-tri-double-02", "level": 1,
+      "text": "מה השם המלא של המשולש שבציור?",
+      "vars": { "t": [1, 20] },
+      "choices": ["ישר־זווית ושונה־צלעות", "ישר־זווית ושווה־שוקיים", "חד־זוויות ושונה־צלעות"], "answer": "ישר־זווית ושונה־צלעות",
+      "then": "right==1&&equal==0",
+      "figure": { "type": "shape", "kind": "tri-right", "turn": "17*t" }
+    },
+    {
+      "id": "g3-tri-double-03", "level": 1,
+      "text": "איזה תיאור מתאים למשולש הזה?",
+      "vars": { "t": [1, 20] },
+      "choices": ["קהה־זווית ושווה־שוקיים", "קהה־זווית ושונה־צלעות", "חד־זוויות ושווה־שוקיים"], "answer": "קהה־זווית ושווה־שוקיים",
+      "then": "obtuse==1&&equal==2",
+      "figure": { "type": "shape", "points": [0, 0, 12, 0, 6, 3], "turn": "17*t" }
+    },
+    {
+      "id": "g3-tri-double-04", "level": 1,
+      "text": "איזה משולש הוא גם ישר־זווית וגם שווה־שוקיים?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "kind": "tri-right-iso", "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "tri-right", "turn": "17*t" }, { "type": "shape", "kind": "tri-iso", "turn": "17*t" }],
+      "then": "right==1&&equal==2"
+    },
+    {
+      "id": "g3-tri-double-05", "level": 2,
+      "text": "איזה משולש הוא גם קהה־זווית וגם שונה־צלעות?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "points": [0, 0, 10, 0, -3, 4], "turn": "17*t" },
+      "wrong": [{ "type": "shape", "points": [0, 0, 12, 0, 6, 3], "turn": "17*t" }, { "type": "shape", "kind": "tri-right", "turn": "17*t" }],
+      "then": "obtuse==1&&equal==0"
+    },
+    {
+      "id": "g3-tri-double-06", "level": 2,
+      "text": "איזה משולש הוא גם חד־זוויות וגם שווה־שוקיים?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "kind": "tri-iso", "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "tri-right-iso", "turn": "17*t" }, { "type": "shape", "points": [0, 0, 12, 0, 6, 3], "turn": "17*t" }],
+      "then": "acute==3&&equal==2"
+    },
+    {
+      "id": "g3-tri-double-07", "level": 2,
+      "text": "המשולש שווה־צלעות. מה סוגו לפי הזוויות?",
+      "vars": { "t": [1, 20] },
+      "choices": ["חד־זוויות", "ישר־זווית", "קהה־זווית"], "answer": "חד־זוויות",
+      "then": "acute==3&&equal==3",
+      "figure": { "type": "shape", "kind": "tri-equal", "turn": "17*t" }
+    },
+    {
+      "id": "g3-tri-double-08", "level": 2,
+      "text": "במשולש שתי צלעות שוות, והזווית ביניהן ישרה. מה התיאור המלא שלו?",
+      "choices": ["ישר־זווית ושווה־שוקיים", "חד־זוויות ושווה־שוקיים", "ישר־זווית ושונה־צלעות"], "answer": "ישר־זווית ושווה־שוקיים"
+    },
+    {
+      "id": "g3-tri-double-09", "level": 3,
+      "text": "איזה משולש אי אפשר לצייר?",
+      "choices": ["ישר־זווית ושווה־צלעות", "ישר־זווית ושווה־שוקיים", "קהה־זווית ושונה־צלעות"], "answer": "ישר־זווית ושווה־צלעות"
+    },
+    {
+      "id": "g3-tri-double-10", "level": 3,
+      "text": "כמה מהמשולשים בציור הם גם ישרי־זווית וגם שווי־שוקיים?",
+      "vars": { "t": [1, 20] },
+      "choices": ["1", "2", "3"], "answer": "1",
+      "then": "(a_right==1&&a_equal==2)+(b_right==1&&b_equal==2)+(c_right==1&&c_equal==2)==1",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "shape", "kind": "tri-right", "turn": "17*t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "17*t" }, { "type": "shape", "points": [0, 0, 12, 0, 6, 3], "turn": "17*t" }] }
+    },
+    {
+      "id": "g3-tri-double-11", "level": 3,
+      "text": "איזה מהמשולשים הוא קהה־זווית ושווה־שוקיים, א, ב או ג?",
+      "vars": { "t": [1, 20] },
+      "choices": ["א", "ב", "ג"], "answer": "א",
+      "then": "a_obtuse==1&&a_equal==2",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "shape", "points": [0, 0, 12, 0, 6, 3], "turn": "17*t" }, { "type": "shape", "points": [0, 0, 10, 0, -3, 4], "turn": "17*t" }, { "type": "shape", "kind": "tri-iso", "turn": "17*t" }] }
+    },
+    {
+      "id": "g3-tri-double-12", "level": 3,
+      "text": "מה משותף לשני המשולשים?",
+      "vars": { "t": [1, 20] },
+      "choices": ["יש בהם זווית ישרה", "שתי צלעות שוות", "יש בהם זווית קהה"], "answer": "יש בהם זווית ישרה",
+      "then": "a_right==1&&b_right==1",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-right", "turn": "17*t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "17*t" }] }
+    }
+  ]
+}

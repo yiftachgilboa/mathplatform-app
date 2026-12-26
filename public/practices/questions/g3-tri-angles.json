@@ -1,0 +1,95 @@
+{
+  "topic": "g3-tri-angles",
+  "questions": [
+    {
+      "id": "g3-tri-angles-01", "level": 1,
+      "text": "מה סוג המשולש לפי הזוויות שלו?",
+      "vars": { "t": [1, 20] },
+      "choices": ["קהה־זווית", "ישר־זווית", "חד־זוויות"], "answer": "קהה־זווית",
+      "then": "obtuse==1",
+      "figure": { "type": "shape", "points": [0, 0, 10, 0, -3, 4], "turn": "17*t" }
+    },
+    {
+      "id": "g3-tri-angles-02", "level": 1,
+      "text": "כל הזוויות במשולש קטנות מישרה. איך הוא נקרא?",
+      "vars": { "t": [1, 20] },
+      "choices": ["חד־זוויות", "ישר־זווית", "קהה־זווית"], "answer": "חד־זוויות",
+      "then": "acute==3",
+      "figure": { "type": "shape", "points": [0, 0, 65, 0, 20, 72], "turn": "17*t" }
+    },
+    {
+      "id": "g3-tri-angles-03", "level": 1,
+      "text": "איזה משולש הוא קהה־זווית?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "points": [0, 0, 12, 0, 6, 3], "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "tri-equal", "turn": "17*t" }, { "type": "shape", "kind": "tri-right", "turn": "17*t" }],
+      "then": "obtuse==1"
+    },
+    {
+      "id": "g3-tri-angles-04", "level": 1,
+      "text": "איזה משולש הוא חד־זוויות?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "kind": "tri-iso", "turn": "17*t" },
+      "wrong": [{ "type": "shape", "points": [0, 0, 10, 0, -3, 4], "turn": "17*t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "17*t" }],
+      "then": "acute==3"
+    },
+    {
+      "id": "g3-tri-angles-05", "level": 2,
+      "text": "במשולש זווית ישרה אחת ושתי זוויות חדות. מה סוגו?",
+      "choices": ["ישר־זווית", "חד־זוויות", "קהה־זווית"], "answer": "ישר־זווית"
+    },
+    {
+      "id": "g3-tri-angles-06", "level": 2,
+      "text": "המשולש קהה־זווית. מה נכון על שתי הזוויות האחרות שלו?",
+      "vars": { "t": [1, 20] },
+      "choices": ["שתיהן חדות", "שתיהן קהות", "אחת מהן ישרה"], "answer": "שתיהן חדות",
+      "then": "acute==2",
+      "figure": { "type": "shape", "points": [0, 0, 12, 0, 6, 3], "turn": "17*t" }
+    },
+    {
+      "id": "g3-tri-angles-07", "level": 2,
+      "text": "כמה מהמשולשים בציור חדי־זוויות?",
+      "vars": { "t": [1, 20] },
+      "choices": ["2", "1", "3"], "answer": "2",
+      "then": "(a_acute==3)+(b_acute==3)+(c_acute==3)==2",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "shape", "kind": "tri-equal", "turn": "17*t" }, { "type": "shape", "kind": "tri-right", "turn": "17*t" }, { "type": "shape", "kind": "tri-iso", "turn": "17*t" }] }
+    },
+    {
+      "id": "g3-tri-angles-08", "level": 2,
+      "text": "הזווית המסומנת היא הגדולה במשולש. מה סוג המשולש?",
+      "vars": { "t": [1, 20] },
+      "choices": ["קהה־זווית", "חד־זוויות", "ישר־זווית"], "answer": "קהה־זווית",
+      "then": "angle1==3",
+      "figure": { "type": "shape", "kind": "tri-scalene", "turn": "17*t", "angle": 2 }
+    },
+    {
+      "id": "g3-tri-angles-09", "level": 3,
+      "text": "מה יש בכל משולש קהה־זווית?",
+      "choices": ["זווית קהה אחת", "3 זוויות קהות", "זווית ישרה"], "answer": "זווית קהה אחת"
+    },
+    {
+      "id": "g3-tri-angles-10", "level": 3,
+      "text": "איזה משולש שונה מהאחרים לפי הזוויות?",
+      "vars": { "t": [1, 20] },
+      "choices": ["ג", "א", "ב"], "answer": "ג",
+      "then": "c_right==1",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "shape", "kind": "tri-equal", "turn": "17*t" }, { "type": "shape", "kind": "tri-iso", "turn": "17*t" }, { "type": "shape", "kind": "tri-right", "turn": "17*t" }] }
+    },
+    {
+      "id": "g3-tri-angles-11", "level": 3,
+      "text": "לאיזה משולש יש רק שתי זוויות חדות, וזווית אחת גדולה מישרה?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "points": [0, 0, 10, 0, -3, 4], "turn": "17*t" },
+      "wrong": [{ "type": "shape", "points": [0, 0, 65, 0, 20, 72], "turn": "17*t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "17*t" }],
+      "then": "obtuse==1"
+    },
+    {
+      "id": "g3-tri-angles-12", "level": 3,
+      "text": "סובבו את המשולש הקהה־זווית הזה חצי סיבוב. מה סוגו עכשיו?",
+      "vars": { "t": [1, 20] },
+      "choices": ["עדיין קהה־זווית", "ישר־זווית", "חד־זוויות"], "answer": "עדיין קהה־זווית",
+      "then": "obtuse==1",
+      "figure": { "type": "shape", "points": [0, 0, 12, 0, 6, 3], "turn": "17*t" }
+    }
+  ]
+}

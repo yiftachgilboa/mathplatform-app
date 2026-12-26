@@ -1,0 +1,89 @@
+{
+  "topic": "g3-tri-right",
+  "questions": [
+    {
+      "id": "g3-tri-right-01", "level": 1,
+      "text": "איזה משולש הוא ישר־זווית?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "kind": "tri-right", "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "tri-equal", "turn": "17*t" }, { "type": "shape", "points": [0, 0, 12, 0, 6, 3], "turn": "17*t" }],
+      "then": "right==1"
+    },
+    {
+      "id": "g3-tri-right-02", "level": 1,
+      "text": "האם המשולש הזה ישר־זווית?",
+      "vars": { "t": [1, 20] },
+      "choices": ["לא, יש בו זווית קהה", "כן, יש בו זווית ישרה", "לא, כל הזוויות חדות"], "answer": "לא, יש בו זווית קהה",
+      "then": "obtuse==1",
+      "figure": { "type": "shape", "points": [0, 0, 10, 0, -3, 4], "turn": "17*t" }
+    },
+    {
+      "id": "g3-tri-right-03", "level": 1,
+      "text": "כמה זוויות ישרות יש במשולש ישר־זווית?",
+      "choices": ["1", "2", "3"], "answer": "1"
+    },
+    {
+      "id": "g3-tri-right-04", "level": 1,
+      "text": "המשולש ישר־זווית. איזו זווית מסומנת בו?",
+      "vars": { "t": [1, 20], "k": [1, 3] },
+      "choices": ["ישרה", "חדה", "קהה"], "pick": "2-(k==2)",
+      "then": "angle1==1+(k==2)",
+      "figure": { "type": "shape", "kind": "tri-right", "turn": "17*t", "angle": "k" }
+    },
+    {
+      "id": "g3-tri-right-05", "level": 2,
+      "text": "איזה משולש אינו ישר־זווית?",
+      "vars": { "t": [1, 20] },
+      "answer": { "type": "shape", "kind": "tri-iso", "turn": "17*t" },
+      "wrong": [{ "type": "shape", "kind": "tri-right", "turn": "17*t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "17*t" }],
+      "then": "right==0"
+    },
+    {
+      "id": "g3-tri-right-06", "level": 2,
+      "text": "כמה מהמשולשים בציור הם ישרי־זווית?",
+      "vars": { "t": [1, 20] },
+      "choices": ["2", "1", "3"], "answer": "2",
+      "then": "a_right+b_right+c_right==2",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "shape", "kind": "tri-right", "turn": "17*t" }, { "type": "shape", "points": [0, 0, 12, 0, 6, 3], "turn": "17*t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "17*t" }] }
+    },
+    {
+      "id": "g3-tri-right-07", "level": 2,
+      "text": "המשולש ישר־זווית. מה נכון על שתי הזוויות האחרות שלו?",
+      "vars": { "t": [1, 20] },
+      "choices": ["שתיהן חדות", "אחת מהן ישרה", "אחת מהן קהה"], "answer": "שתיהן חדות",
+      "then": "acute==2",
+      "figure": { "type": "shape", "kind": "tri-right", "turn": "17*t" }
+    },
+    {
+      "id": "g3-tri-right-08", "level": 2,
+      "text": "חותכים ריבוע לאורך הקו הכתום. אילו משולשים מקבלים?",
+      "vars": { "t": [1, 20] },
+      "choices": ["ישרי־זווית", "שווי־צלעות", "קהי־זווית"], "answer": "ישרי־זווית",
+      "then": "right1==1",
+      "figure": { "type": "shape", "kind": "square", "turn": "17*t", "cut": [1, 3] }
+    },
+    {
+      "id": "g3-tri-right-09", "level": 3,
+      "text": "פינה של דף מתאימה בדיוק לזווית הגדולה במשולש. איזה משולש זה?",
+      "choices": ["ישר־זווית", "חד־זוויות", "קהה־זווית"], "answer": "ישר־זווית"
+    },
+    {
+      "id": "g3-tri-right-10", "level": 3,
+      "text": "מצמידים שני משולשים ישרי־זווית זהים לאורך הצלע הארוכה. איזו צורה יכולה לצאת?",
+      "choices": ["מלבן", "עיגול", "משושה"], "answer": "מלבן"
+    },
+    {
+      "id": "g3-tri-right-11", "level": 3,
+      "text": "איזה מהמשולשים הוא ישר־זווית, א, ב או ג?",
+      "vars": { "t": [1, 20] },
+      "choices": ["ב", "א", "ג"], "answer": "ב",
+      "then": "b_right==1",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "shape", "kind": "tri-iso", "turn": "17*t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "17*t" }, { "type": "shape", "points": [0, 0, 10, 0, -3, 4], "turn": "17*t" }] }
+    },
+    {
+      "id": "g3-tri-right-12", "level": 3,
+      "text": "במשולש יש זווית ישרה. האם יכולה להיות בו גם זווית קהה?",
+      "choices": ["לא, אף פעם", "כן, תמיד", "כן, לפעמים"], "answer": "לא, אף פעם"
+    }
+  ]
+}
