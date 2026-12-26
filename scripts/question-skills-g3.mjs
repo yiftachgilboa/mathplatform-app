@@ -201,3 +201,325 @@ spoil('g3-two-forms', 'מאות כאילו הן עשרות', 5, q => { q.answer 
 spoil('g3-digit-change', 'בכמה הספרה גדלה, ולא המספר', 3, q => { q.answer = 'x'; q.wrong[0] = '10*x' })
 spoil('g3-digit-move', 'החליפו מקומות אחרים', 2, q => { q.answer = '1000*a+100*c+10*b+e'; q.wrong[0] = '1000*a+100*b+10*e+c' })
 spoil('g3-clues', 'שתי תשובות מתאימות לרמז', 2, q => { q.wrong[0] = '1000*a+1000+100*b+10*c+e' })
+
+/* 3. חיבור במאוזן. addends: המחוברים שבשאלה, בלי נתון מיותר */
+const isRound = x => x % 10 === 0, oneDigit = x => /^[1-9]0+$/.test(x), three = x => x > 99 && x < 1000 && !isRound(x)
+const KIND = {
+  round: l => l.every(isRound) || 'כל המחוברים עגולים',
+  numRound: l => l.filter(x => !isRound(x)).length === 1 && l.filter(isRound).every(oneDigit) || 'מספר אחד כלשהו, והשאר עשרות, מאות או אלפים שלמים',
+  three: l => l.every(three) && !carries(l) || 'מספרים תלת־ספרתיים בלי המרה',
+  threeBreak: l => l.filter(three).length >= 2 && carries(l) || 'מספרים תלת־ספרתיים עם המרה',
+  near: l => l.some(x => x > 50 && [1, 2, 3, 97, 98, 99].includes(x % 100)) || 'מחובר שקרוב למאות שלמות',
+}
+const plus = (kind, list, need) => { const ok = KIND[kind](list); need(ok === true, `לא המיומנות של התחנה (${ok}): ${list.join(' + ')}`); return sum(list) }
+const mathNums = b => numbers(mathLines(b.figure)[0].split('=')[0])
+const onMath = kind => [/./, (_n, b, need) => plus(kind, b.figure ? mathNums(b) : numbers(b.text), need)]
+const twice = kind => ([x, y], _b, need) => x + plus(kind, [x, y], need)   // הראשון, והשני גדול ממנו ב־y
+const sameValue = kind => ([n], b, need) => { plus(kind, numbers(b.answer), need); return c => value(c) === n }
+rule('g3-add-round', [
+  [/כמה מאות יש בתוצאה/, (n, _b, need) => plus('round', n, need) / 100],
+  [/אוהדים במשחק/, (n, _b, need) => plus('round', n.slice(0, 2), need)],
+  [/בשני הימים יחד/, twice('round')],
+  [/איזה תרגיל שווה/, sameValue('round')],
+  onMath('round'),
+])
+rule('g3-add-num-round', [
+  [/קנו עוד/, (n, _b, need) => plus('numRound', n.slice(0, 2), need)],
+  [/ספרת מאות/, (n, _b, need) => digit(plus('numRound', n, need), 100)],
+  onMath('numRound'),
+])
+rule('g3-add-three', [
+  [/^כיתה ג׳1/, (n, _b, need) => plus('three', [n[1], n[3]], need)],
+  [/גיל בן/, (n, _b, need) => plus('three', n.slice(0, 2), need)],
+  [/איזה תרגיל שווה/, sameValue('three')],
+  [/ספרת העשרות בתוצאה/, (n, _b, need) => digit(plus('three', n, need), 10)],
+  onMath('three'),
+])
+rule('g3-add-three-break', [
+  [/^(היחידות|העשרות) מתחברות/, (_n, b, need) => { const l = mathNums(b), at = /^היחידות/.test(b.text) ? 1 : 10; need(sum(l.map(x => digit(x, at))) > 10, 'ההמרה לא במקום שכתוב'); return plus('threeBreak', l, need) }],
+  [/בשני המדפים יחד/, twice('threeBreak')],
+  [/שרשראות/, (n, _b, need) => plus('threeBreak', n.slice(0, 2), need)],
+  [/באיזה תרגיל התוצאה/, sameValue('threeBreak')],
+  onMath('threeBreak'),
+])
+rule('g3-add-near', [
+  [/מה עושים אחר כך/, ([near, full]) => { const d = near - full; return `${d < 0 ? 'מחסרים' : 'מוסיפים'} ${Math.abs(d)}` }],
+  [/הם \d+\. כמה הם/, (n, _b, need) => { need(n[0] + n[1] === n[2] && n[3] === n[0], 'התרגיל שכתוב לא נכון'); return plus('near', n.slice(3), need) }],
+  [/כדי ששני הצדדים/, (_n, b, need) => { plus('near', numbers(b.figure.text.split('=')[1]), need); return c => fits(b.figure, c) }],
+  [/תנורים/, (n, _b, need) => plus('near', n.slice(0, 2), need)],
+  [/התוצאה הנכונה/, (n, _b, need) => { need(n[2] !== n[0] + n[1], 'התוצאה שכתובה צריכה להיות שגויה'); return plus('near', n.slice(0, 2), need) }],
+  onMath('near'),
+])
+spoil('g3-add-round', 'מחובר לא עגול', 1, q => { q.vars.c = [2, 4]; q.figure.text = '{1000*a+100*b+1} + {100*c-1} = ?' }, /לא המיומנות/)
+spoil('g3-add-num-round', 'שכחו את האלף החדש', 5, q => { q.answer = 'm+100*c-1000'; q.wrong[0] = 'm+100*c' })
+spoil('g3-add-three', 'יש המרה', 1, q => { q.vars.c = [6, 9]; q.vars.g = [6, 9] }, /לא המיומנות/)
+spoil('g3-add-three-break', 'אין המרה', 2, q => { q.vars.b = [1, 3]; q.vars.e = [1, 3]; q.where = [] }, /לא המיומנות/)
+spoil('g3-add-near', 'שכחו לתקן את ה־1', 5, q => { q.answer = 'x+100*k'; q.wrong[0] = 'x+100*k-1' })
+
+/* 4. השוואה וסדר */
+const within = (lo, hi) => c => c > lo && c < hi
+rule('g3-sequence', [
+  [/^סופרים אחד קדימה|הבית הבא|נכנס/, ([n]) => n + 1],
+  [/^סופרים אחד אחורה/, ([n]) => n - 1],
+  [/איזה מספר חסר|מסתתר/, (_n, b, need) => { need((b.figure.step ?? 1) === 1, 'קפיצות של 1'); return b.figure.ask[0] }],
+  [/בדיוק באמצע/, ([x, y], _b, need) => { need(y - x === 2, 'רק מספר אחד באמצע'); return x + 1 }],
+  [/סופרת אחורה/, ([x, y, z], _b, need) => { need(x - 1 === y && y - 1 === z, 'סדרה של 1 אחורה'); return z - 1 }],
+  [/^מיד אחרי המספר שלי/, ([n]) => n - 2],
+  [/^כמה מספרים יש בין/, ([x, y]) => y - x - 1],
+  [/צעדים קדימה/, ([k, n]) => n + k],
+  [/התלת־ספרתי הגדול ביותר/, () => 1000],
+])
+const signRight = (b, need) => c => { const [x, y] = mathLines(b.figure)[0].split('?'); const l = value(x), r = value(y); return c === (l < r ? '<' : l > r ? '>' : '=') }
+rule('g3-compare', [
+  [/^איזה סימן/, (_n, b, need) => signRight(b, need)],
+  [/באיזה אתר/, ([x, y]) => x > y ? 'בראשון' : x < y ? 'בשני' : 'אותו מספר'],
+  [/גדול מ־\d+\?/, ([n]) => c => c > n],
+  [/קטן מ־\d+\?/, ([n]) => c => c < n],
+  [/הגדול מבין/, (_n, b) => Math.max(...b.choices)],
+  [/הקטן מבין/, (_n, b) => Math.min(...b.choices)],
+  [/שני מספרים: /, ([x, y]) => x > y ? 'הראשון' : x < y ? 'השני' : 'הם שווים'],
+  [/למי יש הכי הרבה/, ([x, k, y]) => ['לדנה', 'לרון', 'לגיל'][[x, x + k, y].indexOf(Math.max(x, x + k, y))]],
+  [/לשתי השורות/, (_n, b) => c => fits(b.figure, c)],
+  [/ההר השני/, ([x, k]) => x - k],
+  [/לפי איזו ספרה/, ([x, y], _b, need) => { need(digit(x, 1000) === digit(y, 1000) && digit(x, 100) !== digit(y, 100), 'ההבדל בספרת המאות'); return 'המאות' }],
+])
+rule('g3-order', [
+  [/לאן ייכנס/, ([x, y, z, n], _b, need) => { need(x < y && y < z, 'השורה לא מסודרת'); return n < x ? `לפני ${x}` : n > z ? `אחרי ${z}` : n > y ? `אחרי ${y}` : `אחרי ${x}` }],
+  [/במקום הראשון/, n => ['גל', 'שי', 'מור'][n.indexOf(Math.max(...n))]],
+  [/לא במקום/, n => c => { const r = n.filter(x => x !== c); return same(r, up(r)) }],
+  [/כמה יעמדו לפני/, n => n.slice(0, -1).filter(x => x < n.at(-1)).length],
+  [/המרחק האמצעי/, n => up(n)[1]],
+  [/מה יכול להיות המספר/, ([x, y], _b, need) => { need(x > y, 'השורה לא יורדת'); return c => c < y }],
+  [/^מסדרים/, (n, b) => { const s = /מהקטן לגדול/.test(b.text) ? up(n) : down(n), at = /ראשון/.test(b.text) ? 0 : /שני\?/.test(b.text) ? 1 : /שלישי/.test(b.text) ? 2 : /באמצע/.test(b.text) ? (s.length - 1) / 2 : s.length - 1; return s[at] }],
+])
+rule('g3-between', [
+  [/איזו אות/, ([x, y], b) => letter(b.figure.dots.findIndex(within(x, y)))],
+  [/בשתי השורות/, (_n, b) => c => fits(b.figure, c)],
+  [/^כמה מספרים שלמים/, ([x, y]) => y - x - 1],
+  [/לא נמצא בין/, ([x, y]) => c => !within(x, y)(c)],
+  [/ספרת היחידות שלי/, ([x, y, e]) => c => within(x, y)(c) && c % 10 === e],
+  [/העגול במאות/, ([x, y]) => { for (let c = x + 1; c < y; c++) if (c % 100 === 0) return c }],
+  [/מספר זוגי/, ([x, y]) => c => within(x, y)(c) && c % 2 === 0],
+  [/קרוב יותר ל־/, ([x, y]) => c => within(x, y)(c) && c - x < y - c],
+  [/בין|גדול מ־.* וקטן מ־/, ([x, y]) => within(x, y)],
+])
+const hidden = b => { const { n, hide: [at] } = b.figure; return d => n + at * (d - digit(n, at)) }   // המספר עם ספרה אחרת במקום המוסתר
+rule('g3-missing-digit', [
+  [/הספרה הקטנה ביותר/, ([m], b) => digits('0123456789').find(d => hidden(b)(d) > m)],
+  [/הספרה הגדולה ביותר/, ([m], b) => digits('9876543210').find(d => hidden(b)(d) < m)],
+  [/כמה ספרות שונות/, ([m], b) => digits('0123456789').filter(d => hidden(b)(d) > m).length],
+  [/ספרת המאות זוגית/, ([m], b) => c => hidden(b)(c) < m && c % 2 === 0],
+], (b, _n, need) => need(b.figure?.type === 'digits' || /\d\?|\?\d/.test(mathLines(b.figure).join()), 'צריך ספרה חסרה בתוך מספר'))
+spoil('g3-sequence', 'עשרת במקום אחד', 1, q => { q.answer = '1000*a+110'; q.wrong[1] = '1000*a+100' })
+spoil('g3-compare', 'הסימן ההפוך', 7, q => { q.figure.text = '{1000*a+100*b} + {c} ? {1000*a+100*b+c+1}' })
+spoil('g3-order', 'הגדול במקום הקטן', 1, q => { q.text = q.text.replace('מהקטן לגדול', 'מהגדול לקטן') })
+spoil('g3-between', 'גם מספר שני נמצא ביניהם', 1, q => { q.wrong[0] = '1000*a+100*b+c+1'; q.vars.c = [1, 5] })
+spoil('g3-missing-digit', 'שתי ספרות מתאימות', 3, q => { q.wrong[0] = 'c+2' })
+
+/* 5. זוויות. סוג לפי המעלות, ומצולעים לפי טבלה: [חדות, ישרות, קהות] */
+const NAMES = ['חדה', 'ישרה', 'קהה', 'שטוחה'], kindOf = deg => deg < 90 ? 0 : deg === 90 ? 1 : deg < 180 ? 2 : 3
+const POLY = { square: [0, 4, 0], rect: [0, 4, 0], 'tri-equal': [3, 0, 0], 'tri-iso': [3, 0, 0], 'tri-scalene': [2, 0, 1], 'tri-right': [2, 1, 0], 'tri-right-iso': [2, 1, 0], parallelogram: [2, 0, 2], rhombus: [2, 0, 2], trapezoid: [2, 0, 2], pentagon: [0, 0, 5], hexagon: [0, 0, 6], octagon: [0, 0, 8] }
+/* הזוויות של צורה מנקודות, במעלות */
+const corners = p => p.map((v, i) => { const a = p.at(i - 1), z = p[(i + 1) % p.length], u = Math.atan2(a[1] - v[1], a[0] - v[0]) - Math.atan2(z[1] - v[1], z[0] - v[0]); let d = Math.abs(u * 180 / Math.PI) % 360; if (d > 180) d = 360 - d; return Math.round(d * 10) / 10 })
+const pairs = list => list.length ? [[list[0], list[1]], ...pairs(list.slice(2))] : []
+const polyKinds = f => { if (f.points) { const k = corners(pairs(f.points)).map(kindOf); return [0, 1, 2].map(i => k.filter(x => x === i).length) } return POLY[f.kind] }
+const clockAngle = f => { const d = Math.abs((f.hour % 12) * 30 + (f.min ?? 0) / 2 - (f.min ?? 0) * 6) % 360; return Math.min(d, 360 - d) }
+const isAngle = f => f.type === 'angle' && !f.kind
+const looksLike = i => c => c.type === 'angle' ? isAngle(c) && kindOf(c.deg) === i : c.type === 'clock' ? kindOf(clockAngle(c)) === i : polyKinds(c)[i] > 0
+/* הזווית שבציור: זווית, שעון, או קודקוד מסומן במצולע */
+const TRIANGLES = { 'tri-equal': [60, 60, 60], 'tri-scalene': [44, 106, 30], 'tri-right': [57, 90, 33], parallelogram: [116, 64, 116, 64], hexagon: Array(6).fill(120), rect: Array(4).fill(90) }
+const seen = b => { const f = b.figure; return kindOf(f.type === 'angle' ? f.deg : f.type === 'clock' ? clockAngle(f) : TRIANGLES[f.kind][f.angle - 1]) }
+const turnTo = n => kindOf(30 * n)   // המחוג הארוך מ־12 למספר n
+const degs = b => b.figure.of.map(f => f.type === 'clock' ? clockAngle(f) : f.deg)
+const biggest = (b, small) => { const [x, y] = degs(b); return x === y ? 'הן שוות' : (x > y) !== !!small ? 'א' : 'ב' }
+rule('g3-angle', [
+  [/הוא זווית\?|איזה ציור מתאים/, () => isAngle],
+  [/הוא לא זווית\?$/, (_n, b, need) => { if (b.figure) { need(b.figure.kind === 'curve', 'הקו עקום'); return 'יש קו עקום' } return c => !isAngle(c) }],
+  [/בכתום/, (_n, b) => ({ corner: 'הקודקוד', side: 'שוק' })[b.figure.part]],
+  [/כמה שוקיים/, () => 2],
+  [/כמה קודקודים/, () => 'קודקוד אחד'],
+  [/מה חסר/, (_n, b, need) => { need(b.figure.kind === 'gap', 'הקווים לא נפגשים'); return 'קודקוד' }],
+  [/כמה זוויות יש בתוך/, (_n, b) => sum(polyKinds(b.figure))],
+  [/האריכו/, (_n, b) => { const [x, y] = degs(b); return x === y ? 'לא השתנתה' : x < y ? 'גדלה' : 'קטנה' }],
+  [/בכמה מהציורים/, (_n, b) => b.figure.of.filter(isAngle).length],
+])
+rule('g3-angle-compare', [
+  [/^איזו זווית גדולה יותר, |הנייר בלט|השוקיים של א ארוכות/, (_n, b) => biggest(b)],
+  [/קטנה יותר, א או ב/, (_n, b) => biggest(b, true)],
+  [/באיזה שעון/, (_n, b) => biggest(b)],
+  [/השוקיים של ב ארוכות/, (_n, b, need) => { need(b.figure.of[0].arms, 'השוקיים באורך שונה'); return biggest(b) }],
+  [/הגדולה מבין/, (_n, b) => c => c.deg === Math.max(...b.choices.map(x => x.deg))],
+  [/הקטנה מבין/, (_n, b) => c => c.deg === Math.min(...b.choices.map(x => x.deg))],
+  [/לעומת הפינה/, (_n, b) => ['קטנה ממנה', 'שווה לה', 'גדולה ממנה'][kindOf(b.figure.deg)]],
+  [/מה הסדר/, (_n, b) => degs(b).map((d, i) => [d, letter(i)]).sort((x, y) => x[0] - y[0]).map(x => x[1]).join(', ')],
+  [/שווה לזווית שבציור/, (_n, b) => c => c.deg === b.figure.deg],
+  [/אחת גדולה מפינה.*שנייה קטנה/, () => 'הראשונה'],
+])
+rule('g3-angle-right', [
+  [/משולש יש זווית ישרה אחת/, () => c => polyKinds(c)[1] === 1],
+  [/אינה זווית ישרה/, () => c => c.deg !== 90],
+  [/אין אף זווית ישרה/, () => c => polyKinds(c)[1] === 0],
+  [/האם/, (_n, b) => [/במשולש/.test(b.text) ? 'לא, היא חדה' : 'לא, היא קטנה', 'כן', /במשולש/.test(b.text) ? 'לא, היא קהה' : 'לא, היא גדולה'][seen(b)]],
+  [/רואים עכשיו/, (_n, b) => NAMES[seen(b)]],
+  [/איפה יש תמיד/, () => 'בפינה של דף'],
+  [/כמה זוויות ישרות/, (_n, b) => polyKinds(b.figure)[1]],
+  [/כמה מהזוויות/, (_n, b) => degs(b).filter(d => d === 90).length],
+  [/המחוג הארוך זז/, n => NAMES[turnTo(n[1])]],
+  [/./, () => looksLike(1)],
+])
+const about = (i, extra = []) => [
+  ...extra,
+  [/אינה (חדה|קהה)/, () => c => !looksLike(i)(c)],
+  [/כמה זוויות/, (_n, b) => polyKinds(b.figure)[i]],
+  [/כמה מהזוויות/, (_n, b) => degs(b).filter(d => kindOf(d) === i).length],
+  [/המחוג הארוך זז/, n => NAMES[turnTo(n[1])]],
+  [/באיזה|באיזו|איזו זווית היא/, () => looksLike(i)],
+  [/./, (_n, b) => NAMES[seen(b)]],
+]
+rule('g3-angle-acute', about(0, [[/זווית חדה היא/, () => 'קטנה מישרה'], [/חתכו זווית ישרה/, () => 'שתיהן חדות']]))
+rule('g3-angle-obtuse', about(2, [[/לזווית קהה יש/, () => 'גדולה מישרה'], [/ישרה וזווית חדה/, () => 'קהה'], [/בין המחוגים/, (_n, b) => NAMES[seen(b)]]]))
+rule('g3-angle-sort', [
+  [/היא זווית שטוחה/, () => looksLike(3)],
+  [/מתאימה לשם/, () => looksLike(1)],
+  [/לאיזו קבוצה/, (_n, b) => ['חדות', 'ישרות', 'קהות', 'שטוחות'][seen(b)]],
+  [/לא מתאימה/, (_n, b) => { const k = degs(b).map(kindOf); return letter(k.findIndex(x => k.filter(y => y === x).length === 1)) }],
+  [/מה הסדר/, () => 'חדה, ישרה, קהה'],
+  [/גדולה מישרה וקטנה משטוחה/, () => 'קהה'],
+  [/שתי זוויות ישרות/, () => 'שטוחה'],
+  [/עברו בדרך/, () => 'ישרה וקהה'],
+  [/כמה מהזוויות גדולות/, (_n, b) => degs(b).filter(d => d > 90).length],
+  [/./, (_n, b) => NAMES[seen(b)]],
+])
+rule('g3-angle-poly', [
+  [/מסומנת/, (_n, b) => NAMES[seen(b)]],
+  [/כמה זוויות ישרות/, (_n, b) => ['אף אחת', 'אחת', 'שתיים'][polyKinds(b.figure)[1]]],
+  [/כל הזוויות קהות/, () => c => { const [x, y, z] = polyKinds(c); return !x && !y && z > 0 }],
+  [/כמה זוויות קהות/, (_n, b) => polyKinds(b.figure)[2]],
+  [/אילו זוויות/, (_n, b) => { const [x, , z] = polyKinds(b.figure); return x && z ? 'חדות וקהות' : x ? 'רק חדות' : 'רק קהות' }],
+  [/לאורך האלכסון/, (_n, b, need) => { need(b.figure.kind === 'rect' && b.figure.cut, 'מלבן עם אלכסון'); return POLY['tri-right'][0] }],
+  [/כמה זוויות חדות/, (_n, b) => polyKinds(b.figure)[0]],
+  [/גם זווית ישרה וגם זווית קהה/, () => c => polyKinds(c)[1] > 0 && polyKinds(c)[2] > 0],
+  [/אינן ישרות/, (_n, b) => { const k = polyKinds(b.figure); return k[0] + k[2] }],
+  [/כמה זוויות יש לצורה/, (_n, b) => sum(polyKinds(b.figure))],
+  [/יותר זוויות קהות/, () => c => polyKinds(c)[2] > polyKinds(c)[0]],
+])
+spoil('g3-angle', 'גם השגויה היא זווית', 1, q => { delete q.wrong[0].kind })
+spoil('g3-angle-compare', 'הזוויות לא שוות', 3, q => { q.figure.of[1].deg = 65; q.then = 'b_deg==65'; q.vars.d = { in: [40, 120, 90, 125, 140] } })
+spoil('g3-angle-right', 'זווית מסומנת אחרת', 11, q => { q.figure.angle = 3; q.then = 'angle1==1' })
+spoil('g3-angle-acute', 'זווית קהה במקום חדה', 3, q => { q.vars.a = { in: [115, 125, 135, 145] }; q.then = 'size==3' })
+spoil('g3-angle-obtuse', 'שעון עם זווית חדה', 12, q => { q.pick = '1' })
+spoil('g3-angle-sort', 'זווית קהה בשם שטוחה', 3, q => { q.figure.deg = 150; q.then = 'size==3' })
+spoil('g3-angle-poly', 'צורה אחרת מהטקסט', 5, q => { q.figure.kind = 'hexagon'; q.then = 'corners-1' })
+
+/* 6. חיסור במאוזן */
+const MINUS = {
+  round: l => l.every(isRound) || 'כל המספרים עגולים',
+  numRound: l => !isRound(l[0]) && l.slice(1).every(oneDigit) || 'מספר כלשהו פחות עשרות, מאות או אלפים שלמים',
+  fromRound: l => l[0] % 100 === 0 && l.slice(1).some(x => x % (l[0] % 1000 ? 100 : 1000)) || 'חיסור ממאות או מאלפים שלמים',
+  three: l => l.every(three) && l.slice(1).reduce(([x, ok], y) => [x - y, ok && !borrows(x, y)], [l[0], true])[1] || 'מספרים תלת־ספרתיים בלי המרה',
+  threeBreak: l => l.slice(0, 2).every(x => three(x) || x > 99) && borrows(l[0], l[1]) || 'מספרים תלת־ספרתיים עם המרה',
+  near: l => l.slice(1).some(x => [1, 2, 3, 97, 98, 99].includes(x % 100)) || 'מחסר שקרוב למאות שלמות',
+}
+const minus = (kind, list, need) => { const ok = MINUS[kind](list); need(ok === true, `לא המיומנות של התחנה (${ok}): ${list.join(' − ')}`); return list.slice(1).reduce((r, x) => r - x, list[0]) }
+const lessMath = kind => [/./, (_n, b, need) => minus(kind, b.figure ? mathNums(b) : numbers(b.text), need)]
+const pick = (kind, ...at) => (n, _b, need) => minus(kind, at.map(i => n[i]), need)
+const sameMinus = kind => ([n], b, need) => { minus(kind, numbers(b.answer), need); return c => value(c) === n }
+rule('g3-sub-round', [
+  [/מתוך/, pick('round', 1, 0)],
+  [/כמה מאות יש בתוצאה/, (n, _b, need) => minus('round', n, need) / 100],
+  [/ברווזים/, pick('round', 0, 2)],
+  [/ואחר כך קיבל/, (n, _b, need) => minus('round', n.slice(0, 2), need) + n[2]],
+  [/תרגיל חיסור שווה/, sameMinus('round')],
+  lessMath('round'),
+])
+rule('g3-sub-num-round', [
+  [/איזה מספר קטן ב־/, pick('numRound', 1, 0)],
+  [/שחקנים/, pick('numRound', 0, 2)],
+  [/התוצאה הנכונה/, (n, _b, need) => { need(n[1] - n[0] !== n[2], 'התוצאה שכתובה צריכה להיות שגויה'); return minus('numRound', [n[1], n[0]], need) }],
+  [/ספרת מאות/, (n, _b, need) => digit(minus('numRound', n, need), 100)],
+  lessMath('numRound'),
+])
+rule('g3-sub-from-round', [
+  [/כמה חסר ל־/, pick('fromRound', 1, 0)],
+  [/איזה מספר חסר\?/, (_n, b, need) => { const n = numbers(b.figure.text); return minus('fromRound', [n[1], n[0]], need) }],
+  [/היחידות ב־/, (n, b, need) => { need(mathNums(b)[0] === n[0], 'המספר בטקסט שונה מהתרגיל'); return minus('fromRound', mathNums(b), need) }],
+  [/סוכר/, pick('fromRound', 0, 2)],
+  [/איזה תרגיל שווה/, sameMinus('fromRound')],
+  lessMath('fromRound'),
+])
+rule('g3-sub-three', [
+  [/מגדלורים/, pick('three', 0, 2)],
+  [/ועלו/, (n, _b, need) => { const r = minus('three', n.slice(0, 2), need); need(!carries([r, n[2]]), 'אין המרה גם בחיבור'); return r + n[2] }],
+  [/תרגיל חיסור נותן/, sameMinus('three')],
+  [/ספרת העשרות בתוצאה/, (n, _b, need) => digit(minus('three', n, need), 10)],
+  lessMath('three'),
+])
+rule('g3-sub-three-break', [
+  [/^אין מספיק/, (_n, b, need) => { const l = mathNums(b), at = /יחידות/.test(b.text) ? 1 : 10; need(digit(l[0], at) < digit(l[1], at), 'ההמרה לא במקום שכתוב'); return minus('threeBreak', l, need) }],
+  [/מהם אדומים/, pick('threeBreak', 0, 2)],
+  [/תרגיל חיסור התוצאה/, sameMinus('threeBreak')],
+  [/מספר סודי/, pick('threeBreak', 1, 0)],
+  lessMath('threeBreak'),
+])
+rule('g3-sub-near', [
+  [/מה עושים אחר כך/, ([near, full]) => { const d = full - near; return `${d > 0 ? 'מוסיפים' : 'מחסרים'} ${Math.abs(d)}` }],
+  [/כדי ששני הצדדים/, (_n, b, need) => { minus('near', numbers(b.figure.text.split('=')[1]), need); return c => fits(b.figure, c) }],
+  [/הם \d+\. כמה הם/, (n, _b, need) => { need(n[0] - n[1] === n[2] && n[3] === n[0], 'התרגיל שכתוב לא נכון'); return minus('near', n.slice(3), need) }],
+  [/טרקטורים/, pick('near', 0, 2)],
+  [/התוצאה הנכונה/, (n, _b, need) => { need(n[0] - n[1] !== n[2], 'התוצאה שכתובה צריכה להיות שגויה'); return minus('near', n.slice(0, 2), need) }],
+  lessMath('near'),
+])
+spoil('g3-sub-round', 'חיבור במקום חיסור', 4, q => { q.answer = '1000*(a+b)'; q.where = ['a+b<11'] })
+spoil('g3-sub-num-round', 'המחסר לא עגול', 1, q => { q.figure.text = '{m} − {100*c+5} = ?' }, /לא המיומנות/)
+spoil('g3-sub-from-round', 'המחוסר לא עגול', 4, q => { q.text = q.text.replace('{100*a}', '{100*a+30}'); q.answer = '100*a+30-10*c' }, /לא המיומנות/)
+spoil('g3-sub-three', 'צריך לפרוט', 2, q => { q.vars.g = [6, 9]; q.vars.c = [1, 5] }, /לא המיומנות/)
+spoil('g3-sub-three-break', 'אין מה לפרוט', 4, q => { q.vars.c = [5, 9]; q.vars.g = [1, 4] }, /לא המיומנות/)
+spoil('g3-sub-near', 'חיסרו עוד 1 במקום להוסיף', 5, q => { q.answer = 'x-100*k-1'; q.wrong[1] = 'x-100*k+1' })
+
+/* 7. ישר המספרים. קוראים את המקום מהשנתות */
+const dotAt = (b, n) => letter(b.figure.dots.indexOf(n))
+const onTick = f => x => (x - f.from) % f.step === 0
+const between2 = to => ([n]) => { const lo = Math.floor(n / to) * to; return `${lo} ו־${lo + to}` }
+rule('g3-line-fill', [
+  [/הגדול מביניהם/, (_n, b) => Math.max(...b.figure.ask)],
+  [/מה ההפרש/, (_n, b) => b.figure.step],
+  [/יש \d+\.|קפיצות של \d+/, (n, b, need) => { need(b.figure.step === n[0], 'הקפיצה בטקסט שונה מהישר'); return b.figure.ask[0] }],
+  [/עובר אלף שלם/, (_n, b, need) => { const x = b.figure.ask[0]; need(x % 1000 === 0 && b.figure.from < x && b.figure.to > x, 'הישר לא עובר אלף שלם'); return x }],
+  [/על הישר/, (_n, b) => b.figure.ask[0]],
+], (b, _n, need) => need(b.figure?.type === 'line', 'צריך ישר מספרים'))
+const exact = (b, _n, need) => need(b.figure?.type === 'line' && b.figure.dots.every(onTick(b.figure)), 'הנקודות צריכות לשבת על שנתות')
+rule('g3-line-exact', [
+  [/המרחק בין/, (_n, b) => Math.abs(b.figure.dots[1] - b.figure.dots[0])],
+  [/גדול ב־\d+ מ־/, ([k, s], b) => dotAt(b, s + k)],
+  [/הישר מתחיל ב־/, ([s, n], b, need) => { need(s === b.figure.from, 'הישר לא מתחיל שם'); return dotAt(b, n) }],
+  [/קווים ימינה/, ([k], b) => b.figure.dots[0] + k * b.figure.step],
+  [/גדול ממנו ב־1000/, (_n, b) => b.figure.dots[0] + 1000],
+  [/יש 20\. איפה/, ([k, n], b, need) => { need(k === b.figure.step, 'הקפיצה בטקסט שונה מהישר'); return dotAt(b, n) }],
+  [/מסומן באות|מה המספר שלה|השלט/, (_n, b) => b.figure.dots[0]],
+  [/./, ([n], b) => dotAt(b, n)],
+], exact)
+rule('g3-line-approx', [
+  [/האות א היא/, ([n], b, need) => { need(b.figure.dots[0] === n, 'האות א במקום אחר'); return b.figure.dots[1] }],
+  [/הכי קרובה ל־/, ([n], b) => letter(b.figure.dots.map(x => Math.abs(x - n)).reduce((m, x, i, l) => x < l[m] ? i : m, 0))],
+  [/מספר קרוב ל־/, ([n], b) => letter(b.figure.dots.map(x => Math.abs(x - n)).reduce((m, x, i, l) => x < l[m] ? i : m, 0))],
+  [/הכי קרוב/, (_n, b) => { const { from, to, dots: [x] } = b.figure; return x - from < to - x ? from : to }],
+  [/באיזו אות/, (n, b) => dotAt(b, n[0])],
+  [/יכול להיות|בערך המספר|בערך באמצע/, (_n, b, need) => { const gaps = b.choices.filter(c => c !== b.answer).map(c => Math.abs(c - b.figure.dots[0]) / (b.figure.to - b.figure.from)); need(gaps.every(g => g > .04), 'שגויה קרובה מדי למקום שמצויר'); return b.figure.dots[0] }],
+  [/./, ([n], b) => dotAt(b, n)],
+], (b, _n, need) => need(b.figure?.type === 'line' && b.figure.dots.some(x => !onTick(b.figure)(x)), 'הנקודה צריכה להיות בין שנתות'))
+rule('g3-line-between', [
+  [/מאות שלמות\. מה הן/, between2(100)], [/עשרות שלמות\. מה הן/, between2(10)], [/אילו אלפים שלמים/, between2(1000)],
+  [/המאה השלמה שבאה מיד אחרי/, ([n]) => Math.floor(n / 100) * 100 + 100],
+  [/העשרת השלמה שבאה מיד לפני/, ([n]) => Math.floor(n / 10) * 10],
+  [/האלף השלם שאחריו/, ([n]) => Math.floor(n / 1000) * 1000 + 1000],
+  [/קרוב יותר ל־\d+\?/, ([x, y]) => c => within(x, y)(c) && y - c < c - x],
+  [/לאיזה מהם הוא קרוב/, ([n, x, y]) => n - x < y - n ? x : y],
+  [/שתי מאות שלמות/, (_n, b) => between2(100)([b.figure.dots[0]])],
+  [/כמה מאות שלמות/, ([x, y]) => Math.floor(y / 100) - Math.floor(x / 100)],
+  [/עד האלף השלם הבא/, ([n]) => Math.floor(n / 1000) * 1000 + 1000 - n],
+  [/וגם בין/, ([x, y, z, w]) => c => within(x, y)(c) && within(z, w)(c)],
+])
+spoil('g3-line-fill', 'הקפיצה בטקסט אחרת', 1, q => { q.text = q.text.replace('10', '5') }, /שונה מהישר/)
+spoil('g3-line-exact', 'הנקודה לא על שנתה', 2, q => { q.figure.dots = ['s+100*k+50']; q.answer = 's+100*k+50' }, /על שנתות/)
+spoil('g3-line-approx', 'שגויה קרובה מדי', 3, q => { q.wrong[0] = 's+520' }, /קרובה מדי/)
+spoil('g3-line-between', 'המאה הקודמת', 4, q => { q.answer = 's'; q.wrong[0] = 's+100' })
