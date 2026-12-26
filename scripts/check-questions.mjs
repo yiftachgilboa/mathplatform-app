@@ -415,6 +415,13 @@ if (process.argv.includes('--self-test')) {
     ['השוואה שעונה רק על ההפרש', 'g2-q-compare-add', 1, q => { q.answer = 'c'; q.wrong[0] = 's' }, /לפי מה שרואים/],
     ['הפרש בין הקבוצות בלי הציור', 'g2-q-compare-sub', 1, q => { q.figure.counts = ['a', 'b+1']; q.then = 'group1-group2+1' }, /לפי מה שרואים/],
     ['עודף שלא מהשטר', 'g2-q-shop', 8, q => { q.answer = 'q-p-10'; q.wrong[0] = 'q-p' }, /לפי מה שרואים/],
+    ['שוויון בלי תרגיל מימין', 'g2-equal-sign', 6, q => { q.figure.text = '{a} + {b} + {c} = ?'; q.answer = 'a+b+c'; q.wrong = ['a+b+c-1', 'a+b'] }, /אין תרגיל מימין/],
+    ['משוואת חיסור בתחנת חיבור', 'g2-eq-add', 1, q => { q.figure.text = '{c} − ? = {a}' }, /לא של התחנה/],
+    ['שתי תשובות שפותרות משוואת חיסור', 'g2-eq-sub', 2, q => { q.wrong[1] = 'b' }, /שלוש תשובות שונות|מתאימות/],
+    ['אי־שוויון ששתי תשובות מקיימות', 'g2-ineq-add', 1, q => { q.wrong = ['k-1', 'k+2'] }, /מתאימות|פותר/],
+    ['סימן הפוך בין תרגילי חיסור', 'g2-ineq-sub', 10, q => { q.pick = '1+(b>d)' }, /מתאימות/],
+    ['אומדן שאינו העשרת הקרובה', 'g2-est-sum', 1, q => { q.answer = 'e+10'; q.wrong[1] = 'e' }, /לפי מה שרואים/],
+    ['אומדן לא חד בהפרש', 'g2-est-diff', 1, q => { q.where = [] }, /לא חד|שלוש תשובות/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

@@ -1,0 +1,132 @@
+{
+  "topic": "g2-eq-sub",
+  "questions": [
+    {
+      "id": "g2-eq-sub-01",
+      "level": 1,
+      "text": "איזה מספר חסר בתרגיל החיסור?",
+      "vars": { "b": [2, 9], "c": [11, 40] },
+      "let": { "a": "b+c" },
+      "answer": "a",
+      "wrong": ["c-b", "c"],
+      "figure": { "type": "math", "text": "? − {b} = {c}" }
+    },
+    {
+      "id": "g2-eq-sub-02",
+      "level": 1,
+      "text": "כמה מחסרים מ־{a} כדי לקבל {c}?",
+      "vars": { "b": [2, 9], "c": [11, 40] },
+      "let": { "a": "b+c" },
+      "answer": "b",
+      "wrong": ["a+c", "b+1"],
+      "figure": { "type": "math", "text": "{a} − ? = {c}" }
+    },
+    {
+      "id": "g2-eq-sub-03",
+      "level": 1,
+      "text": "מה המספר שממנו מחסרים?",
+      "vars": { "b": [2, 9], "c": [11, 40] },
+      "let": { "a": "b+c" },
+      "answer": "a",
+      "wrong": ["c-b", "a+1"],
+      "figure": { "type": "math", "text": "? − {b} = {c}" }
+    },
+    {
+      "id": "g2-eq-sub-04",
+      "level": 1,
+      "text": "לדן היו כמה גולות. הוא נתן {b}, ונשארו לו {c}. כמה גולות היו לו?",
+      "vars": { "b": [2, 9], "c": [11, 40] },
+      "let": { "a": "b+c" },
+      "answer": "a",
+      "wrong": ["c-b", "a+10"],
+      "figure": { "type": "math", "text": "? − {b} = {c}" }
+    },
+    {
+      "id": "g2-eq-sub-05",
+      "level": 2,
+      "text": "איזה מספר מסתתר בתחילת התרגיל?",
+      "vars": { "b": [12, 29], "c": [21, 49] },
+      "let": { "a": "b+c" },
+      "answer": "a",
+      "wrong": ["c-b", "a-10"],
+      "figure": { "type": "math", "text": "? − {b} = {c}" },
+      "where": ["c-b>=1"]
+    },
+    {
+      "id": "g2-eq-sub-06",
+      "level": 2,
+      "text": "איזה מספר מחסרים כאן?",
+      "vars": { "b": [12, 29], "c": [21, 49] },
+      "let": { "a": "b+c" },
+      "where": ["b%10+c%10>=10", "a+c<=100"],
+      "answer": "b",
+      "wrong": ["a+c", "b+10"],
+      "figure": { "type": "math", "text": "{a} − ? = {c}" }
+    },
+    {
+      "id": "g2-eq-sub-07",
+      "level": 2,
+      "text": "התוצאה כתובה ראשונה. מאיזה מספר חיסרו?",
+      "vars": { "b": [12, 29], "c": [21, 49] },
+      "let": { "a": "b+c" },
+      "answer": "a",
+      "wrong": ["a+10", "a+1"],
+      "figure": { "type": "math", "text": "{c} = ? − {b}" }
+    },
+    {
+      "id": "g2-eq-sub-08",
+      "level": 2,
+      "text": "מה חסר במשוואת החיסור?",
+      "vars": { "b": [12, 29], "c": [21, 49] },
+      "let": { "a": "b+c" },
+      "where": ["b>=21"],
+      "answer": "b",
+      "wrong": ["b-1", "b-10"],
+      "figure": { "type": "math", "text": "{a} − ? = {c}" }
+    },
+    {
+      "id": "g2-eq-sub-09",
+      "level": 3,
+      "text": "מחסרים שני מספרים. מאיזה מספר התחילו?",
+      "vars": { "b": [3, 9], "d": [3, 9], "c": [11, 40] },
+      "let": { "a": "b+c+d" },
+      "where": ["b!=d"],
+      "answer": "a",
+      "wrong": ["b+c", "c+d"],
+      "figure": { "type": "math", "text": "? − {b} − {d} = {c}" }
+    },
+    {
+      "id": "g2-eq-sub-10",
+      "level": 3,
+      "text": "בקופסה היו עוגיות. אכלו {b}, ונשארו {c}. כמה עוגיות היו בקופסה?",
+      "vars": { "b": [12, 29], "c": [21, 49] },
+      "let": { "a": "b+c" },
+      "answer": "a",
+      "wrong": ["c-b", "a+1"],
+      "figure": { "type": "math", "text": "? − {b} = {c}" },
+      "where": ["c-b>=1"]
+    },
+    {
+      "id": "g2-eq-sub-11",
+      "level": 3,
+      "text": "בצד אחד חיסור ובצד השני חיבור. מה חסר?",
+      "vars": { "a": [41, 80], "b": [11, 19], "c": [11, 19] },
+      "let": { "d": "a-b-c" },
+      "where": ["d>=2", "b!=c"],
+      "answer": "d",
+      "wrong": ["a-b", "a-c"],
+      "figure": { "type": "math", "text": "{a} − ? = {b} + {c}" }
+    },
+    {
+      "id": "g2-eq-sub-12",
+      "level": 3,
+      "text": "לרינה היו {a} שקלים. היא קנתה ספר, ונשארו לה {c}. כמה עלה הספר?",
+      "vars": { "a": [41, 90], "c": [12, 39] },
+      "let": { "d": "a-c" },
+      "where": ["d-10>=2", "a+c<=100"],
+      "answer": "d",
+      "wrong": ["a+c", "d-10"],
+      "figure": { "type": "math", "text": "{a} − ? = {c}" }
+    }
+  ]
+}

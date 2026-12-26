@@ -675,3 +675,50 @@ SKILLS['g2-q-shop'] = (b, q, v, bad) => {
     [/יישארו/, (_b, ps) => minus(ps)],
   ])(b, q, v, bad)
 }
+
+/* ---- משוואות, אי־שוויונות, אומדן ותכונות: תרגילים בשורה ---- */
+/* ערך של צד: + − × : משמאל לימין, כפל וחילוק קודם */
+const side = s => {
+  const t = s.trim().split(/\s+/), out = []
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === '×' || t[i] === ':') { const x = out.pop(), y = +t[++i]; out.push(t[i - 1] === '×' ? x * y : x / y) } else out.push(/^\d+$/.test(t[i]) ? +t[i] : t[i])
+  }
+  let r = out[0]
+  for (let i = 1; i < out.length; i += 2) r = out[i] === '+' ? r + out[i + 1] : out[i] === '−' ? r - out[i + 1] : NaN
+  return r
+}
+const truth = row => { const m = String(row).match(/^(.*?) ([=<>]) (.*)$/); if (!m) return false; const x = side(m[1]), y = side(m[3]); return m[2] === '=' ? x === y : m[2] === '<' ? x < y : x > y }
+/* form(rows): הודעה כשהתרגילים לא של התחנה. בתרגיל עם ?: רק אחת התשובות פותרת. בלי שרטוט: לפי הטבלה */
+const rowsRule = (form, table = []) => (b, q, v, bad) => {
+  const hit = table.find(([re]) => re.test(b.text))
+  if (hit) return hit[1](b, numbers(b.text), bad)
+  if (b.figure?.type !== 'math') return bad(`הכלל לא יודע לפתור את השאלה: ${b.text}`)
+  const rows = mathRows(b), m = form(rows)
+  if (m) bad(`${m}: ${rows.join(' | ')}`)
+  for (const r of rows) if (!r.includes('?') && /[=<>]/.test(r) && !truth(r)) bad(`התרגיל הכתוב לא נכון: ${r}`)
+  const open = rows.filter(r => r.includes('?'))
+  if (!open.length) return bad('אין מה לפתור בתרגיל')
+  only(b, c => typeof c === 'number' && open.every(r => truth(r.replaceAll('?', c))), bad)
+}
+const trueRow = (b, _n, bad) => only(b, truth, bad)
+const signFits = (b, _n, bad) => only(b, c => mathRows(b).every(r => truth(r.replace(' ? ', ` ${c} `))), bad)
+const has = (...re) => rows => rows.every(r => re.every(x => x.test(r))) ? null : 'התרגיל לא של התחנה'
+SKILLS['g2-equal-sign'] = rowsRule(rows => rows.some(r => /^\?? ?= |= .*[+−]/.test(r) || /[+−].* = .*[+−]/.test(r)) ? null : 'אין תרגיל מימין לסימן השוויון', [[/^איזה מהתרגילים/, trueRow]])
+SKILLS['g2-eq-add'] = rowsRule(has(/\+/, /=/, /\?/, /^[^<>]*$/))
+SKILLS['g2-eq-sub'] = rowsRule(has(/−/, /=/, /\?/, /^[^<>]*$/))
+SKILLS['g2-ineq-add'] = rowsRule(has(/\+/, /[<>?]/), [[/^איזה תרגיל נכון|^איזו שורה של חיבור/, trueRow], [/איזה סימן/, signFits]])
+SKILLS['g2-ineq-sub'] = rowsRule(has(/−/, /[<>?]/), [[/^איזה תרגיל חיסור נכון/, trueRow], [/איזה סימן/, signFits]])
+/* אומדן: מעגלים כל מספר לעשרת הקרובה. הכלל דורש שגם התוצאה המדויקת קרובה לאותה עשרת */
+const near10 = n => n - n % 10 + 10 * (n % 10 > 5)
+const estimate = add => (b, q, v, bad) => {
+  need(/בערך|קרוב/.test(b.text), bad, 'שאלת אומדן צריכה ״בערך״ או ״קרוב״')
+  const pick2 = (n, exact) => { const r = n.map(near10), e = add ? r.reduce((s, x) => s + x) : r[0] - r.slice(1).reduce((s, x) => s + x, 0); need(n.every(x => x % 10 !== 5) && near10(exact) === e && exact % 10 !== 5, bad, `האומדן לא חד: ${n.join(', ')}`); return e }
+  const ex = n => add ? n.reduce((s, x) => s + x) : n[0] - n.slice(1).reduce((s, x) => s + x, 0)
+  if (/איזה תרגיל/.test(b.text)) { const [e] = numbers(b.text); return only(b, c => { const n = numbers(c); return n.every(x => x % 10 !== 5) && pick2(n, ex(n)) === e }, bad) }
+  let n = numbers(b.text)
+  if (/גננות|לאחותם/.test(b.text)) n = /גננות/.test(b.text) ? [n[0], n[2]] : n.slice(0, 2)
+  if (/קטן מ־/.test(b.text)) n = [n[1], n[0]]
+  expect(b, pick2(n, ex(n)), bad)
+}
+SKILLS['g2-est-sum'] = estimate(true)
+SKILLS['g2-est-diff'] = estimate(false)

@@ -1,0 +1,132 @@
+{
+  "topic": "g2-eq-add",
+  "questions": [
+    {
+      "id": "g2-eq-add-01",
+      "level": 1,
+      "text": "איזה מספר חסר בתרגיל החיבור?",
+      "vars": { "a": [11, 40], "b": [2, 9] },
+      "let": { "c": "a+b" },
+      "answer": "b",
+      "wrong": ["c", "b+1"],
+      "figure": { "type": "math", "text": "{a} + ? = {c}" }
+    },
+    {
+      "id": "g2-eq-add-02",
+      "level": 1,
+      "text": "איזה מספר מסתתר בסימן השאלה?",
+      "vars": { "a": [11, 40], "b": [2, 9] },
+      "let": { "c": "a+b" },
+      "answer": "b",
+      "wrong": ["c", "b-1"],
+      "figure": { "type": "math", "text": "? + {a} = {c}" }
+    },
+    {
+      "id": "g2-eq-add-03",
+      "level": 1,
+      "text": "מה צריך להוסיף לעשרות כדי להגיע למספר?",
+      "vars": { "x": [2, 6], "t": [1, 3], "u": [1, 9] },
+      "let": { "a": "10*x", "b": "10*t+u", "c": "10*(x+t)+u" },
+      "answer": "b",
+      "wrong": ["u", "c"],
+      "figure": { "type": "math", "text": "{a} + ? = {c}" }
+    },
+    {
+      "id": "g2-eq-add-04",
+      "level": 1,
+      "text": "לנועה {a} מדבקות. כמה מדבקות עוד חסרות לה כדי שיהיו לה {c}?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "let": { "c": "a+b" },
+      "answer": "b",
+      "wrong": ["c+a", "c"],
+      "figure": { "type": "math", "text": "{a} + ? = {c}" }
+    },
+    {
+      "id": "g2-eq-add-05",
+      "level": 2,
+      "text": "פתרו את המשוואה. איזה מספר חסר?",
+      "vars": { "a": [15, 48], "b": [12, 39] },
+      "let": { "c": "a+b" },
+      "where": ["a%10+b%10>=10", "b>=21"],
+      "answer": "b",
+      "wrong": ["b+10", "b-10"],
+      "figure": { "type": "math", "text": "{a} + ? = {c}" }
+    },
+    {
+      "id": "g2-eq-add-06",
+      "level": 2,
+      "text": "איזה מספר מחברים ל־{a} כדי לקבל {c}?",
+      "vars": { "a": [15, 48], "b": [12, 39] },
+      "let": { "c": "a+b" },
+      "where": ["a%10+b%10>=10", "b>=21"],
+      "answer": "b",
+      "wrong": ["b-10", "b-1"],
+      "figure": { "type": "math", "text": "? + {a} = {c}" }
+    },
+    {
+      "id": "g2-eq-add-07",
+      "level": 2,
+      "text": "מה חסר במשוואה הזו?",
+      "vars": { "a": [15, 48], "b": [12, 39] },
+      "let": { "c": "a+b" },
+      "where": ["a%10+b%10>=10"],
+      "answer": "b",
+      "wrong": ["b+10", "c"],
+      "figure": { "type": "math", "text": "{a} + ? = {c}" }
+    },
+    {
+      "id": "g2-eq-add-08",
+      "level": 2,
+      "text": "התוצאה כתובה ראשונה. איזה מספר חסר?",
+      "vars": { "a": [11, 40], "b": [21, 39] },
+      "let": { "c": "a+b" },
+      "answer": "b",
+      "wrong": ["b-1", "b-10"],
+      "figure": { "type": "math", "text": "{c} = {a} + ?" }
+    },
+    {
+      "id": "g2-eq-add-09",
+      "level": 3,
+      "text": "שלושה מחוברים, ואחד חסר. איזה?",
+      "vars": { "a": [11, 30], "b": [3, 9], "c": [11, 30] },
+      "let": { "s": "a+b+c" },
+      "where": ["a!=c"],
+      "answer": "b",
+      "wrong": ["s-a", "s-c"],
+      "figure": { "type": "math", "text": "{a} + ? + {c} = {s}" }
+    },
+    {
+      "id": "g2-eq-add-10",
+      "level": 3,
+      "text": "איזה מספר חסר כאן?",
+      "vars": { "a": [15, 48], "b": [12, 39] },
+      "let": { "c": "a+b" },
+      "where": ["b>=21"],
+      "answer": "b",
+      "wrong": ["b-10", "b-1"],
+      "figure": { "type": "math", "text": "{a} + ? = {c}" }
+    },
+    {
+      "id": "g2-eq-add-11",
+      "level": 3,
+      "text": "באוטובוס היו {a} נוסעים. עלו עוד כמה, ועכשיו יש {c}. כמה נוסעים עלו?",
+      "vars": { "a": [11, 40], "b": [11, 30] },
+      "let": { "c": "a+b" },
+      "answer": "b",
+      "wrong": ["c+a", "b-1"],
+      "figure": { "type": "math", "text": "{a} + ? = {c}" },
+      "where": ["c+a<=100"]
+    },
+    {
+      "id": "g2-eq-add-12",
+      "level": 3,
+      "text": "בשני הצדדים חיבור. מה חסר?",
+      "vars": { "a": [11, 30], "b": [11, 30], "c": [11, 30] },
+      "let": { "d": "a+b-c" },
+      "where": ["d>=3", "d!=c", "a!=c"],
+      "answer": "d",
+      "wrong": ["a+b", "a+b-d"],
+      "figure": { "type": "math", "text": "{c} + ? = {a} + {b}" }
+    }
+  ]
+}
