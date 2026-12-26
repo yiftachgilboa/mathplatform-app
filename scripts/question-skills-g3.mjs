@@ -670,3 +670,121 @@ rule('g3-round-back', [
 ])
 for (const id of ['g3-round-tens', 'g3-round-hundreds', 'g3-round-thousands']) spoil(id, 'עיגלו לצד השני', 1, q => { const w = q.wrong[0]; q.wrong[0] = q.answer; q.answer = w })
 spoil('g3-round-back', 'השגויה מתעגלת גם היא', 1, q => { q.wrong[0] = 'R-i' })
+
+/* 11. שאלות מילוליות: כל סיפור לפי מה שקורה בו, מהמספרים שבטקסט לפי הסדר */
+const add2 = n => n[0] + n[1], take2 = n => n[0] - n[1], all = n => sum(n)
+const story = (id, table, fallback) => rule(id, [...table, [/./, fallback]], (b, n, need) => { need(!b.figure, 'סיפור בלי שרטוט'); need(n.length > 1, 'צריך לפחות שני מספרים') })
+story('g3-q-add', [
+  [/אחרי שנכנסו/, n => n[1] - n[0]], [/כיסאות\. תרמו/, n => n[0] + n[2]], [/יותר מביום א׳/, n => 2 * n[0] + n[1]],
+  [/בצבע כחול/, add2], [/מ־2 תחנות/, n => n[0] + 2 * n[2]],
+], all)
+story('g3-q-take', [
+  [/כמה אנשים היו שם בהתחלה/, add2], [/ליד הנחל/, n => n[0] - n[2]], [/וחזר/, n => n[0] - n[1] + n[2]],
+  [/לאולם אחר/, n => n[0] - n[1] - (n[1] - n[2])],
+], n => n[0] - sum(n.slice(1)))
+story('g3-q-compare', [
+  [/תושבים יותר|מבספר האדום/, add2], [/^איזה מספר הוא|נמוך ב־|כמה ק״ג פחות/, n => n[1] - n[0]],
+  [/מוסיפים/, n => n[0] + n[1] - n[2]], [/מבמדף ג/, n => n[0] - n[2]], [/לאלה/, n => n[0] - n[1] + n[2]], [/לשניהם ביחד/, n => n[0] + n[0] - n[1]],
+], take2)
+story('g3-q-shop', [
+  [/האם הכסף מספיק/, ([m, p]) => m > p ? 'כן, ויישאר עודף' : m < p ? 'לא, חסר כסף' : 'כן, בדיוק'],
+  [/קסדה/, add2], [/שטרות של 200/, n => 2 * n[2] - n[0] - n[1]], [/חסרים לעידו/, n => n[1] - n[0]], [/ושני ילדים/, n => n[0] + 2 * n[1]],
+  [/הרוויח/, n => n[1] - n[0]], [/רשת/, n => n[0] + n[2]], [/כמה עוד צריך לשלם/, n => n[0] - n[1] - n[2]],
+], take2)
+story('g3-q-two', [
+  [/חניון|קופסה|כוסות|לאיל/, n => n[0] - n[1] + n[2]], [/אפו|לנועה/, n => n[0] + n[1] - n[2]], [/בסרט|ארגזים/, n => n[0] - n[1] - n[2]],
+  [/בכפר/, n => n[0] + n[0] - n[1]], [/יותר בערב/, n => n[2] - n[1]], [/בכמה גדל/, n => n[1] - n[2]], [/קטפו/, n => n[0] + n[0] - n[1] - n[2]],
+], () => NaN)
+/* סיפור או תרגיל ← צורה אחת, למשל 450-120 או 300+?=650 */
+const canon = s => {
+  const [x, y] = numbers(s)
+  if (/באו עוד, /.test(s)) return `${x}+?=${y}`
+  if (/הלכו, /.test(s)) return `${x}-?=${y}`
+  if (/באו עוד \d/.test(s)) return `${x}+${y}`
+  if (/הלכו \d/.test(s)) return `${x}-${y}`
+  if (/מתוך/.test(s)) return `${x}-?=${y}`
+  return s.replace(/−/g, '-').replace(/\s/g, '')
+}
+const fitsStory = want => () => c => canon(c) === want
+const sameAs = f => n => c => canon(c) === f(n)
+rule('g3-q-match', [
+  [/^איזה סיפור|^לאיזה סיפור/, (_n, b, need) => fitsStory(canon(b.text.replace(/^[^\d]*/, '').replace(/\?$/, '')))(need)],
+  [/מבוגרים|פחות ממרחק/, sameAs(([x, y]) => `${x}+${y}`)],
+  [/לקחו|יותר מלגיל|חשבתי/, (n, b) => c => canon(c) === (/חשבתי/.test(b.text) ? `${n[1]}-${n[0]}` : `${n[0]}-${n[1]}`)],
+  [/לרון/, (n, b) => b.text.includes('−') ? 'בכמה יותר?' : 'כמה לשניהם?'],
+  [/ביום א׳/, (n, b) => b.text.includes('+') ? 'כמה ביחד?' : 'בכמה פחות?'],
+  [/נשרו/, sameAs(n => `${n[0]}-${n[1]}+${n[2]}`)],
+])
+spoil('g3-q-add', 'חיסרו במקום לחבר', 6, q => { q.answer = 'a+b'; q.wrong[0] = 'a-b' })
+spoil('g3-q-take', 'חיברו במקום לחסר', 6, q => { q.answer = 'a-b'; q.wrong[0] = 'a+b' })
+spoil('g3-q-compare', '״יותר״ בכיוון ההפוך', 2, q => { q.answer = 'a+b'; q.wrong[0] = 'a-b' })
+spoil('g3-q-shop', 'הכסף לא מספיק', 4, q => { q.let.m = 'p-20' })
+spoil('g3-q-two', 'רק הצעד הראשון', 1, q => { q.answer = 'a-b'; q.wrong[0] = 'a-b+c' })
+spoil('g3-q-match', 'תרגיל הפוך', 4, q => { q.text = q.text.replace('לקחו', 'הוסיפו') }, /./)
+
+/* 12. משולשים: לכל משולש [כמה צלעות שוות, הזווית הגדולה: 0 חדה, 1 ישרה, 2 קהה] */
+const TRI = { 'tri-equal': [3, 0], 'tri-iso': [2, 0], 'tri-scalene': [0, 2], 'tri-right': [0, 1], 'tri-right-iso': [2, 1] }
+const eqOf = l => { const m = Math.max(...l.map(x => l.filter(y => Math.abs(x - y) < 1e-6).length)); return m > 1 ? m : 0 }
+const tri = f => {
+  if (f.kind) return TRI[f.kind] ?? [NaN, NaN]
+  const d = f.sides ?? [0, 1, 2].map(i => { const p = pairs(f.points), [x, y] = p[i], [z, w] = p[(i + 1) % 3]; return Math.hypot(x - z, y - w) })
+  const [p, q, r] = up(d), k = p * p + q * q - r * r
+  return [eqOf(d), Math.abs(k) < 1e-6 ? 1 : k > 0 ? 0 : 2]
+}
+const BY_ANGLE = ['חד־זוויות', 'ישר־זווית', 'קהה־זווית'], BY_SIDE = { 0: 'שונה־צלעות', 2: 'שווה־שוקיים', 3: 'שווה־צלעות' }
+const full = ([e, a]) => `${BY_ANGLE[a]} ו${BY_SIDE[e]}`
+const isTri = f => f && (f.type === 'row' ? f.of.every(isTri) : f.type === 'poly' ? f.sides.length === 3 : (f.kind ?? '').startsWith('tri') || f.points?.length === 6)
+const triSkill = (b, _n, need) => { if (b.figure && !/ריבוע/.test(b.text)) need(isTri(b.figure), 'צריך משולש') }
+const which = (b, ok, need) => { const i = b.figure.of.map(f => !!ok(tri(f))); need(i.filter(Boolean).length === 1, 'צריך משולש מתאים אחד'); return letter(i.indexOf(true)) }
+rule('g3-tri-right', [
+  [/הוא ישר־זווית\?$/, () => c => tri(c)[1] === 1], [/אינו ישר־זווית/, () => c => tri(c)[1] !== 1],
+  [/^האם המשולש הזה/, (_n, b) => ['לא, כל הזוויות חדות', 'כן, יש בו זווית ישרה', 'לא, יש בו זווית קהה'][tri(b.figure)[1]]],
+  [/^כמה זוויות ישרות/, () => 1],
+  [/מסומנת/, (_n, b, need) => { need(tri(b.figure)[1] === 1, 'המשולש לא ישר־זווית'); return NAMES[kindOf(TRIANGLES[b.figure.kind][b.figure.angle - 1])] }],
+  [/כמה מהמשולשים/, (_n, b) => b.figure.of.filter(f => tri(f)[1] === 1).length],
+  [/שתי הזוויות האחרות/, (_n, b, need) => { need(tri(b.figure)[1] === 1, 'המשולש לא ישר־זווית'); return 'שתיהן חדות' }],
+  [/חותכים ריבוע/, (_n, b, need) => { need(b.figure.kind === 'square' && b.figure.cut?.join() === '1,3', 'ריבוע חתוך לאורך האלכסון'); return 'ישרי־זווית' }],
+  [/פינה של דף/, () => 'ישר־זווית'], [/מצמידים/, () => 'מלבן'], [/גם זווית קהה/, () => 'לא, אף פעם'],
+  [/א, ב או ג/, (_n, b, need) => which(b, t => t[1] === 1, need)],
+], triSkill)
+rule('g3-tri-angles', [
+  [/^איזה משולש הוא קהה־זווית|גדולה מישרה\?/, () => c => tri(c)[1] === 2], [/^איזה משולש הוא חד־זוויות/, () => c => tri(c)[1] === 0],
+  [/במשולש זווית ישרה אחת/, () => 'ישר־זווית'], [/מה יש בכל/, () => 'זווית קהה אחת'],
+  [/שתי הזוויות האחרות/, (_n, b, need) => { need(tri(b.figure)[1] === 2, 'המשולש לא קהה־זווית'); return 'שתיהן חדות' }],
+  [/כמה מהמשולשים/, (_n, b) => b.figure.of.filter(f => tri(f)[1] === 0).length],
+  [/שונה מהאחרים/, (_n, b, need) => { const k = b.figure.of.map(f => tri(f)[1]); return which(b, t => k.filter(x => x === t[1]).length === 1, need) }],
+  [/סובבו/, (_n, b) => 'עדיין ' + BY_ANGLE[tri(b.figure)[1]]],
+  [/קטנות מישרה/, (_n, b, need) => { need(tri(b.figure)[1] === 0, 'לא כל הזוויות חדות'); return BY_ANGLE[0] }],
+  [/./, (_n, b) => BY_ANGLE[tri(b.figure)[1]]],
+], triSkill)
+const sideList = c => eqOf(numbers(c))
+rule('g3-tri-sides', [
+  [/אילו אורכים מתאימים למשולש (\S+)\?/, (_n, b) => { const k = b.text.match(/למשולש (\S+)\?/)[1]; return c => BY_SIDE[sideList(c)] === k }],
+  [/^אורכי הצלעות|מאריכים כל צלע/, n => BY_SIDE[eqOf(n.slice(0, 3))]],
+  [/סימן השאלה/, (_n, b, need) => { need(tri(b.figure)[0] === 2 && b.figure.sides[0] === b.figure.sides[1], 'צריך שווה־שוקיים'); return b.figure.sides[1] }],
+  [/איזה משולש הוא שונה־צלעות/, () => c => tri(c)[0] === 0],
+  [/כמה צלעות של/, () => 2], [/מאריכים צלע אחת/, () => 'שווה־שוקיים'],
+  [/./, (_n, b, need) => { const e = tri(b.figure)[0]; need(!/אותו אורך/.test(b.text) || e === 3, 'הצלעות לא שוות'); need(!/שתי צלעות שוות/.test(b.text) || e === 2, 'אין בדיוק שתי צלעות שוות'); return BY_SIDE[e] }],
+], triSkill)
+rule('g3-tri-double', [
+  [/^איזה משולש הוא גם (\S+) וגם (\S+)\?/, (_n, b) => { const m = b.text.match(/גם (\S+) וגם (\S+)\?/); return c => full(tri(c)) === `${m[1]} ו${m[2]}` }],
+  [/המשולש שווה־צלעות/, (_n, b, need) => { need(tri(b.figure)[0] === 3, 'המשולש לא שווה־צלעות'); return BY_ANGLE[tri(b.figure)[1]] }],
+  [/והזווית ביניהן ישרה/, () => 'ישר־זווית ושווה־שוקיים'], [/אי אפשר לצייר/, () => c => /שווה־צלעות/.test(c) && !/חד/.test(c)],
+  [/כמה מהמשולשים/, (_n, b) => b.figure.of.filter(f => full(tri(f)) === 'ישר־זווית ושווה־שוקיים').length],
+  [/א, ב או ג/, (_n, b, need) => which(b, t => full(t) === 'קהה־זווית ושווה־שוקיים', need)],
+  [/מה משותף/, (_n, b) => c => { const t = b.figure.of.map(tri); return t.every(x => /ישרה/.test(c) ? x[1] === 1 : /קהה/.test(c) ? x[1] === 2 : x[0] >= 2) }],
+  [/./, (_n, b) => full(tri(b.figure))],
+], triSkill)
+const perim = f => sum(f.sides)
+rule('g3-tri-per', [
+  [/ליד סימן השאלה/, (n, b, need) => { need(n[0] === perim(b.figure), 'ההיקף שכתוב לא נכון'); const h = b.figure.hide[0] - 1; return n[0] - sum(b.figure.sides.filter((_x, i) => i !== h)) }],
+  [/היקף של משולש שווה־צלעות/, n => n[0] / 3], [/שוק אחת/, n => 2 * n[0] + n[1]], [/כמה ס״מ כל שוק/, n => (n[0] - n[1]) / 2],
+  [/משולש א גדול/, (_n, b) => perim(b.figure.of[0]) - perim(b.figure.of[1])],
+  [/מאריכים כל צלע/, n => 3 * n[0]], [/פעמיים/, (_n, b) => 2 * perim(b.figure)], [/באותו היקף/, n => sum(n.slice(0, 3)) / 3],
+  [/./, (_n, b, need) => { const h = b.figure.hide ?? [], e = tri(b.figure)[0]; need(!h.length || /שוות/.test(b.text) && e === 3 || /שווה־שוקיים/.test(b.text) && e === 2, 'אי אפשר לדעת את הצלע המוסתרת'); return perim(b.figure) }],
+], triSkill)
+spoil('g3-tri-right', 'גם השגויה ישרת־זווית', 1, q => { q.wrong[0] = { type: 'shape', kind: 'tri-right-iso', turn: '17*t' } })
+spoil('g3-tri-angles', 'משולש חד במקום קהה', 1, q => { q.figure = { type: 'shape', kind: 'tri-equal', turn: '17*t' }; q.then = 'obtuse==0' })
+spoil('g3-tri-sides', 'הצלעות לא שוות', 1, q => { q.figure.sides = ['a', 'a', 'a+2']; q.then = 'equal==2' })
+spoil('g3-tri-double', 'רק לפי הזוויות', 1, q => { q.figure.kind = 'tri-right'; q.then = 'right==1' })
+spoil('g3-tri-per', 'שכחו שוק אחת', 3, q => { q.answer = 'a+b'; q.wrong[0] = '2*a+b'; delete q.then }, /לפי מה שרואים|לפי השרטוט/)

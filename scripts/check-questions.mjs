@@ -122,7 +122,7 @@ function checkExplain(q, b, v, bad) {
  *   4. סרט מדידה או שביל בטקסט ← הישר מצויר ב-look המתאים, ולהפך. גם בצעד של הסבר.
  * אם הסיפור מתאים לציור הוא עניין של שיקול דעת: ״מספרי העמודים כתובים על הישר״ עובר כאן, והוא מנותק.
  */
-const POINTS = /שבציור|(?<![א-ת])[הב]?ישר(?![א-ת])|(?<![א-ת])(?:ש?ב|ש?ה|ל|מה)?אות [א-ד](?![א-ת])|הצהובה?(?![א-ת])/
+const POINTS = /שבציור|(?<![א-ת])[הב]?ישר(?![א-ת]|־זווי)|(?<![א-ת])(?:ש?ב|ש?ה|ל|מה)?אות [א-ד](?![א-ת])|הצהובה?(?![א-ת])/
 const ON_LINE = /שבציור|סרט מדידה|(?<![א-ת])[הבל]?ישר(?![א-ת])|(?<![א-ת])[הבלמ]?קו(?:וים)?(?![א-ת])|(?<![א-ת])(?:ש?ב|ש?ה|ל|מה)?אות(?:יות)?(?![א-ת])/
 const LOOK_WORDS = { tape: ['סרט מדידה', /(?<![א-ת])[הבלמ]?סרט ה?מדידה(?![א-ת])/], path: ['שביל, מסלול או שלט', /(?<![א-ת])ש?[הבלמ]{0,2}(?:שביל|מסלול|שלט|כביש)(?:ים)?(?![א-ת])/] }
 const ITEM_NAMES = { circle: 'עיגול', square: 'ריבוע', triangle: 'משולש', star: 'כוכב', apple: 'תפוח', cookie: 'עוגי', flower: 'פרח', fish: 'דג', cup: 'כוס', sock: 'גרב', child: 'ילד', cube: 'קובי' }
@@ -197,7 +197,7 @@ function checkQuestion(q, topic, max, min) {
           if (!p.length) for (const n of F.numbers(c, 'answer')) if (n > max || n < 0) at(`מספר מחוץ לתחום בתשובה מצוירת: ${n}`)
           continue
         }
-        const inWords = (/^[א-ת ]+$/.test(c) || Number(topic[1]) >= STRICT_FROM && /[א-ת]/.test(c) && /^[א-ת\d ,־:]+$/.test(c)) && !b.unit && c.length <= MAX_WORDS && c.split(' ').every(w => w.length <= MAX_WORD)
+        const inWords = (/^[א-ת ]+$/.test(c) || Number(topic[1]) >= STRICT_FROM && /[א-ת]/.test(c) && /^[א-ת\d ,־:]+$/.test(c)) && !b.unit && c.length <= MAX_WORDS && c.split(/ |(?<=־)/).every(w => w.length <= MAX_WORD)
         if (!inWords && `${c} ${b.unit}`.trim().length > MAX_CHOICE) at(`תשובה ארוכה: ${c} ${b.unit}`)
         if (typeof c === 'number' && (!Number.isInteger(c) || c < min || c > max)) at(`תשובה מחוץ לתחום: ${c}`)
         else for (const n of numbers(c)) if (n > max) at(`תשובה מחוץ לתחום: ${c}`)
