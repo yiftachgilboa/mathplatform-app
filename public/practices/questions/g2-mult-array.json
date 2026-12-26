@@ -1,0 +1,146 @@
+{
+  "topic": "g2-mult-array",
+  "questions": [
+    {
+      "id": "g2-mult-array-01",
+      "level": 1,
+      "text": "כמה פרחים יש בשורות ובטורים?",
+      "vars": { "r": [2, 6], "c": { "in": [2, 4, 5] } },
+      "let": { "p": "r*c" },
+      "where": ["r!=c", "r+c!=p-c"],
+      "answer": "p",
+      "wrong": ["r+c", "p-c"],
+      "then": "total",
+      "figure": { "type": "array", "rows": "r", "cols": "c", "item": "flower" }
+    },
+    {
+      "id": "g2-mult-array-02",
+      "level": 1,
+      "text": "כמה ריבועים יש בציור?",
+      "vars": { "r": [2, 5], "c": { "in": [4, 5] } },
+      "let": { "p": "r*c" },
+      "where": ["r!=c"],
+      "answer": "p",
+      "wrong": ["p+c", "p+r"],
+      "then": "total",
+      "figure": { "type": "array", "rows": "r", "cols": "c", "item": "square" }
+    },
+    {
+      "id": "g2-mult-array-03",
+      "level": 1,
+      "text": "כמה שורות של כוכבים יש בציור?",
+      "vars": { "r": [3, 6], "c": { "in": [2, 4, 5] } },
+      "where": ["r!=c", "r*c!=r+1"],
+      "answer": "r",
+      "wrong": ["r*c", "r+1"],
+      "then": "rows",
+      "figure": { "type": "array", "rows": "r", "cols": "c", "item": "star" }
+    },
+    {
+      "id": "g2-mult-array-04",
+      "level": 1,
+      "text": "כמה עיגולים יש בכל שורה?",
+      "vars": { "r": [2, 5], "c": { "in": [4, 5] } },
+      "where": ["r!=c", "r+c!=c+1"],
+      "answer": "c",
+      "wrong": ["r", "r*c"],
+      "then": "cols",
+      "figure": { "type": "array", "rows": "r", "cols": "c", "item": "circle" }
+    },
+    {
+      "id": "g2-mult-array-05",
+      "level": 2,
+      "text": "איזה תרגיל כפל מתאים לפרחים?",
+      "vars": { "r": [2, 6], "c": { "in": [2, 4, 5] } },
+      "where": ["r!=c"],
+      "answer": "{r} × {c}",
+      "wrong": ["{r} + {c}", "{r} × {c+1}"],
+      "then": "rows==r",
+      "figure": { "type": "array", "rows": "r", "cols": "c", "item": "flower" }
+    },
+    {
+      "id": "g2-mult-array-06",
+      "level": 2,
+      "text": "כמה עיגולים יש בכל השורות יחד?",
+      "vars": { "r": [3, 6], "c": { "in": [4, 5] } },
+      "let": { "p": "r*c" },
+      "where": ["r!=c"],
+      "answer": "p",
+      "wrong": ["p-c", "p-1"],
+      "then": "total",
+      "figure": { "type": "array", "rows": "r", "cols": "c", "item": "circle" }
+    },
+    {
+      "id": "g2-mult-array-07",
+      "level": 2,
+      "text": "באיזה ציור יש {p} תפוחים?",
+      "vars": { "r": [2, 4], "c": { "in": [4, 5] }, "k": [1, 3] },
+      "let": { "p": "r*c" },
+      "where": ["r!=c"],
+      "answer": "{#k}",
+      "wrong": ["{#k%3+1}", "{#(k+1)%3+1}"],
+      "then": "{#1*(a_total==p)+2*(b_total==p)+3*(c_total==p)}",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "array", "rows": "r+(k!=1)", "cols": "c", "item": "apple" }, { "type": "array", "rows": "r+2*(k!=2)", "cols": "c", "item": "apple" }, { "type": "array", "rows": "r+3*(k!=3)", "cols": "c", "item": "apple" }] }
+    },
+    {
+      "id": "g2-mult-array-08",
+      "level": 2,
+      "text": "מוסיפים עוד שורה כמו האחרות. כמה כוכבים יהיו?",
+      "vars": { "r": [2, 5], "c": { "in": [2, 4, 5] } },
+      "let": { "p": "r*c" },
+      "where": ["r!=c"],
+      "answer": "p+c",
+      "wrong": ["p+r", "p+1"],
+      "then": "total+cols",
+      "figure": { "type": "array", "rows": "r", "cols": "c", "item": "star" }
+    },
+    {
+      "id": "g2-mult-array-09",
+      "level": 3,
+      "text": "מוציאים שורה אחת. כמה קוביות יישארו?",
+      "vars": { "r": [3, 6], "c": { "in": [2, 4, 5] } },
+      "let": { "p": "r*c" },
+      "where": ["r!=c"],
+      "answer": "p-c",
+      "wrong": ["p-r", "p-1"],
+      "then": "total-cols",
+      "figure": { "type": "array", "rows": "r", "cols": "c", "item": "cube" }
+    },
+    {
+      "id": "g2-mult-array-10",
+      "level": 3,
+      "text": "בציור שורות של ריבועים. גל צייר עוד {k} ריבועים בדף אחר. כמה ריבועים יש בציור?",
+      "vars": { "r": [3, 6], "c": { "in": [4, 5] }, "k": [2, 3] },
+      "let": { "p": "r*c" },
+      "where": ["r!=c"],
+      "answer": "p",
+      "wrong": ["p+k", "p-c"],
+      "then": "total",
+      "figure": { "type": "array", "rows": "r", "cols": "c", "item": "square" }
+    },
+    {
+      "id": "g2-mult-array-11",
+      "level": 3,
+      "text": "בכמה שורות יש {p} פרחים, אם בכל שורה {c}?",
+      "vars": { "r": [2, 6], "c": { "in": [4, 5] } },
+      "let": { "p": "r*c" },
+      "where": ["r!=c", "r!=c-1"],
+      "answer": "r",
+      "wrong": ["r+1", "c"],
+      "then": "rows",
+      "figure": { "type": "array", "rows": "r", "cols": "c", "item": "flower" }
+    },
+    {
+      "id": "g2-mult-array-12",
+      "level": 3,
+      "text": "כמה עיגולים יהיו אם נוסיף עוד טור?",
+      "vars": { "r": [2, 5], "c": { "in": [2, 4] } },
+      "let": { "p": "r*c" },
+      "where": ["r!=c"],
+      "answer": "p+r",
+      "wrong": ["p+c", "p"],
+      "then": "total+rows",
+      "figure": { "type": "array", "rows": "r", "cols": "c", "item": "circle" }
+    }
+  ]
+}

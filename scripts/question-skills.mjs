@@ -756,3 +756,92 @@ SKILLS['g2-assoc-add'] = rowsRule(rows => rows.every(r => { const n = numbers(si
 ])
 SKILLS['g2-change-sum'] = rowsRule(rows => rows.length === 2 && rows.every(r => sides(r)[0].includes('+') && !r.includes('−')) ? null : 'צריך שני תרגילי חיבור', [[/בכמה|מה קרה|מחליפים את/, change]])
 SKILLS['g2-change-diff'] = rowsRule(rows => rows.length === 2 && rows.every(r => sides(r)[0].includes('−') && !r.includes('+')) ? null : 'צריך שני תרגילי חיסור', [[/בכמה|מה קרה|מחליפים את/, change]])
+
+/* ---- כפל וחילוק ---- */
+const TABLES = [2, 4, 5, 10]
+/* כפל של לוח שמותר בכיתה ב׳: אחד הגורמים 2, 4, 5 או 10 (3 × 4 כן, 3 × 6 לא) */
+const inTables = (x, y, bad) => need(TABLES.includes(x) || TABLES.includes(y), bad, `כפל מחוץ ללוחות 2, 4, 5 ו־10: ${x} × ${y}`)
+const times = (x, y, bad) => { inTables(x, y, bad); return x * y }
+const groupsOf = f => { const c = f.counts ?? Array(f.groups).fill(f.each); return { g: c.length, e: c[0], c, total: sum(c), same: c.every(x => x === c[0]) } }
+const exprIs = (b, x, y, bad) => only(b, c => c === `${x} × ${y}`, bad)
+/* rule: [תבנית בטקסט, (b, מספרים, bad)] — שאלה שאף תבנית לא מכירה נכשלת */
+const byRule = table => (b, q, v, bad) => {
+  const hit = table.find(([re]) => re.test(b.text))
+  if (!hit) return bad(`הכלל לא יודע לפתור את השאלה: ${b.text}`)
+  hit[1](b, numbers(b.text), bad)
+}
+SKILLS['g2-mult-repeat'] = byRule([
+  [/^מחברים \d+ פעמים את המספר \d+\. כמה/, (b, [n, t], bad) => expect(b, times(n, t, bad), bad)],
+  [/איזה תרגיל כפל מתאים\?$/, (b, [n, t], bad) => { inTables(n, t, bad); exprIs(b, n, t, bad) }],
+  [/מחברים את כל הקבוצות/, (b, [t], bad) => { const G = groupsOf(b.figure); need(G.same && G.e === t, bad, 'הקבוצות לא כמו בטקסט'); expect(b, times(G.g, G.e, bad), bad) }],
+  [/^כמה פעמים מחברים את/, (b, [t, p], bad) => { need(p % t === 0, bad, 'לא מתחלק'); expect(b, p / t, bad) }],
+  [/סבתא נתנה|בכל קופסה/, (b, [t, n], bad) => expect(b, times(t, n, bad), bad)],
+  [/זה כמו לחבר/, (b, [n, t], bad) => { inTables(n, t, bad); expect(b, n, bad) }],
+  [/איזה תרגיל מתאים ל/, (b, _n, bad) => { const G = groupsOf(b.figure); need(G.same, bad, 'הקבוצות לא שוות'); exprIs(b, G.g, G.e, bad) }],
+  [/ואז עוד/, (b, [n, t, c], bad) => expect(b, times(n, t, bad) + c, bad)],
+  [/שולחנות/, (b, [t, n], bad) => expect(b, times(t, n, bad), bad)],
+  [/פעם אחת יותר/, (b, [t, n], bad) => expect(b, times(n + 1, t, bad), bad)],
+  [/מתחילים מ־/, (b, [t, p], bad) => { need(p % t === 0, bad, 'לא מתחלק'); expect(b, p / t, bad) }],
+])
+const groupsRule = table => (b, q, v, bad) => {
+  if (b.figure?.type !== 'groups') return bad('צריך קבוצות')
+  const G = groupsOf(b.figure), hit = table.find(([re]) => re.test(b.text))
+  if (hit) return hit[1](b, G, bad)
+  need(G.same, bad, 'הקבוצות לא שוות')
+  expect(b, times(G.g, G.e, bad), bad)
+}
+SKILLS['g2-mult-groups'] = groupsRule([
+  [/כמה קבוצות/, (b, G, bad) => expect(b, G.g, bad)],
+  [/באיזה תרגיל כפל/, (b, G, bad) => exprIs(b, G.g, G.e, bad)],
+  [/מוסיפים עוד קבוצה/, (b, G, bad) => expect(b, times(G.g + 1, G.e, bad), bad)],
+  [/מוציאים קבוצה/, (b, G, bad) => expect(b, times(G.g - 1, G.e, bad), bad)],
+  [/עוד 2 קבוצות/, (b, G, bad) => expect(b, 2 * G.e, bad)],
+])
+const arrayRule = table => (b, q, v, bad) => {
+  const f = b.figure, hit = table.find(([re]) => re.test(b.text))
+  if (f?.type === 'row' && /באיזה ציור/.test(b.text)) { const [p] = numbers(b.text); return only(b, c => { const m = f.of[LETTERS.indexOf(c)]; return m.rows * m.cols === p }, bad) }
+  if (f?.type !== 'array') return bad('צריך שורות וטורים')
+  if (hit) return hit[1](b, f, bad)
+  expect(b, times(f.rows, f.cols, bad), bad)
+}
+SKILLS['g2-mult-array'] = arrayRule([
+  [/כמה שורות|בכמה שורות/, (b, f, bad) => expect(b, f.rows, bad)],
+  [/בכל שורה\?/, (b, f, bad) => expect(b, f.cols, bad)],
+  [/תרגיל כפל/, (b, f, bad) => exprIs(b, f.rows, f.cols, bad)],
+  [/עוד שורה/, (b, f, bad) => expect(b, times(f.rows + 1, f.cols, bad), bad)],
+  [/מוציאים שורה/, (b, f, bad) => expect(b, times(f.rows - 1, f.cols, bad), bad)],
+  [/עוד טור/, (b, f, bad) => expect(b, times(f.rows, f.cols, bad) + f.rows, bad)],
+])
+const jumpRule = table => (b, q, v, bad) => {
+  const f = b.figure
+  if (f?.type !== 'line' || !f.jumps || f.jumps[0] !== 0) return bad('צריך קפיצות שוות על ישר שמתחילות ב־0')
+  const [, t, n] = f.jumps, hit = table.find(([re]) => re.test(b.text))
+  if (hit) return hit[1](b, { t, n, land: times(n, t, bad) }, numbers(b.text), bad)
+  expect(b, times(n, t, bad), bad)
+}
+SKILLS['g2-mult-line'] = jumpRule([
+  [/כמה קפיצות יש על הישר/, (b, J, _n, bad) => expect(b, J.n, bad)],
+  [/כמה גדולה כל קפיצה/, (b, J, _n, bad) => expect(b, J.t, bad)],
+  [/איזה תרגיל כפל/, (b, J, _n, bad) => exprIs(b, J.n, J.t, bad)],
+  [/עוד צריך כדי להגיע/, (b, J, n, bad) => expect(b, (n.at(-1) - J.land) / J.t, bad)],
+  [/מ־0 עד|אחרי כמה קפיצות/, (b, J, n, bad) => { const p = n.find(x => x !== J.t && x % J.t === 0 && x / J.t === J.n) ?? NaN; need(p === J.land, bad, 'הטקסט והקפיצות לא מתאימים'); expect(b, J.n, bad) }],
+  [/עוד קפיצה אחת/, (b, J, _n, bad) => expect(b, J.land + J.t, bad)],
+  [/אחורה/, (b, J, _n, bad) => expect(b, J.land - J.t, bad)],
+])
+/* מצבים כפליים: קבוצות שוות (same) מול לא שוות, וסיפורים במילים */
+const equalStory = c => /בכל |לכל /.test(c)
+SKILLS['g2-mult-spot'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text
+  if (/סיפור/.test(t)) return only(b, c => equalStory(c) !== /לא מתאים/.test(t), bad)
+  if (f?.type === 'row') return only(b, c => groupsOf(f.of[LETTERS.indexOf(c)]).same !== /אי אפשר/.test(t), bad)
+  if (f?.type !== 'groups') return bad('צריך קבוצות')
+  const G = groupsOf(f), big = Math.max(...G.c), small = Math.min(...G.c)
+  if (/איזה תרגיל אפשר/.test(t)) return expect(b, G.same ? 'כפל וחיבור' : 'רק חיבור', bad)
+  if (/להוסיף כדי/.test(t)) return expect(b, big - small, bad)
+  if (/מעבירים/.test(t)) return expect(b, G.total / G.g, bad)
+  if (/לא שוות/.test(t)) { need(!G.same, bad, 'הקבוצות שוות'); return expect(b, G.total, bad) }
+  if (/ששונה מהאחרות/.test(t)) return expect(b, G.c.find(x => G.c.filter(y => y === x).length === 1), bad)
+  need(G.same, bad, 'הקבוצות לא שוות')
+  if (/תרגיל/.test(t)) return exprIs(b, G.g, G.e, bad)
+  expect(b, times(G.g, G.e, bad), bad)
+}

@@ -429,6 +429,11 @@ if (process.argv.includes('--self-test')) {
     ['שלושה מחוברים בלי עשרת שלמה', 'g2-assoc-add', 1, q => { q.let.c = '11-b'; q.let.s = 'a+11'; q.wrong = ['s-10', 's+10'] }, /משלימים לעשרת/],
     ['כיוון הפוך של שינוי הסכום', 'g2-change-sum', 4, q => { q.text = 'בכמה קטן הסכום בתרגיל השני?' }, /הכיוון/],
     ['מחסרים יותר והתוצאה גדלה', 'g2-change-diff', 1, q => { q.answer = 'd+k'; q.wrong[0] = 'd-k' }, /פותר|לא פותרת|מתאימות/],
+    ['כפל מחוץ ללוחות', 'g2-mult-repeat', 1, q => { q.vars.t = { in: [3, 6] } }, /מחוץ ללוחות/],
+    ['קבוצות לא שוות בתחנת הכפל', 'g2-mult-groups', 3, q => { q.figure = { type: 'groups', counts: ['t', 't+1'], item: 'fish' }; q.then = 'total-1'; q.vars.n = [2, 2] }, /לא שוות|לפי מה שרואים/],
+    ['שורות במקום טורים', 'g2-mult-array', 4, q => { q.answer = 'r'; q.wrong = ['c', 'r*c'] }, /לפי מה שרואים/],
+    ['קפיצות שלא מתחילות ב־0', 'g2-mult-line', 12, q => { q.figure.jumps[0] = 't'; q.figure.to = '(n+2)*t'; q.then = 'land-jump' }, /שמתחילות ב־0/],
+    ['כפל בסיפור לא כפלי', 'g2-mult-spot', 5, q => { q.answer = 'בשקית אחת חמש ובשנייה שלוש'; q.choices = ['בכל שקית חמש סוכריות', 'בשקית אחת חמש ובשנייה שלוש', 'חמש סוכריות ואכלו שתיים'] }, /מתאימות/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {
