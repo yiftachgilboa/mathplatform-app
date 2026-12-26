@@ -23,7 +23,7 @@ import './worlds.css'
  * בתוך אזור הטיול (AreaScene) בא במקום המפה, והרשימה היא של השיעורים שלו.
  * למעלה הסרגל (WorldNav): כיתה, קורס ומסך הורה. טלפון: פס עליון (דמות, מטבעות, חנות, תפריט), המפה, והרשימה נפתחת מכרטיס בתחתית.
  */
-export default function WorldScreen({ world, childId, childName, best, played, skipped, open, lastArea, shop: wallet, links, signOutTo, onPlayed, onSkipped, onFound, onShop, onGrade, onStart, onExit }: Progress & {
+export default function WorldScreen({ world, childId, childName, best, played, skipped, open, lastArea, shop: wallet, links, signOutTo, quietMap, onPlayed, onSkipped, onFound, onShop, onGrade, onStart, onExit }: Progress & {
   world: World
   childId: string
   childName: string
@@ -36,6 +36,8 @@ export default function WorldScreen({ world, childId, childName, best, played, s
   links: WorldLinks
   /** מסך הכניסה שמגיעים אליו ביציאה */
   signOutTo?: string
+  /** מפת הנושאים השקטה, לבדיקה */
+  quietMap?: boolean
   onPlayed: (stationId: string, level: Level, answers?: Answer[]) => Promise<number>
   /** קרב התחיל: מעכשיו המעבר פתוח, גם אם יוצאים באמצע */
   onSkipped: (stationId: string) => void
@@ -98,7 +100,7 @@ export default function WorldScreen({ world, childId, childName, best, played, s
             {open
               ? <AreaScene key={open.id} ref={scene} area={open} stations={stations} turn={areas.indexOf(open)} place={placeOf(world.places, areas.indexOf(open))} childId={childId} shop={shop} best={best} played={played} skipped={skipped}
                   paused={shopOpen} full={full} onFull={toggle} onHere={setHere} onBusy={setBusy} onPlayed={onPlayed} onSkipped={onSkipped} onFound={find} onLanded={land} onShop={onShop} onExit={onExit} />
-              : <GradeMap ref={map} full={!!full} onFull={toggle} world={world} selected={selected} played={played} isNew={!played.length && !skipped.length} look={shop.look} calm={shopOpen} spot={spot} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />}
+              : <GradeMap ref={map} full={!!full} onFull={toggle} world={world} selected={selected} played={played} isNew={!played.length && !skipped.length} look={shop.look} calm={shopOpen} quiet={quietMap} spot={spot} onSelect={setSelected} onEnter={i => onStart(areas[i].id)} />}
           </section>
         </main>
       </div>

@@ -3,7 +3,7 @@ import { TILT } from '@/components/course/mapBuildings'
 import type { Domain } from '@/lib/worlds/content'
 import { GATE, HOUSE_H, HOUSE_W, PORTAL_W, SIGN_W, roadAt, type MapLayout } from '@/lib/worlds/mapLayout'
 import { widthOf, type Place, type Thing, type Tone } from '@/lib/worlds/places'
-import { css, pave, picture, type Fill, type Pic, type Scenery } from './areaArt'
+import { css, pave, pebble, picture, type Fill, type Pic, type Scenery } from './areaArt'
 import { domainArt } from './domainArt'
 import { gateArt, placeKit, toneOf, type RGB } from './placeArt'
 
@@ -32,9 +32,9 @@ export function mapScenery(LP: any, m: MapLayout, domains: Domain[], places: Pla
 
   /** כמה כל מקום נוכח בנקודה (הסכום 1): לפי המרחק מהאזורים שלו, עם גבול מתפתל */
   const mixAt = (x: number, y: number): number[] => {
-    const wave = 15 * Math.sin(x / 58 + y / 300) + 8 * Math.sin(x / 23 + 2)
+    const wave = m.quiet ? 0 : 15 * Math.sin(x / 58 + y / 300) + 8 * Math.sin(x / 23 + 2)
     const far = zones.map(z => Math.min(...z.stops.map(s => Math.hypot((x - s.mid.x) * .12, y - s.mid.y + wave)))), least = Math.min(...far)
-    const all = far.map(d => Math.exp((least - d) / SOFT)), sum = all.reduce((a, b) => a + b)
+    const all = far.map(d => Math.exp((least - d) / (m.quiet ? SOFT * 2 : SOFT))), sum = all.reduce((a, b) => a + b)
     return all.map(v => v / sum)
   }
   const cw = Math.ceil(m.W / CELL) + 1, ch = Math.ceil(m.H / CELL) + 1
@@ -56,6 +56,29 @@ export function mapScenery(LP: any, m: MapLayout, domains: Domain[], places: Pla
     let r = rand()
     const i = mix.findIndex(w => (r -= w) < 0)
     return { zone: zones[i < 0 ? mix.indexOf(pure) : i], pure }
+  }
+
+  const ground = blend(p => p.ground)
+  const shadowAt = (y: number) => { const mix = mixAt(m.W / 2, y); return zones[mix.indexOf(Math.max(...mix))].place.shadow }
+  const finish = (s: Scenery, flat: (Item & { h: number })[]): MapScenery => ({
+    ...s, under: ground.cv,
+    slice: (y, h) => ({ ...s, shadow: shadowAt(y + h / 2), flat: flat.filter(t => t.y > y - 60 && t.y - t.h < y + h + 60) }),
+    forget: (y0, y1) => { for (const z of zones) if (z.stops.every(q => q.mid.y < y0 - 400 || q.mid.y > y1 + 400)) z.kit.clear() },
+  })
+
+  // ---- המפה השקטה: מול כל שלט עצם אחד, ובין הנושאים אבנים קטנות במרחקים שווים ----
+  if (m.quiet) {
+    const flat = m.stops.map(({ house: { x, y } }, i) => {
+      const z = zones.find(q => q.place === places[i])!, t = i % 4 < 2 ? z.place.tall[0] : z.place.bunch[0]
+      return { x, y, h: t.h, get pic() { return z.kit.pic(t, 3, t.h) } }
+    })
+    const stones = m.road.flatMap(r => {
+      const pts = Array.from({ length: 61 }, (_, n) => roadAt(r, n / 60)), gone = [0]
+      for (let n = 1; n < pts.length; n++) gone.push(gone[n - 1] + Math.hypot(pts[n].x - pts[n - 1].x, pts[n].y - pts[n - 1].y))
+      const count = Math.round(gone[60] / 27)
+      return Array.from({ length: count }, (_, n) => pebble(pts[gone.findIndex(g => g >= (n + .5) / count * gone[60])], n, 0))
+    })
+    return finish({ flat, live: [], patches: [], ground, shadow: css([0, 0, 0]), road: { width: ROAD, top: blend(p => p.path.top), edge: blend(p => p.path.edge), bits: [], stones } }, flat)
   }
 
   // ---- מה פנוי: הפורטלים והמבנים בלי כלום מאחוריהם, השלטים והשביל בלי כלום לפניהם ----
@@ -130,12 +153,5 @@ export function mapScenery(LP: any, m: MapLayout, domains: Domain[], places: Pla
   const bits = (['stones', 'planks'] as const).flatMap(made => pave(all, ROAD, made, rand).filter(b => madeAt(b.pts[0]) === made))
   const patches = Array.from({ length: Math.ceil(m.H / 110) + 2 }, (_, i) => (
     { x: m.W * (.5 + .4 * Math.sin(i * 2.3)), y: i * 110, rx: 170, ry: 46 + 16 * Math.sin(i * 1.7), rot: .06 * Math.sin(i), light: i % 2 !== 0 }))
-  const ground = blend(p => p.ground)
-  const shadowAt = (y: number) => { const mix = mixAt(m.W / 2, y); return zones[mix.indexOf(Math.max(...mix))].place.shadow }
-  const s: Scenery = { flat, live: [], patches, ground, shadow: css([0, 0, 0]), road: { path, width: ROAD, top: blend(p => p.path.top), edge: blend(p => p.path.edge), bits } }
-  return {
-    ...s, under: ground.cv,
-    slice: (y, h) => ({ ...s, shadow: shadowAt(y + h / 2), flat: flat.filter(t => t.y > y - 60 && t.y - t.h < y + h + 60) }),
-    forget: (y0, y1) => { for (const z of zones) if (z.stops.every(q => q.mid.y < y0 - 400 || q.mid.y > y1 + 400)) z.kit.clear() },
-  }
+  return finish({ flat, live: [], patches, ground, shadow: css([0, 0, 0]), road: { path, width: ROAD, top: blend(p => p.path.top), edge: blend(p => p.path.edge), bits } }, flat)
 }

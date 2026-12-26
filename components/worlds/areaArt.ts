@@ -18,7 +18,7 @@ export type Thing = { pic: Pic; x: number; y: number; foot: number }
 export type Fill = string | { cv: HTMLCanvasElement; w: number; h: number }
 type Patch = { x: number; y: number; rx: number; ry: number; rot: number; light: boolean }
 /** השביל: משטח בחומר משלו, מוגבה מעט מעל הקרקע. bits = האבנים או הקרשים שעליו. stones = אבנים בודדות של שבילון, באותו חומר */
-export type Road = { path: Path2D; width: number; top: Fill; edge: Fill; bits: { pts: P[]; light: boolean }[]; stones?: P[][] }
+export type Road = { /** בלעדיו: רק stones */ path?: Path2D; width: number; top: Fill; edge: Fill; bits: { pts: P[]; light: boolean }[]; stones?: P[][] }
 export type Scenery = { flat: { pic: Pic; x: number; y: number }[]; live: Thing[]; road?: Road; patches: Patch[]; ground: Fill; shadow: string }
 
 const SHADOW = '#1d2a10', SHADOW_A = .26
@@ -76,10 +76,10 @@ export function pave(at: P[], width: number, made: Place['path']['made'], rand: 
   return bits
 }
 
-/** אבן מדרך של שבילון, לסירוגין מצד לצד */
-const pebble = (p: P, n: number): P[] => Array.from({ length: 7 }, (_, j) => {
+/** אבן מדרך של שבילון. side = כמה היא זזה מהקו, לסירוגין מצד לצד */
+export const pebble = (p: P, n: number, side = 1): P[] => Array.from({ length: 7 }, (_, j) => {
   const t = (j + .3 * Math.sin(n * 5 + j * 3)) / 7 * 6.283
-  return { x: p.x + (n % 2 ? 4 : -4) + Math.cos(t) * 13, y: p.y + (n % 2 ? 2 : -2) + Math.sin(t) * 7.5 }
+  return { x: p.x + (n % 2 ? 4 : -4) * side + Math.cos(t) * 13, y: p.y + (n % 2 ? 2 : -2) * side + Math.sin(t) * 7.5 }
 })
 
 /** מה שמצויר כאלמנט אחד: עצם, או אשכול שלם */
@@ -143,7 +143,7 @@ export function landscape(LP: any, f: Field, H: number, place: Place, k: number,
       const road = roadOf(f, i), wall = f.barriers[i] ? barrier(f.barriers[i], i) : { under: [], pieces: [] }
       const home = f.houses.find(h => h.stretch === i), side = home?.path ?? clearing(f, i, place, seed)?.path ?? []
       // האבנים מתחילות מחוץ לשביל
-      const stones = side.filter(p => !road.some(q => Math.hypot(p.x - q.x, p.y - q.y) < WIDTH * .8)).filter((_, n) => n % 3 === 0).map(pebble)
+      const stones = side.filter(p => !road.some(q => Math.hypot(p.x - q.x, p.y - q.y) < WIDTH * .8)).filter((_, n) => n % 3 === 0).map((p, n) => pebble(p, n))
       s = { flat: [...wall.under, ...woods(f, i, place, seed).flatMap(w => group(w).parts)], pieces: [...wall.pieces, ...(f.land[i] ?? openLand(f, i, place, seed)).map(group), ...(home ? [{ foot: home.y, parts: [still('house', () => picture(LP, houseArt(LP), k), home.x, home.y)] }] : [])], road, bits: pave(road, WIDTH, place.path.made, rng(seed * 61 + i)), stones }
       stretches.set(i, s)
     }
@@ -198,7 +198,7 @@ export function groundTile(s: Scenery, x0: number, y0: number, w: number, h: num
   const flush = (alpha: number) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = alpha; c.drawImage(layer, 0, 0); c.restore(); g.globalCompositeOperation = 'source-over'; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, layer.width, layer.height) }
   if (s.road) {
     const { path, width, top, edge, bits, stones } = s.road
-    for (const [fill, wide, dy] of [[edge, width + 6, 4], [top, width, 0]] as const) {
+    if (path) for (const [fill, wide, dy] of [[edge, width + 6, 4], [top, width, 0]] as const) {
       world(g); g.translate(0, dy); g.lineWidth = wide; g.lineCap = g.lineJoin = 'round'; g.stroke(path)
       world(g); g.globalCompositeOperation = 'source-in'; cover(g, fill); flush(1)
     }

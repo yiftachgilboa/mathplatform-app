@@ -4,7 +4,7 @@ import { EACH } from './places'
 
 /** תחנה במפה: פורטל, מבנה של התחום בצד אחד ושלט בצד השני. y = הרגליים. dir 1 = השלט מימין לפורטל. mid = המרכז שלה */
 export type Stop = { portal: P; house: P; sign: P; dir: 1 | -1; mid: P }
-export type MapLayout = { cols: number; scale: number; W: number; H: number; stops: Stop[]; road: P[][] }
+export type MapLayout = { cols: number; scale: number; W: number; H: number; stops: Stop[]; road: P[][]; /** המפה השקטה (quietLayout) */ quiet?: true }
 
 /** הרוחב של תחנה אחת והמרחק בין שורות, ביחידות של המפה */
 const CELL = 336, ROW = 172
@@ -38,6 +38,28 @@ export function mapLayout(count: number, width: number): MapLayout {
     return [a, { x: a.x + out, y: a.y - 12 }, { x: b.x + out, y: b.y - 34 }, b]
   })
   return { cols, scale, W, H: rowY(rows - 1) + (cols > 1 ? 26 : 0) + END, stops, road }
+}
+
+// ---- המפה השקטה (יפתח, 26.12.2026; לבדיקה ב-‎/worlds-test?map=new) ----
+/** כמה מהמפה רואים: אותו גובה בחלון רגיל ובמסך מלא, ולכן מסך מלא רק מגדיל */
+const VIEW = { w: 640, h: 460 }
+const STEP_Y = 150
+export const quietScale = (width: number, height: number) => Math.max(.9, Math.min(width / VIEW.w, height / VIEW.h))
+
+/** נושא אחד בכל שורה, פעם בימין ופעם בשמאל, במרחקים קבועים. השלט בצד החוץ והשער לידו, על שביל אבנים בגל אחיד */
+export function quietLayout(count: number, width: number, scale: number): MapLayout {
+  const W = width / scale, side = Math.min(W, VIEW.w) / 2 - SIGN_W / 2 - 6, room = side - SIGN_W / 2 - PORTAL_W / 2 - 3
+  // בטלפון אין מקום לגל, והשביל ישר לגמרי
+  const gate = room < 24 ? 0 : room
+  const stops = Array.from({ length: count }, (_, i): Stop => {
+    const dir = i % 2 ? -1 : 1, y = TOP + i * STEP_Y
+    return { dir, portal: { x: W / 2 + dir * gate, y }, house: { x: W / 2 - dir * side, y }, sign: { x: W / 2 + dir * side, y }, mid: { x: W / 2, y: y - 40 } }
+  })
+  const road = stops.slice(1).map(({ portal: b }, i): P[] => {
+    const a = stops[i].portal, bend = STEP_Y * .42
+    return [{ x: a.x, y: a.y + 14 }, { x: a.x, y: a.y + 14 + bend }, { x: b.x, y: b.y + 14 - bend }, { x: b.x, y: b.y + 14 }]
+  })
+  return { cols: 1, scale, W, H: TOP + (count - 1) * STEP_Y + END, stops, road, quiet: true }
 }
 
 /** נקודה על קטע של השביל, t בין 0 ל-1 */

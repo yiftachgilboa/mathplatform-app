@@ -4,16 +4,17 @@ import { fill } from '@/lib/course/content'
 import type { Look } from '@/lib/shop/config'
 import { WORLD_UI, gradeLetter, isDone, playedIn, type World } from '@/lib/worlds/content'
 import type { P } from '@/lib/worlds/field'
-import { KID_H, PORTAL_W, SIGN_W, mapLayout, type MapLayout } from '@/lib/worlds/mapLayout'
+import { GATE, KID_H, PORTAL_W, SIGN_W, mapLayout, quietLayout, quietScale, type MapLayout } from '@/lib/worlds/mapLayout'
 import { lengthOf, trailOf, wayTo } from '@/lib/worlds/mapWalk'
 import { placeOf } from '@/lib/worlds/places'
+import { TILT } from '@/components/course/mapBuildings'
 import { useArt } from '@/components/course/LowPoly'
 import { warmSound } from '@/lib/shop/client'
 import { footstep } from '@/components/course/mapArt'
 import { depth, groundTile, picture, sized, thingEl } from './areaArt'
 import { flagArt } from './domainArt'
 import { mapScenery } from './gradeArt'
-import { postVars } from './placeArt'
+import { gateArt, postVars } from './placeArt'
 import { FullButton } from './FullScreen'
 import Meter from './Meter'
 import Vortex from './Vortex'
@@ -42,7 +43,7 @@ const middle = (map: MapLayout, i: number, el: HTMLElement) => map.stops[i].port
 
 /** מפת העולם: שביל עם פורטל, מבנה ושלט לכל אזור, ומקום אחר לכל ארבעה אזורים. גוללים חופשי.
  * לחיצה על שער, על שלט או על נושא ברשימה: הילד הולך לשם ונכנס. אפשר גם ללכת בחצים ובנגיעה בשטח */
-export default function GradeMap({ world, selected, played, isNew, look, calm, spot, full, onFull, ref, onSelect, onEnter }: {
+export default function GradeMap({ world, selected, played, isNew, look, calm, quiet, spot, full, onFull, ref, onSelect, onEnter }: {
   world: World
   /** האזור שהילד עומד לידו או הולך אליו */
   selected: number
@@ -53,6 +54,8 @@ export default function GradeMap({ world, selected, played, isNew, look, calm, s
   look: Look
   /** החנות פתוחה: הכול עומד */
   calm: boolean
+  /** המפה השקטה, לבדיקה */
+  quiet?: boolean
   /** נשמר ביציאה מהמפה, כדי לחזור בדיוק לאותו מקום */
   spot: React.RefObject<MapSpot | null>
   full: boolean
@@ -64,14 +67,21 @@ export default function GradeMap({ world, selected, played, isNew, look, calm, s
   const LP = useArt()
   const box = useRef<HTMLDivElement>(null), ground = useRef<HTMLDivElement>(null), flags = useRef<HTMLDivElement>(null)
   const area = useRef<HTMLDivElement>(null), kid = useRef<HTMLDivElement>(null), mark = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
     const el = box.current!
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth))
+    const ro = new ResizeObserver(() => setSize({ width: el.clientWidth, height: el.clientHeight }))
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const map = useMemo(() => (width ? mapLayout(world.areas.length, width) : null), [width, world])
+  const zoom = quiet ? quietScale(width, height) : 0
+  const map = useMemo(() => (!width ? null : zoom ? quietLayout(world.areas.length, width, zoom) : mapLayout(world.areas.length, width)), [width, zoom, world])
+  /** במפה השקטה השער הוא תמונה מעל הנוף, שגדלה כשמתקרבים */
+  const gate = useMemo(() => {
+    if (!LP || !map?.quiet) return null
+    const { cv, box: b, shadow } = picture(LP, gateArt(LP, GATE.rx, GATE.rz, TILT), map.scale * Math.min(2, window.devicePixelRatio || 1))
+    return { src: cv.toDataURL(), b, shadow }
+  }, [LP, map])
   const done = world.areas.map(a => isDone(a, played)), doneKey = done.map(Number).join('')
 
   // ---- הנוף: תמונות על canvas, קודם מה שמול הילד ---- (אחרי הגלילה הראשונה, שקובעת מה זה)
@@ -130,7 +140,7 @@ export default function GradeMap({ world, selected, played, isNew, look, calm, s
   }, [LP, map, world])
 
   useEffect(() => {
-    if (!LP || !map || !flags.current) return
+    if (!LP || !map || map.quiet || !flags.current) return
     const k = map.scale * Math.min(2, window.devicePixelRatio || 1), pic = picture(LP, sized(LP, size => flagArt(LP, size), FLAG_H), k)
     flags.current.replaceChildren(...map.stops.filter((_, i) => doneKey[i] === '1').map(s => thingEl({ parts: [{ pic, x: s.portal.x + s.dir * PORTAL_W * .36, y: s.portal.y + 4, foot: 0 }], foot: s.portal.y + 4 }, map.scale, k)))
   }, [LP, map, doneKey])
@@ -264,7 +274,7 @@ export default function GradeMap({ world, selected, played, isNew, look, calm, s
       map.stops.forEach(({ portal: p }, i) => {
         const d = Math.hypot(p.x - pos.x, p.y - pos.y)
         if (d < best) { best = d; near = i }
-        portals[i].toggleAttribute('data-open', d < OPEN)
+        portals[i].toggleAttribute('data-open', map.quiet && goal !== null ? i === goal : d < OPEN)
         if (steer && walking && Math.hypot(p.x - pos.x, (p.y - pos.y) * 1.6) < GATEWAY) met = i
       })
       const beside = met ?? goal ?? near
@@ -299,20 +309,24 @@ export default function GradeMap({ world, selected, played, isNew, look, calm, s
     <FullButton on={full} toggle={onFull} />
     <div className="w-map" ref={box} dir="ltr">
       {map && (
-        <div ref={area} className="w-land" style={{ height: px(map.H), ...postVars(LP) }} data-big={map.scale >= 1.1 || undefined}>
+        <div ref={area} className="w-land" style={{ height: px(map.H), ...postVars(LP) }} data-big={(!quiet && map.scale >= 1.1) || undefined} data-quiet={quiet || undefined}>
           <div ref={ground} className="w-ground" aria-hidden />
           <ol aria-label={fill(WORLD_UI.areas, { g: gradeLetter(world.grade) })}>
             {world.areas.map((a, i) => {
               const { portal, sign, dir } = map.stops[i], on = i === selected, n = playedIn(a, played), max = a.stations.length
               // כל התחנה לחיצה: מהמבנה ועד קצה השלט
-              const left = Math.min(portal.x - dir * 102, sign.x + dir * SIGN_W / 2), w = 102 + 118 + SIGN_W / 2
+              const back = quiet ? PORTAL_W / 2 + 3 : 102, left = Math.min(portal.x - dir * back, sign.x + dir * SIGN_W / 2), w = back + Math.abs(sign.x - portal.x) + SIGN_W / 2
               return (
                 <li key={a.id}>
                   <button type="button" className="w-stop" aria-current={on || undefined} aria-label={`${a.name}, ${done[i] ? WORLD_UI.done : fill(WORLD_UI.opened, { n, max })}`}
                     style={{ left: px(left), top: px(portal.y - 112), width: px(w), height: px(134), zIndex: depth(portal.y) }}
                     onFocus={e => { if (e.currentTarget.matches(':focus-visible')) act.current?.show(i) }} onClick={() => press(i)}>
-                    <span className="w-portal" style={{ left: px(portal.x - left - PORTAL_W / 2), bottom: px(22 - PORTAL_W * .26), width: px(PORTAL_W) }}><Vortex /></span>
-                    <span className="w-board w-sign" dir="rtl" style={{ left: px(sign.x - left - SIGN_W / 2), bottom: px(48), width: px(SIGN_W) }}><span>{whole(a.name)}</span><Meter n={n} max={max} /></span>
+                    <span className="w-portal" style={{ left: px(portal.x - left - PORTAL_W / 2), bottom: px(22 - PORTAL_W * .26), width: px(PORTAL_W) }}>
+                      {gate && <svg className="w-gate" viewBox={`${gate.b.x0} ${gate.b.y0} ${gate.b.x1 - gate.b.x0} ${gate.b.y1 - gate.b.y0}`} style={{ left: px(PORTAL_W / 2 + gate.b.x0), bottom: px(PORTAL_W * .26 + 4 - gate.b.y1), width: px(gate.b.x1 - gate.b.x0) }}>
+                        <g fill="#1d2a10" opacity=".26" dangerouslySetInnerHTML={{ __html: gate.shadow }} /><image href={gate.src} x={gate.b.x0} y={gate.b.y0} width={gate.b.x1 - gate.b.x0} height={gate.b.y1 - gate.b.y0} />
+                      </svg>}
+                      <Vortex /></span>
+                    <span className="w-board w-sign" dir="rtl" style={{ left: px(sign.x - left - SIGN_W / 2), bottom: px(48), width: px(SIGN_W), ...(quiet && { fontSize: Math.max(15, px(12.5)) }) }}><span>{whole(a.name)}</span>{(!quiet || n > 0) && <Meter n={n} max={max} />}</span>
                   </button>
                 </li>
               )
