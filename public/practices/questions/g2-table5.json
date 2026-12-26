@@ -1,0 +1,126 @@
+{
+  "topic": "g2-table5",
+  "questions": [
+    {
+      "id": "g2-table5-01",
+      "level": 1,
+      "text": "פתרו את תרגיל הכפל ב־5.",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*5" },
+      "answer": "p",
+      "wrong": ["p-5", "p+5"],
+      "figure": { "type": "math", "text": "{n} × 5 = ?" }
+    },
+    {
+      "id": "g2-table5-02",
+      "level": 1,
+      "text": "כמה פרחים יש בשורות של 5?",
+      "vars": { "n": [2, 7] },
+      "let": { "p": "n*5" },
+      "where": ["n!=5"],
+      "answer": "p",
+      "wrong": ["p+5", "p+n"],
+      "then": "total",
+      "figure": { "type": "array", "rows": "n", "cols": 5, "item": "flower" }
+    },
+    {
+      "id": "g2-table5-03",
+      "level": 1,
+      "text": "בכל קבוצה 5 כוכבים. כמה כוכבים יש בסך הכול?",
+      "vars": { "n": [2, 6] },
+      "let": { "p": "n*5" },
+      "answer": "p",
+      "wrong": ["p-5", "p-1"],
+      "then": "total",
+      "figure": { "type": "groups", "groups": "n", "each": 5, "item": "star" }
+    },
+    {
+      "id": "g2-table5-04",
+      "level": 1,
+      "text": "כמה זה 5 פעמים {n}?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*5" },
+      "answer": "p",
+      "wrong": ["p+5", "p+1"],
+      "figure": { "type": "math", "text": "5 × {n} = ?" }
+    },
+    {
+      "id": "g2-table5-05",
+      "level": 2,
+      "text": "איזה מספר חסר בתרגיל הכפל ב־5?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*5" },
+      "answer": "n",
+      "wrong": ["n-1", "n+1"],
+      "figure": { "type": "math", "text": "? × 5 = {p}" }
+    },
+    {
+      "id": "g2-table5-06",
+      "level": 2,
+      "text": "בכל יד 5 אצבעות. כמה אצבעות יש ב־{n} ידיים?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*5" },
+      "where": ["p>n+5", "n+5!=p-5"],
+      "answer": "p",
+      "wrong": ["p-5", "n+5"]
+    },
+    {
+      "id": "g2-table5-07",
+      "level": 2,
+      "text": "איזה תרגיל כפל ב־5 שווה ל־{p}?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*5" },
+      "where": ["n*5!=n+5"],
+      "answer": "{n} × 5",
+      "wrong": ["{n+1} × 5", "{n} + 5"]
+    },
+    {
+      "id": "g2-table5-08",
+      "level": 2,
+      "text": "{n} × 5 = {p}. כמה זה {n+1} × 5?",
+      "vars": { "n": [2, 9] },
+      "let": { "p": "n*5" },
+      "where": ["n!=5"],
+      "answer": "p+5",
+      "wrong": ["p+1", "p+n"]
+    },
+    {
+      "id": "g2-table5-09",
+      "level": 3,
+      "text": "בכמה גדול {n} × 5 מ־{m} × 5?",
+      "vars": { "n": [3, 10], "m": [2, 9] },
+      "let": { "d": "n-m" },
+      "where": ["m<n", "d>=2"],
+      "answer": "d*5",
+      "wrong": ["d", "n*5"]
+    },
+    {
+      "id": "g2-table5-10",
+      "level": 3,
+      "text": "באולם {n} שורות, בכל שורה 5 כיסאות. {k} כיסאות ריקים. כמה ילדים יושבים?",
+      "vars": { "n": [2, 10], "k": [2, 5] },
+      "let": { "p": "n*5" },
+      "where": ["k<p"],
+      "answer": "p-k",
+      "wrong": ["p", "p+k"]
+    },
+    {
+      "id": "g2-table5-11",
+      "level": 3,
+      "text": "סופרים {a}, {b}, {c} בקפיצות של 5. מה המספר הבא?",
+      "vars": { "k": [2, 7] },
+      "let": { "a": "k*5", "b": "(k+1)*5", "c": "(k+2)*5" },
+      "answer": "c+5",
+      "wrong": ["c+1", "c-1"]
+    },
+    {
+      "id": "g2-table5-12",
+      "level": 3,
+      "text": "איזה מספר הוא כפולה של 5?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*5" },
+      "answer": "p",
+      "wrong": ["p+1", "p+3"]
+    }
+  ]
+}

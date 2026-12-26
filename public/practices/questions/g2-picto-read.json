@@ -1,0 +1,129 @@
+{
+  "topic": "g2-picto-read",
+  "questions": [
+    {
+      "id": "g2-picto-read-01",
+      "level": 1,
+      "text": "כמה כוכבים אסף יואב, לפי הפיקטוגרם?",
+      "vars": { "a": { "in": [4, 6, 8] }, "b": { "in": [6, 8, 10, 12] }, "c": { "in": [2, 4, 6] } },
+      "where": ["a!=b", "b/2!=a"],
+      "answer": "b",
+      "wrong": ["b/2", "a"],
+      "then": "v2",
+      "figure": { "type": "picto", "names": ["נועה", "יואב", "דנה"], "values": ["a", "b", "c"], "each": 2, "item": "star" }
+    },
+    {
+      "id": "g2-picto-read-02",
+      "level": 1,
+      "text": "מי אסף הכי הרבה כוכבים, לפי הפיקטוגרם?",
+      "vars": { "a": { "in": [4, 6] }, "b": { "in": [10, 12] }, "c": { "in": [2, 4, 6] } },
+      "choices": ["יואב", "נועה", "דנה"],
+      "answer": "יואב",
+      "then": "v2==most",
+      "figure": { "type": "picto", "names": ["נועה", "יואב", "דנה"], "values": ["a", "b", "c"], "each": 2, "item": "star" }
+    },
+    {
+      "id": "g2-picto-read-03",
+      "level": 1,
+      "text": "בפיקטוגרם כל ציור הוא 5 תפוחים. כמה תפוחים קטף עומר?",
+      "vars": { "a": { "in": [10, 15] }, "b": { "in": [25, 30, 35] } },
+      "answer": "a",
+      "wrong": ["a+5", "b"],
+      "then": "v1",
+      "figure": { "type": "picto", "names": ["עומר", "גל"], "values": ["a", "b"], "each": 5, "item": "apple" }
+    },
+    {
+      "id": "g2-picto-read-04",
+      "level": 1,
+      "text": "מי אסף הכי מעט כוכבים, לפי הפיקטוגרם?",
+      "vars": { "a": { "in": [8, 10] }, "b": { "in": [8, 10, 12] }, "c": { "in": [2, 4] } },
+      "choices": ["דנה", "נועה", "יואב"],
+      "answer": "דנה",
+      "then": "v3==least",
+      "figure": { "type": "picto", "names": ["נועה", "יואב", "דנה"], "values": ["a", "b", "c"], "each": 2, "item": "star" }
+    },
+    {
+      "id": "g2-picto-read-05",
+      "level": 2,
+      "text": "בכמה כוכבים יותר אספה נועה מאשר יואב, לפי הפיקטוגרם?",
+      "vars": { "a": { "in": [10, 12, 14] }, "b": { "in": [2, 4, 6] }, "c": { "in": [4, 6] } },
+      "answer": "a-b",
+      "wrong": ["a", "a+b"],
+      "then": "v1-v2",
+      "figure": { "type": "picto", "names": ["נועה", "יואב", "דנה"], "values": ["a", "b", "c"], "each": 2, "item": "star" }
+    },
+    {
+      "id": "g2-picto-read-06",
+      "level": 2,
+      "text": "כמה תפוחים קטפו כולם יחד, לפי הפיקטוגרם?",
+      "vars": { "a": { "in": [5, 10, 15] }, "b": { "in": [5, 10, 15] }, "c": { "in": [10, 20] } },
+      "where": ["a!=b"],
+      "answer": "a+b+c",
+      "wrong": ["(a+b+c)/5", "a+b"],
+      "then": "sum",
+      "figure": { "type": "picto", "names": ["נועה", "יואב", "דנה"], "values": ["a", "b", "c"], "each": 5, "item": "apple" }
+    },
+    {
+      "id": "g2-picto-read-07",
+      "level": 2,
+      "text": "כמה כוכבים אספה דנה, לפי הפיקטוגרם?",
+      "vars": { "a": { "in": [4, 6] }, "b": { "in": [4, 8] }, "c": { "in": [5, 7, 9, 11] } },
+      "answer": "c",
+      "wrong": ["c+1", "c-1"],
+      "then": "v3",
+      "figure": { "type": "picto", "names": ["נועה", "יואב", "דנה"], "values": ["a", "b", "c"], "each": 2, "item": "star" }
+    },
+    {
+      "id": "g2-picto-read-08",
+      "level": 2,
+      "text": "כמה עוגיות חסרות לדנה בפיקטוגרם, כדי שיהיו לה כמו לעומר?",
+      "vars": { "a": { "in": [20, 25, 30] }, "b": { "in": [10, 15] } },
+      "answer": "a-b",
+      "wrong": ["a-b+5", "a"],
+      "then": "v1-v2",
+      "figure": { "type": "picto", "names": ["עומר", "דנה"], "values": ["a", "b"], "each": 5, "item": "cookie" }
+    },
+    {
+      "id": "g2-picto-read-09",
+      "level": 3,
+      "text": "בפיקטוגרם כל ציור הוא 10 פרחים. כמה פרחים יש ליואב ולנועה יחד?",
+      "vars": { "a": { "in": [20, 30, 40] }, "b": { "in": [10, 20, 30] } },
+      "where": ["a!=b"],
+      "answer": "a+b",
+      "wrong": ["(a+b)/10", "a"],
+      "then": "v1+v2",
+      "figure": { "type": "picto", "names": ["נועה", "יואב"], "values": ["a", "b"], "each": 10, "item": "flower" }
+    },
+    {
+      "id": "g2-picto-read-10",
+      "level": 3,
+      "text": "בכמה עוגיות פחות אפה יואב מאשר דנה, לפי הפיקטוגרם?",
+      "vars": { "a": { "in": [5, 10] }, "b": { "in": [20, 25, 30] } },
+      "answer": "b-a",
+      "wrong": ["b-a-5", "(b-a)/5"],
+      "then": "v2-v1",
+      "figure": { "type": "picto", "names": ["יואב", "דנה"], "values": ["a", "b"], "each": 5, "item": "cookie" }
+    },
+    {
+      "id": "g2-picto-read-11",
+      "level": 3,
+      "text": "אם נועה תאסוף עוד {k} כוכבים, כמה יהיו לה לפי הפיקטוגרם?",
+      "vars": { "a": { "in": [6, 8, 10] }, "b": { "in": [4, 6] }, "k": [2, 5] },
+      "where": ["a!=2*k"],
+      "answer": "a+k",
+      "wrong": ["a", "a/2+k"],
+      "then": "v1+k",
+      "figure": { "type": "picto", "names": ["נועה", "יואב"], "values": ["a", "b"], "each": 2, "item": "star" }
+    },
+    {
+      "id": "g2-picto-read-12",
+      "level": 3,
+      "text": "כמה ציורים של תפוחים יש בפיקטוגרם בסך הכול?",
+      "vars": { "a": { "in": [10, 15] }, "b": { "in": [10, 20] }, "c": { "in": [5, 15] } },
+      "answer": "(a+b+c)/5",
+      "wrong": ["a+b+c", "(a+b+c)/5-1"],
+      "then": "sum/5",
+      "figure": { "type": "picto", "names": ["נועה", "יואב", "דנה"], "values": ["a", "b", "c"], "each": 5, "item": "apple" }
+    }
+  ]
+}

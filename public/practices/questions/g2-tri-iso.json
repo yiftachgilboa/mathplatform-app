@@ -1,0 +1,139 @@
+{
+  "topic": "g2-tri-iso",
+  "questions": [
+    {
+      "id": "g2-tri-iso-01",
+      "level": 1,
+      "text": "מה סוג המשולש, לפי האורכים שכתובים?",
+      "vars": { "a": [4, 9], "b": [2, 12] },
+      "where": ["a!=b", "b<2*a"],
+      "choices": ["שווה־שוקיים", "שווה־צלעות", "שונה־צלעות"],
+      "answer": "שווה־שוקיים",
+      "then": "equal==2",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-iso-02",
+      "level": 1,
+      "text": "איזה משולש הוא שווה־שוקיים?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-iso", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-right", "turn": "t" }, { "type": "shape", "kind": "tri-equal", "turn": "t" }],
+      "then": "equal==2"
+    },
+    {
+      "id": "g2-tri-iso-03",
+      "level": 1,
+      "text": "המשולש שווה־שוקיים. מה אורך השוק עם סימן השאלה?",
+      "vars": { "a": [4, 9], "b": [2, 12] },
+      "where": ["a!=b", "b<2*a"],
+      "answer": "a",
+      "wrong": ["b", "a+b"],
+      "unit": "ס״מ",
+      "then": "ask1",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ", "hide": [2] }
+    },
+    {
+      "id": "g2-tri-iso-04",
+      "level": 1,
+      "text": "כמה ס״מ סכום כל הצלעות של המשולש השווה־שוקיים?",
+      "vars": { "a": [4, 9], "b": [2, 12] },
+      "where": ["a!=b", "b<2*a"],
+      "answer": "a+a+b",
+      "wrong": ["a+b", "2*a"],
+      "unit": "ס״מ",
+      "then": "p",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-iso-05",
+      "level": 2,
+      "text": "איך נקרא המשולש שבציור?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["שווה־שוקיים", "שווה־צלעות", "שונה־צלעות"],
+      "answer": "שווה־שוקיים",
+      "then": "equal==2",
+      "figure": { "type": "shape", "kind": "tri-iso", "turn": "t" }
+    },
+    {
+      "id": "g2-tri-iso-06",
+      "level": 2,
+      "text": "במשולש שווה־שוקיים שוק אחת {a} ס״מ. מה אורך השוק השנייה?",
+      "vars": { "a": [4, 9], "b": [2, 12] },
+      "where": ["a!=b", "b<2*a"],
+      "answer": "a",
+      "wrong": ["a+b", "2*a"],
+      "unit": "ס״מ",
+      "then": "ask1",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ", "hide": [2] }
+    },
+    {
+      "id": "g2-tri-iso-07",
+      "level": 2,
+      "text": "איזו צורה היא משולש שווה־שוקיים?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-iso", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-equal", "turn": "t" }, { "type": "shape", "kind": "tri-scalene", "turn": "t" }],
+      "then": "equal==2"
+    },
+    {
+      "id": "g2-tri-iso-08",
+      "level": 2,
+      "text": "איך הצלעות של המשולש הזה?",
+      "vars": { "a": [4, 9], "b": [2, 12], "c": [2, 12] },
+      "where": ["a!=b", "b<2*a", "c!=a", "c!=b", "c<a+b", "a<b+c", "b<a+c"],
+      "choices": ["רק שתי צלעות שוות", "כל הצלעות שוות", "אין צלעות שוות"],
+      "answer": "כל הצלעות שוות",
+      "then": "equal==3",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-iso-09",
+      "level": 3,
+      "text": "סכום הצלעות {p} ס״מ. מה אורך הבסיס?",
+      "vars": { "a": [4, 9], "b": [2, 12] },
+      "let": { "p": "2*a+b" },
+      "where": ["a!=b", "b<2*a"],
+      "answer": "b",
+      "wrong": ["p-a", "a"],
+      "unit": "ס״מ",
+      "then": "ask1",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ", "hide": [3] }
+    },
+    {
+      "id": "g2-tri-iso-10",
+      "level": 3,
+      "text": "כמה צלעות באותו אורך יש במשולש?",
+      "vars": { "a": [4, 9], "b": [2, 12] },
+      "where": ["a!=b", "b<2*a"],
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "equal",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-iso-11",
+      "level": 3,
+      "text": "בכמה ס״מ השוק ארוכה מהבסיס?",
+      "vars": { "a": [4, 9], "b": [2, 12] },
+      "where": ["a!=b", "b<2*a", "a>b", "a!=2*b", "a-b!=1"],
+      "answer": "a-b",
+      "wrong": ["a+b", "b"],
+      "unit": "ס״מ",
+      "then": "side1-side3",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-iso-12",
+      "level": 3,
+      "text": "שני משולשים זהים כמו בציור. כמה ס״מ הצלעות של שניהם?",
+      "vars": { "a": [4, 9], "b": [2, 12] },
+      "where": ["a!=b", "b<2*a", "2*(a+a+b)<=100"],
+      "answer": "2*(a+a+b)",
+      "wrong": ["2*a+b", "2*a+2*b"],
+      "unit": "ס״מ",
+      "then": "2*p",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ" }
+    }
+  ]
+}

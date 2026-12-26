@@ -1,0 +1,122 @@
+{
+  "topic": "g2-equal-sign",
+  "questions": [
+    {
+      "id": "g2-equal-sign-01",
+      "level": 1,
+      "text": "מה כתוב משמאל לסימן השוויון במקום סימן השאלה?",
+      "vars": { "a": [6, 15], "b": [3, 9] },
+      "let": { "s": "a+b" },
+      "answer": "s",
+      "wrong": ["s-1", "s+1"],
+      "figure": { "type": "math", "text": "? = {a} + {b}" }
+    },
+    {
+      "id": "g2-equal-sign-02",
+      "level": 1,
+      "text": "התרגיל כתוב מימין לשוויון. מה חסר?",
+      "vars": { "a": [6, 15], "b": [3, 9] },
+      "let": { "s": "a+b" },
+      "answer": "b",
+      "wrong": ["s+a", "s"],
+      "figure": { "type": "math", "text": "{s} = {a} + ?" }
+    },
+    {
+      "id": "g2-equal-sign-03",
+      "level": 1,
+      "text": "איזה מהתרגילים כתוב נכון?",
+      "vars": { "a": [6, 15], "b": [3, 9] },
+      "let": { "s": "a+b" },
+      "answer": "{s} = {a} + {b}",
+      "wrong": ["{s+1} = {a} + {b}", "{a} + {b} = {s+b}"]
+    },
+    {
+      "id": "g2-equal-sign-04",
+      "level": 1,
+      "text": "שני הצדדים של סימן השוויון שווים. מה חסר?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "where": ["a>b+1"],
+      "answer": "a",
+      "wrong": ["a+b", "b"],
+      "figure": { "type": "math", "text": "{a} + {b} = {b} + ?" }
+    },
+    {
+      "id": "g2-equal-sign-05",
+      "level": 2,
+      "text": "מה צריך לכתוב במקום סימן השאלה כדי ששני הצדדים יהיו שווים?",
+      "vars": { "a": [6, 15], "b": [3, 9], "c": [2, 5] },
+      "where": ["c<b"],
+      "answer": "a+b-c",
+      "wrong": ["a+b", "a+b+c"],
+      "figure": { "type": "math", "text": "{a} + {b} = ? + {c}" }
+    },
+    {
+      "id": "g2-equal-sign-06",
+      "level": 2,
+      "text": "באיזה מספר משלימים את התרגיל?",
+      "vars": { "a": [11, 30], "b": [5, 9], "c": [2, 4] },
+      "answer": "a+b-c",
+      "wrong": ["a+b-c-1", "a+b"],
+      "figure": { "type": "math", "text": "{a} + {b} = {c} + ?" }
+    },
+    {
+      "id": "g2-equal-sign-07",
+      "level": 2,
+      "text": "איזה מספר חסר בצד ימין של סימן השוויון?",
+      "vars": { "a": [11, 30], "b": [3, 9], "c": [2, 9] },
+      "where": ["a>c"],
+      "answer": "a+b-c",
+      "wrong": ["a-c", "a+b-c-1"],
+      "figure": { "type": "math", "text": "? + {c} = {a} + {b}" }
+    },
+    {
+      "id": "g2-equal-sign-08",
+      "level": 2,
+      "text": "שני הצדדים שווים. איזה מספר חסר בתרגיל החיסור?",
+      "vars": { "a": [21, 40], "b": [3, 9], "c": [2, 9] },
+      "where": ["c!=b"],
+      "answer": "a-b+c",
+      "wrong": ["a-b", "a-b-c"],
+      "figure": { "type": "math", "text": "{a} − {b} = ? − {c}" }
+    },
+    {
+      "id": "g2-equal-sign-09",
+      "level": 3,
+      "text": "שלושה מספרים בצד אחד. מה חסר בצד השני?",
+      "vars": { "a": [11, 20], "b": [5, 9], "c": [2, 5], "d": [2, 9] },
+      "answer": "a+b+c-d",
+      "wrong": ["a+b+c", "a+b+c+d"],
+      "figure": { "type": "math", "text": "{a} + {b} + {c} = ? + {d}" }
+    },
+    {
+      "id": "g2-equal-sign-10",
+      "level": 3,
+      "text": "איזה מספר חסר כאן? בצד אחד חיסור ובצד השני חיבור.",
+      "vars": { "a": [11, 30], "b": [3, 9], "c": [2, 9] },
+      "where": ["c<b"],
+      "answer": "a+b+c",
+      "wrong": ["a+b", "a+b-c"],
+      "figure": { "type": "math", "text": "? − {c} = {a} + {b}" }
+    },
+    {
+      "id": "g2-equal-sign-11",
+      "level": 3,
+      "text": "איזה מספר חסר מימין לסימן השוויון?",
+      "vars": { "a": [3, 9], "b": [11, 30], "c": [2, 9] },
+      "where": ["c<a"],
+      "answer": "a+b-c",
+      "wrong": ["a+b", "a+b-c+1"],
+      "figure": { "type": "math", "text": "{a} + {b} = {c} + ?" }
+    },
+    {
+      "id": "g2-equal-sign-12",
+      "level": 3,
+      "text": "מה חסר כדי ששני הצדדים יהיו שווים?",
+      "vars": { "a": [2, 9], "b": [11, 30], "c": [3, 9] },
+      "where": ["a<c"],
+      "answer": "b+c-a",
+      "wrong": ["b+c", "b+c+a"],
+      "figure": { "type": "math", "text": "{a} + ? = {b} + {c}" }
+    }
+  ]
+}

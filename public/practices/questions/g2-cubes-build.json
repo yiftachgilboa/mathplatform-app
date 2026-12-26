@@ -1,0 +1,132 @@
+{
+  "topic": "g2-cubes-build",
+  "questions": [
+    {
+      "id": "g2-cubes-build-01",
+      "level": 1,
+      "text": "כמה קוביות יש במבנה?",
+      "vars": { "a": [1, 3], "b": [1, 3], "c": [1, 3] },
+      "where": ["a!=c"],
+      "answer": "a+b+c",
+      "wrong": ["a+b", "b+c"],
+      "then": "total",
+      "figure": { "type": "cubes", "map": [["a", "b", "c"]] }
+    },
+    {
+      "id": "g2-cubes-build-02",
+      "level": 1,
+      "text": "כמה קוביות יש במבנה של שתי שורות?",
+      "vars": { "a": [2, 3], "b": [2, 3], "c": [1, 2], "d": [1, 2] },
+      "where": ["a+b!=c+d"],
+      "answer": "a+b+c+d",
+      "wrong": ["a+b", "c+d"],
+      "then": "total",
+      "figure": { "type": "cubes", "map": [["a", "b"], ["c", "d"]] }
+    },
+    {
+      "id": "g2-cubes-build-03",
+      "level": 1,
+      "text": "כמה קוביות יש במגדל הכי גבוה?",
+      "vars": { "a": [1, 2], "b": [3, 4], "c": [1, 2] },
+      "answer": "b",
+      "wrong": ["a+b+c", "b+1"],
+      "then": "layers",
+      "figure": { "type": "cubes", "map": [["a", "b", "c"]] }
+    },
+    {
+      "id": "g2-cubes-build-04",
+      "level": 1,
+      "text": "כמה קוביות צריך להוסיף כדי שכל המגדלים יהיו גבוהים כמו הגבוה?",
+      "vars": { "a": [1, 3], "b": [3, 5], "c": [1, 3] },
+      "where": ["a<b", "c<b", "a+c!=b", "2*b-a-c+1!=b"],
+      "answer": "2*b-a-c",
+      "wrong": ["b", "2*b-a-c+1"],
+      "then": "3*layers-total",
+      "figure": { "type": "cubes", "map": [["a", "b", "c"]] }
+    },
+    {
+      "id": "g2-cubes-build-05",
+      "level": 2,
+      "text": "בונים עוד מבנה כזה. כמה קוביות יהיו בשני המבנים?",
+      "vars": { "a": [1, 3], "b": [1, 3], "c": [1, 3] },
+      "answer": "2*(a+b+c)",
+      "wrong": ["a+b+c", "a+b+c+2"],
+      "then": "2*total",
+      "figure": { "type": "cubes", "map": [["a", "b", "c"]] }
+    },
+    {
+      "id": "g2-cubes-build-06",
+      "level": 2,
+      "text": "באיזה מבנה יש {n} קוביות?",
+      "vars": { "a": [2, 4], "b": [1, 3] },
+      "let": { "n": "a+b+2" },
+      "answer": { "type": "cubes", "map": [["a", "b", "2"]] },
+      "wrong": [{ "type": "cubes", "map": [["a", "b", "1"]] }, { "type": "cubes", "map": [["a", "b", "3"]] }],
+      "then": "total==n"
+    },
+    {
+      "id": "g2-cubes-build-07",
+      "level": 2,
+      "text": "מורידים קובייה אחת מכל מגדל. כמה קוביות יישארו?",
+      "vars": { "a": [2, 4], "b": [2, 4], "c": [2, 4] },
+      "answer": "a+b+c-3",
+      "wrong": ["a+b+c-1", "a+b+c"],
+      "then": "total-3",
+      "figure": { "type": "cubes", "map": [["a", "b", "c"]] }
+    },
+    {
+      "id": "g2-cubes-build-08",
+      "level": 2,
+      "text": "כמה מגדלים של קוביות יש במבנה?",
+      "vars": { "a": [1, 3], "b": [1, 3], "c": [1, 3], "d": [1, 3] },
+      "where": ["a+b+c+d!=4"],
+      "answer": "4",
+      "wrong": ["a+b+c+d", "3"],
+      "then": "layer1",
+      "figure": { "type": "cubes", "map": [["a", "b", "c", "d"]] }
+    },
+    {
+      "id": "g2-cubes-build-09",
+      "level": 3,
+      "text": "כמה קוביות יש בשכבה התחתונה של המבנה?",
+      "vars": { "a": [2, 3], "b": [1, 3], "c": [1, 2] },
+      "where": ["a+b+c!=3"],
+      "answer": "3",
+      "wrong": ["a+b+c", "2"],
+      "then": "layer1",
+      "figure": { "type": "cubes", "map": [["a", "b", "c"]] }
+    },
+    {
+      "id": "g2-cubes-build-10",
+      "level": 3,
+      "text": "בכמה קוביות מבנה א גדול ממבנה ב?",
+      "vars": { "a": [2, 3], "b": [2, 3], "c": [1, 2] },
+      "where": ["a+b!=2", "a+b!=3"],
+      "answer": "2",
+      "wrong": ["a+b", "3"],
+      "then": "a_total-b_total",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "cubes", "map": [["a", "b", "c+2"]] }, { "type": "cubes", "map": [["a", "b", "c"]] }] }
+    },
+    {
+      "id": "g2-cubes-build-11",
+      "level": 3,
+      "text": "כמה שכבות של קוביות יש במבנה?",
+      "vars": { "a": [1, 2], "b": [3, 4], "c": [1, 3] },
+      "where": ["b!=3"],
+      "answer": "b",
+      "wrong": ["a+b+c", "3"],
+      "then": "layers",
+      "figure": { "type": "cubes", "map": [["a", "b", "c"]] }
+    },
+    {
+      "id": "g2-cubes-build-12",
+      "level": 3,
+      "text": "מוסיפים למבנה {k} קוביות. כמה קוביות יהיו בו?",
+      "vars": { "a": [1, 3], "b": [1, 3], "c": [1, 3], "k": [2, 4] },
+      "answer": "a+b+c+k",
+      "wrong": ["a+b+c", "a+b+c+k+1"],
+      "then": "total+k",
+      "figure": { "type": "cubes", "map": [["a", "b", "c"]] }
+    }
+  ]
+}

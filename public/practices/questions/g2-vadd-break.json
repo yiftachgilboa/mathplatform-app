@@ -1,0 +1,149 @@
+{
+  "topic": "g2-vadd-break",
+  "questions": [
+    {
+      "id": "g2-vadd-break-01",
+      "level": 1,
+      "text": "חברו במאונך. מה התוצאה?",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=8"],
+      "answer": "s",
+      "wrong": ["s-10", "s+1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    },
+    {
+      "id": "g2-vadd-break-02",
+      "level": 1,
+      "text": "מה יוצא בחיבור במאונך?",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=7"],
+      "answer": "s",
+      "wrong": ["s+10", "s+1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    },
+    {
+      "id": "g2-vadd-break-03",
+      "level": 1,
+      "text": "פתרו את תרגיל החיבור במאונך.",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=8"],
+      "answer": "s",
+      "wrong": ["s-10", "s-1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    },
+    {
+      "id": "g2-vadd-break-04",
+      "level": 1,
+      "text": "כמה זה? חברו את המספרים זה מתחת לזה.",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=7"],
+      "answer": "s",
+      "wrong": ["s-10", "s+10"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    },
+    {
+      "id": "g2-vadd-break-05",
+      "level": 2,
+      "text": "איזו ספרה כתובה בעשרות של התוצאה?",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=7"],
+      "answer": "t+r+1",
+      "wrong": ["t+r", "t+r+2"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "hide": [3, 10] }
+    },
+    {
+      "id": "g2-vadd-break-06",
+      "level": 2,
+      "text": "איזו ספרה כתובה ביחידות של התוצאה?",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=8", "k!=w", "k+1!=w", "k>=1"],
+      "answer": "k",
+      "wrong": ["k+1", "w"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "hide": [3, 1] }
+    },
+    {
+      "id": "g2-vadd-break-07",
+      "level": 2,
+      "text": "איזו ספרה מסתתרת ביחידות של המספר העליון?",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=8", "k!=w", "k!=u", "u!=w", "k>=1"],
+      "answer": "u",
+      "wrong": ["k", "w"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "result": 1, "hide": [1, 1] }
+    },
+    {
+      "id": "g2-vadd-break-08",
+      "level": 2,
+      "text": "איזו ספרה מסתתרת בעשרות של המספר העליון?",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=8"],
+      "answer": "t",
+      "wrong": ["t+1", "t+r+1"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "result": 1, "hide": [1, 10] }
+    },
+    {
+      "id": "g2-vadd-break-09",
+      "level": 3,
+      "text": "בגן אחד {a} ילדים ובגן שני {b}. חברו במאונך: כמה ילדים בשני הגנים?",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=8"],
+      "answer": "s",
+      "wrong": ["s-10", "s-1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    },
+    {
+      "id": "g2-vadd-break-10",
+      "level": 3,
+      "text": "דנה חיברה במאונך, ונמחקה ספרת העשרות של התוצאה. איזו ספרה נמחקה?",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=7"],
+      "answer": "t+r+1",
+      "wrong": ["t+r", "t+r-1"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "hide": [3, 10] }
+    },
+    {
+      "id": "g2-vadd-break-11",
+      "level": 3,
+      "text": "איזו ספרה מסתתרת בעשרות של המספר התחתון?",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=7", "r+1!=t"],
+      "answer": "r",
+      "wrong": ["r+1", "t+r+1"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "result": 1, "hide": [2, 10] }
+    },
+    {
+      "id": "g2-vadd-break-12",
+      "level": 3,
+      "text": "בחנות {a} עטים כחולים, {b} עטים אדומים ו־{c} מחברות. כמה עטים יש בחנות?",
+      "vars": { "t": [1, 7], "u": [2, 9], "r": [1, 7], "w": [2, 9], "c": [3, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w", "k": "u+w-10" },
+      "where": ["u+w>=10", "t+r<=7"],
+      "answer": "s",
+      "wrong": ["s+c", "s+10"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    }
+  ]
+}

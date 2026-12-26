@@ -1,0 +1,114 @@
+{
+  "topic": "g2-commut-add",
+  "questions": [
+    {
+      "id": "g2-commut-add-01",
+      "level": 1,
+      "text": "אותם מספרים בסדר אחר. מה חסר?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "answer": "a",
+      "wrong": ["a+b", "b"],
+      "figure": { "type": "math", "text": "{a} + {b} = {b} + ?" }
+    },
+    {
+      "id": "g2-commut-add-02",
+      "level": 1,
+      "text": "מחליפים את הסדר. איזה מספר חסר?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "answer": "b",
+      "wrong": ["a+b", "a"],
+      "figure": { "type": "math", "text": "{a} + {b} = ? + {a}" }
+    },
+    {
+      "id": "g2-commut-add-03",
+      "level": 1,
+      "text": "איזה תרגיל שווה ל־{a} + {b}?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "answer": "{b} + {a}",
+      "wrong": ["{a} − {b}", "{b} + {a+1}"]
+    },
+    {
+      "id": "g2-commut-add-04",
+      "level": 1,
+      "text": "החליפו את הסדר. מה המספר שבסימן השאלה?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "where": ["a-b!=b"],
+      "answer": "a",
+      "wrong": ["b", "a-b"],
+      "figure": { "type": "math", "text": "? + {b} = {b} + {a}" }
+    },
+    {
+      "id": "g2-commut-add-05",
+      "level": 2,
+      "text": "בשני הצדדים אותם מחוברים. מה חסר?",
+      "vars": { "a": [21, 60], "b": [3, 9] },
+      "answer": "b",
+      "wrong": ["a+b", "a"],
+      "figure": { "type": "math", "text": "{b} + {a} = {a} + ?" }
+    },
+    {
+      "id": "g2-commut-add-06",
+      "level": 2,
+      "text": "מה צריך לכתוב כדי ששני הצדדים יהיו שווים?",
+      "vars": { "a": [21, 60], "b": [3, 9] },
+      "answer": "a",
+      "wrong": ["a+b", "b"],
+      "figure": { "type": "math", "text": "{b} + {a} = ? + {b}" }
+    },
+    {
+      "id": "g2-commut-add-07",
+      "level": 2,
+      "text": "קל יותר להתחיל מהמספר הגדול. כמה זה?",
+      "vars": { "a": [21, 60], "b": [3, 9] },
+      "answer": "a+b",
+      "wrong": ["a+b-1", "a+b-10"],
+      "figure": { "type": "math", "text": "{b} + {a} = ?" }
+    },
+    {
+      "id": "g2-commut-add-08",
+      "level": 2,
+      "text": "שלושה מחוברים בסדר אחר. מה חסר?",
+      "vars": { "a": [3, 9], "b": [21, 40], "c": [3, 9] },
+      "where": ["a!=c"],
+      "answer": "b",
+      "wrong": ["a+b+c", "a"],
+      "figure": { "type": "math", "text": "{a} + {b} + {c} = {c} + {a} + ?" }
+    },
+    {
+      "id": "g2-commut-add-09",
+      "level": 3,
+      "text": "אותם שלושה מספרים בשני הצדדים. איזה חסר?",
+      "vars": { "a": [11, 30], "b": [11, 30], "c": [2, 9] },
+      "where": ["a!=b"],
+      "answer": "c",
+      "wrong": ["a+b", "a+b+c"],
+      "figure": { "type": "math", "text": "{a} + {b} + {c} = ? + {a} + {b}" }
+    },
+    {
+      "id": "g2-commut-add-10",
+      "level": 3,
+      "text": "באיזה תרגיל התוצאה שווה ל־{b} + {a}?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "answer": "{a} + {b}",
+      "wrong": ["{a} − {b}", "{a} + {a}"]
+    },
+    {
+      "id": "g2-commut-add-11",
+      "level": 3,
+      "text": "החליפו את המחוברים. מה המספר שחסר?",
+      "vars": { "a": [21, 40], "b": [11, 20] },
+      "answer": "a",
+      "wrong": ["a+b", "a-b"],
+      "figure": { "type": "math", "text": "{a} + {b} = {b} + ?" }
+    },
+    {
+      "id": "g2-commut-add-12",
+      "level": 3,
+      "text": "שלושה מחוברים. מה חסר באמצע?",
+      "vars": { "a": [21, 40], "b": [2, 9], "c": [11, 20] },
+      "answer": "b",
+      "wrong": ["a+c", "c"],
+      "figure": { "type": "math", "text": "{a} + {b} + {c} = {c} + ? + {a}" }
+    }
+  ]
+}

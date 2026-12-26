@@ -1,0 +1,144 @@
+{
+  "topic": "g2-per-side",
+  "questions": [
+    {
+      "id": "g2-per-side-01",
+      "level": 1,
+      "text": "היקף המלבן {p} ס״מ. מה אורך הצלע הקצרה?",
+      "vars": { "w": [6, 15], "h": [2, 5] },
+      "let": { "p": "2*(w+h)" },
+      "where": ["w<=4*h"],
+      "answer": "h",
+      "wrong": ["2*h", "p-w"],
+      "unit": "ס״מ",
+      "figure": { "type": "rect", "w": "w", "h": "h", "hide": [2, 4] }
+    },
+    {
+      "id": "g2-per-side-02",
+      "level": 1,
+      "text": "היקף המשולש {p} ס״מ. מה אורך הצלע החסרה?",
+      "vars": { "a": [3, 9], "b": [3, 9], "c": [3, 9] },
+      "let": { "p": "a+b+c" },
+      "where": ["c<a+b", "a<b+c", "b<a+c", "c!=a", "c!=b", "a+b!=c+1"],
+      "answer": "c",
+      "wrong": ["a+b", "c+1"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "b", "c"], "unit": "ס״מ", "hide": [3] }
+    },
+    {
+      "id": "g2-per-side-03",
+      "level": 1,
+      "text": "היקף הריבוע {p} ס״מ. מה אורך הצלע שלו?",
+      "vars": { "a": [3, 15] },
+      "let": { "p": "4*a" },
+      "answer": "a",
+      "wrong": ["p-4", "2*a"],
+      "unit": "ס״מ",
+      "figure": { "type": "rect", "w": "a", "h": "a", "hide": [1, 2, 3, 4] }
+    },
+    {
+      "id": "g2-per-side-04",
+      "level": 1,
+      "text": "היקף המשולש השווה־צלעות {p} ס״מ. כמה ס״מ שתי צלעות יחד?",
+      "vars": { "a": [3, 15] },
+      "let": { "p": "3*a" },
+      "answer": "2*a",
+      "wrong": ["a", "p"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ", "hide": [1, 2, 3] }
+    },
+    {
+      "id": "g2-per-side-05",
+      "level": 2,
+      "text": "היקף הדלתון {p} ס״מ. מה אורך הצלע עם סימן השאלה?",
+      "vars": { "a": [4, 6], "b": [7, 9] },
+      "let": { "p": "2*a+2*b" },
+      "where": ["a<b-1"],
+      "answer": "b",
+      "wrong": ["b-1", "a"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "b", "b"], "unit": "ס״מ", "hide": [4] }
+    },
+    {
+      "id": "g2-per-side-06",
+      "level": 2,
+      "text": "היקף המלבן {p} ס״מ. מה אורך הצלע הארוכה?",
+      "vars": { "w": [6, 15], "h": [2, 5] },
+      "let": { "p": "2*(w+h)" },
+      "where": ["w<=4*h", "p-h!=w", "2*w!=p-h"],
+      "answer": "w",
+      "wrong": ["h", "2*w"],
+      "unit": "ס״מ",
+      "figure": { "type": "rect", "w": "w", "h": "h", "hide": [1, 3] }
+    },
+    {
+      "id": "g2-per-side-07",
+      "level": 2,
+      "text": "היקף המשולש השווה־שוקיים {p} ס״מ. מה אורך הבסיס?",
+      "vars": { "a": [4, 12], "b": [2, 9] },
+      "let": { "p": "2*a+b" },
+      "where": ["a<=4*b", "a!=b", "b<2*a", "p-a!=b"],
+      "answer": "b",
+      "wrong": ["p-a", "a"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ", "hide": [3] }
+    },
+    {
+      "id": "g2-per-side-08",
+      "level": 2,
+      "text": "היקף המשולש {p} ס״מ, והשוקיים שוות. מה אורך כל שוק?",
+      "vars": { "a": [4, 12], "b": [2, 9] },
+      "let": { "p": "2*a+b" },
+      "where": ["a<=4*b", "a!=b", "b<2*a", "b<a-1"],
+      "answer": "a",
+      "wrong": ["b", "a-1"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ", "hide": [1, 2] }
+    },
+    {
+      "id": "g2-per-side-09",
+      "level": 3,
+      "text": "היקף המחומש {p} ס״מ, וכל הצלעות שוות. מה אורך צלע אחת?",
+      "vars": { "a": [3, 12] },
+      "let": { "p": "5*a" },
+      "answer": "a",
+      "wrong": ["a-1", "a+1"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a", "a"], "unit": "ס״מ", "hide": [1, 2, 3, 4, 5] }
+    },
+    {
+      "id": "g2-per-side-10",
+      "level": 3,
+      "text": "היקף המשושה {p} ס״מ, וכל הצלעות שוות. מה אורך צלע אחת?",
+      "vars": { "a": [3, 9] },
+      "let": { "p": "6*a" },
+      "answer": "a",
+      "wrong": ["a+1", "a-1"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a", "a", "a"], "unit": "ס״מ", "hide": [1, 2, 3, 4, 5, 6] }
+    },
+    {
+      "id": "g2-per-side-11",
+      "level": 3,
+      "text": "היקף המחומש {p} ס״מ. מה אורך הצלע עם סימן השאלה?",
+      "vars": { "a": [4, 9], "d": [1, 2] },
+      "let": { "b": "a+d", "p": "4*a+b" },
+      "answer": "b",
+      "wrong": ["a", "b+1"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a", "b"], "unit": "ס״מ", "hide": [5] }
+    },
+    {
+      "id": "g2-per-side-12",
+      "level": 3,
+      "text": "גדר באורך {p} מטרים מקיפה ערוגה מלבנית. מה אורך הצד הארוך?",
+      "vars": { "w": [8, 20], "h": [3, 7] },
+      "let": { "p": "2*(w+h)" },
+      "where": ["w<=4*h", "w-1!=h"],
+      "answer": "w",
+      "wrong": ["h", "w-1"],
+      "unit": "מטרים",
+      "figure": { "type": "rect", "w": "w", "h": "h", "hide": [1, 3] }
+    }
+  ]
+}

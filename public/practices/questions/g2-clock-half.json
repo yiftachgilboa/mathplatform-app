@@ -1,0 +1,135 @@
+{
+  "topic": "g2-clock-half",
+  "questions": [
+    {
+      "id": "g2-clock-half-01",
+      "level": 1,
+      "text": "מה השעה לפי השעון?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h}:30",
+      "wrong": ["{h%12+1}:30", "{h}:00"],
+      "then": "{hour}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    },
+    {
+      "id": "g2-clock-half-02",
+      "level": 1,
+      "text": "באיזה שעון השעה {h}:30?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5"],
+      "answer": { "type": "clock", "hour": "h", "min": 30 },
+      "wrong": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h%12+1", "min": 30 }],
+      "then": "hour==h && min==30"
+    },
+    {
+      "id": "g2-clock-half-03",
+      "level": 1,
+      "text": "על איזה מספר מצביע המחוג הארוך?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5", "h!=3", "h!=12"],
+      "answer": "6",
+      "wrong": ["3", "12"],
+      "then": "min/5",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    },
+    {
+      "id": "g2-clock-half-04",
+      "level": 1,
+      "text": "בין אילו מספרים נמצא המחוג הקצר?",
+      "vars": { "h": [2, 11] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "בין {h} ל־{h+1}",
+      "wrong": ["בין {h+1} ל־{h+2}", "בין {h-1} ל־{h}"],
+      "then": "hour==h",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    },
+    {
+      "id": "g2-clock-half-05",
+      "level": 2,
+      "text": "בעוד חצי שעה, מה תהיה השעה?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h%12+1}:00",
+      "wrong": ["{h}:00", "{h%12+1}:30"],
+      "then": "{hour%12+1}:00",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    },
+    {
+      "id": "g2-clock-half-06",
+      "level": 2,
+      "text": "כמה דקות עברו מ־{h}:00 עד השעה שבשעון?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "30",
+      "wrong": ["6", "20"],
+      "then": "min",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    },
+    {
+      "id": "g2-clock-half-07",
+      "level": 2,
+      "text": "בעוד שעה שלמה, מה תהיה השעה?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h%12+1}:30",
+      "wrong": ["{h%12+1}:00", "{h}:30"],
+      "then": "{hour%12+1}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    },
+    {
+      "id": "g2-clock-half-08",
+      "level": 2,
+      "text": "באיזה שעון השעה חצי שעה אחרי {h}:00?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5"],
+      "answer": { "type": "clock", "hour": "h", "min": 30 },
+      "wrong": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "(h+10)%12+1", "min": 30 }],
+      "then": "hour==h && min==30"
+    },
+    {
+      "id": "g2-clock-half-09",
+      "level": 3,
+      "text": "כמה דקות יש בחצי שעה?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "30",
+      "wrong": ["50", "60"],
+      "then": "min",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    },
+    {
+      "id": "g2-clock-half-10",
+      "level": 3,
+      "text": "גל יצא מהבית בשעה שבשעון. מתי יצא?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h}:30",
+      "wrong": ["{h}:06", "{h+1}:30"],
+      "then": "{hour}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    },
+    {
+      "id": "g2-clock-half-11",
+      "level": 3,
+      "text": "בעוד שעתיים, מה תהיה השעה?",
+      "vars": { "h": [1, 9] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h+2}:30",
+      "wrong": ["{h+2}:00", "{h+1}:30"],
+      "then": "{hour+2}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    },
+    {
+      "id": "g2-clock-half-12",
+      "level": 3,
+      "text": "המחוג הארוך על 6, והקצר אחרי {h}. מה השעה?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5", "h!=1"],
+      "answer": "{h}:30",
+      "wrong": ["{h}:06", "{h%12+1}:30"],
+      "then": "{hour}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    }
+  ]
+}

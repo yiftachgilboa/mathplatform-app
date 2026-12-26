@@ -1,0 +1,125 @@
+{
+  "topic": "g2-clock-hour",
+  "questions": [
+    {
+      "id": "g2-clock-hour-01",
+      "level": 1,
+      "text": "איזו שעה מראה השעון?",
+      "vars": { "h": [1, 12] },
+      "answer": "{h}:00",
+      "wrong": ["{h%12+1}:00", "{(h+10)%12+1}:00"],
+      "then": "{hour}:00",
+      "figure": { "type": "clock", "hour": "h" }
+    },
+    {
+      "id": "g2-clock-hour-02",
+      "level": 1,
+      "text": "איזה שעון מראה {h}:00?",
+      "vars": { "h": [1, 12] },
+      "answer": { "type": "clock", "hour": "h" },
+      "wrong": [{ "type": "clock", "hour": "h%12+1" }, { "type": "clock", "hour": "(h+10)%12+1" }],
+      "then": "hour==h"
+    },
+    {
+      "id": "g2-clock-hour-03",
+      "level": 1,
+      "text": "לאן מצביע המחוג הארוך?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=3", "h!=6", "h!=12"],
+      "choices": ["ל־12", "ל־6", "ל־3"],
+      "answer": "ל־12",
+      "then": "min==0",
+      "figure": { "type": "clock", "hour": "h" }
+    },
+    {
+      "id": "g2-clock-hour-04",
+      "level": 1,
+      "text": "על איזה מספר מצביע המחוג הקצר?",
+      "vars": { "h": [2, 10] },
+      "answer": "h",
+      "wrong": ["h+1", "h-1"],
+      "then": "hour",
+      "figure": { "type": "clock", "hour": "h" },
+      "where": ["h-1!=1"]
+    },
+    {
+      "id": "g2-clock-hour-05",
+      "level": 2,
+      "text": "בעוד שעה, מה תהיה השעה?",
+      "vars": { "h": [1, 12] },
+      "answer": "{h%12+1}:00",
+      "wrong": ["{h}:00", "{(h+10)%12+1}:00"],
+      "then": "{hour%12+1}:00",
+      "figure": { "type": "clock", "hour": "h" }
+    },
+    {
+      "id": "g2-clock-hour-06",
+      "level": 2,
+      "text": "לפני שעה, מה הייתה השעה?",
+      "vars": { "h": [1, 12] },
+      "answer": "{(h+10)%12+1}:00",
+      "wrong": ["{h}:00", "{h%12+1}:00"],
+      "then": "{(hour+10)%12+1}:00",
+      "figure": { "type": "clock", "hour": "h" }
+    },
+    {
+      "id": "g2-clock-hour-07",
+      "level": 2,
+      "text": "כמה שעות יעברו עד שהמחוג הקצר יגיע ל־{e}?",
+      "vars": { "h": [2, 7], "d": [2, 4] },
+      "let": { "e": "h+d" },
+      "answer": "d",
+      "wrong": ["e", "d+1"],
+      "then": "e-hour",
+      "figure": { "type": "clock", "hour": "h" }
+    },
+    {
+      "id": "g2-clock-hour-08",
+      "level": 2,
+      "text": "באיזה שעון השעה 3:00?",
+      "answer": { "type": "clock", "hour": 3 },
+      "wrong": [{ "type": "clock", "hour": 9 }, { "type": "clock", "hour": 12 }],
+      "then": "hour==3"
+    },
+    {
+      "id": "g2-clock-hour-09",
+      "level": 3,
+      "text": "דנה קמה בשעה שבשעון. באיזו שעה קמה?",
+      "vars": { "h": [5, 9] },
+      "answer": "{h}:00",
+      "wrong": ["{h}:12", "{h+1}:00"],
+      "then": "{hour}:00",
+      "figure": { "type": "clock", "hour": "h" }
+    },
+    {
+      "id": "g2-clock-hour-10",
+      "level": 3,
+      "text": "בעוד 3 שעות, מה תהיה השעה?",
+      "vars": { "h": [1, 9] },
+      "answer": "{h+3}:00",
+      "wrong": ["{h+1}:00", "{h}:03"],
+      "then": "{hour+3}:00",
+      "figure": { "type": "clock", "hour": "h" }
+    },
+    {
+      "id": "g2-clock-hour-11",
+      "level": 3,
+      "text": "באיזה שעון השעה 12:00?",
+      "answer": { "type": "clock", "hour": 12 },
+      "wrong": [{ "type": "clock", "hour": 6 }, { "type": "clock", "hour": 11 }],
+      "then": "hour==12"
+    },
+    {
+      "id": "g2-clock-hour-12",
+      "level": 3,
+      "text": "כמה שעות עברו מהשעה {s}:00 ועד השעה שבשעון?",
+      "vars": { "s": [1, 3], "h": [7, 11] },
+      "let": { "d": "h-s" },
+      "where": ["12-h<d-1", "12-h!=1"],
+      "answer": "d",
+      "wrong": ["12-h", "d-1"],
+      "then": "hour-s",
+      "figure": { "type": "clock", "hour": "h" }
+    }
+  ]
+}

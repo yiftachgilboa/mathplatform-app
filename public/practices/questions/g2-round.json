@@ -1,0 +1,109 @@
+{
+  "topic": "g2-round",
+  "questions": [
+    {
+      "id": "g2-round-01",
+      "level": 1,
+      "text": "איזה גוף הוא גליל?",
+      "answer": { "type": "solid", "kind": "cylinder" },
+      "wrong": [{ "type": "solid", "kind": "cone" }, { "type": "solid", "kind": "box", "w": 3, "h": 2, "d": 2 }],
+      "then": "smooth==1 && corners==0"
+    },
+    {
+      "id": "g2-round-02",
+      "level": 1,
+      "text": "איזה גוף הוא חרוט?",
+      "answer": { "type": "solid", "kind": "cone" },
+      "wrong": [{ "type": "solid", "kind": "cylinder" }, { "type": "solid", "kind": "pyramid4" }],
+      "then": "smooth==1 && corners==1"
+    },
+    {
+      "id": "g2-round-03",
+      "level": 1,
+      "text": "איזה גוף הוא כדור?",
+      "answer": { "type": "solid", "kind": "ball" },
+      "wrong": [{ "type": "solid", "kind": "cone" }, { "type": "solid", "kind": "cube" }],
+      "then": "smooth==1 && corners==0"
+    },
+    {
+      "id": "g2-round-04",
+      "level": 1,
+      "text": "מה שם הגוף העגול?",
+      "choices": ["חרוט", "גליל", "פירמידה"],
+      "answer": "חרוט",
+      "then": "corners==1",
+      "figure": { "type": "solid", "kind": "cone" }
+    },
+    {
+      "id": "g2-round-05",
+      "level": 2,
+      "text": "איך קוראים לגוף שבציור?",
+      "choices": ["גליל", "חרוט", "כדור"],
+      "answer": "גליל",
+      "then": "smooth==1",
+      "figure": { "type": "solid", "kind": "cylinder" }
+    },
+    {
+      "id": "g2-round-06",
+      "level": 2,
+      "text": "כמה גופים עגולים יש בשורה?",
+      "answer": "4",
+      "wrong": ["3", "2"],
+      "then": "a_smooth+b_smooth+c_smooth+d_smooth",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cylinder" }, { "type": "solid", "kind": "ball" }, { "type": "solid", "kind": "cone" }, { "type": "solid", "kind": "ball" }] }
+    },
+    {
+      "id": "g2-round-07",
+      "level": 2,
+      "text": "יש לחרוט קודקוד?",
+      "choices": ["יש לו אחד", "אין לו", "יש לו שניים"],
+      "answer": "יש לו אחד",
+      "then": "corners==1",
+      "figure": { "type": "solid", "kind": "cone" }
+    },
+    {
+      "id": "g2-round-08",
+      "level": 2,
+      "text": "כמה בסיסים עגולים יש לגליל?",
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "2",
+      "figure": { "type": "solid", "kind": "cylinder", "part": "base" }
+    },
+    {
+      "id": "g2-round-09",
+      "level": 3,
+      "text": "יש לכדור קודקודים?",
+      "choices": ["אין לו", "אחד", "שניים"],
+      "answer": "אין לו",
+      "then": "corners==0",
+      "figure": { "type": "solid", "kind": "ball" }
+    },
+    {
+      "id": "g2-round-10",
+      "level": 3,
+      "text": "כמה מהגופים יכולים להתגלגל?",
+      "answer": "3",
+      "wrong": ["2", "4"],
+      "then": "a_smooth+b_smooth+c_smooth",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cylinder" }, { "type": "solid", "kind": "cone" }, { "type": "solid", "kind": "ball" }] }
+    },
+    {
+      "id": "g2-round-11",
+      "level": 3,
+      "text": "לאיזה גוף אין אף פאה שטוחה?",
+      "answer": { "type": "solid", "kind": "ball" },
+      "wrong": [{ "type": "solid", "kind": "cone" }, { "type": "solid", "kind": "box", "w": 3, "h": 2, "d": 2 }],
+      "then": "smooth==1 && corners==0"
+    },
+    {
+      "id": "g2-round-12",
+      "level": 3,
+      "text": "מה דומה בין החרוט לפירמידה?",
+      "choices": ["לשניהם קודקוד למעלה", "לשניהם אותו בסיס", "לשניהם שש פאות"],
+      "answer": "לשניהם קודקוד למעלה",
+      "then": "a_corners>0",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cone" }, { "type": "solid", "kind": "pyramid4" }] }
+    }
+  ]
+}

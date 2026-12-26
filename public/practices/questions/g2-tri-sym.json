@@ -1,0 +1,121 @@
+{
+  "topic": "g2-tri-sym",
+  "questions": [
+    {
+      "id": "g2-tri-sym-01",
+      "level": 1,
+      "text": "מה נכון על הקו המקווקו?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["זה קו סימטרייה", "החלקים שונים", "הקו לא ישר"],
+      "answer": "זה קו סימטרייה",
+      "then": "mirror==1",
+      "figure": { "type": "shape", "kind": "tri-iso", "fold": [2, 3.5], "turn": "t" }
+    },
+    {
+      "id": "g2-tri-sym-02",
+      "level": 1,
+      "text": "באיזה ציור הקו המקווקו הוא קו סימטרייה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-iso", "fold": [2, 3.5], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-iso", "fold": [1, 2.5], "turn": "t" }, { "type": "shape", "kind": "tri-scalene", "fold": [2, 3.5], "turn": "t" }],
+      "then": "mirror==1"
+    },
+    {
+      "id": "g2-tri-sym-03",
+      "level": 1,
+      "text": "כמה קווי סימטרייה יש למשולש שווה־צלעות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "3",
+      "wrong": ["2", "6"],
+      "then": "folds",
+      "figure": { "type": "shape", "kind": "tri-equal", "turn": "t" }
+    },
+    {
+      "id": "g2-tri-sym-04",
+      "level": 1,
+      "text": "כמה קווי סימטרייה יש למשולש שווה־שוקיים?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["קו אחד", "שני קווים", "שלושה קווים"],
+      "answer": "קו אחד",
+      "then": "folds==1",
+      "figure": { "type": "shape", "kind": "tri-iso", "turn": "t" }
+    },
+    {
+      "id": "g2-tri-sym-05",
+      "level": 2,
+      "text": "האם יש למשולש שונה־צלעות קו סימטרייה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["אין לו", "יש לו אחד", "יש לו שלושה"],
+      "answer": "אין לו",
+      "then": "folds==0",
+      "figure": { "type": "shape", "kind": "tri-scalene", "turn": "t" }
+    },
+    {
+      "id": "g2-tri-sym-06",
+      "level": 2,
+      "text": "מקפלים לאורך הקו המקווקו. מה קורה לשני החלקים?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["הם לא נופלים זה על זה", "הם נופלים זה על זה", "נשאר רק חלק אחד"],
+      "answer": "הם לא נופלים זה על זה",
+      "then": "mirror==0",
+      "figure": { "type": "shape", "kind": "tri-scalene", "fold": [1, 2.5], "turn": "t" }
+    },
+    {
+      "id": "g2-tri-sym-07",
+      "level": 2,
+      "text": "לאיזה משולש יש שלושה קווי סימטרייה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-equal", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-iso", "turn": "t" }, { "type": "shape", "kind": "tri-right", "turn": "t" }],
+      "then": "folds==3"
+    },
+    {
+      "id": "g2-tri-sym-08",
+      "level": 2,
+      "text": "באיזה משולש אין אף קו סימטרייה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-scalene", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-iso", "turn": "t" }, { "type": "shape", "kind": "tri-equal", "turn": "t" }],
+      "then": "folds==0"
+    },
+    {
+      "id": "g2-tri-sym-09",
+      "level": 3,
+      "text": "באיזה ציור הקו המקווקו לא מחלק לשני חלקים זהים?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-right-iso", "fold": [1, 2.5], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-right-iso", "fold": [2, 3.5], "turn": "t" }, { "type": "shape", "kind": "tri-equal", "fold": [1, 2.5], "turn": "t" }],
+      "then": "mirror==0"
+    },
+    {
+      "id": "g2-tri-sym-10",
+      "level": 3,
+      "text": "כמה קווי סימטרייה יש לשני המשולשים יחד?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "4",
+      "wrong": ["3", "2"],
+      "then": "a_folds+b_folds",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-equal", "turn": "t" }, { "type": "shape", "kind": "tri-iso", "turn": "t" }] }
+    },
+    {
+      "id": "g2-tri-sym-11",
+      "level": 3,
+      "text": "מה נכון על הקו המקווקו במשולש הישר?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["החלקים זהים", "החלקים שונים", "אין לו זווית"],
+      "answer": "החלקים זהים",
+      "then": "mirror==1",
+      "figure": { "type": "shape", "kind": "tri-right-iso", "fold": [2, 3.5], "turn": "t" }
+    },
+    {
+      "id": "g2-tri-sym-12",
+      "level": 3,
+      "text": "בכמה קווי סימטרייה יש למשולש א יותר מלמשולש ב?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "a_folds-b_folds",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-equal", "turn": "t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "t" }], "letters": 1 }
+    }
+  ]
+}

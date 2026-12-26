@@ -1,0 +1,126 @@
+{
+  "topic": "g2-tri-sort",
+  "questions": [
+    {
+      "id": "g2-tri-sort-01",
+      "level": 1,
+      "text": "לפי אורכי הצלעות, איזה משולש זה?",
+      "vars": { "a": [3, 9], "b": [2, 12] },
+      "where": ["a!=b", "b<2*a"],
+      "choices": ["שווה־צלעות", "שווה־שוקיים", "שונה־צלעות"],
+      "pick": "2",
+      "then": "equal==2",
+      "figure": { "type": "poly", "sides": ["a", "b", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-sort-02",
+      "level": 1,
+      "text": "איך נקרא משולש שכל הצלעות שלו באורך {a} ס״מ?",
+      "vars": { "a": [3, 9] },
+      "choices": ["שווה־צלעות", "שווה־שוקיים", "שונה־צלעות"],
+      "pick": "1",
+      "then": "equal==3",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-sort-03",
+      "level": 1,
+      "text": "מה הסוג של המשולש לפי הצלעות?",
+      "vars": { "a": [3, 6], "b": [7, 9] },
+      "let": { "c": "a+3" },
+      "where": ["c!=b", "b<a+c"],
+      "choices": ["שווה־צלעות", "שווה־שוקיים", "שונה־צלעות"],
+      "pick": "3",
+      "then": "equal==0",
+      "figure": { "type": "poly", "sides": ["a", "b", "c"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-sort-04",
+      "level": 1,
+      "text": "איזה משולש שונה־צלעות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-scalene", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-equal", "turn": "t" }, { "type": "shape", "kind": "tri-iso", "turn": "t" }],
+      "then": "equal==0"
+    },
+    {
+      "id": "g2-tri-sort-05",
+      "level": 2,
+      "text": "איזה משולש שווה־שוקיים ולא שווה־צלעות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-iso", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-equal", "turn": "t" }, { "type": "shape", "kind": "tri-scalene", "turn": "t" }],
+      "then": "equal==2"
+    },
+    {
+      "id": "g2-tri-sort-06",
+      "level": 2,
+      "text": "כמה מהמשולשים שווי־צלעות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "(a_equal==3)+(b_equal==3)+(c_equal==3)",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-equal", "turn": "t" }, { "type": "shape", "kind": "tri-iso", "turn": "t" }, { "type": "shape", "kind": "tri-equal" }] }
+    },
+    {
+      "id": "g2-tri-sort-07",
+      "level": 2,
+      "text": "איזה משולש לא שווה־שוקיים?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-scalene", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-iso", "turn": "t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "t" }],
+      "then": "equal==0"
+    },
+    {
+      "id": "g2-tri-sort-08",
+      "level": 2,
+      "text": "שתי צלעות במשולש באורך {a} ס״מ, והשלישית {b} ס״מ. מה סוג המשולש?",
+      "vars": { "a": [4, 9], "b": [2, 12] },
+      "where": ["a!=b", "b<2*a"],
+      "choices": ["שווה־צלעות", "שווה־שוקיים", "שונה־צלעות"],
+      "pick": "2",
+      "then": "equal==2",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-sort-09",
+      "level": 3,
+      "text": "במשולש צלעות של {a}, {b} ו־{c} ס״מ. איזה משולש זה?",
+      "vars": { "a": [3, 5], "b": [6, 7], "c": [8, 10] },
+      "where": ["c<a+b"],
+      "choices": ["שווה־צלעות", "שווה־שוקיים", "שונה־צלעות"],
+      "pick": "3",
+      "then": "equal==0",
+      "figure": { "type": "poly", "sides": ["a", "b", "c"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-sort-10",
+      "level": 3,
+      "text": "כמה משולשים שונה־צלעות יש בשורה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "3",
+      "wrong": ["2", "4"],
+      "then": "(a_equal==0)+(b_equal==0)+(c_equal==0)+(d_equal==0)",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-scalene", "turn": "t" }, { "type": "shape", "kind": "tri-equal" }, { "type": "shape", "kind": "tri-right", "turn": "t" }, { "type": "shape", "kind": "tri-scalene" }] }
+    },
+    {
+      "id": "g2-tri-sort-11",
+      "level": 3,
+      "text": "משולש שווה־צלעות הוא גם שווה־שוקיים?",
+      "choices": ["כן יש בו שתי צלעות שוות", "לא יש בו שלוש", "לא אין בו שוקיים"],
+      "answer": "כן יש בו שתי צלעות שוות",
+      "then": "equal==3",
+      "figure": { "type": "poly", "sides": [5, 5, 5], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-sort-12",
+      "level": 3,
+      "text": "כמה צלעות שוות יש בשני המשולשים יחד?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "5",
+      "wrong": ["3", "4"],
+      "then": "a_equal+b_equal",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-equal", "turn": "t" }, { "type": "shape", "kind": "tri-iso", "turn": "t" }] }
+    }
+  ]
+}

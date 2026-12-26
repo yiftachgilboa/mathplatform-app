@@ -1,0 +1,115 @@
+{
+  "topic": "g2-box",
+  "questions": [
+    {
+      "id": "g2-box-01",
+      "level": 1,
+      "text": "איזה גוף הוא קובייה?",
+      "vars": { "a": [2, 6] },
+      "answer": { "type": "solid", "kind": "box", "w": "a", "h": "a", "d": "a" },
+      "wrong": [{ "type": "solid", "kind": "box", "w": "a+1", "h": "a", "d": "a-1" }, { "type": "solid", "kind": "prism3" }],
+      "then": "faces==6 && w==h && h==d"
+    },
+    {
+      "id": "g2-box-02",
+      "level": 1,
+      "text": "איזה גוף הוא תיבה, ולא קובייה?",
+      "vars": { "a": [2, 6] },
+      "answer": { "type": "solid", "kind": "box", "w": "a+1", "h": "a", "d": "a-1" },
+      "wrong": [{ "type": "solid", "kind": "box", "w": "a", "h": "a", "d": "a" }, { "type": "solid", "kind": "pyramid4" }],
+      "then": "faces==6 && (w-h)*(w-h)>0"
+    },
+    {
+      "id": "g2-box-03",
+      "level": 1,
+      "text": "כמה פאות יש לקובייה שבציור?",
+      "answer": "6",
+      "wrong": ["8", "12"],
+      "then": "faces",
+      "figure": { "type": "solid", "kind": "cube" }
+    },
+    {
+      "id": "g2-box-04",
+      "level": 1,
+      "text": "מה שם הגוף שבציור?",
+      "vars": { "a": [2, 6] },
+      "choices": ["תיבה", "קובייה", "פירמידה"],
+      "answer": "תיבה",
+      "then": "faces==6 && w>h",
+      "figure": { "type": "solid", "kind": "box", "w": "a+1", "h": "a", "d": "a-1" }
+    },
+    {
+      "id": "g2-box-05",
+      "level": 2,
+      "text": "מה דומה בין הקובייה לתיבה?",
+      "choices": ["לשתיהן שש פאות", "לשתיהן פאות משולשות", "לשתיהן קודקוד אחד"],
+      "answer": "לשתיהן שש פאות",
+      "then": "a_faces==b_faces",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "box", "w": 4, "h": 3, "d": 2 }] }
+    },
+    {
+      "id": "g2-box-06",
+      "level": 2,
+      "text": "מה שונה בין הקובייה לתיבה?",
+      "choices": ["בקובייה כל הפאות ריבועים", "לתיבה יש פחות פאות", "לקובייה אין מקצועות"],
+      "answer": "בקובייה כל הפאות ריבועים",
+      "then": "a_faces==b_faces",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "box", "w": 4, "h": 3, "d": 2 }] }
+    },
+    {
+      "id": "g2-box-07",
+      "level": 2,
+      "text": "אחד הקודקודים מסומן. כמה קודקודים יש לקובייה?",
+      "answer": "8",
+      "wrong": ["6", "12"],
+      "then": "corners",
+      "figure": { "type": "solid", "kind": "cube", "part": "corner" }
+    },
+    {
+      "id": "g2-box-08",
+      "level": 2,
+      "text": "מקצוע אחד מסומן. כמה מקצועות יש לתיבה?",
+      "vars": { "a": [2, 6] },
+      "answer": "12",
+      "wrong": ["8", "6"],
+      "then": "edges",
+      "figure": { "type": "solid", "kind": "box", "w": "a+1", "h": "a", "d": "a-1", "part": "edge" }
+    },
+    {
+      "id": "g2-box-09",
+      "level": 3,
+      "text": "כמה פאות יש לתיבה ולקובייה יחד?",
+      "answer": "12",
+      "wrong": ["6", "16"],
+      "then": "a_faces+b_faces",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "box", "w": 4, "h": 3, "d": 2 }, { "type": "solid", "kind": "cube" }] }
+    },
+    {
+      "id": "g2-box-10",
+      "level": 3,
+      "text": "בכמה קודקודים יש לקובייה יותר מאשר לפירמידה?",
+      "answer": "3",
+      "wrong": ["4", "5"],
+      "then": "a_corners-b_corners",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "pyramid4" }], "letters": 1 }
+    },
+    {
+      "id": "g2-box-11",
+      "level": 3,
+      "text": "איזה גוף הוא לא תיבה וגם לא קובייה?",
+      "vars": { "a": [2, 6] },
+      "answer": { "type": "solid", "kind": "cylinder" },
+      "wrong": [{ "type": "solid", "kind": "box", "w": "a+1", "h": "a", "d": "a-1" }, { "type": "solid", "kind": "box", "w": "a", "h": "a", "d": "a" }],
+      "then": "smooth==1"
+    },
+    {
+      "id": "g2-box-12",
+      "level": 3,
+      "text": "כמה מקצועות יש לשתי קוביות כמו בציור?",
+      "answer": "24",
+      "wrong": ["12", "16"],
+      "then": "2*edges",
+      "figure": { "type": "solid", "kind": "cube" }
+    }
+  ]
+}

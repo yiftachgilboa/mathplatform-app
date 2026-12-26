@@ -1,0 +1,125 @@
+{
+  "topic": "g2-per-equal",
+  "questions": [
+    {
+      "id": "g2-per-equal-01",
+      "level": 1,
+      "text": "לכל הצלעות של הצורה אותו אורך. מה ההיקף שלה?",
+      "vars": { "a": [3, 9] },
+      "answer": "4*a",
+      "wrong": ["a+4", "3*a"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-per-equal-02",
+      "level": 1,
+      "text": "למחומש חמש צלעות שוות. מה ההיקף שלו?",
+      "vars": { "a": [3, 9] },
+      "answer": "5*a",
+      "wrong": ["4*a", "6*a"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-per-equal-03",
+      "level": 1,
+      "text": "למשושה שש צלעות שוות. מה ההיקף?",
+      "vars": { "a": [2, 9] },
+      "answer": "6*a",
+      "wrong": ["a+6", "5*a"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-per-equal-04",
+      "level": 1,
+      "text": "איזה תרגיל כפל נותן את ההיקף של המשולש?",
+      "vars": { "a": [4, 9] },
+      "answer": "3 × {a}",
+      "wrong": ["{a} × {a}", "3 + {a}"],
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-per-equal-05",
+      "level": 2,
+      "text": "ההיקף {p} ס״מ, וכל הצלעות שוות. מה אורך כל צלע?",
+      "vars": { "a": [3, 12] },
+      "let": { "p": "4*a" },
+      "answer": "a",
+      "wrong": ["p-4", "a+4"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a"], "unit": "ס״מ", "hide": [1, 2, 3, 4] }
+    },
+    {
+      "id": "g2-per-equal-06",
+      "level": 2,
+      "text": "למתומן שמונה צלעות שוות. מה ההיקף?",
+      "vars": { "a": { "in": [2, 3, 4, 5, 10] } },
+      "answer": "8*a",
+      "wrong": ["8+a", "6*a"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a", "a", "a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-per-equal-07",
+      "level": 2,
+      "text": "במשולש שווה־צלעות צלע אחת {a} ס״מ. מה ההיקף?",
+      "vars": { "a": [3, 12] },
+      "answer": "3*a",
+      "wrong": ["a", "2*a"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ", "hide": [2, 3] }
+    },
+    {
+      "id": "g2-per-equal-08",
+      "level": 2,
+      "text": "לריבוע צלע של {a} ס״מ, כמו למחומש שבציור. בכמה ס״מ היקף המחומש גדול יותר?",
+      "vars": { "a": [3, 9] },
+      "answer": "a",
+      "wrong": ["5*a", "4*a"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-per-equal-09",
+      "level": 3,
+      "text": "איזה תרגיל נותן את ההיקף של המשושה?",
+      "vars": { "a": [3, 9] },
+      "answer": "6 × {a}",
+      "wrong": ["6 + {a}", "5 × {a}"],
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-per-equal-10",
+      "level": 3,
+      "text": "היקף המשולש {p} ס״מ, וכל הצלעות שוות. מה אורך כל צלע?",
+      "vars": { "a": [3, 12] },
+      "let": { "p": "3*a" },
+      "answer": "a",
+      "wrong": ["a+1", "p-3"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ", "hide": [1, 2, 3] }
+    },
+    {
+      "id": "g2-per-equal-11",
+      "level": 3,
+      "text": "מקיפים את הצורה פעמיים בחוט. כמה ס״מ חוט צריך?",
+      "vars": { "a": [3, 9] },
+      "answer": "8*a",
+      "wrong": ["4*a", "8*a+4"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-per-equal-12",
+      "level": 3,
+      "text": "רק צלע אחת כתובה, וכל הצלעות שוות. מה ההיקף?",
+      "vars": { "a": [3, 9] },
+      "answer": "5*a",
+      "wrong": ["a", "4*a"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a", "a"], "unit": "ס״מ", "hide": [2, 3, 4, 5] }
+    }
+  ]
+}

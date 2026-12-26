@@ -1,0 +1,136 @@
+{
+  "topic": "g2-digital-hour",
+  "questions": [
+    {
+      "id": "g2-digital-hour-01",
+      "level": 1,
+      "text": "איזה שעון מחוגים מראה אותה שעה?",
+      "vars": { "h": [1, 12] },
+      "where": [],
+      "answer": { "type": "clock", "hour": "h" },
+      "wrong": [{ "type": "clock", "hour": "h%12+1" }, { "type": "clock", "hour": "h", "min": 30 }],
+      "then": "hour==q_hour && min==0",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 }
+    },
+    {
+      "id": "g2-digital-hour-02",
+      "level": 1,
+      "text": "מה השעה בשעון הדיגיטלי?",
+      "vars": { "h": [1, 11] },
+      "where": [],
+      "answer": "{h}:00",
+      "wrong": ["{h+1}:00", "{h}:30"],
+      "then": "{hour}:00",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 }
+    },
+    {
+      "id": "g2-digital-hour-03",
+      "level": 1,
+      "text": "בעוד שעה, מה יראה השעון הדיגיטלי?",
+      "vars": { "h": [1, 11] },
+      "where": [],
+      "answer": "{h+1}:00",
+      "wrong": ["{h}:00", "{h+2}:00"],
+      "then": "{hour+1}:00",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 }
+    },
+    {
+      "id": "g2-digital-hour-04",
+      "level": 1,
+      "text": "מה יראה שעון דיגיטלי באותה שעה?",
+      "vars": { "h": [1, 12] },
+      "where": [],
+      "answer": "{h}:00",
+      "wrong": ["{h%12+1}:00", "{h}:12"],
+      "then": "{hour}:00",
+      "figure": { "type": "clock", "hour": "h" }
+    },
+    {
+      "id": "g2-digital-hour-05",
+      "level": 2,
+      "text": "איזה שעון דיגיטלי מראה {h}:00?",
+      "vars": { "h": [1, 11] },
+      "where": [],
+      "answer": { "type": "clock", "hour": "h", "digital": 1 },
+      "wrong": [{ "type": "clock", "hour": "h+1", "digital": 1 }, { "type": "clock", "hour": "h", "min": 30, "digital": 1 }],
+      "then": "hour==h && min==0"
+    },
+    {
+      "id": "g2-digital-hour-06",
+      "level": 2,
+      "text": "לפני שעתיים, מה הראה השעון?",
+      "vars": { "h": [3, 12] },
+      "where": [],
+      "answer": "{h-2}:00",
+      "wrong": ["{h+2}:00", "{h-1}:00"],
+      "then": "{hour-2}:00",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 }
+    },
+    {
+      "id": "g2-digital-hour-07",
+      "level": 2,
+      "text": "השיעור התחיל ונגמר לפי השעונים. כמה שעות נמשך?",
+      "vars": { "h": [2, 8], "d": [4, 6] },
+      "where": [],
+      "answer": "d",
+      "wrong": ["d-1", "d-2"],
+      "unit": "שעות",
+      "then": "b_hour-a_hour",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h", "digital": 1 }, { "type": "clock", "hour": "h+d", "digital": 1 }] }
+    },
+    {
+      "id": "g2-digital-hour-08",
+      "level": 2,
+      "text": "הסרט מתחיל בשעה שבשעון. מתי הוא מתחיל?",
+      "vars": { "h": [1, 11] },
+      "where": [],
+      "answer": "{h}:00",
+      "wrong": ["{h}:12", "{h+1}:00"],
+      "then": "{hour}:00",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 }
+    },
+    {
+      "id": "g2-digital-hour-09",
+      "level": 3,
+      "text": "על איזה מספר יצביע המחוג הקצר בשעון מחוגים?",
+      "vars": { "h": [2, 10] },
+      "where": [],
+      "answer": "h",
+      "wrong": ["h+1", "12"],
+      "then": "hour",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 }
+    },
+    {
+      "id": "g2-digital-hour-10",
+      "level": 3,
+      "text": "בעוד 3 שעות, מה יראה השעון הדיגיטלי?",
+      "vars": { "h": [1, 9] },
+      "where": [],
+      "answer": "{h+3}:00",
+      "wrong": ["{h}:00", "{h+3}:30"],
+      "then": "{hour+3}:00",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 }
+    },
+    {
+      "id": "g2-digital-hour-11",
+      "level": 3,
+      "text": "כמה דקות יש בשעה שלמה?",
+      "vars": { "h": [1, 11] },
+      "where": [],
+      "answer": "60",
+      "wrong": ["30", "100"],
+      "then": "60+min",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 }
+    },
+    {
+      "id": "g2-digital-hour-12",
+      "level": 3,
+      "text": "באיזה שעון דיגיטלי השעה שעה אחת אחרי {h}:00?",
+      "vars": { "h": [1, 10] },
+      "where": [],
+      "answer": { "type": "clock", "hour": "h+1", "digital": 1 },
+      "wrong": [{ "type": "clock", "hour": "h", "digital": 1 }, { "type": "clock", "hour": "h+1", "min": 30, "digital": 1 }],
+      "then": "hour==h+1 && min==0"
+    }
+  ]
+}

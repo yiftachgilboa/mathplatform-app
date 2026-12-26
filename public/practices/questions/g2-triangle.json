@@ -1,0 +1,118 @@
+{
+  "topic": "g2-triangle",
+  "questions": [
+    {
+      "id": "g2-triangle-01",
+      "level": 1,
+      "text": "איזו צורה היא משולש?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-scalene", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "quad", "turn": "t" }, { "type": "shape", "kind": "curvy" }],
+      "then": "sides==3"
+    },
+    {
+      "id": "g2-triangle-02",
+      "level": 1,
+      "text": "איזו צורה היא לא משולש?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "quad", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-iso", "turn": "t" }, { "type": "shape", "kind": "tri-right", "turn": "t" }],
+      "then": "sides==4"
+    },
+    {
+      "id": "g2-triangle-03",
+      "level": 1,
+      "text": "כמה קודקודים יש לשני המשולשים יחד?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "6",
+      "wrong": ["3", "5"],
+      "then": "a_corners+b_corners",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-iso", "turn": "t" }, { "type": "shape", "kind": "tri-right" }] }
+    },
+    {
+      "id": "g2-triangle-04",
+      "level": 1,
+      "text": "איזו צורה היא משולש, גם כשהוא מסובב?",
+      "vars": { "t": { "in": [120, 150, 170, 200, 230] } },
+      "answer": { "type": "shape", "kind": "tri-right", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "open" }, { "type": "shape", "kind": "kite", "turn": "t" }],
+      "then": "sides==3"
+    },
+    {
+      "id": "g2-triangle-05",
+      "level": 2,
+      "text": "למה הצורה היא לא משולש?",
+      "choices": ["היא לא סגורה", "יש לה שלוש צלעות", "יש לה ארבע צלעות"],
+      "answer": "היא לא סגורה",
+      "then": "polygon==0",
+      "figure": { "type": "shape", "kind": "open" }
+    },
+    {
+      "id": "g2-triangle-06",
+      "level": 2,
+      "text": "למה זה לא משולש?",
+      "choices": ["צלע אחת עקומה", "יש לו ארבע צלעות", "אין לו פינות"],
+      "answer": "צלע אחת עקומה",
+      "then": "polygon==0",
+      "figure": { "type": "shape", "kind": "curvy" }
+    },
+    {
+      "id": "g2-triangle-07",
+      "level": 2,
+      "text": "מה נכון על הצורה בציור?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["יש לה שלוש צלעות", "יש לה ארבע צלעות", "היא לא סגורה"],
+      "answer": "יש לה שלוש צלעות",
+      "then": "sides==3",
+      "figure": { "type": "shape", "kind": "tri-iso", "turn": "t" }
+    },
+    {
+      "id": "g2-triangle-08",
+      "level": 2,
+      "text": "לאיזו צורה יש שלושה קודקודים?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-equal", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "half-circle" }, { "type": "shape", "kind": "square", "turn": "t" }],
+      "then": "corners==3"
+    },
+    {
+      "id": "g2-triangle-09",
+      "level": 3,
+      "text": "כמה משולשים יש בשורה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "(a_sides==3)+(b_sides==3)+(c_sides==3)",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-iso", "turn": "t" }, { "type": "shape", "kind": "square", "turn": "t" }, { "type": "shape", "kind": "tri-right", "turn": "t" }] }
+    },
+    {
+      "id": "g2-triangle-10",
+      "level": 3,
+      "text": "כמה צלעות יש למשולשים שבשורה, בלי הריבוע?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "9",
+      "wrong": ["13", "6"],
+      "then": "a_sides+b_sides+c_sides",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-equal", "turn": "t" }, { "type": "shape", "kind": "tri-iso" }, { "type": "shape", "kind": "tri-scalene", "turn": "t" }, { "type": "shape", "kind": "square" }] }
+    },
+    {
+      "id": "g2-triangle-11",
+      "level": 3,
+      "text": "לצורה שלוש צלעות. כמה פינות יש לה?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "3",
+      "wrong": ["4", "6"],
+      "then": "corners",
+      "figure": { "type": "shape", "kind": "tri-right", "turn": "t" }
+    },
+    {
+      "id": "g2-triangle-12",
+      "level": 3,
+      "text": "איזה מצולע יש לו הכי מעט צלעות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-scalene", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "pentagon", "turn": "t" }, { "type": "shape", "kind": "rect", "turn": "t" }],
+      "then": "sides==3"
+    }
+  ]
+}

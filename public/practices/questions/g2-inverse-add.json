@@ -1,0 +1,123 @@
+{
+  "topic": "g2-inverse-add",
+  "questions": [
+    {
+      "id": "g2-inverse-add-01",
+      "level": 1,
+      "text": "התרגיל העליון נכון. מה התוצאה של התרגיל התחתון?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "let": { "s": "a+b" },
+      "answer": "a",
+      "wrong": ["s+b", "s"],
+      "figure": { "type": "math", "lines": ["{a} + {b} = {s}", "{s} − {b} = ?"] }
+    },
+    {
+      "id": "g2-inverse-add-02",
+      "level": 1,
+      "text": "בודקים את החיבור בעזרת חיסור. מה חסר?",
+      "vars": { "a": [3, 9], "b": [11, 40] },
+      "let": { "s": "a+b" },
+      "answer": "b",
+      "wrong": ["a", "s"],
+      "figure": { "type": "math", "lines": ["{a} + {b} = {s}", "{s} − {a} = ?"] }
+    },
+    {
+      "id": "g2-inverse-add-03",
+      "level": 1,
+      "text": "החיסור העליון נכון. כמה זה החיבור שמתחתיו?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "let": { "s": "a+b" },
+      "answer": "s",
+      "wrong": ["a", "a-b"],
+      "figure": { "type": "math", "lines": ["{s} − {b} = {a}", "{a} + {b} = ?"] }
+    },
+    {
+      "id": "g2-inverse-add-04",
+      "level": 1,
+      "text": "איזה מספר חסר בשורה השנייה?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "let": { "s": "a+b" },
+      "answer": "b",
+      "wrong": ["s", "s+a"],
+      "figure": { "type": "math", "lines": ["{s} − {a} = {b}", "? + {a} = {s}"] }
+    },
+    {
+      "id": "g2-inverse-add-05",
+      "level": 2,
+      "text": "איזה תרגיל בודק את החיבור {a} + {b} = {s}?",
+      "vars": { "a": [11, 30], "b": [3, 9] },
+      "let": { "s": "a+b" },
+      "answer": "{s} − {b} = {a}",
+      "wrong": ["{s} + {b} = {a}", "{a} − {b} = {s}"]
+    },
+    {
+      "id": "g2-inverse-add-06",
+      "level": 2,
+      "text": "מה חסר בתרגיל הבדיקה?",
+      "vars": { "a": [3, 9], "b": [11, 40] },
+      "let": { "s": "a+b" },
+      "answer": "b",
+      "wrong": ["s", "a"],
+      "figure": { "type": "math", "lines": ["{a} + {b} = {s}", "{s} − ? = {a}"] }
+    },
+    {
+      "id": "g2-inverse-add-07",
+      "level": 2,
+      "text": "רון חיבר {a} + {b} וקיבל {s}. באיזה חיסור הוא יכול לבדוק את התוצאה?",
+      "vars": { "a": [11, 30], "b": [3, 9] },
+      "let": { "s": "a+b" },
+      "answer": "{s} − {a} = {b}",
+      "wrong": ["{s} − {a} = {a}", "{a} − {b} = {s}"]
+    },
+    {
+      "id": "g2-inverse-add-08",
+      "level": 2,
+      "text": "החיסור נכון. איזה מספר חסר בחיבור?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "let": { "s": "a+b" },
+      "answer": "a",
+      "wrong": ["s+b", "s"],
+      "figure": { "type": "math", "lines": ["{s} − {b} = {a}", "? + {b} = {s}"] }
+    },
+    {
+      "id": "g2-inverse-add-09",
+      "level": 3,
+      "text": "לפי התרגיל {s} − {b} = {a}, כמה זה {a} + {b}?",
+      "vars": { "a": [21, 60], "b": [12, 29] },
+      "let": { "s": "a+b" },
+      "answer": "s",
+      "wrong": ["s-1", "a-b"],
+      "where": ["a-b>=2"]
+    },
+    {
+      "id": "g2-inverse-add-10",
+      "level": 3,
+      "text": "שני תרגילי חיסור מאותם מספרים. מה התוצאה של השני?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "let": { "s": "a+b" },
+      "answer": "a",
+      "wrong": ["b", "s"],
+      "figure": { "type": "math", "lines": ["{s} − {a} = {b}", "{s} − {b} = ?"] }
+    },
+    {
+      "id": "g2-inverse-add-11",
+      "level": 3,
+      "text": "החיבור העליון נכון. כמה זה החיסור שמתחתיו?",
+      "vars": { "a": [21, 60], "b": [12, 29] },
+      "let": { "s": "a+b" },
+      "where": ["a>b+10"],
+      "answer": "a",
+      "wrong": ["b", "a-10"],
+      "figure": { "type": "math", "lines": ["{a} + {b} = {s}", "{s} − {b} = ?"] }
+    },
+    {
+      "id": "g2-inverse-add-12",
+      "level": 3,
+      "text": "איזה חיבור נבדק בעזרת החיסור {s} − {a} = {b}?",
+      "vars": { "a": [11, 30], "b": [3, 9] },
+      "let": { "s": "a+b" },
+      "answer": "{a} + {b} = {s}",
+      "wrong": ["{s} + {a} = {b}", "{a} + {s} = {b}"]
+    }
+  ]
+}

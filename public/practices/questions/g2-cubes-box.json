@@ -1,0 +1,133 @@
+{
+  "topic": "g2-cubes-box",
+  "questions": [
+    {
+      "id": "g2-cubes-box-01",
+      "level": 1,
+      "text": "כמה קוביות יש בשכבה הצבועה?",
+      "vars": { "w": [2, 4], "d": [2, 3], "h": [2, 4] },
+      "where": ["w+d!=w*d"],
+      "answer": "w*d",
+      "wrong": ["w+d", "w*d*h"],
+      "then": "layer1",
+      "figure": { "type": "cubes", "w": "w", "d": "d", "h": "h", "layer": 1 }
+    },
+    {
+      "id": "g2-cubes-box-02",
+      "level": 1,
+      "text": "כמה שכבות של קוביות יש בתיבה?",
+      "vars": { "w": [2, 4], "d": [2, 3], "h": [2, 4] },
+      "where": ["h!=w", "h!=d", "h+1!=w"],
+      "answer": "h",
+      "wrong": ["w", "h+1"],
+      "then": "layers",
+      "figure": { "type": "cubes", "w": "w", "d": "d", "h": "h", "layer": 1 }
+    },
+    {
+      "id": "g2-cubes-box-03",
+      "level": 1,
+      "text": "כמה קוביות יש בתיבה של הקוביות?",
+      "vars": { "w": [2, 4], "d": [2, 3], "h": [2, 4] },
+      "where": ["w+d+h!=w*d"],
+      "answer": "w*d*h",
+      "wrong": ["w*d", "w+d+h"],
+      "then": "total",
+      "figure": { "type": "cubes", "w": "w", "d": "d", "h": "h", "layer": 1 }
+    },
+    {
+      "id": "g2-cubes-box-04",
+      "level": 1,
+      "text": "בכל שכבה {n} קוביות. כמה קוביות בכל התיבה?",
+      "vars": { "w": [2, 4], "d": [2, 3], "h": [2, 4] },
+      "let": { "n": "w*d" },
+      "answer": "n*h",
+      "wrong": ["n+h", "n*h+n"],
+      "then": "total",
+      "figure": { "type": "cubes", "w": "w", "d": "d", "h": "h", "layer": 1 }
+    },
+    {
+      "id": "g2-cubes-box-05",
+      "level": 2,
+      "text": "מוסיפים לתיבה עוד שכבה כזו. כמה קוביות יהיו?",
+      "vars": { "w": [2, 4], "d": [2, 3], "h": [2, 4] },
+      "answer": "w*d*(h+1)",
+      "wrong": ["w*d*h", "w*d*h+1"],
+      "then": "total+layer1",
+      "figure": { "type": "cubes", "w": "w", "d": "d", "h": "h", "layer": 1 }
+    },
+    {
+      "id": "g2-cubes-box-06",
+      "level": 2,
+      "text": "מורידים את השכבה העליונה. כמה קוביות יישארו?",
+      "vars": { "w": [2, 4], "d": [2, 3], "h": [2, 4] },
+      "answer": "w*d*(h-1)",
+      "wrong": ["w*d*h", "w*d*h-1"],
+      "then": "total-layer1",
+      "figure": { "type": "cubes", "w": "w", "d": "d", "h": "h", "layer": 1 }
+    },
+    {
+      "id": "g2-cubes-box-07",
+      "level": 2,
+      "text": "כמה קוביות יש בשתי שכבות כאלה?",
+      "vars": { "w": [2, 4], "d": [2, 3], "h": [2, 4] },
+      "where": ["w*d!=2"],
+      "answer": "2*w*d",
+      "wrong": ["w*d", "w*d+2"],
+      "then": "2*layer1",
+      "figure": { "type": "cubes", "w": "w", "d": "d", "h": "h", "layer": 1 }
+    },
+    {
+      "id": "g2-cubes-box-08",
+      "level": 2,
+      "text": "באיזו תיבה יש {n} קוביות?",
+      "vars": { "w": [2, 4], "d": [2, 3] },
+      "let": { "n": "w*d*2" },
+      "answer": { "type": "cubes", "w": "w", "d": "d", "h": 2 },
+      "wrong": [{ "type": "cubes", "w": "w", "d": "d", "h": 3 }, { "type": "cubes", "w": "w", "d": "d", "h": 1 }],
+      "then": "total==n"
+    },
+    {
+      "id": "g2-cubes-box-09",
+      "level": 3,
+      "text": "איזה תרגיל מתאים למספר הקוביות בתיבה?",
+      "vars": { "w": [2, 4], "d": [2, 3], "h": [2, 4] },
+      "where": ["w*d!=h"],
+      "answer": "{w*d} × {h}",
+      "wrong": ["{w*d} + {h}", "{w} × {d}"],
+      "then": "layers==h",
+      "figure": { "type": "cubes", "w": "w", "d": "d", "h": "h", "layer": 1 }
+    },
+    {
+      "id": "g2-cubes-box-10",
+      "level": 3,
+      "text": "רוצים {m} קוביות. כמה קוביות חסרות לתיבה?",
+      "vars": { "w": [2, 4], "d": [2, 3], "h": [2, 4], "e": [2, 6] },
+      "let": { "m": "w*d*h+e" },
+      "answer": "e",
+      "wrong": ["m", "e+1"],
+      "then": "m-total",
+      "figure": { "type": "cubes", "w": "w", "d": "d", "h": "h", "layer": 1 }
+    },
+    {
+      "id": "g2-cubes-box-11",
+      "level": 3,
+      "text": "בכמה קוביות תיבה א גדולה מתיבה ב?",
+      "vars": { "w": [2, 3], "d": [2, 3], "h": [2, 3] },
+      "where": ["w*d!=h"],
+      "answer": "w*d",
+      "wrong": ["h", "w*d*h"],
+      "then": "a_total-b_total",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "cubes", "w": "w", "d": "d", "h": "h+1" }, { "type": "cubes", "w": "w", "d": "d", "h": "h" }] }
+    },
+    {
+      "id": "g2-cubes-box-12",
+      "level": 3,
+      "text": "כמה קוביות יש בשלוש שכבות כמו השכבה הצבועה?",
+      "vars": { "w": [2, 4], "d": [2, 3], "h": [2, 4] },
+      "answer": "3*w*d",
+      "wrong": ["w*d", "3+w*d"],
+      "then": "3*layer1",
+      "figure": { "type": "cubes", "w": "w", "d": "d", "h": "h", "layer": 1 }
+    }
+  ]
+}

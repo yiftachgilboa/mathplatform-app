@@ -1,0 +1,128 @@
+{
+  "topic": "g2-commut-mult",
+  "questions": [
+    {
+      "id": "g2-commut-mult-01",
+      "level": 1,
+      "text": "איזה מספר חסר? הגורמים התחלפו.",
+      "vars": { "a": [2, 9], "b": { "in": [2, 4, 5, 10] } },
+      "where": ["a!=b", "b!=a+1"],
+      "answer": "a",
+      "wrong": ["b", "a+1"],
+      "figure": { "type": "math", "text": "{a} × {b} = {b} × ?" }
+    },
+    {
+      "id": "g2-commut-mult-02",
+      "level": 1,
+      "text": "באיזה תרגיל התוצאה שווה ל־{a} × {b}?",
+      "vars": { "a": [2, 9], "b": { "in": [2, 4, 5, 10] } },
+      "where": ["a!=b"],
+      "answer": "{b} × {a}",
+      "wrong": ["{b} + {a}", "{b} × {a+1}"]
+    },
+    {
+      "id": "g2-commut-mult-03",
+      "level": 1,
+      "text": "בשני הציורים פרחים. כמה פרחים יש בציור ב?",
+      "vars": { "a": [2, 5], "b": { "in": [2, 4, 5] } },
+      "let": { "p": "a*b" },
+      "where": ["a!=b", "p!=a+b"],
+      "answer": "p",
+      "wrong": ["a+b", "p+a"],
+      "then": "b_total",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "array", "rows": "a", "cols": "b", "item": "flower" }, { "type": "array", "rows": "b", "cols": "a", "item": "flower" }] }
+    },
+    {
+      "id": "g2-commut-mult-04",
+      "level": 1,
+      "text": "כמה ריבועים יש בכל אחד מהציורים?",
+      "vars": { "a": [2, 5], "b": { "in": [4, 5] } },
+      "let": { "p": "a*b" },
+      "where": ["a!=b"],
+      "answer": "p",
+      "wrong": ["p-b", "p-a"],
+      "then": "a_total",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "array", "rows": "a", "cols": "b", "item": "square" }, { "type": "array", "rows": "b", "cols": "a", "item": "square" }] }
+    },
+    {
+      "id": "g2-commut-mult-05",
+      "level": 2,
+      "text": "{a} × {b} = {p}. כמה זה {b} × {a}?",
+      "vars": { "a": [2, 9], "b": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "a*b" },
+      "where": ["a!=b", "p!=a+b"],
+      "answer": "p",
+      "wrong": ["p+b", "p+a"]
+    },
+    {
+      "id": "g2-commut-mult-06",
+      "level": 2,
+      "text": "איזה תרגיל מתאים לעיגולים, ולציור שהפכו אותו?",
+      "vars": { "a": [2, 5], "b": { "in": [2, 4, 5] } },
+      "where": ["a!=b"],
+      "answer": "{a} × {b} = {b} × {a}",
+      "wrong": ["{a} × {b} = {a} + {b}", "{a} × {b} = {b} × {b}"],
+      "then": "rows==a",
+      "figure": { "type": "array", "rows": "a", "cols": "b", "item": "circle" }
+    },
+    {
+      "id": "g2-commut-mult-07",
+      "level": 2,
+      "text": "באיזה תרגיל כפל שני הצדדים שווים?",
+      "vars": { "a": [2, 9], "b": { "in": [2, 4, 5] } },
+      "where": ["a!=b"],
+      "answer": "{a} × {b} = {b} × {a}",
+      "wrong": ["{a} × {b} = {b} × {a+1}", "{a} × {b} = {a} × {a}"]
+    },
+    {
+      "id": "g2-commut-mult-08",
+      "level": 2,
+      "text": "איזה מספר חסר מימין?",
+      "vars": { "a": [2, 9], "b": { "in": [2, 4, 5, 10] } },
+      "where": ["a!=b", "b+1!=a"],
+      "answer": "b",
+      "wrong": ["a", "b+1"],
+      "figure": { "type": "math", "text": "{a} × {b} = ? × {a}" }
+    },
+    {
+      "id": "g2-commut-mult-09",
+      "level": 3,
+      "text": "בכמה כוכבים ציור א גדול מציור ב?",
+      "vars": { "a": [2, 5], "b": { "in": [4, 5] } },
+      "where": ["a!=b"],
+      "choices": ["אותו דבר", "בשורה אחת", "בטור אחד"],
+      "answer": "אותו דבר",
+      "then": "a_total==b_total",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "array", "rows": "a", "cols": "b", "item": "star" }, { "type": "array", "rows": "b", "cols": "a", "item": "star" }] }
+    },
+    {
+      "id": "g2-commut-mult-10",
+      "level": 3,
+      "text": "{b} × {a} = {p}. כמה זה {a} × {b} ועוד {c}?",
+      "vars": { "a": [2, 9], "b": { "in": [2, 4, 5, 10] }, "c": [2, 9] },
+      "let": { "p": "a*b" },
+      "where": ["a!=b", "p+c+b<=100"],
+      "answer": "p+c",
+      "wrong": ["p", "p+c+b"]
+    },
+    {
+      "id": "g2-commut-mult-11",
+      "level": 3,
+      "text": "דנה ספרה {p} ריבועים במערך של {a} שורות. כמה ריבועים יהיו כשהופכים אותו ל־{b} שורות?",
+      "vars": { "a": [2, 9], "b": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "a*b" },
+      "where": ["a!=b", "p-a!=p-b"],
+      "answer": "p",
+      "wrong": ["p-b", "p-a"]
+    },
+    {
+      "id": "g2-commut-mult-12",
+      "level": 3,
+      "text": "באיזה תרגיל התוצאה לא שווה ל־{a} × {b}?",
+      "vars": { "a": [2, 9], "b": { "in": [2, 4, 5, 10] } },
+      "where": ["a!=b"],
+      "answer": "{a} + {b}",
+      "wrong": ["{b} × {a}", "{a} × {b}"]
+    }
+  ]
+}

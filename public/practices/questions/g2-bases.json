@@ -1,0 +1,111 @@
+{
+  "topic": "g2-bases",
+  "questions": [
+    {
+      "id": "g2-bases-01",
+      "level": 1,
+      "text": "מה צורת הבסיס המסומן?",
+      "choices": ["משולש", "מלבן", "ריבוע"],
+      "answer": "משולש",
+      "then": "base==3",
+      "figure": { "type": "solid", "kind": "prism3", "part": "base" }
+    },
+    {
+      "id": "g2-bases-02",
+      "level": 1,
+      "text": "הבסיס של הפירמידה מסומן. מה הצורה שלו?",
+      "choices": ["ריבוע", "משולש", "מחומש"],
+      "answer": "ריבוע",
+      "then": "base==4",
+      "figure": { "type": "solid", "kind": "pyramid4", "part": "base" }
+    },
+    {
+      "id": "g2-bases-03",
+      "level": 1,
+      "text": "כמה בסיסים יש למנסרה?",
+      "answer": "2",
+      "wrong": ["5", "7"],
+      "then": "2",
+      "figure": { "type": "solid", "kind": "prism5", "part": "base" }
+    },
+    {
+      "id": "g2-bases-04",
+      "level": 1,
+      "text": "כמה בסיסים יש לפירמידה?",
+      "choices": ["בסיס אחד", "שני בסיסים", "חמישה בסיסים"],
+      "answer": "בסיס אחד",
+      "then": "prism==0",
+      "figure": { "type": "solid", "kind": "pyramid5", "part": "base" }
+    },
+    {
+      "id": "g2-bases-05",
+      "level": 2,
+      "text": "כמה צלעות יש לבסיס של המנסרה?",
+      "answer": "6",
+      "wrong": ["5", "2"],
+      "then": "base",
+      "figure": { "type": "solid", "kind": "prism6", "part": "base" }
+    },
+    {
+      "id": "g2-bases-06",
+      "level": 2,
+      "text": "כמה צלעות יש לבסיס המסומן?",
+      "answer": "3",
+      "wrong": ["4", "6"],
+      "then": "base",
+      "figure": { "type": "solid", "kind": "pyramid3", "part": "base" }
+    },
+    {
+      "id": "g2-bases-07",
+      "level": 2,
+      "text": "לאיזו פירמידה הבסיס הוא מחומש?",
+      "answer": { "type": "solid", "kind": "pyramid5" },
+      "wrong": [{ "type": "solid", "kind": "pyramid4" }, { "type": "solid", "kind": "pyramid6" }],
+      "then": "base==5"
+    },
+    {
+      "id": "g2-bases-08",
+      "level": 2,
+      "text": "לאיזו מנסרה הבסיס הוא משושה?",
+      "answer": { "type": "solid", "kind": "prism6" },
+      "wrong": [{ "type": "solid", "kind": "prism5" }, { "type": "solid", "kind": "prism3" }],
+      "then": "base==6"
+    },
+    {
+      "id": "g2-bases-09",
+      "level": 3,
+      "text": "כמה בסיסים יש למנסרה ולפירמידה יחד?",
+      "answer": "3",
+      "wrong": ["2", "4"],
+      "then": "a_prism+2",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "prism3" }, { "type": "solid", "kind": "pyramid3" }] }
+    },
+    {
+      "id": "g2-bases-10",
+      "level": 3,
+      "text": "מה צורת הבסיס של הגליל?",
+      "choices": ["עיגול", "ריבוע", "משולש"],
+      "answer": "עיגול",
+      "then": "smooth==1",
+      "figure": { "type": "solid", "kind": "cylinder", "part": "base" }
+    },
+    {
+      "id": "g2-bases-11",
+      "level": 3,
+      "text": "הבסיס של המנסרה מסומן. מה הצורה שלו?",
+      "choices": ["מחומש", "מלבן", "משושה"],
+      "answer": "מחומש",
+      "then": "base==5",
+      "figure": { "type": "solid", "kind": "prism5", "part": "base" }
+    },
+    {
+      "id": "g2-bases-12",
+      "level": 3,
+      "text": "כמה צלעות יש לבסיס של הפירמידה?",
+      "answer": "6",
+      "wrong": ["7", "5"],
+      "then": "base",
+      "figure": { "type": "solid", "kind": "pyramid6", "part": "base" }
+    }
+  ]
+}

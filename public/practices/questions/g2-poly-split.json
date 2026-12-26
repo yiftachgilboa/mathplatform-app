@@ -1,0 +1,123 @@
+{
+  "topic": "g2-poly-split",
+  "questions": [
+    {
+      "id": "g2-poly-split-01",
+      "level": 1,
+      "text": "גוזרים את הריבוע לאורך הקו הכתום. אילו צורות מתקבלות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["שני משולשים", "שני ריבועים", "משולש ומרובע"],
+      "answer": "שני משולשים",
+      "then": "piece1==3 && piece2==3",
+      "figure": { "type": "shape", "kind": "square", "cut": [1, 3], "turn": "t" }
+    },
+    {
+      "id": "g2-poly-split-02",
+      "level": 1,
+      "text": "גוזרים לאורך הקו הכתום. כמה צלעות יש לכל אחד מהחלקים?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "4",
+      "wrong": ["5", "8"],
+      "then": "piece1",
+      "figure": { "type": "shape", "kind": "rect", "cut": [1.5, 3.5], "turn": "t" }
+    },
+    {
+      "id": "g2-poly-split-03",
+      "level": 1,
+      "text": "גוזרים את המשולש לאורך הקו. אילו צורות מתקבלות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["שני משולשים", "משולש ומרובע", "שני מרובעים"],
+      "answer": "שני משולשים",
+      "then": "piece1==3 && piece2==3",
+      "figure": { "type": "shape", "kind": "tri-equal", "cut": [1, 2.5], "turn": "t" }
+    },
+    {
+      "id": "g2-poly-split-04",
+      "level": 1,
+      "text": "גוזרים את המשושה לאורך הקו. כמה צלעות יש לכל חלק?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "4",
+      "wrong": ["3", "6"],
+      "then": "piece1",
+      "figure": { "type": "shape", "kind": "hexagon", "cut": [1, 4], "turn": "t" }
+    },
+    {
+      "id": "g2-poly-split-05",
+      "level": 2,
+      "text": "גוזרים את המחומש לאורך הקו הכתום. אילו צורות מתקבלות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["משולש ומרובע", "שני משולשים", "שני מרובעים"],
+      "answer": "משולש ומרובע",
+      "then": "piece1+piece2==7",
+      "figure": { "type": "shape", "kind": "pentagon", "cut": [1, 3], "turn": "t" }
+    },
+    {
+      "id": "g2-poly-split-06",
+      "level": 2,
+      "text": "גוזרים את המלבן לאורך הקו. כמה צלעות יש לחלק עם יותר צלעות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "4",
+      "wrong": ["5", "3"],
+      "then": "piece2",
+      "figure": { "type": "shape", "kind": "rect", "cut": [1, 2.5], "turn": "t" }
+    },
+    {
+      "id": "g2-poly-split-07",
+      "level": 2,
+      "text": "גוזרים את הריבוע לאורך הקו הכתום. מה מתקבל?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["שני מלבנים", "שני משולשים", "משולש ומלבן"],
+      "answer": "שני מלבנים",
+      "then": "piece1==4 && piece2==4",
+      "figure": { "type": "shape", "kind": "square", "cut": [1.5, 3.5], "turn": "t" }
+    },
+    {
+      "id": "g2-poly-split-08",
+      "level": 2,
+      "text": "גוזרים את המשושה לאורך הקו הכתום. אילו צורות מתקבלות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["משולש ומחומש", "שני מרובעים", "שני משולשים"],
+      "answer": "משולש ומחומש",
+      "then": "piece1==3 && piece2==5",
+      "figure": { "type": "shape", "kind": "hexagon", "cut": [1, 3], "turn": "t" }
+    },
+    {
+      "id": "g2-poly-split-09",
+      "level": 3,
+      "text": "גוזרים את המלבן לאורך הקו. כמה צלעות יש לשני החלקים יחד?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "6",
+      "wrong": ["4", "8"],
+      "then": "piece1+piece2",
+      "figure": { "type": "shape", "kind": "rect", "cut": [1, 3], "turn": "t" }
+    },
+    {
+      "id": "g2-poly-split-10",
+      "level": 3,
+      "text": "גוזרים את המתומן לאורך הקו. כמה צלעות יש לכל חלק?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": "5",
+      "wrong": ["4", "2"],
+      "then": "piece1",
+      "figure": { "type": "shape", "kind": "octagon", "cut": [1, 5], "turn": "t" }
+    },
+    {
+      "id": "g2-poly-split-11",
+      "level": 3,
+      "text": "באיזה קו גזירה המלבן נחתך לשני משולשים?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "rect", "cut": [1, 3], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "rect", "cut": [1.5, 3.5], "turn": "t" }, { "type": "shape", "kind": "rect", "cut": [1, 2.5], "turn": "t" }],
+      "then": "piece1==3 && piece2==3"
+    },
+    {
+      "id": "g2-poly-split-12",
+      "level": 3,
+      "text": "באיזה קו גזירה המשושה נחתך לשני מרובעים?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "hexagon", "cut": [1, 4], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "hexagon", "cut": [1, 3], "turn": "t" }, { "type": "shape", "kind": "hexagon", "cut": [2, 4], "turn": "t" }],
+      "then": "piece1==4 && piece2==4"
+    }
+  ]
+}

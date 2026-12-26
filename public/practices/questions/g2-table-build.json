@@ -1,0 +1,124 @@
+{
+  "topic": "g2-table-build",
+  "questions": [
+    {
+      "id": "g2-table-build-01",
+      "level": 1,
+      "text": "סופרים את הצורות ורושמים בטבלה. כמה עיגולים נרשום?",
+      "answer": "4",
+      "wrong": ["3", "9"],
+      "then": "(kind1==kind1)+(kind2==kind1)+(kind3==kind1)+(kind4==kind1)+(kind5==kind1)+(kind6==kind1)+(kind7==kind1)+(kind8==kind1)+(kind9==kind1)",
+      "figure": { "type": "items", "list": ["circle", "square", "circle", "triangle", "circle", "square", "circle", "triangle", "square"] }
+    },
+    {
+      "id": "g2-table-build-02",
+      "level": 1,
+      "text": "כמה כוכבים נכתוב בטבלה של הצורות?",
+      "answer": "5",
+      "wrong": ["4", "2"],
+      "then": "(kind1==kind1)+(kind2==kind1)+(kind3==kind1)+(kind4==kind1)+(kind5==kind1)+(kind6==kind1)+(kind7==kind1)+(kind8==kind1)",
+      "figure": { "type": "items", "list": ["star", "star", "circle", "star", "square", "circle", "star", "star"] }
+    },
+    {
+      "id": "g2-table-build-03",
+      "level": 1,
+      "text": "בכיתה {a} בנים ו־{b} בנות. מה כותבים בטבלה במקום ה־?",
+      "vars": { "a": [8, 15], "b": [8, 15] },
+      "where": ["a!=b"],
+      "answer": "b",
+      "wrong": ["a", "a+b"],
+      "then": "r1c2+b-a",
+      "figure": { "type": "table", "heads": ["ילדים", "כמה"], "rows": [["בנים", "a"], ["בנות", "?"]] }
+    },
+    {
+      "id": "g2-table-build-04",
+      "level": 1,
+      "text": "רושמים בטבלה כמה יש מכל דבר. כמה פרחים נרשום?",
+      "answer": "2",
+      "wrong": ["4", "7"],
+      "then": "(kind1==kind3)+(kind2==kind3)+(kind3==kind3)+(kind4==kind3)+(kind5==kind3)+(kind6==kind3)+(kind7==kind3)",
+      "figure": { "type": "items", "list": ["apple", "apple", "flower", "apple", "flower", "cup", "apple"] }
+    },
+    {
+      "id": "g2-table-build-05",
+      "level": 2,
+      "text": "{a} ילדים בכדורגל, {b} בשחייה ו־{c} בריקוד. מה חסר בטבלה במקום ה־?",
+      "vars": { "a": [3, 12], "b": [3, 12], "c": [3, 12] },
+      "where": ["a!=b", "b!=c", "a!=c"],
+      "answer": "b",
+      "wrong": ["a", "c"],
+      "then": "r1c2+b-a",
+      "figure": { "type": "table", "heads": ["ספורט", "ילדים"], "rows": [["כדורגל", "a"], ["שחייה", "?"], ["ריקוד", "c"]] }
+    },
+    {
+      "id": "g2-table-build-06",
+      "level": 2,
+      "text": "כמה ריבועים ירוקים נרשום בטבלה?",
+      "answer": "3",
+      "wrong": ["2", "6"],
+      "then": "(kind1==kind1)+(kind2==kind1)+(kind3==kind1)+(kind4==kind1)+(kind5==kind1)+(kind6==kind1)",
+      "figure": { "type": "items", "list": ["square:green", "square:blue", "square:green", "square:yellow", "square:green", "square:blue"] }
+    },
+    {
+      "id": "g2-table-build-07",
+      "level": 2,
+      "text": "בכיתה יש {s} ילדים בסך הכול. מה כותבים במקום ה־? בטבלה?",
+      "vars": { "a": [9, 15], "b": [9, 15] },
+      "let": { "s": "a+b" },
+      "where": ["a!=b"],
+      "answer": "b",
+      "wrong": ["s", "a"],
+      "then": "s-r1c2",
+      "figure": { "type": "table", "heads": ["ילדים", "כמה"], "rows": [["בנים", "a"], ["בנות", "?"]] }
+    },
+    {
+      "id": "g2-table-build-08",
+      "level": 2,
+      "text": "רושמים את הצורות בטבלה. מאיזו צורה יש הכי הרבה?",
+      "choices": ["משולש", "עיגול", "ריבוע"],
+      "answer": "משולש",
+      "then": "(kind1==kind1)+(kind2==kind1)+(kind3==kind1)+(kind4==kind1)+(kind5==kind1)+(kind6==kind1)+(kind7==kind1)>(kind1==kind2)+(kind2==kind2)+(kind3==kind2)+(kind4==kind2)+(kind5==kind2)+(kind6==kind2)+(kind7==kind2)",
+      "figure": { "type": "items", "list": ["triangle", "circle", "triangle", "square", "triangle", "circle", "triangle"] }
+    },
+    {
+      "id": "g2-table-build-09",
+      "level": 3,
+      "text": "בטבלה נרשום כמה יש מכל צורה. כמה צורות יהיו בה בסך הכול?",
+      "answer": "12",
+      "wrong": ["11", "3"],
+      "then": "count",
+      "figure": { "type": "items", "list": ["circle", "square", "triangle", "circle", "square", "circle", "triangle", "circle", "square", "circle", "triangle", "square"] }
+    },
+    {
+      "id": "g2-table-build-10",
+      "level": 3,
+      "text": "{a} ילדים בחרו בתפוח, ו־{d} ילדים יותר בחרו בבננה. מה כותבים בטבלה במקום ה־?",
+      "vars": { "a": [4, 10], "d": [2, 6], "c": [3, 9] },
+      "where": ["a!=d"],
+      "answer": "a+d",
+      "wrong": ["d", "a"],
+      "then": "r1c2+d",
+      "figure": { "type": "table", "heads": ["פרי", "ילדים"], "rows": [["תפוח", "a"], ["בננה", "?"], ["אגס", "c"]] }
+    },
+    {
+      "id": "g2-table-build-11",
+      "level": 3,
+      "text": "{a} ילדים בחרו בכלב, ו־{d} ילדים פחות בחרו בחתול. מה כותבים בטבלה במקום ה־?",
+      "vars": { "a": [9, 15], "d": [2, 6], "c": [3, 9] },
+      "where": ["a-d!=d"],
+      "answer": "a-d",
+      "wrong": ["a+d", "d"],
+      "then": "r1c2-d",
+      "figure": { "type": "table", "heads": ["חיה", "ילדים"], "rows": [["כלב", "a"], ["חתול", "?"], ["ארנב", "c"]] }
+    },
+    {
+      "id": "g2-table-build-12",
+      "level": 3,
+      "text": "בטבלה של הצורות, בכמה כוכבים יותר מעיגולים?",
+      "answer": "2",
+      "wrong": ["5", "8"],
+      "then": "(kind1==kind1)+(kind2==kind1)+(kind3==kind1)+(kind4==kind1)+(kind5==kind1)+(kind6==kind1)+(kind7==kind1)+(kind8==kind1)+(kind9==kind1)+(kind10==kind1)-((kind1==kind2)+(kind2==kind2)+(kind3==kind2)+(kind4==kind2)+(kind5==kind2)+(kind6==kind2)+(kind7==kind2)+(kind8==kind2)+(kind9==kind2)+(kind10==kind2))",
+      "figure": { "type": "items", "list": ["star", "circle", "star", "circle", "star", "square", "circle", "star", "square", "star"] }
+    }
+  ]
+}

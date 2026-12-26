@@ -1,0 +1,123 @@
+{
+  "topic": "g2-clock-24",
+  "questions": [
+    {
+      "id": "g2-clock-24-01",
+      "level": 1,
+      "text": "השעה בשעון הדיגיטלי היא אחר הצוהריים. מה השעה בשעון מחוגים?",
+      "vars": { "h": [13, 20] },
+      "answer": "{h-12}:00",
+      "wrong": ["{h-10}:00", "{h}:00"],
+      "then": "{hour-12}:00",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 }
+    },
+    {
+      "id": "g2-clock-24-02",
+      "level": 1,
+      "text": "השעה שלוש אחר הצוהריים. מה יראה שעון דיגיטלי?",
+      "choices": ["15:00", "3:00", "13:00"],
+      "answer": "15:00",
+      "then": "hour+12==15",
+      "figure": { "type": "clock", "hour": 3 }
+    },
+    {
+      "id": "g2-clock-24-03",
+      "level": 1,
+      "text": "באיזה שעון דיגיטלי השעה {h} בערב?",
+      "vars": { "h": [5, 9] },
+      "answer": { "type": "clock", "hour": "h+12", "digital": 1 },
+      "wrong": [{ "type": "clock", "hour": "h", "digital": 1 }, { "type": "clock", "hour": "h+10", "digital": 1 }],
+      "then": "hour==h+12"
+    },
+    {
+      "id": "g2-clock-24-04",
+      "level": 1,
+      "text": "השעון הדיגיטלי מראה {h}:00. איזה שעון מחוגים מראה אותה שעה?",
+      "vars": { "h": [13, 20] },
+      "answer": { "type": "clock", "hour": "h-12" },
+      "wrong": [{ "type": "clock", "hour": "h-10" }, { "type": "clock", "hour": "h-11" }],
+      "then": "hour==q_hour-12",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 }
+    },
+    {
+      "id": "g2-clock-24-05",
+      "level": 2,
+      "text": "כמה שעות עוברות מ־12:00 בצוהריים עד השעה שבשעון?",
+      "vars": { "h": [13, 20] },
+      "answer": "h-12",
+      "wrong": ["h", "h-10"],
+      "unit": "שעות",
+      "then": "hour-12",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 },
+      "where": ["h-12!=1"]
+    },
+    {
+      "id": "g2-clock-24-06",
+      "level": 2,
+      "text": "בשעון דיגיטלי השעה הכי מאוחרת היא 23:00. כמה שעות יש ביממה?",
+      "answer": "24",
+      "wrong": ["12", "23"]
+    },
+    {
+      "id": "g2-clock-24-07",
+      "level": 2,
+      "text": "דן מגיע הביתה ב־{h}:00. איך כותבים את זה בשעון של 12 שעות?",
+      "vars": { "h": [13, 20] },
+      "answer": "{h-12}:00",
+      "wrong": ["{h}:00", "{h-2}:00"],
+      "then": "{hour-12}:00",
+      "figure": { "type": "clock", "hour": "h", "digital": 1 }
+    },
+    {
+      "id": "g2-clock-24-08",
+      "level": 2,
+      "text": "השעון של מחוגים מראה שעה של אחר הצוהריים. מה יראה השעון הדיגיטלי?",
+      "vars": { "h": [1, 8] },
+      "where": ["h!=6"],
+      "answer": "{h+12}:00",
+      "wrong": ["{h}:00", "{h+10}:00"],
+      "then": "{hour+12}:00",
+      "figure": { "type": "clock", "hour": "h" }
+    },
+    {
+      "id": "g2-clock-24-09",
+      "level": 3,
+      "text": "שני השעונים מראים אותה שעה. מה השעה בשעון הדיגיטלי?",
+      "vars": { "h": [1, 8] },
+      "answer": "{h+12}:00",
+      "wrong": ["{h}:00", "{h+11}:00"],
+      "then": "{b_hour}:00",
+      "figure": { "type": "row", "of": [{ "type": "clock", "hour": "h" }, { "type": "clock", "hour": "h+12", "digital": 1 }] }
+    },
+    {
+      "id": "g2-clock-24-10",
+      "level": 3,
+      "text": "בשעון הדיגיטלי {h}:30. מה השעה בשעון מחוגים?",
+      "vars": { "h": [13, 19] },
+      "where": ["h!=17", "h!=18"],
+      "answer": "{h-12}:30",
+      "wrong": ["{h}:30", "{h-12}:00"],
+      "then": "{hour-12}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30, "digital": 1 }
+    },
+    {
+      "id": "g2-clock-24-11",
+      "level": 3,
+      "text": "באיזה שעון דיגיטלי השעה שמונה בערב?",
+      "answer": { "type": "clock", "hour": 20, "digital": 1 },
+      "wrong": [{ "type": "clock", "hour": 8, "digital": 1 }, { "type": "clock", "hour": 18, "digital": 1 }],
+      "then": "hour==20"
+    },
+    {
+      "id": "g2-clock-24-12",
+      "level": 3,
+      "text": "כמה שעות יש מ־{h}:00 בבוקר עד {h}:00 בערב?",
+      "vars": { "h": [5, 9] },
+      "answer": "12",
+      "wrong": ["24", "10"],
+      "unit": "שעות",
+      "then": "b_hour-a_hour",
+      "figure": { "type": "row", "names": ["בוקר", "ערב"], "of": [{ "type": "clock", "hour": "h", "digital": 1 }, { "type": "clock", "hour": "h+12", "digital": 1 }] }
+    }
+  ]
+}

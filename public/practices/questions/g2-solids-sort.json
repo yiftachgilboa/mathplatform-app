@@ -1,0 +1,108 @@
+{
+  "topic": "g2-solids-sort",
+  "questions": [
+    {
+      "id": "g2-solids-sort-01",
+      "level": 1,
+      "text": "איזה גוף יכול להתגלגל?",
+      "answer": { "type": "solid", "kind": "cylinder" },
+      "wrong": [{ "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "pyramid4" }],
+      "then": "smooth==1"
+    },
+    {
+      "id": "g2-solids-sort-02",
+      "level": 1,
+      "text": "לאיזה גוף יש שש פאות?",
+      "vars": { "a": [2, 6] },
+      "answer": { "type": "solid", "kind": "box", "w": "a+1", "h": "a", "d": "a-1" },
+      "wrong": [{ "type": "solid", "kind": "prism3" }, { "type": "solid", "kind": "pyramid4" }],
+      "then": "faces==6"
+    },
+    {
+      "id": "g2-solids-sort-03",
+      "level": 1,
+      "text": "לאיזה גוף יש ארבעה קודקודים?",
+      "answer": { "type": "solid", "kind": "pyramid3" },
+      "wrong": [{ "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "cone" }],
+      "then": "corners==4"
+    },
+    {
+      "id": "g2-solids-sort-04",
+      "level": 1,
+      "text": "כמה מהגופים הם מנסרות?",
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "a_prism+b_prism+c_prism",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "prism3" }, { "type": "solid", "kind": "pyramid4" }, { "type": "solid", "kind": "prism5" }, { "type": "solid", "kind": "cone" }] }
+    },
+    {
+      "id": "g2-solids-sort-05",
+      "level": 2,
+      "text": "כמה פירמידות יש בשורה?",
+      "answer": "3",
+      "wrong": ["2", "4"],
+      "then": "4-a_prism-b_prism-c_prism-d_prism",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "pyramid3" }, { "type": "solid", "kind": "prism6" }, { "type": "solid", "kind": "pyramid4" }, { "type": "solid", "kind": "pyramid5" }] }
+    },
+    {
+      "id": "g2-solids-sort-06",
+      "level": 2,
+      "text": "איזה גוף בלי אף קודקוד?",
+      "answer": { "type": "solid", "kind": "ball" },
+      "wrong": [{ "type": "solid", "kind": "cone" }, { "type": "solid", "kind": "prism3" }],
+      "then": "corners==0"
+    },
+    {
+      "id": "g2-solids-sort-07",
+      "level": 2,
+      "text": "לכמה גופים יש רק פאות שטוחות?",
+      "answer": "3",
+      "wrong": ["4", "2"],
+      "then": "4-a_smooth-b_smooth-c_smooth-d_smooth",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "box", "w": 3, "h": 2, "d": 2 }, { "type": "solid", "kind": "pyramid4" }, { "type": "solid", "kind": "cylinder" }] }
+    },
+    {
+      "id": "g2-solids-sort-08",
+      "level": 2,
+      "text": "איזה גוף שייך לקבוצה של המנסרות?",
+      "answer": { "type": "solid", "kind": "prism5" },
+      "wrong": [{ "type": "solid", "kind": "pyramid5" }, { "type": "solid", "kind": "cone" }],
+      "then": "prism==1"
+    },
+    {
+      "id": "g2-solids-sort-09",
+      "level": 3,
+      "text": "כמה גופים עגולים יש כאן?",
+      "answer": "4",
+      "wrong": ["3", "2"],
+      "then": "a_smooth+b_smooth+c_smooth+d_smooth",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cylinder" }, { "type": "solid", "kind": "cone" }, { "type": "solid", "kind": "ball" }, { "type": "solid", "kind": "ball" }] }
+    },
+    {
+      "id": "g2-solids-sort-10",
+      "level": 3,
+      "text": "לאיזה גוף יש יותר קודקודים מפאות?",
+      "answer": { "type": "solid", "kind": "cube" },
+      "wrong": [{ "type": "solid", "kind": "pyramid4" }, { "type": "solid", "kind": "cylinder" }],
+      "then": "corners>faces"
+    },
+    {
+      "id": "g2-solids-sort-11",
+      "level": 3,
+      "text": "כמה גופים עם קודקוד אחד למעלה, כמו פירמידה?",
+      "answer": "3",
+      "wrong": ["4", "5"],
+      "then": "4-a_prism-b_prism-c_prism-d_prism",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "pyramid3" }, { "type": "solid", "kind": "pyramid4" }, { "type": "solid", "kind": "prism3" }, { "type": "solid", "kind": "pyramid5" }] }
+    },
+    {
+      "id": "g2-solids-sort-12",
+      "level": 3,
+      "text": "לכמה גופים יש שני בסיסים?",
+      "answer": "4",
+      "wrong": ["3", "2"],
+      "then": "a_prism+b_prism+c_prism+d_prism",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "prism3" }, { "type": "solid", "kind": "prism6" }, { "type": "solid", "kind": "prism5" }, { "type": "solid", "kind": "prism3" }] }
+    }
+  ]
+}

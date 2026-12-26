@@ -1,0 +1,136 @@
+{
+  "topic": "g2-digital-half",
+  "questions": [
+    {
+      "id": "g2-digital-half-01",
+      "level": 1,
+      "text": "באיזה שעון מחוגים השעה כמו בדיגיטלי?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5"],
+      "answer": { "type": "clock", "hour": "h", "min": 30 },
+      "wrong": [{ "type": "clock", "hour": "h%12+1", "min": 30 }, { "type": "clock", "hour": "h" }],
+      "then": "hour==q_hour && min==30",
+      "figure": { "type": "clock", "hour": "h", "min": 30, "digital": 1 }
+    },
+    {
+      "id": "g2-digital-half-02",
+      "level": 1,
+      "text": "מה השעה בשעון הדיגיטלי שבציור?",
+      "vars": { "h": [1, 11] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h}:30",
+      "wrong": ["{h+1}:30", "{h}:00"],
+      "then": "{hour}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30, "digital": 1 }
+    },
+    {
+      "id": "g2-digital-half-03",
+      "level": 1,
+      "text": "בעוד שעה, מה יראה השעון הדיגיטלי שבציור?",
+      "vars": { "h": [1, 11] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h+1}:30",
+      "wrong": ["{h}:30", "{h+2}:30"],
+      "then": "{hour+1}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30, "digital": 1 }
+    },
+    {
+      "id": "g2-digital-half-04",
+      "level": 1,
+      "text": "מה יראה שעון דיגיטלי בשעה שבשעון המחוגים?",
+      "vars": { "h": [1, 12] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h}:30",
+      "wrong": ["{h%12+1}:30", "{h}:06"],
+      "then": "{hour}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30 }
+    },
+    {
+      "id": "g2-digital-half-05",
+      "level": 2,
+      "text": "איזה שעון דיגיטלי מראה {h}:30?",
+      "vars": { "h": [1, 11] },
+      "where": ["h!=6", "h!=5"],
+      "answer": { "type": "clock", "hour": "h", "min": 30, "digital": 1 },
+      "wrong": [{ "type": "clock", "hour": "h+1", "min": 30, "digital": 1 }, { "type": "clock", "hour": "h", "digital": 1 }],
+      "then": "hour==h && min==30"
+    },
+    {
+      "id": "g2-digital-half-06",
+      "level": 2,
+      "text": "לפני שעתיים, מה הראה השעון הדיגיטלי שבציור?",
+      "vars": { "h": [3, 12] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h-2}:30",
+      "wrong": ["{h+2}:30", "{h-1}:30"],
+      "then": "{hour-2}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30, "digital": 1 }
+    },
+    {
+      "id": "g2-digital-half-07",
+      "level": 2,
+      "text": "הסרט התחיל ונגמר לפי השעונים. כמה שעות נמשך?",
+      "vars": { "h": [2, 8], "d": [4, 6] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "d",
+      "wrong": ["d-1", "d-2"],
+      "unit": "שעות",
+      "then": "b_hour-a_hour",
+      "figure": { "type": "row", "names": ["התחלה", "סוף"], "of": [{ "type": "clock", "hour": "h", "min": 30, "digital": 1 }, { "type": "clock", "hour": "h+d", "min": 30, "digital": 1 }] }
+    },
+    {
+      "id": "g2-digital-half-08",
+      "level": 2,
+      "text": "ההצגה מתחילה בשעה שבשעון. מתי היא מתחילה?",
+      "vars": { "h": [1, 11] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h}:30",
+      "wrong": ["{h}:03", "{h+1}:30"],
+      "then": "{hour}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30, "digital": 1 }
+    },
+    {
+      "id": "g2-digital-half-09",
+      "level": 3,
+      "text": "המחוג הקצר בשעון מחוגים יהיה אחרי איזה מספר?",
+      "vars": { "h": [2, 10] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "h",
+      "wrong": ["h+1", "12"],
+      "then": "hour",
+      "figure": { "type": "clock", "hour": "h", "min": 30, "digital": 1 }
+    },
+    {
+      "id": "g2-digital-half-10",
+      "level": 3,
+      "text": "בעוד 3 שעות, מה יראה השעון הדיגיטלי שבציור?",
+      "vars": { "h": [1, 9] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "{h+3}:30",
+      "wrong": ["{h}:30", "{h+3}:00"],
+      "then": "{hour+3}:30",
+      "figure": { "type": "clock", "hour": "h", "min": 30, "digital": 1 }
+    },
+    {
+      "id": "g2-digital-half-11",
+      "level": 3,
+      "text": "כמה דקות חסרות מהשעה שבשעון עד השעה העגולה הבאה?",
+      "vars": { "h": [1, 11] },
+      "where": ["h!=6", "h!=5"],
+      "answer": "30",
+      "wrong": ["20", "60"],
+      "then": "60-min",
+      "figure": { "type": "clock", "hour": "h", "min": 30, "digital": 1 }
+    },
+    {
+      "id": "g2-digital-half-12",
+      "level": 3,
+      "text": "באיזה שעון דיגיטלי השעה חצי שעה אחרי {h}:00?",
+      "vars": { "h": [1, 10] },
+      "where": ["h!=6", "h!=5"],
+      "answer": { "type": "clock", "hour": "h", "min": 30, "digital": 1 },
+      "wrong": [{ "type": "clock", "hour": "h", "digital": 1 }, { "type": "clock", "hour": "h+1", "min": 30, "digital": 1 }],
+      "then": "hour==h && min==30"
+    }
+  ]
+}

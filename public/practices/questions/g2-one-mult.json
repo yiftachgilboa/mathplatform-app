@@ -1,0 +1,113 @@
+{
+  "topic": "g2-one-mult",
+  "questions": [
+    {
+      "id": "g2-one-mult-01",
+      "level": 1,
+      "text": "כופלים ב־1. מה יוצא?",
+      "vars": { "n": [3, 10] },
+      "answer": "n",
+      "wrong": ["n-1", "1"],
+      "figure": { "type": "math", "text": "{n} × 1 = ?" }
+    },
+    {
+      "id": "g2-one-mult-02",
+      "level": 1,
+      "text": "כמה זה 1 פעמים המספר?",
+      "vars": { "n": [2, 10] },
+      "answer": "n",
+      "wrong": ["n+1", "2*n"],
+      "figure": { "type": "math", "text": "1 × {n} = ?" }
+    },
+    {
+      "id": "g2-one-mult-03",
+      "level": 1,
+      "text": "בכל צלחת עוגייה אחת. כמה עוגיות יש בכל הצלחות?",
+      "vars": { "n": [3, 8] },
+      "answer": "n",
+      "wrong": ["n-1", "n+1"],
+      "then": "total",
+      "figure": { "type": "groups", "groups": "n", "each": 1, "item": "cookie" }
+    },
+    {
+      "id": "g2-one-mult-04",
+      "level": 1,
+      "text": "איזה מספר חסר בכפל ב־1?",
+      "vars": { "n": [3, 10] },
+      "answer": "n",
+      "wrong": ["n-1", "n+1"],
+      "figure": { "type": "math", "text": "? × 1 = {n}" }
+    },
+    {
+      "id": "g2-one-mult-05",
+      "level": 2,
+      "text": "בצלחת אחת יש עוגיות. איזה תרגיל מתאים לציור?",
+      "vars": { "n": [3, 7] },
+      "answer": "1 × {n}",
+      "wrong": ["{n} × 0", "1 + {n}"],
+      "then": "groups==1",
+      "figure": { "type": "groups", "groups": 1, "each": "n", "item": "cookie" }
+    },
+    {
+      "id": "g2-one-mult-06",
+      "level": 2,
+      "text": "באיזה תרגיל התוצאה {n}?",
+      "vars": { "n": [3, 10] },
+      "answer": "{n} × 1",
+      "wrong": ["{n} × 0", "{n} + 1"]
+    },
+    {
+      "id": "g2-one-mult-07",
+      "level": 2,
+      "text": "כפל ב־1 ואחריו חיבור. מה התוצאה?",
+      "vars": { "n": [3, 10], "b": [2, 20] },
+      "where": ["n!=b"],
+      "answer": "n+b",
+      "wrong": ["b+1", "n+b-1"],
+      "figure": { "type": "math", "text": "{n} × 1 + {b} = ?" }
+    },
+    {
+      "id": "g2-one-mult-08",
+      "level": 2,
+      "text": "לכל אחד מ־{n} ילדים יש כדור אחד. כמה כדורים יש לילדים?",
+      "vars": { "n": [3, 10] },
+      "answer": "n",
+      "wrong": ["n+1", "2*n"]
+    },
+    {
+      "id": "g2-one-mult-09",
+      "level": 3,
+      "text": "איזה תרגיל כפל ב־1 כתוב נכון?",
+      "vars": { "n": [3, 10] },
+      "answer": "{n} × 1 = {n}",
+      "wrong": ["{n} × 1 = 1", "{n} × 1 = {n+1}"]
+    },
+    {
+      "id": "g2-one-mult-10",
+      "level": 3,
+      "text": "כפל ב־1 ואחריו חיסור. מה התוצאה?",
+      "vars": { "a": [6, 20], "b": [2, 5] },
+      "answer": "a-b",
+      "wrong": ["a-b+1", "a-b-1"],
+      "figure": { "type": "math", "text": "{a} × 1 − {b} = ?" },
+      "where": ["a-b-1>=1"]
+    },
+    {
+      "id": "g2-one-mult-11",
+      "level": 3,
+      "text": "איזה מספר חסר אחרי שהחליפו את הסדר?",
+      "vars": { "n": [3, 10] },
+      "answer": "n",
+      "wrong": ["n+1", "2*n"],
+      "figure": { "type": "math", "text": "{n} × 1 = 1 × ?" }
+    },
+    {
+      "id": "g2-one-mult-12",
+      "level": 3,
+      "text": "בכמה גדול {n} × 1 מ־{n} × 0?",
+      "vars": { "n": [3, 10] },
+      "answer": "n",
+      "wrong": ["n-1", "n+1"]
+    }
+  ]
+}

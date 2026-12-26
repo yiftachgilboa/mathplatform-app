@@ -1,0 +1,133 @@
+{
+  "topic": "g2-eq-mult",
+  "questions": [
+    {
+      "id": "g2-eq-mult-01",
+      "level": 1,
+      "text": "איזה מספר חסר בכפל?",
+      "vars": { "n": [2, 10], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["t<n-1"],
+      "answer": "n",
+      "wrong": ["n-1", "t"],
+      "figure": { "type": "math", "text": "{p} = ? × {t}" }
+    },
+    {
+      "id": "g2-eq-mult-02",
+      "level": 1,
+      "text": "מצאו את המספר החסר.",
+      "vars": { "n": [2, 10], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "p-t!=n+1"],
+      "answer": "n",
+      "wrong": ["n+1", "p-t"],
+      "figure": { "type": "math", "text": "? × {t} = {p}" }
+    },
+    {
+      "id": "g2-eq-mult-03",
+      "level": 1,
+      "text": "איזה מספר משלים את התרגיל?",
+      "vars": { "n": [2, 10], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "t!=n-1"],
+      "answer": "n",
+      "wrong": ["n-1", "t"],
+      "figure": { "type": "math", "text": "{t} × ? = {p}" }
+    },
+    {
+      "id": "g2-eq-mult-04",
+      "level": 1,
+      "text": "מה המספר החסר בצד שמאל?",
+      "vars": { "n": [2, 10], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t"],
+      "answer": "p",
+      "wrong": ["p+t", "p+n"],
+      "figure": { "type": "math", "text": "{n} × {t} = ?" }
+    },
+    {
+      "id": "g2-eq-mult-05",
+      "level": 2,
+      "text": "איזה מספר חסר מימין כדי שיהיה שוויון?",
+      "vars": { "a": [2, 5], "t": { "in": [2, 5] } },
+      "let": { "p": "2*a*t", "b": "2*a" },
+      "answer": "b",
+      "wrong": ["b+1", "a"],
+      "figure": { "type": "math", "text": "{a} × {t} × 2 = ? × {t}" }
+    },
+    {
+      "id": "g2-eq-mult-06",
+      "level": 2,
+      "text": "איזה מספר חסר בשני תרגילי הכפל?",
+      "vars": { "n": [2, 10], "t": { "in": [2, 4, 5] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "t!=n+1"],
+      "answer": "n",
+      "wrong": ["n+1", "t"],
+      "figure": { "type": "math", "lines": ["? × {t} = {p}", "{t} × ? = {p}"] }
+    },
+    {
+      "id": "g2-eq-mult-07",
+      "level": 2,
+      "text": "איזו משוואה פתרונה {n}?",
+      "vars": { "n": [2, 10], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t"],
+      "answer": "? × {t} = {p}",
+      "wrong": ["? × {t} = {p+t}", "? + {t} = {p}"]
+    },
+    {
+      "id": "g2-eq-mult-08",
+      "level": 2,
+      "text": "דנה חשבה על מספר וכפלה אותו ב־{t}. יצא {p}. על איזה מספר חשבה?",
+      "vars": { "n": [2, 10], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "p-t!=n+1"],
+      "answer": "n",
+      "wrong": ["n+1", "p-t"]
+    },
+    {
+      "id": "g2-eq-mult-09",
+      "level": 3,
+      "text": "מה המספר החסר בכפל?",
+      "vars": { "n": [2, 9], "t": { "in": [2, 4, 5] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "p+t<=100"],
+      "answer": "n+1",
+      "wrong": ["n", "n+2"],
+      "figure": { "type": "math", "text": "? × {t} = {p} + {t}" }
+    },
+    {
+      "id": "g2-eq-mult-10",
+      "level": 3,
+      "text": "איזה מספר חסר כך שהכפל שווה לחיבור?",
+      "vars": { "n": [2, 10], "t": { "in": [2, 4, 5, 10] }, "a": [2, 20] },
+      "let": { "p": "n*t", "b": "p-a" },
+      "where": ["n!=t", "b>=2", "a!=b"],
+      "answer": "n",
+      "wrong": ["n+1", "n-1"],
+      "figure": { "type": "math", "text": "? × {t} = {a} + {b}" }
+    },
+    {
+      "id": "g2-eq-mult-11",
+      "level": 3,
+      "text": "בכל שקית {t} כדורים, ויש {p} כדורים. כמה שקיות יש?",
+      "vars": { "n": [2, 10], "t": { "in": [2, 4, 5, 10] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "t<n-1"],
+      "answer": "n",
+      "wrong": ["n-1", "t"]
+    },
+    {
+      "id": "g2-eq-mult-12",
+      "level": 3,
+      "text": "איזה מספר חסר בשני הצדדים?",
+      "vars": { "n": [2, 10], "t": { "in": [2, 4, 5] } },
+      "let": { "p": "n*t" },
+      "where": ["n!=t", "2*n<=20"],
+      "answer": "2*n",
+      "wrong": ["n", "2*n-1"],
+      "figure": { "type": "math", "text": "? × {t} = {n} × {t} + {n} × {t}" }
+    }
+  ]
+}

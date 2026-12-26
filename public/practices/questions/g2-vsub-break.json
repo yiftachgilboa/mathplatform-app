@@ -1,0 +1,149 @@
+{
+  "topic": "g2-vsub-break",
+  "questions": [
+    {
+      "id": "g2-vsub-break-01",
+      "level": 1,
+      "text": "חסרו במאונך. כמה יוצא?",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t", "w>u"],
+      "answer": "d",
+      "wrong": ["e", "d-1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    },
+    {
+      "id": "g2-vsub-break-02",
+      "level": 1,
+      "text": "מה התוצאה של החיסור במאונך?",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t", "w>u", "w!=u+5"],
+      "answer": "d",
+      "wrong": ["e", "d+10"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    },
+    {
+      "id": "g2-vsub-break-03",
+      "level": 1,
+      "text": "פתרו את החיסור. המספרים כתובים זה מתחת לזה.",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t-1", "w>u"],
+      "answer": "d",
+      "wrong": ["d-10", "d-1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    },
+    {
+      "id": "g2-vsub-break-04",
+      "level": 1,
+      "text": "כמה זה? חסרו את המספר שלמטה מהמספר שלמעלה.",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t-1", "w>u"],
+      "answer": "d",
+      "wrong": ["d-10", "d+10"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    },
+    {
+      "id": "g2-vsub-break-05",
+      "level": 2,
+      "text": "מה ספרת העשרות בתוצאת החיסור?",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t", "w>u", "t-r-1>=1"],
+      "answer": "t-r-1",
+      "wrong": ["t-r", "t-r+1"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1, "hide": [3, 10] }
+    },
+    {
+      "id": "g2-vsub-break-06",
+      "level": 2,
+      "text": "מה ספרת היחידות בתוצאת החיסור?",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t", "w>u", "w-u!=k", "k+1<=9"],
+      "answer": "k",
+      "wrong": ["w-u", "k+1"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1, "hide": [3, 1] }
+    },
+    {
+      "id": "g2-vsub-break-07",
+      "level": 2,
+      "text": "איזו ספרה מסתתרת בעשרות של המספר שמחסרים ממנו?",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t", "w>u", "r!=t-1"],
+      "answer": "t",
+      "wrong": ["t-1", "r"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1, "result": 1, "hide": [1, 10] }
+    },
+    {
+      "id": "g2-vsub-break-08",
+      "level": 2,
+      "text": "איזו ספרה מסתתרת בעשרות של המספר שמחסרים?",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t-1", "w>u"],
+      "answer": "r",
+      "wrong": ["r+1", "t"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1, "result": 1, "hide": [2, 10] }
+    },
+    {
+      "id": "g2-vsub-break-09",
+      "level": 3,
+      "text": "בתיבה היו {a} מכתבים. חילקו {b}. חסרו במאונך: כמה מכתבים נשארו?",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t", "w>u"],
+      "answer": "d",
+      "wrong": ["d+10", "d+1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    },
+    {
+      "id": "g2-vsub-break-10",
+      "level": 3,
+      "text": "לנועה היו {a} שקלים. היא קנתה ספר ב־{b}. פתרו במאונך: כמה שקלים נשארו?",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t-1", "w>u"],
+      "answer": "d",
+      "wrong": ["d-10", "d-1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    },
+    {
+      "id": "g2-vsub-break-11",
+      "level": 3,
+      "text": "גיל חיסר במאונך, ונמחקה לו ספרת העשרות בתוצאה. מה היא?",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t-2", "w>u"],
+      "answer": "t-r-1",
+      "wrong": ["t-r", "t-r-2"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1, "hide": [3, 10] }
+    },
+    {
+      "id": "g2-vsub-break-12",
+      "level": 3,
+      "text": "בכיתה {a} עפרונות ו־{c} מחקים. חילקו לילדים {b} עפרונות. כמה עפרונות נשארו?",
+      "vars": { "t": [2, 9], "u": [1, 8], "r": [1, 8], "w": [2, 9], "c": [3, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*t+u-10*r-w", "e": "10*(t-r)+w-u", "k": "u+10-w" },
+      "where": ["r<t", "w>u", "d+c!=e"],
+      "answer": "d",
+      "wrong": ["e", "d+c"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    }
+  ]
+}

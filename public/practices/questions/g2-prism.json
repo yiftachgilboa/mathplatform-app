@@ -1,0 +1,110 @@
+{
+  "topic": "g2-prism",
+  "questions": [
+    {
+      "id": "g2-prism-01",
+      "level": 1,
+      "text": "איזה גוף הוא מנסרה?",
+      "answer": { "type": "solid", "kind": "prism3" },
+      "wrong": [{ "type": "solid", "kind": "pyramid4" }, { "type": "solid", "kind": "cone" }],
+      "then": "prism==1"
+    },
+    {
+      "id": "g2-prism-02",
+      "level": 1,
+      "text": "איך נקרא הגוף שבציור?",
+      "choices": ["מנסרה", "פירמידה", "גליל"],
+      "answer": "מנסרה",
+      "then": "prism==1",
+      "figure": { "type": "solid", "kind": "prism5" }
+    },
+    {
+      "id": "g2-prism-03",
+      "level": 1,
+      "text": "המנסרה שוכבת. כמה פאות יש לה?",
+      "answer": "5",
+      "wrong": ["6", "4"],
+      "then": "faces",
+      "figure": { "type": "solid", "kind": "prism3", "lie": 1 }
+    },
+    {
+      "id": "g2-prism-04",
+      "level": 1,
+      "text": "כמה מקצועות יש למנסרה המשושה?",
+      "answer": "18",
+      "wrong": ["12", "6"],
+      "then": "edges",
+      "figure": { "type": "solid", "kind": "prism6" }
+    },
+    {
+      "id": "g2-prism-05",
+      "level": 2,
+      "text": "איזו מנסרה בסיסה מחומש?",
+      "answer": { "type": "solid", "kind": "prism5" },
+      "wrong": [{ "type": "solid", "kind": "prism6" }, { "type": "solid", "kind": "prism3" }],
+      "then": "base==5"
+    },
+    {
+      "id": "g2-prism-06",
+      "level": 2,
+      "text": "כמה קודקודים יש למנסרה המשולשת?",
+      "answer": "6",
+      "wrong": ["9", "12"],
+      "then": "corners",
+      "figure": { "type": "solid", "kind": "prism3" }
+    },
+    {
+      "id": "g2-prism-07",
+      "level": 2,
+      "text": "מה צורת הבסיס של המנסרה?",
+      "choices": ["מחומש", "משושה", "ריבוע"],
+      "answer": "מחומש",
+      "then": "base==5",
+      "figure": { "type": "solid", "kind": "prism5" }
+    },
+    {
+      "id": "g2-prism-08",
+      "level": 2,
+      "text": "המנסרה שוכבת על הצד. כמה פאות יש לה?",
+      "answer": "8",
+      "wrong": ["6", "12"],
+      "then": "faces",
+      "figure": { "type": "solid", "kind": "prism6", "lie": 1 }
+    },
+    {
+      "id": "g2-prism-09",
+      "level": 3,
+      "text": "כמה פאות יש למנסרה ולפירמידה יחד?",
+      "answer": "9",
+      "wrong": ["10", "12"],
+      "then": "a_faces+b_faces",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "prism3" }, { "type": "solid", "kind": "pyramid3" }] }
+    },
+    {
+      "id": "g2-prism-10",
+      "level": 3,
+      "text": "כמה מקצועות יש למנסרה שבציור?",
+      "answer": "9",
+      "wrong": ["12", "18"],
+      "then": "edges",
+      "figure": { "type": "solid", "kind": "prism3" }
+    },
+    {
+      "id": "g2-prism-11",
+      "level": 3,
+      "text": "לאיזו מנסרה הכי הרבה פאות?",
+      "answer": { "type": "solid", "kind": "prism6" },
+      "wrong": [{ "type": "solid", "kind": "prism3" }, { "type": "solid", "kind": "prism5" }],
+      "then": "faces==8"
+    },
+    {
+      "id": "g2-prism-12",
+      "level": 3,
+      "text": "המנסרה שוכבת. כמה קודקודים יש לה?",
+      "answer": "10",
+      "wrong": ["5", "6"],
+      "then": "corners",
+      "figure": { "type": "solid", "kind": "prism5", "lie": 1 }
+    }
+  ]
+}

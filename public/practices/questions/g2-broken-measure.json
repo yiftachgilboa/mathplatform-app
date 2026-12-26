@@ -1,0 +1,144 @@
+{
+  "topic": "g2-broken-measure",
+  "questions": [
+    {
+      "id": "g2-broken-measure-01",
+      "level": 1,
+      "text": "כל משבצת היא ס״מ. כמה ס״מ אורך הקו השבור?",
+      "vars": { "a": [2, 5], "b": [2, 4], "c": [2, 5] },
+      "where": ["a+c!=a+b"],
+      "answer": "a+b+c",
+      "wrong": ["a+c", "a+b"],
+      "unit": "ס״מ",
+      "then": "total",
+      "figure": { "type": "path", "sides": ["a", "b", "c"], "grid": 1 }
+    },
+    {
+      "id": "g2-broken-measure-02",
+      "level": 1,
+      "text": "כמה קטעים יש בקו השבור?",
+      "vars": { "a": [2, 4], "b": [2, 4], "c": [2, 4], "d": [2, 3] },
+      "answer": "4",
+      "wrong": ["3", "5"],
+      "then": "parts",
+      "figure": { "type": "path", "sides": ["a", "b", "c", "d"], "grid": 1 }
+    },
+    {
+      "id": "g2-broken-measure-03",
+      "level": 1,
+      "text": "כל משבצת היא ס״מ. מה האורך של הקטע הראשון בקו?",
+      "vars": { "a": [2, 6], "b": [2, 5], "c": [2, 4] },
+      "where": ["a!=b", "a+1!=b"],
+      "answer": "a",
+      "wrong": ["a+1", "b"],
+      "unit": "ס״מ",
+      "then": "side1",
+      "figure": { "type": "path", "sides": ["a", "b", "c"], "grid": 1 }
+    },
+    {
+      "id": "g2-broken-measure-04",
+      "level": 1,
+      "text": "כל משבצת היא ס״מ. כמה ס״מ שני הקטעים יחד?",
+      "vars": { "a": [2, 7], "b": [2, 6] },
+      "where": ["a!=b"],
+      "answer": "a+b",
+      "wrong": ["a", "b"],
+      "unit": "ס״מ",
+      "then": "total",
+      "figure": { "type": "path", "sides": ["a", "b"], "grid": 1 }
+    },
+    {
+      "id": "g2-broken-measure-05",
+      "level": 2,
+      "text": "כל משבצת היא ס״מ. כמה ס״מ ארוך הקטע הארוך מהקצר?",
+      "vars": { "a": [5, 8], "b": [2, 4] },
+      "answer": "a-b",
+      "wrong": ["a+b", "a-b+1"],
+      "unit": "ס״מ",
+      "then": "side1-side2",
+      "figure": { "type": "path", "sides": ["a", "b"], "grid": 1 },
+      "where": ["a-b!=1"]
+    },
+    {
+      "id": "g2-broken-measure-06",
+      "level": 2,
+      "text": "כל משבצת היא ס״מ. כמה ס״מ חסרים לקו כדי שיהיה באורך {m} ס״מ?",
+      "vars": { "a": [2, 4], "b": [2, 4], "d": [2, 5] },
+      "let": { "m": "a+b+d" },
+      "answer": "d",
+      "wrong": ["m", "d+1"],
+      "unit": "ס״מ",
+      "then": "m-total",
+      "figure": { "type": "path", "sides": ["a", "b"], "grid": 1 }
+    },
+    {
+      "id": "g2-broken-measure-07",
+      "level": 2,
+      "text": "לכל קטע אותו אורך. כל משבצת היא ס״מ. כמה ס״מ אורך הקו?",
+      "vars": { "a": [2, 6] },
+      "let": { "t": "3*a" },
+      "answer": "t",
+      "wrong": ["a+3", "a"],
+      "unit": "ס״מ",
+      "then": "total",
+      "figure": { "type": "path", "sides": ["a", "a", "a"], "grid": 1 }
+    },
+    {
+      "id": "g2-broken-measure-08",
+      "level": 2,
+      "text": "כל משבצת היא ס״מ. מה האורך של הקטע האחרון בקו השבור?",
+      "vars": { "a": [2, 4], "b": [2, 4], "c": [3, 6] },
+      "where": ["c!=a", "c+1!=a"],
+      "answer": "c",
+      "wrong": ["a", "c+1"],
+      "unit": "ס״מ",
+      "then": "total-side1-side2",
+      "figure": { "type": "path", "sides": ["a", "b", "c"], "grid": 1 }
+    },
+    {
+      "id": "g2-broken-measure-09",
+      "level": 3,
+      "text": "כל משבצת היא ס״מ. כמה ס״מ ארבעת הקטעים יחד?",
+      "vars": { "a": [2, 4], "b": [2, 3], "c": [2, 4], "d": [2, 3] },
+      "answer": "a+b+c+d",
+      "wrong": ["a+b+c+d-1", "a+b+c+d+2"],
+      "unit": "ס״מ",
+      "then": "total",
+      "figure": { "type": "path", "sides": ["a", "b", "c", "d"], "grid": 1 }
+    },
+    {
+      "id": "g2-broken-measure-10",
+      "level": 3,
+      "text": "כל משבצת היא ס״מ. אם מוסיפים לקו עוד קטע של {e} ס״מ, כמה ס״מ יהיה?",
+      "vars": { "a": [2, 5], "b": [2, 4], "e": [2, 4] },
+      "answer": "a+b+e",
+      "wrong": ["a+b", "a+b+e+1"],
+      "unit": "ס״מ",
+      "then": "total+e",
+      "figure": { "type": "path", "sides": ["a", "b"], "grid": 1 }
+    },
+    {
+      "id": "g2-broken-measure-11",
+      "level": 3,
+      "text": "כל משבצת היא ס״מ. כמה ס״מ בשני הקטעים הראשונים?",
+      "vars": { "a": [2, 4], "b": [2, 4], "c": [3, 5] },
+      "answer": "a+b",
+      "wrong": ["a+b+c", "a+b-1"],
+      "unit": "ס״מ",
+      "then": "total-c",
+      "figure": { "type": "path", "sides": ["a", "b", "c"], "grid": 1 }
+    },
+    {
+      "id": "g2-broken-measure-12",
+      "level": 3,
+      "text": "כל משבצת היא ס״מ. דנה אמרה שהקו ארוך {e} ס״מ. בכמה היא טעתה?",
+      "vars": { "a": [2, 5], "b": [2, 4], "c": [2, 4], "d": [2, 3] },
+      "let": { "t": "a+b+c", "e": "t+d" },
+      "answer": "d",
+      "wrong": ["e", "d+1"],
+      "unit": "ס״מ",
+      "then": "e-total",
+      "figure": { "type": "path", "sides": ["a", "b", "c"], "grid": 1 }
+    }
+  ]
+}

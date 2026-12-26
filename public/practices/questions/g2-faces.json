@@ -1,0 +1,112 @@
+{
+  "topic": "g2-faces",
+  "questions": [
+    {
+      "id": "g2-faces-01",
+      "level": 1,
+      "text": "מה צורת הפאה המסומנת?",
+      "choices": ["ריבוע", "משולש", "עיגול"],
+      "answer": "ריבוע",
+      "then": "faces==6",
+      "figure": { "type": "solid", "kind": "cube", "part": "face" }
+    },
+    {
+      "id": "g2-faces-02",
+      "level": 1,
+      "text": "איזו צורה יש לפאה הצבועה?",
+      "choices": ["משולש", "ריבוע", "מחומש"],
+      "answer": "משולש",
+      "then": "prism==0",
+      "figure": { "type": "solid", "kind": "pyramid4", "part": "face" }
+    },
+    {
+      "id": "g2-faces-03",
+      "level": 1,
+      "text": "הפאה המסומנת במנסרה היא…",
+      "choices": ["מלבן", "משולש", "מחומש"],
+      "answer": "מלבן",
+      "then": "prism==1",
+      "figure": { "type": "solid", "kind": "prism3", "part": "face" }
+    },
+    {
+      "id": "g2-faces-04",
+      "level": 1,
+      "text": "כמה פאות יש לגוף שבציור?",
+      "answer": "7",
+      "wrong": ["5", "10"],
+      "then": "faces",
+      "figure": { "type": "solid", "kind": "prism5", "part": "face" }
+    },
+    {
+      "id": "g2-faces-05",
+      "level": 2,
+      "text": "פאה אחת צבועה. כמה פאות יש לפירמידה כולה?",
+      "answer": "6",
+      "wrong": ["7", "10"],
+      "then": "faces",
+      "figure": { "type": "solid", "kind": "pyramid5", "part": "face" }
+    },
+    {
+      "id": "g2-faces-06",
+      "level": 2,
+      "text": "כמה פאות יש לקובייה ולמנסרה יחד?",
+      "answer": "11",
+      "wrong": ["10", "9"],
+      "then": "a_faces+b_faces",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "prism3" }] }
+    },
+    {
+      "id": "g2-faces-07",
+      "level": 2,
+      "text": "לאיזה גוף חמש פאות?",
+      "answer": { "type": "solid", "kind": "pyramid4" },
+      "wrong": [{ "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "prism5" }],
+      "then": "faces==5"
+    },
+    {
+      "id": "g2-faces-08",
+      "level": 2,
+      "text": "לאיזה גוף יש הכי הרבה פאות?",
+      "answer": { "type": "solid", "kind": "prism6" },
+      "wrong": [{ "type": "solid", "kind": "pyramid4" }, { "type": "solid", "kind": "cube" }],
+      "then": "faces==8"
+    },
+    {
+      "id": "g2-faces-09",
+      "level": 3,
+      "text": "כמה מהפאות של הפירמידה הן משולשים?",
+      "answer": "4",
+      "wrong": ["3", "5"],
+      "then": "faces",
+      "figure": { "type": "solid", "kind": "pyramid3", "part": "face" }
+    },
+    {
+      "id": "g2-faces-10",
+      "level": 3,
+      "text": "כמה פאות יש לשתי תיבות כמו בציור?",
+      "vars": { "a": [2, 6] },
+      "answer": "12",
+      "wrong": ["6", "8"],
+      "then": "2*faces",
+      "figure": { "type": "solid", "kind": "box", "w": "a+1", "h": "a", "d": "a-1", "part": "face" }
+    },
+    {
+      "id": "g2-faces-11",
+      "level": 3,
+      "text": "כמה פאות מלבניות יש למנסרה?",
+      "answer": "6",
+      "wrong": ["8", "12"],
+      "then": "faces-2",
+      "figure": { "type": "solid", "kind": "prism6", "part": "face" }
+    },
+    {
+      "id": "g2-faces-12",
+      "level": 3,
+      "text": "בכמה פאות יש למנסרה יותר מלפירמידה?",
+      "answer": "4",
+      "wrong": ["3", "12"],
+      "then": "b_faces-a_faces",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "pyramid3" }, { "type": "solid", "kind": "prism6" }], "letters": 1 }
+    }
+  ]
+}

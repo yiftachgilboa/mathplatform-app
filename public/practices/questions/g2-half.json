@@ -1,0 +1,127 @@
+{
+  "topic": "g2-half",
+  "questions": [
+    {
+      "id": "g2-half-01",
+      "level": 1,
+      "text": "מחלקים את התפוחים לשתי קבוצות שוות. כמה תפוחים יש בחצי?",
+      "vars": { "n": [2, 8] },
+      "let": { "p": "2*n" },
+      "answer": "n",
+      "wrong": ["n+1", "p"],
+      "then": "each",
+      "figure": { "type": "groups", "groups": 2, "each": "n", "item": "apple" }
+    },
+    {
+      "id": "g2-half-02",
+      "level": 1,
+      "text": "כמה זה חצי מ־{p}?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "2*n" },
+      "answer": "n",
+      "wrong": ["n-1", "n+1"],
+      "figure": { "type": "math", "text": "{p} : 2 = ?" }
+    },
+    {
+      "id": "g2-half-03",
+      "level": 1,
+      "text": "חצי מהגרביים שבציור כחולים. כמה גרביים כחולים?",
+      "vars": { "n": [3, 10] },
+      "let": { "p": "2*n" },
+      "answer": "n",
+      "wrong": ["p", "n-1"],
+      "then": "count/2",
+      "figure": { "type": "items", "count": "p", "item": "sock", "pairs": 1 }
+    },
+    {
+      "id": "g2-half-04",
+      "level": 1,
+      "text": "מה החצי של {p}?",
+      "vars": { "n": [3, 10] },
+      "let": { "p": "2*n" },
+      "where": ["n+2!=p-2"],
+      "answer": "n",
+      "wrong": ["n+2", "p-2"]
+    },
+    {
+      "id": "g2-half-05",
+      "level": 2,
+      "text": "דנה נתנה לאחותה {n} מדבקות, שהן חצי מהמדבקות שלה. כמה מדבקות היו לדנה?",
+      "vars": { "n": [4, 10] },
+      "let": { "p": "2*n" },
+      "answer": "p",
+      "wrong": ["n", "p-2"]
+    },
+    {
+      "id": "g2-half-06",
+      "level": 2,
+      "text": "כמה זה חצי מ־{p} שקלים?",
+      "vars": { "n": { "in": [15, 20, 25, 30, 35, 40, 45, 50] } },
+      "let": { "p": "2*n" },
+      "answer": "n",
+      "wrong": ["n+10", "n-10"]
+    },
+    {
+      "id": "g2-half-07",
+      "level": 2,
+      "text": "חילקו את העוגיות לשני חצאים, ואכלו {k} מאחד החצאים. כמה עוגיות נשארו בחצי הזה?",
+      "vars": { "n": [4, 8], "k": [2, 3] },
+      "let": { "p": "2*n" },
+      "answer": "n-k",
+      "wrong": ["n", "p-k"],
+      "then": "each-k",
+      "figure": { "type": "groups", "groups": 2, "each": "n", "item": "cookie" },
+      "where": ["n-k!=1"]
+    },
+    {
+      "id": "g2-half-08",
+      "level": 2,
+      "text": "מאיזה מספר {n} הוא החצי?",
+      "vars": { "n": [3, 10] },
+      "let": { "p": "2*n" },
+      "where": ["n+2<p-2"],
+      "answer": "p",
+      "wrong": ["n+2", "p-2"],
+      "figure": { "type": "math", "text": "? : 2 = {n}" }
+    },
+    {
+      "id": "g2-half-09",
+      "level": 3,
+      "text": "בכיתה {p} ילדים, וחצי מהם בנות. כמה בנים יש בכיתה?",
+      "vars": { "n": [5, 15] },
+      "let": { "p": "2*n" },
+      "answer": "n",
+      "wrong": ["p", "n+1"]
+    },
+    {
+      "id": "g2-half-10",
+      "level": 3,
+      "text": "איזה חצי גדול יותר?",
+      "vars": { "a": [3, 10], "d": [2, 6] },
+      "let": { "b": "a+d" },
+      "answer": "חצי מ־{2*b}",
+      "wrong": ["חצי מ־{2*a}", "חצי מ־{2*a-2}"]
+    },
+    {
+      "id": "g2-half-11",
+      "level": 3,
+      "text": "כמה דגים יש בחצי מהדגים שבציור?",
+      "vars": { "n": [3, 10] },
+      "let": { "p": "2*n" },
+      "where": ["p-2!=n+1"],
+      "answer": "n",
+      "wrong": ["n+1", "p-2"],
+      "then": "count/2",
+      "figure": { "type": "items", "count": "p", "item": "fish", "pairs": 1 }
+    },
+    {
+      "id": "g2-half-12",
+      "level": 3,
+      "text": "{n} ילדים הם חצי מהכיתה. כמה ילדים יש בכיתה?",
+      "vars": { "n": [6, 15] },
+      "let": { "p": "2*n" },
+      "answer": "p",
+      "wrong": ["n+2", "p-1"]
+    }
+  ]
+}
