@@ -197,7 +197,7 @@ function checkQuestion(q, topic, max, min) {
           if (!p.length) for (const n of F.numbers(c, 'answer')) if (n > max || n < 0) at(`מספר מחוץ לתחום בתשובה מצוירת: ${n}`)
           continue
         }
-        const inWords = /^[א-ת ]+$/.test(c) && !b.unit && c.length <= MAX_WORDS && c.split(' ').every(w => w.length <= MAX_WORD)
+        const inWords = (/^[א-ת ]+$/.test(c) || Number(topic[1]) >= STRICT_FROM && /[א-ת]/.test(c) && /^[א-ת\d ,־:]+$/.test(c)) && !b.unit && c.length <= MAX_WORDS && c.split(' ').every(w => w.length <= MAX_WORD)
         if (!inWords && `${c} ${b.unit}`.trim().length > MAX_CHOICE) at(`תשובה ארוכה: ${c} ${b.unit}`)
         if (typeof c === 'number' && (!Number.isInteger(c) || c < min || c > max)) at(`תשובה מחוץ לתחום: ${c}`)
         else for (const n of numbers(c)) if (n > max) at(`תשובה מחוץ לתחום: ${c}`)
