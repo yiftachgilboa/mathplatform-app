@@ -1087,3 +1087,66 @@ spoil('g3-zero-one-div', 'חילוק ב־0', 12, q => { q.wrong[0] = '{n} : 0' }
 spoil('g3-commut-mult', 'גורם אחד השתנה', 4, q => { q.answer = '{b} × {a+1}'; q.wrong[1] = '{b} × {a}' })
 spoil('g3-assoc-mult', 'חיבור במקום כפל', 2, q => { q.answer = '{b} × {a+2}'; q.wrong[0] = '{b} × {2*a}' })
 spoil('g3-change-factor', 'מוסיפים את הגורם השני', 4, q => { q.answer = 'a*b+b'; q.wrong[1] = 'a*b+a' })
+
+/* 20. תיבות וקוביות */
+const PART = { corner: 'קודקוד', edge: 'מקצוע', face: 'פאה' }
+rule('g3-box-parts', [
+  [/מה מסומן|איך נקרא/, (_n, b) => PART[b.figure.part]], [/נפגשים/, () => 3], [/כמה פאות יש ל/, n => 6 * n[0]], [/מקל לכל מקצוע/, () => 12], [/פלסטלינה/, () => 8], [/מדבקות/, n => 6 * n[0]], [/בפאה העליונה/, () => 4], [/כמה מקצועות של/, n => 4 * n.slice(1).filter(x => x === n[0]).length], [/לא נוגעות/, () => 5], [/קודקודים ופאות/, () => 14],
+])
+rule('g3-box-cube', [
+  [/איזו תיבה היא קובייה/, () => c => c.w === c.h && c.h === c.d], [/מה הצורה/, () => 'ריבועים'], [/^למה/, (_n, b, need) => { const { w, h, d } = b.figure; need(w !== h && h !== d && w !== d, 'יש פאה ריבועית'); return 'הפאות לא ריבועים' }], [/האם כל קובייה/, () => 'כן, תמיד'], [/ההיקף של פאה/, n => 4 * n[0]], [/מקלות/, n => 12 * n[0]],
+  [/צורה של ריבוע/, (_n, b) => { const { w, h, d } = b.figure; return 2 * ((w === h) + (h === d) + (w === d)) }], [/אינן ריבועים/, ([x, y, z]) => 6 - 2 * ((x === y) + (y === z) + (x === z))], [/מתאימות לקובייה/, () => c => new Set(numbers(c)).size === 1], [/שתי קוביות/, () => 'תיבה'], [/גם לקובייה/, () => 'יש להן 12 מקצועות'], [/מקצרים/, n => n[2] - n[0]],
+])
+/* פריסה של קובייה: מגלגלים קובייה על המשבצות, ובודקים שכל פאה נגעה פעם אחת. במידות: גם שכל שתי פאות נגדיות באותו גודל */
+function rollNet(f) {
+  const at = new Map(), all = []; f.map.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') all.push([x, y]) }))
+  const key = (x, y) => x + ',' + y, has = new Set(all.map(p => key(...p)))
+  const go = (x, y, s) => { if (!has.has(key(x, y)) || at.has(key(x, y))) return; at.set(key(x, y), s); const [b, t, n, so, e, w] = s; go(x + 1, y, [e, w, n, so, t, b]); go(x - 1, y, [w, e, n, so, b, t]); go(x, y + 1, [so, n, b, t, e, w]); go(x, y - 1, [n, so, t, b, e, w]) }
+  go(...all[0], [0, 1, 2, 3, 4, 5]); const bottoms = all.map(p => at.get(key(...p))?.[0])
+  return { faces: all.length, closes: all.length === 6 && new Set(bottoms).size === 6 && !f.odd, bottoms }
+}
+rule('g3-box-net', [
+  [/פריסה מתקפלת/, () => c => rollNet(c).closes], [/מכמה מלבנים/, () => 6], [/מול הצהובה/, (_n, b, need) => { const r = rollNet(b.figure), m = r.bottoms[b.figure.mark - 1]; need(r.closes, 'הפריסה לא נסגרת'); return letter(b.figure.letters.findIndex(l => r.bottoms[l - 1] === (m ^ 1))) }],
+  [/האם אפשר/, (_n, b) => { const r = rollNet(b.figure); return r.closes ? 'כן, אפשר' : r.faces < 6 ? 'לא, חסרה פאה' : 'לא, יש פאה מיותרת' }], [/לא תיסגר/, () => c => !rollNet(c).closes], [/לא יהיה/, ([x, y, z]) => c => { const [p, q] = numbers(c); return p === q && ![[x, y], [y, z], [x, z]].some(l => same(up(l), up([p, q]))) }],
+  [/כמה מלבנים של/, ([x, y, z, p, q]) => 2 * [[x, y], [y, z], [x, z]].filter(l => same(up(l), up([p, q]))).length], [/איזה גוף/, (_n, b, need) => { need(rollNet(b.figure).closes, 'הפריסה לא נסגרת'); const { w, h, d } = b.figure; return w && !(w === h && h === d) ? 'תיבה' : 'קובייה' }],
+  [/כמה ריבועים/, (_n, b) => { const { w, h, d } = b.figure; return 2 * ((w === h) + (h === d) + (w === d)) }], [/לתיבה שבציור/, (_n, b) => c => rollNet(c).closes && !!c.w && same(up([c.w, c.h, c.d]), up([b.figure.w, b.figure.h, b.figure.d]))],
+])
+const layerOf = f => f.w * f.d, boxOf = f => layerOf(f) * f.h
+rule('g3-box-layers', [
+  [/בשכבה אחת/, (_n, b, need) => { need(b.figure.layer, 'אין שכבה צבועה'); return layerOf(b.figure) }], [/^כמה קוביות/, (_n, b) => boxOf(b.figure)], [/מלמטה עד למעלה/, (_n, b) => b.figure.h], [/^בכל שכבה של תיבה/, mult], [/הוסיפו/, (_n, b) => boxOf(b.figure) + layerOf(b.figure)], [/הורידו/, (_n, b, need) => { need(b.figure.layer, 'אין שכבה צבועה'); return boxOf(b.figure) - layerOf(b.figure) }],
+  [/^בנו/, quot], [/איזה תרגיל/, n => c => value(c) === n[0] * n[1] * n[2]], [/חסרות/, n => n[0] * n[1] - n[2]], [/בשנייה/, n => n[0] * n[1] / n[2]], [/^בכמה/, (_n, b) => boxOf(b.figure.of[0]) - boxOf(b.figure.of[1])], [/על הצד/, mult],
+])
+spoil('g3-box-parts', 'פאה במקום קודקוד', 1, q => { q.figure.part = 'face' })
+spoil('g3-box-cube', 'גם השגויה קובייה', 9, q => { q.wrong[0] = '{a+1}, {a+1} ו־{a+1}' })
+spoil('g3-box-net', 'הפאה הסמוכה במקום הנגדית', 4, q => { q.figure.letters = [1, 5, 2] }, /./)
+spoil('g3-box-layers', 'שכחו שכבה', 4, q => { q.answer = 'n*c-n'; q.wrong[0] = 'n*c' })
+
+/* 21. משוואות ואי־שוויונות של כפל וחילוק */
+const verdict = (ok, big, yes) => ok ? yes[0] : big ? yes[1] : yes[2]
+rule('g3-eq-mult', [
+  [/^איזה מספר כפול/, n => n[1] / n[0]], [/איזו משוואה/, n => `? × ${n[0]} = ${n[1]}`], [/חשבתי/, n => (n[2] - n[1]) / n[0]], [/כרטיסים/, n => n[1] / n[0]], [/^\d+ כפול/, (n, _b, need) => { need(mult(n) === n[2] && n[3] === n[1], 'התרגיל שגוי'); return n[4] / n[3] }],
+  [/^האם/, ([w, x, p]) => verdict(w * x === p, w * x > p, ['כן, הוא מתאים', 'לא, הוא גדול מדי', 'לא, הוא קטן מדי'])],
+])
+rule('g3-eq-div', [
+  [/^איזה מספר חלקי/, mult], [/איזו משוואה/, n => `? : ${n[0]} = ${n[1]}`], [/דפים/, quot], [/חשבתי/, n => (n[2] + n[1]) * n[0]], [/נטע/, ([w, x, q]) => verdict(w === x * q, w > x * q, ['הוא מתאים', 'הוא גדול מדי', 'הוא קטן מדי'])],
+])
+const pairOk = f => c => { const [x, y] = numbers(c); return mathLines(f).every(l => value(l.replace('?', x).replace('?', y)) === true) }
+rule('g3-eq-mult-many', [
+  [/לא פותר/, (_n, b) => c => !pairOk(b.figure)(c)], [/^פתרון אחד/, (n, b, need) => { need(pairOk(b.figure)(n.join(' ')), 'הפתרון שכתוב שגוי'); return pairOk(b.figure) }], [/גדול ב־1/, n => c => { const [x, y] = numbers(c); return y - x === n[0] && x * y === n[1] }],
+  [/הסכום של/, (n, b) => c => b.choices.includes(c) && c * (n[0] - c) === n[1] && c > n[0] - c], [/כיסאות/, n => c => mult(numbers(c)) === n[0]], [/אחד הגורמים/, quot], [/ביצים/, n => c => n[0] % c !== 0], [/במקום/, n => n[0] * n[1] / n[3]],
+  [/הכי הרבה/, (_n, b) => { const d = x => { let k = 0; for (let i = 1; i <= x; i++) if (x % i === 0) k++; return k }; return c => d(+c) === Math.max(...b.choices.map(x => d(+x))) }], [/הכי קרובים/, (_n, b, need) => { need(b.choices.every(pairOk(b.figure)), 'לא כל הזוגות פותרים'); const g = c => Math.abs(gaps(numbers(c))[0]); return c => g(c) === Math.min(...b.choices.map(g)) }], [/./, (_n, b) => pairOk(b.figure)],
+])
+const top = (x, p) => Math.ceil(p / x) - 1   // המספר הגדול ביותר שכפול x קטן מ־p
+rule('g3-ineq-mult', [
+  [/^מה המספר הגדול|^כמה מספרים/, (n, b) => /^כמה/.test(b.text) ? top(n[1], n[2]) : top(n[0], n[1])], [/איזה סימן/, signOf], [/הקטן ביותר/, n => Math.floor(n[1] / n[0]) + 1], [/דורון/, n => Math.floor(n[0] / n[1])], [/נמצא בין/, n => c => c * n[0] > n[1] && c * n[0] < n[2]], [/לא מתאים/, n => c => c * n[0] >= n[1]], [/איזה תרגיל/, n => c => value(c) < n[0]],
+])
+const nearest = (x, b) => c => Math.abs((typeof c === 'number' ? c : value(c)) - x) === Math.min(...b.choices.map(y => Math.abs((typeof y === 'number' ? y : value(y)) - x)))
+rule('g3-est-mult', [
+  [/^\d+ כפול/, (n, b) => nearest(mult(n), b)], [/^\d+ חלקי/, (n, b) => nearest(quot(n), b)], [/כפל קל/, (n, b) => nearest(mult(n), b)], [/^האם \d+ ×/, ([x, y, p]) => x * y < p ? 'קטן ממנו' : x * y > p ? 'גדול ממנו' : 'שווה לו'], [/כרטיס/, (n, b) => nearest(n[0] * n[1], b)], [/כמה פעמים/, (n, b) => nearest(n[1] / n[0], b)], [/הגיונית/, mult],
+  [/ספר עולה/, ([x, m, k], _b, need) => { need(m > x * k || m < x * k * .9, 'קרוב מדי בשביל אומדן'); return m > x * k ? 'כן, ויישאר עודף' : 'לא, חסר הרבה' }], [/קרובה ל/, (n, b) => nearest(n[0], b)], [/חרוזים/, (n, b) => nearest(n[0] / n[1], b)], [/תפוזים/, n => n[1] / n[0]], [/כמה מורידים/, n => n[2] - n[0] * n[1]],
+])
+spoil('g3-eq-mult', 'הפתרון גדול באחד', 1, q => { q.answer = 'b+1'; q.wrong[1] = 'b' }, /./)
+spoil('g3-eq-div', 'חיסור במקום חילוק', 6, q => { q.answer = '? − {a} = {b}'; q.wrong[1] = '? : {a} = {b}' })
+spoil('g3-eq-mult-many', 'הזוג לא נותן את המכפלה', 1, q => { q.answer = '{a+1} ו־{b}'; q.wrong[1] = '{a} ו־{b}' })
+spoil('g3-ineq-mult', 'המספר הבא כבר גדול מדי', 1, q => { q.answer = 'b+1'; q.wrong[1] = 'b' })
+spoil('g3-est-mult', 'אומדן רחוק', 1, q => { q.answer = '10*a*k+10*a'; q.wrong[1] = '10*a*k' })

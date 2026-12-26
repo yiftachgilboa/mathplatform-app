@@ -1,0 +1,103 @@
+{
+  "topic": "g3-box-layers",
+  "questions": [
+    {
+      "id": "g3-box-layers-01", "level": 1,
+      "text": "השכבה העליונה צבועה. כמה קוביות יש בשכבה אחת?",
+      "vars": { "a": [2, 5], "b": [2, 3], "c": [2, 3] },
+      "where": ["a*c+1!=a*b", "a*c+1!=a*b+a"],
+      "answer": "a*b",
+      "wrong": ["a*c+1", "a*b+a"],
+      "then": "layer1",
+      "figure": { "type": "cubes", "w": "a", "d": "b", "h": "c", "layer": 1 }
+    },
+    {
+      "id": "g3-box-layers-02", "level": 1,
+      "text": "כמה קוביות יש בתיבה? ספרו לפי שכבות.",
+      "vars": { "a": [2, 4], "b": [2, 3], "c": [2, 4] },
+      "answer": "a*b*c",
+      "wrong": ["a*b*c-a*b", "a*b*c+a*b"],
+      "then": "total",
+      "figure": { "type": "cubes", "w": "a", "d": "b", "h": "c" }
+    },
+    {
+      "id": "g3-box-layers-03", "level": 1,
+      "text": "כמה שכבות של קוביות יש בתיבה, מלמטה עד למעלה?",
+      "vars": { "a": [2, 4], "b": [2, 3], "c": [3, 5] },
+      "answer": "c",
+      "wrong": ["c-1", "c+1"],
+      "then": "layers",
+      "figure": { "type": "cubes", "w": "a", "d": "b", "h": "c" }
+    },
+    {
+      "id": "g3-box-layers-04", "level": 1,
+      "text": "בכל שכבה של תיבה {n} קוביות, ויש {c} שכבות. כמה קוביות יש בתיבה?",
+      "vars": { "n": { "in": [6, 8, 9, 10] }, "c": [3, 6] },
+      "answer": "n*c",
+      "wrong": ["n*c-n", "n+c"]
+    },
+    {
+      "id": "g3-box-layers-05", "level": 2,
+      "text": "הוסיפו עוד שכבה לתיבה שבציור. כמה קוביות יהיו בה?",
+      "vars": { "a": [2, 4], "b": [2, 3], "c": [2, 4] },
+      "answer": "a*b*c+a*b",
+      "wrong": ["a*b*c", "a*b*c+1"],
+      "then": "total+layer1",
+      "figure": { "type": "cubes", "w": "a", "d": "b", "h": "c" }
+    },
+    {
+      "id": "g3-box-layers-06", "level": 2,
+      "text": "הורידו מהתיבה את השכבה הצבועה. כמה קוביות נשארו?",
+      "vars": { "a": [2, 4], "b": [2, 3], "c": [3, 4] },
+      "answer": "a*b*c-a*b",
+      "wrong": ["a*b*c", "a*b*c-1"],
+      "then": "total-layer1",
+      "figure": { "type": "cubes", "w": "a", "d": "b", "h": "c", "layer": 1 }
+    },
+    {
+      "id": "g3-box-layers-07", "level": 2,
+      "text": "בנו תיבה מ־{n*c} קוביות, ובכל שכבה {n} קוביות. כמה שכבות יש?",
+      "vars": { "n": { "in": [4, 6, 8, 9] }, "c": [3, 7] },
+      "where": ["c!=n", "c+1!=n"],
+      "answer": "c",
+      "wrong": ["c+1", "n"]
+    },
+    {
+      "id": "g3-box-layers-08", "level": 2,
+      "text": "בכל שכבה {a} שורות של {b} קוביות, ויש {c} שכבות. איזה תרגיל מוצא כמה קוביות יש?",
+      "vars": { "a": [2, 5], "b": [6, 9], "c": [2, 5] },
+      "answer": "{a} × {b} × {c}",
+      "wrong": ["{a} + {b} + {c}", "{a} × {b} + {c}"]
+    },
+    {
+      "id": "g3-box-layers-09", "level": 3,
+      "text": "בקופסה נכנסות {c} שכבות של {n} קוביות. כבר הכניסו {k}. כמה קוביות עוד חסרות?",
+      "vars": { "n": { "in": [6, 8, 9, 10] }, "c": [3, 5], "k": [2, 5] },
+      "answer": "n*c-k",
+      "wrong": ["n*c-n", "n*c"]
+    },
+    {
+      "id": "g3-box-layers-10", "level": 3,
+      "text": "תיבה אחת היא 2 שכבות של {3*n} קוביות. בשנייה אותו מספר קוביות ב־3 שכבות. כמה בכל שכבה?",
+      "vars": { "n": [2, 9] },
+      "answer": "2*n",
+      "wrong": ["3*n", "6*n"]
+    },
+    {
+      "id": "g3-box-layers-11", "level": 3,
+      "text": "בכמה קוביות יש בתיבה א יותר מבתיבה ב?",
+      "vars": { "a": [2, 3], "b": [2, 3], "c": [3, 4] },
+      "answer": "2*a*b",
+      "wrong": ["a*b", "2"],
+      "then": "a_total-b_total",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "cubes", "w": "a", "d": "b", "h": "c" }, { "type": "cubes", "w": "a", "d": "b", "h": "c-2" }] }
+    },
+    {
+      "id": "g3-box-layers-12", "level": 3,
+      "text": "בתיבה {c} שכבות של {n} קוביות. השכיבו אותה על הצד. כמה קוביות יש בה עכשיו?",
+      "vars": { "n": { "in": [6, 8, 9] }, "c": [3, 7] },
+      "answer": "n*c",
+      "wrong": ["n*c+n", "n+c"]
+    }
+  ]
+}

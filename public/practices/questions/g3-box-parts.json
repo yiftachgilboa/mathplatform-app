@@ -1,0 +1,90 @@
+{
+  "topic": "g3-box-parts",
+  "questions": [
+    {
+      "id": "g3-box-parts-01", "level": 1,
+      "text": "מה מסומן בתיבה שבציור?",
+      "choices": ["קודקוד", "מקצוע", "פאה"], "answer": "קודקוד",
+      "then": "corners==8",
+      "figure": { "type": "solid", "kind": "box", "part": "corner" }
+    },
+    {
+      "id": "g3-box-parts-02", "level": 1,
+      "text": "איך נקרא הקו המסומן בתיבה שבציור?",
+      "choices": ["מקצוע", "קודקוד", "פאה"], "answer": "מקצוע",
+      "then": "edges==12",
+      "figure": { "type": "solid", "kind": "box", "part": "edge" }
+    },
+    {
+      "id": "g3-box-parts-03", "level": 1,
+      "text": "איך נקרא החלק הצבוע בתיבה שבציור?",
+      "choices": ["פאה", "מקצוע", "קודקוד"], "answer": "פאה",
+      "then": "faces==6",
+      "figure": { "type": "solid", "kind": "box", "part": "face" }
+    },
+    {
+      "id": "g3-box-parts-04", "level": 1,
+      "text": "כמה מקצועות נפגשים בכל קודקוד של תיבה?",
+      "answer": "3",
+      "wrong": ["2", "4"],
+      "then": "3",
+      "figure": { "type": "solid", "kind": "box", "part": "corner" }
+    },
+    {
+      "id": "g3-box-parts-05", "level": 2,
+      "text": "כמה פאות יש ל־{n} תיבות ביחד?",
+      "vars": { "n": [2, 9] },
+      "answer": "6*n",
+      "wrong": ["8*n", "4*n"]
+    },
+    {
+      "id": "g3-box-parts-06", "level": 2,
+      "text": "בונים שלד של תיבה: מקל לכל מקצוע. כמה מקלות צריך?",
+      "answer": "12",
+      "wrong": ["8", "6"]
+    },
+    {
+      "id": "g3-box-parts-07", "level": 2,
+      "text": "בשלד של תיבה שמים כדור פלסטלינה בכל קודקוד. כמה כדורים צריך?",
+      "answer": "8",
+      "wrong": ["6", "12"]
+    },
+    {
+      "id": "g3-box-parts-08", "level": 2,
+      "text": "על כל פאה של תיבה הדביקו {n} מדבקות. כמה מדבקות יש עליה?",
+      "vars": { "n": [2, 9] },
+      "answer": "6*n",
+      "wrong": ["8*n", "12*n"]
+    },
+    {
+      "id": "g3-box-parts-09", "level": 3,
+      "text": "כמה פאות נוגעות בפאה העליונה של תיבה?",
+      "answer": "4",
+      "wrong": ["5", "6"],
+      "then": "faces-2",
+      "figure": { "type": "solid", "kind": "box" }
+    },
+    {
+      "id": "g3-box-parts-10", "level": 3,
+      "text": "כמה מקצועות של {a} ס״מ יש לתיבה שמידותיה {a}, {b} ו־{c} ס״מ?",
+      "vars": { "a": [2, 9], "b": [2, 9], "c": [2, 9] },
+      "where": ["a!=b", "b!=c", "a!=c"],
+      "answer": "4",
+      "wrong": ["2", "8"]
+    },
+    {
+      "id": "g3-box-parts-11", "level": 3,
+      "text": "תיבה עומדת על השולחן. כמה מהפאות שלה לא נוגעות בו?",
+      "answer": "5",
+      "wrong": ["4", "6"]
+    },
+    {
+      "id": "g3-box-parts-12", "level": 3,
+      "text": "כמה קודקודים ופאות יש לתיבה ביחד?",
+      "answer": "14",
+      "wrong": ["12", "10"],
+      "then": "corners+faces",
+      "figure": { "type": "solid", "kind": "box" }
+    }
+  ]
+}
