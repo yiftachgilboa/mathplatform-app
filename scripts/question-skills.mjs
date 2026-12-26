@@ -759,8 +759,8 @@ SKILLS['g2-change-diff'] = rowsRule(rows => rows.length === 2 && rows.every(r =>
 
 /* ---- כפל וחילוק ---- */
 const TABLES = [2, 4, 5, 10]
-/* כפל של לוח שמותר בכיתה ב׳: אחד הגורמים 2, 4, 5 או 10 (3 × 4 כן, 3 × 6 לא) */
-const inTables = (x, y, bad) => need(TABLES.includes(x) || TABLES.includes(y), bad, `כפל מחוץ ללוחות 2, 4, 5 ו־10: ${x} × ${y}`)
+/* כפל של לוח שמותר בכיתה ב׳: אחד הגורמים 2, 4, 5 או 10 (3 × 4 כן, 3 × 6 לא), או 0 ו־1 */
+const inTables = (x, y, bad) => need(TABLES.includes(x) || TABLES.includes(y) || x <= 1 || y <= 1, bad, `כפל מחוץ ללוחות 2, 4, 5 ו־10: ${x} × ${y}`)
 const times = (x, y, bad) => { inTables(x, y, bad); return x * y }
 const groupsOf = f => { const c = f.counts ?? Array(f.groups).fill(f.each); return { g: c.length, e: c[0], c, total: sum(c), same: c.every(x => x === c[0]) } }
 const exprIs = (b, x, y, bad) => only(b, c => c === `${x} × ${y}`, bad)
@@ -956,4 +956,90 @@ SKILLS['g2-inverse-mult'] = (b, q, v, bad) => {
   if (/גל פתרה/.test(t)) { need(divide(p, d, bad) === w, bad, 'החילוק לא נכון'); return expect(b, times(n[3], n[4], bad), bad) }
   if (/דן כתב/.test(t)) return expect(b, times(n[3], n[4], bad), bad)
   bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
+}
+
+/* ---- תכונות הכפל והחילוק: תרגילים בשורה, ותשובות שהן תרגילים ---- */
+/* בתשובות שהן תרגילים: נכון, שווה ל־, התוצאה N, התוצאה לא N. בכמה גדול A מ־B: לפי הערך של שני הצדדים */
+const exprChoice = (b, bad) => {
+  const t = b.text, m = t.match(/בכמה גדול (.+) מ־(.+)\?$/)
+  if (m) return expect(b, side(m[1]) - side(m[2]), bad), true
+  if (/כתוב נכון|נכון\?$|שני הצדדים שווים|הסימן נכון/.test(t)) return only(b, truth, bad), true
+  const eq = t.match(/(לא )?שווה ל־(.+)\?$/) ?? t.match(/התוצאה (לא )?שווה ל־(.+)\?$/)
+  if (eq) return only(b, c => (side(c) === side(eq[2])) !== !!eq[1], bad), true
+  const res = t.match(/התוצאה (לא )?(\d+)\?$/)
+  if (res) return only(b, c => (side(c) === +res[2]) !== !!res[1], bad), true
+  const sol = t.match(/פתרונה (\d+)\?$/)
+  if (sol) return only(b, c => truth(c.replace('?', sol[1])), bad), true
+  return false
+}
+const propRule = (form, table = []) => (b, q, v, bad) => {
+  const t = b.text, f = b.figure, hit = table.find(([re]) => re.test(t))
+  if (hit) return hit[1](b, numbers(t), bad)
+  if (f?.type === 'math') {
+    if (b.choices.every(c => ['<', '>', '='].includes(c))) { const [r] = mathRows(b); return only(b, c => truth(r.replace(' ? ', ` ${c} `)), bad) }
+    return solveRows(b, bad, form)
+  }
+  if (f) return bad('השרטוט לא של התחנה')
+  if (exprChoice(b, bad)) return
+  bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
+}
+const hasRow = re => rows => rows.some(r => re.test(r)) ? null : 'התרגיל לא של התחנה'
+const groupsCase = (b, fn, bad) => { if (b.figure?.type !== 'groups') return bad('צריך קבוצות'); const G = groupsOf(b.figure); need(G.same, bad, 'הקבוצות לא שוות'); fn(G) }
+SKILLS['g2-zero-mult'] = propRule(hasRow(/(^| )0 ×|× 0( |$)/), [
+  [/צלחות/, (b, _n, bad) => groupsCase(b, G => { need(G.e === 0, bad, 'הצלחות לא ריקות'); /כמה צלחות/.test(b.text) ? expect(b, G.g, bad) : only(b, c => truth(c) && numbers(c)[0] === G.g && c.includes('× 0'), bad) }, bad)],
+  [/אין .* בכלל/, (b, n, bad) => expect(b, n.at(-1), bad)],
+  [/אמרה ש־/, (b, [x, z, , k], bad) => { need(z === 0, bad, 'אין כפל באפס'); expect(b, x * z + k, bad) }],
+])
+SKILLS['g2-one-mult'] = propRule(hasRow(/(^| )1 ×|× 1( |$)/), [
+  [/צלחת/, (b, _n, bad) => groupsCase(b, G => { need(G.g === 1 || G.e === 1, bad, 'אין כפל ב־1'); /איזה תרגיל/.test(b.text) ? only(b, c => /×/.test(c) && side(c) === G.total && numbers(c).includes(G.g), bad) : expect(b, G.total, bad) }, bad)],
+  [/כדור אחד/, (b, [x], bad) => expect(b, x * 1, bad)],
+])
+SKILLS['g2-zero-div'] = propRule(hasRow(/(^| )0 : /), [
+  [/^0 עוגיות|חילק 0/, (b, n, bad) => { need(n[0] === 0, bad, 'לא מחלקים 0'); expect(b, n.at(-1), bad) }],
+])
+SKILLS['g2-one-div'] = propRule(rows => rows.some(r => /: 1( |$)/.test(r) || /(\d+) : (\1|\?)( |$)/.test(r) || /\? : 1/.test(r)) ? null : 'אין חילוק ב־1 או במספר עצמו', [
+  [/לילד אחד/, (b, [x], bad) => expect(b, divide(x, 1, bad), bad)],
+  [/מקבל עוד/, (b, [x, y, k], bad) => expect(b, divide(x, y, bad) + k, bad)],
+])
+const sameArrays = (f, bad) => { const [x, y] = f.of; need(x.rows === y.cols && x.cols === y.rows, bad, 'הציורים לא הפוכים'); inTables(x.rows, x.cols, bad); return x.rows * x.cols }
+SKILLS['g2-commut-mult'] = propRule(rows => rows.every(r => { const [l, rr] = sides(r); return l.includes('×') && rr.includes('×') }) ? null : 'צריך כפל בשני הצדדים', [
+  [/בציור ב\?/, (b, _n, bad) => b.figure?.type === 'row' ? expect(b, sameArrays(b.figure, bad), bad) : bad('צריך שני ציורים')],
+  [/בכל אחד מהציורים/, (b, _n, bad) => b.figure?.type === 'row' ? expect(b, sameArrays(b.figure, bad), bad) : bad('צריך שני ציורים')],
+  [/ציור א גדול/, (b, _n, bad) => { const [x, y] = b.figure.of; expect(b, x.rows * x.cols === y.rows * y.cols ? 'אותו דבר' : '', bad) }],
+  [/שהפכו אותו/, (b, _n, bad) => { const f = b.figure; need(f?.type === 'array', bad, 'צריך שורות וטורים'); only(b, c => truth(c) && numbers(c)[0] === f.rows && numbers(c)[1] === f.cols && numbers(c)[2] === f.cols, bad) }],
+  [/^\d+ × \d+ = \d+\. כמה זה/, (b, [x, y, p, x2, y2, c = 0], bad) => { need(times(x, y, bad) === p, bad, 'התרגיל הכתוב לא נכון'); need(x * y === x2 * y2, bad, 'הגורמים לא אותם'); expect(b, p + c, bad) }],
+  [/הופכים/, (b, [p, x, y], bad) => { need(p % x === 0 && times(x, p / x, bad) === p && y === p / x, bad, 'המערך לא מתאים'); expect(b, p, bad) }],
+])
+SKILLS['g2-assoc-mult'] = propRule(rows => rows.every(r => (sides(r)[0].match(/×/g) ?? []).length >= 2) ? null : 'צריך שלושה גורמים', [
+  [/איזה זוג/, (b, _n, bad) => only(b, c => side(c) === 10, bad)],
+  [/שורות של/, (b, n, bad) => expect(b, n.reduce((x, y) => x * y), bad)],
+  [/זוגות גרביים/, (b, [x, k], bad) => expect(b, x * 2 * k, bad)],
+])
+SKILLS['g2-eq-mult'] = propRule(hasRow(/×.*=|=.*×/), [
+  [/חשבה על מספר וכפלה/, (b, [x, p], bad) => expect(b, divide(p, x, bad), bad)],
+  [/כמה שקיות יש/, (b, [x, p], bad) => expect(b, divide(p, x, bad), bad)],
+])
+SKILLS['g2-eq-div'] = propRule(hasRow(/:/), [
+  [/חשבה על מספר וחילקה/, (b, [x, r], bad) => expect(b, times(x, r, bad), bad)],
+  [/בכמה שקיות/, (b, [p, x], bad) => expect(b, divide(p, x, bad), bad)],
+])
+SKILLS['g2-ineq-mult'] = propRule(rows => rows.every(r => /[<>?]/.test(r) && r.includes('×')) ? null : 'צריך אי־שוויון של כפל', [
+  [/גדול מ־\d+\?$/, (b, n, bad) => only(b, c => side(c) > n.at(-1), bad)],
+  [/קטן מ־\d+\?$/, (b, n, bad) => only(b, c => side(c) < n.at(-1), bad)],
+  [/יותר מ־/, (b, [x, k], bad) => only(b, c => times(c, x, bad) > k, bad)],
+  [/כפולה של \d+ נמצאת בין/, (b, [x, lo, hi], bad) => only(b, c => c % x === 0 && c > lo && c < hi, bad)],
+  [/לכל היותר/, (b, [k, x], bad) => only(b, c => c * x <= k && (c + 1) * x > k, bad)],
+])
+/* אומדן בכפל ובחילוק: מעגלים לעשרת את המספר שאינו גורם קטן או עגול */
+SKILLS['g2-est-mult'] = (b, q, v, bad) => {
+  const t = b.text
+  need(/בערך|קרוב/.test(t), bad, 'שאלת אומדן צריכה ״בערך״ או ״קרוב״')
+  let n = numbers(t)
+  if (/קרוב יותר ל־/.test(t)) n = n.slice(0, 2)
+  need(n.length === 2, bad, `הכלל לא יודע לפתור את השאלה: ${t}`)
+  const big = n.find(x => x >= 9 && x % 10 !== 0), small = n.find(x => x !== big)
+  need(big !== undefined && big % 10 !== 5, bad, `אין מה לעגל: ${n.join(', ')}`)
+  const r = near10(big)
+  if (/:|מחלקים|מסדרים/.test(t)) return expect(b, divide(r, small, bad), bad)
+  expect(b, times(r, small, bad), bad)
 }

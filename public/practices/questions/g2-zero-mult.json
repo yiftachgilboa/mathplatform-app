@@ -1,0 +1,117 @@
+{
+  "topic": "g2-zero-mult",
+  "questions": [
+    {
+      "id": "g2-zero-mult-01",
+      "level": 1,
+      "text": "איזה תרגיל כפל באפס נכון?",
+      "vars": { "n": [2, 10] },
+      "answer": "{n} × 0 = 0",
+      "wrong": ["{n} × 0 = {n}", "0 × {n} = {n}"]
+    },
+    {
+      "id": "g2-zero-mult-02",
+      "level": 1,
+      "text": "בכל צלחת 0 עוגיות. איזה תרגיל מתאים לצלחות?",
+      "vars": { "n": [2, 6] },
+      "answer": "{n} × 0 = 0",
+      "wrong": ["{n} × 0 = {n}", "{n} + 0 = 0"],
+      "then": "groups==n",
+      "figure": { "type": "groups", "groups": "n", "each": 0, "item": "cookie" }
+    },
+    {
+      "id": "g2-zero-mult-03",
+      "level": 1,
+      "text": "כפל באפס ואחריו חיבור. מה התוצאה?",
+      "vars": { "a": [2, 10], "b": [2, 20] },
+      "where": ["a!=b"],
+      "answer": "b",
+      "wrong": ["a+b", "b+1"],
+      "figure": { "type": "math", "text": "{a} × 0 + {b} = ?" }
+    },
+    {
+      "id": "g2-zero-mult-04",
+      "level": 1,
+      "text": "כמה צלחות ריקות יש בציור? בכל צלחת 0 עוגיות.",
+      "vars": { "n": [3, 7] },
+      "answer": "n",
+      "wrong": ["n-1", "n+1"],
+      "then": "groups",
+      "figure": { "type": "groups", "groups": "n", "each": 0, "item": "cookie" }
+    },
+    {
+      "id": "g2-zero-mult-05",
+      "level": 2,
+      "text": "כמה יוצא כשהאפס כופל ראשון?",
+      "vars": { "a": [2, 10], "b": [5, 30] },
+      "where": ["a<b-1", "b!=2*a"],
+      "answer": "b",
+      "wrong": ["b-a", "a"],
+      "figure": { "type": "math", "text": "0 × {a} + {b} = ?" }
+    },
+    {
+      "id": "g2-zero-mult-06",
+      "level": 2,
+      "text": "ל־{n} ילדים אין מדבקות בכלל, ולגל יש {b}. כמה מדבקות יש לכולם יחד?",
+      "vars": { "n": [2, 9], "b": [3, 20] },
+      "where": ["n!=b", "b*n<=100"],
+      "answer": "b",
+      "wrong": ["b+n", "b*n"]
+    },
+    {
+      "id": "g2-zero-mult-07",
+      "level": 2,
+      "text": "מה התוצאה כשמוסיפים כפל באפס?",
+      "vars": { "a": [2, 9], "t": { "in": [2, 4, 5, 10] }, "c": [2, 9] },
+      "let": { "p": "a*t" },
+      "where": ["c!=a", "c!=t", "p-c>=1"],
+      "answer": "p",
+      "wrong": ["p-c", "p-t"],
+      "figure": { "type": "math", "text": "{a} × {t} + {c} × 0 = ?" }
+    },
+    {
+      "id": "g2-zero-mult-08",
+      "level": 2,
+      "text": "באיזה תרגיל התוצאה 0?",
+      "vars": { "n": [2, 10] },
+      "answer": "{n} × 0",
+      "wrong": ["{n} × 1", "{n} + 0"]
+    },
+    {
+      "id": "g2-zero-mult-09",
+      "level": 3,
+      "text": "באיזה תרגיל התוצאה לא 0?",
+      "vars": { "n": [2, 10] },
+      "answer": "{n} + 0",
+      "wrong": ["{n} × 0", "0 × {n}"]
+    },
+    {
+      "id": "g2-zero-mult-10",
+      "level": 3,
+      "text": "שני כפלים באפס ועוד מספר. כמה יוצא?",
+      "vars": { "a": [2, 9], "b": [2, 9], "c": [3, 20] },
+      "where": ["a!=b", "c!=a+b"],
+      "answer": "c",
+      "wrong": ["a+b+c", "c-1"],
+      "figure": { "type": "math", "text": "{a} × 0 + {b} × 0 + {c} = ?" }
+    },
+    {
+      "id": "g2-zero-mult-11",
+      "level": 3,
+      "text": "בכמה גדול 0 + {m} מ־{n} × 0?",
+      "vars": { "n": [2, 9], "m": [5, 20] },
+      "where": ["m>n+1"],
+      "answer": "m",
+      "wrong": ["m-n", "m+n"]
+    },
+    {
+      "id": "g2-zero-mult-12",
+      "level": 3,
+      "text": "גל אמרה ש־{n} × 0 = {n}. מה התוצאה הנכונה ועוד {b}?",
+      "vars": { "n": [2, 9], "b": [3, 15] },
+      "where": ["n!=b"],
+      "answer": "b",
+      "wrong": ["n+b", "n"]
+    }
+  ]
+}

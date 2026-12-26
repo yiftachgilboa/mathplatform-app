@@ -1,0 +1,113 @@
+{
+  "topic": "g2-assoc-mult",
+  "questions": [
+    {
+      "id": "g2-assoc-mult-01",
+      "level": 1,
+      "text": "כופלים שלושה מספרים. מה יוצא?",
+      "vars": { "a": { "in": [2, 5] }, "b": [2, 5] },
+      "let": { "c": "7-a" },
+      "answer": "2*5*b",
+      "wrong": ["2*5*b+b", "2+5+b"],
+      "figure": { "type": "math", "text": "{a} × {b} × {c} = ?" }
+    },
+    {
+      "id": "g2-assoc-mult-02",
+      "level": 1,
+      "text": "איזה זוג כדאי לכפול קודם כדי לקבל 10?",
+      "vars": { "b": [3, 9] },
+      "where": ["b!=5"],
+      "answer": "{2} × {5}",
+      "wrong": ["2 × {b}", "{b} × 5"]
+    },
+    {
+      "id": "g2-assoc-mult-03",
+      "level": 1,
+      "text": "כמה יוצא כשכופלים קודם את 2 × 5?",
+      "vars": { "b": [3, 9] },
+      "answer": "10*b",
+      "wrong": ["10+b", "10*b-b"],
+      "figure": { "type": "math", "text": "2 × {b} × 5 = ?" }
+    },
+    {
+      "id": "g2-assoc-mult-04",
+      "level": 1,
+      "text": "איזה תרגיל שווה ל־{a} × 2 × 2?",
+      "vars": { "a": [2, 9] },
+      "answer": "{a} × 4",
+      "wrong": ["{a} × 2", "{a} + 4"]
+    },
+    {
+      "id": "g2-assoc-mult-05",
+      "level": 2,
+      "text": "כמה יוצא אם כופלים קודם את 2 × 2?",
+      "vars": { "a": [3, 9] },
+      "answer": "4*a",
+      "wrong": ["4*a+2", "8*a"],
+      "figure": { "type": "math", "text": "{a} × 2 × 2 = ?" }
+    },
+    {
+      "id": "g2-assoc-mult-06",
+      "level": 2,
+      "text": "איזה מספר חסר בכפל מימין?",
+      "vars": { "a": [2, 9] },
+      "where": ["2*a!=10", "2*a!=7"],
+      "answer": "10",
+      "wrong": ["7", "2*a"],
+      "figure": { "type": "math", "text": "{a} × 2 × 5 = {a} × ?" }
+    },
+    {
+      "id": "g2-assoc-mult-07",
+      "level": 2,
+      "text": "איזה תרגיל שווה ל־{a} × 2 × 5?",
+      "vars": { "a": [2, 9] },
+      "answer": "{a} × 10",
+      "wrong": ["{a} × 7", "{a} + 10"]
+    },
+    {
+      "id": "g2-assoc-mult-08",
+      "level": 2,
+      "text": "בכל קופסה 2 שורות של 5 עפרונות. כמה עפרונות יש ב־{n} קופסאות?",
+      "vars": { "n": [2, 9] },
+      "answer": "10*n",
+      "wrong": ["7*n", "10+n"]
+    },
+    {
+      "id": "g2-assoc-mult-09",
+      "level": 3,
+      "text": "כפל של שלושה מספרים. מה יוצא?",
+      "vars": { "a": [3, 9] },
+      "answer": "10*a",
+      "wrong": ["5*a+2", "10*a+10"],
+      "figure": { "type": "math", "text": "5 × {a} × 2 = ?" }
+    },
+    {
+      "id": "g2-assoc-mult-10",
+      "level": 3,
+      "text": "בכל שקית 2 זוגות גרביים. כמה גרביים יש ב־{n} שקיות?",
+      "vars": { "n": [2, 9] },
+      "where": ["n!=4"],
+      "answer": "4*n",
+      "wrong": ["2*n", "4+n"]
+    },
+    {
+      "id": "g2-assoc-mult-11",
+      "level": 3,
+      "text": "איזה מספר חסר כדי ששני הצדדים יהיו שווים?",
+      "vars": { "a": [2, 9] },
+      "where": ["a!=4", "a!=2"],
+      "answer": "2",
+      "wrong": ["4", "a"],
+      "figure": { "type": "math", "text": "{a} × 2 × 2 = {a} × ? × 2" }
+    },
+    {
+      "id": "g2-assoc-mult-12",
+      "level": 3,
+      "text": "באיזה תרגיל התוצאה {p}?",
+      "vars": { "a": [2, 9] },
+      "let": { "p": "a*10" },
+      "answer": "{a} × 2 × 5",
+      "wrong": ["{a} × 2 + 5", "{a} + 2 × 5"]
+    }
+  ]
+}
