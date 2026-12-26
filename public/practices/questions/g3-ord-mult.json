@@ -1,0 +1,107 @@
+{
+  "topic": "g3-ord-mult",
+  "questions": [
+    {
+      "id": "g3-ord-mult-01", "level": 1,
+      "text": "כפל לפני חיבור. כמה יוצא?",
+      "vars": { "a": [2, 9], "b": [2, 9], "c": [2, 9] },
+      "where": ["b*c!=b+c", "(a+b)*c<200"],
+      "answer": "a+b*c",
+      "wrong": ["(a+b)*c", "a+b+c"],
+      "figure": { "type": "math", "text": "{a} + {b} × {c} = ?" }
+    },
+    {
+      "id": "g3-ord-mult-02", "level": 1,
+      "text": "כפל לפני חיסור. כמה יוצא?",
+      "vars": { "a": [70, 99], "b": [3, 9], "c": [3, 9] },
+      "where": ["a>b*c+5"],
+      "answer": "a-b*c",
+      "wrong": ["a-b-c", "a-b+c"],
+      "figure": { "type": "math", "text": "{a} − {b} × {c} = ?" }
+    },
+    {
+      "id": "g3-ord-mult-03", "level": 1,
+      "text": "מה מחשבים קודם בתרגיל {a} + {b} × {c}?",
+      "vars": { "a": [2, 9], "b": [2, 9], "c": [2, 9] },
+      "where": ["b!=c"],
+      "answer": "{b} × {c}",
+      "wrong": ["{a} + {b}", "{a} + {c}"]
+    },
+    {
+      "id": "g3-ord-mult-04", "level": 1,
+      "text": "הכפל כתוב ראשון. כמה יוצא?",
+      "vars": { "a": [2, 9], "b": [2, 9], "c": [2, 9] },
+      "where": ["a*b!=a+b", "a*b+c<a*b+a*c"],
+      "answer": "a*b+c",
+      "wrong": ["a*b+a*c", "a+b+c"],
+      "figure": { "type": "math", "text": "{a} × {b} + {c} = ?" }
+    },
+    {
+      "id": "g3-ord-mult-05", "level": 2,
+      "text": "חילוק לפני חיבור. כמה יוצא?",
+      "vars": { "a": [11, 40], "b": [3, 9], "c": [2, 9] },
+      "answer": "a+c",
+      "wrong": ["a+c+b", "a+b*c"],
+      "figure": { "type": "math", "text": "{a} + {b*c} : {b} = ?" }
+    },
+    {
+      "id": "g3-ord-mult-06", "level": 2,
+      "text": "חילוק לפני חיסור. כמה יוצא?",
+      "vars": { "a": [20, 60], "b": [3, 9], "c": [2, 9] },
+      "where": ["a>c+b"],
+      "answer": "a-c",
+      "wrong": ["a-c-b", "a-c-1"],
+      "figure": { "type": "math", "text": "{a} − {b*c} : {b} = ?" }
+    },
+    {
+      "id": "g3-ord-mult-07", "level": 2,
+      "text": "שני כפלים ואחר כך חיבור. כמה יוצא?",
+      "vars": { "a": [2, 6], "b": [2, 6], "c": [2, 6], "d": [2, 6] },
+      "where": ["c*d!=c+d", "(a*b+c)*d!=a*b+c*d"],
+      "answer": "a*b+c*d",
+      "wrong": ["(a*b+c)*d", "a*b+c+d"],
+      "figure": { "type": "math", "text": "{a} × {b} + {c} × {d} = ?" }
+    },
+    {
+      "id": "g3-ord-mult-08", "level": 2,
+      "text": "גלית פתרה {a} + {b} × {c} וקיבלה {(a+b)*c}. מה התוצאה הנכונה?",
+      "vars": { "a": [2, 9], "b": [2, 9], "c": [2, 9] },
+      "where": ["b*c!=b+c", "a*b+c!=a+b*c", "a*b+c!=a+b+c"],
+      "answer": "a+b*c",
+      "wrong": ["a+b+c", "a*b+c"]
+    },
+    {
+      "id": "g3-ord-mult-09", "level": 3,
+      "text": "איזה מספר חסר? זכרו שהכפל קודם.",
+      "vars": { "a": [2, 9], "b": [2, 9], "c": [2, 9] },
+      "answer": "c",
+      "wrong": ["c+1", "c+2"],
+      "figure": { "type": "math", "text": "{a} + {b} × ? = {a+b*c}" }
+    },
+    {
+      "id": "g3-ord-mult-10", "level": 3,
+      "text": "איזה תרגיל נותן אותה תוצאה כמו {a} + {b} × {c}?",
+      "vars": { "a": [2, 9], "b": [2, 9], "c": [2, 9] },
+      "where": ["b!=c", "a*b+c!=a+b*c", "a*c+b!=a+b*c"],
+      "answer": "{b} × {c} + {a}",
+      "wrong": ["{a} × {b} + {c}", "{a} × {c} + {b}"]
+    },
+    {
+      "id": "g3-ord-mult-11", "level": 3,
+      "text": "כפל, חילוק, ורק בסוף חיסור. כמה יוצא?",
+      "vars": { "a": [3, 9], "b": [3, 9], "c": [2, 5], "d": [2, 5] },
+      "where": ["a*b>c*d", "c*d!=c+d"],
+      "answer": "a*b-c",
+      "wrong": ["a*b-c*d", "a*b-c-d"],
+      "figure": { "type": "math", "text": "{a} × {b} − {c*d} : {d} = ?" }
+    },
+    {
+      "id": "g3-ord-mult-12", "level": 3,
+      "text": "לאיזה תרגיל התוצאה הגדולה ביותר, לפי סדר הפעולות?",
+      "vars": { "a": [2, 4], "b": [5, 9], "c": [5, 9] },
+      "where": ["a+b*c>a*b+c"],
+      "answer": "{a} + {b} × {c}",
+      "wrong": ["{a} × {b} + {c}", "{a} + {b} + {c}"]
+    }
+  ]
+}
