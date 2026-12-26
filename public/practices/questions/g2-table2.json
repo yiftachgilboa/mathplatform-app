@@ -1,0 +1,126 @@
+{
+  "topic": "g2-table2",
+  "questions": [
+    {
+      "id": "g2-table2-01",
+      "level": 1,
+      "text": "פתרו את תרגיל הכפל ב־2.",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*2" },
+      "answer": "p",
+      "wrong": ["p-2", "p+2"],
+      "figure": { "type": "math", "text": "{n} × 2 = ?" }
+    },
+    {
+      "id": "g2-table2-02",
+      "level": 1,
+      "text": "כמה גרביים יש בשורות של 2?",
+      "vars": { "n": [2, 7] },
+      "let": { "p": "n*2" },
+      "where": ["n!=2"],
+      "answer": "p",
+      "wrong": ["p+2", "p+n"],
+      "then": "total",
+      "figure": { "type": "array", "rows": "n", "cols": 2, "item": "sock" }
+    },
+    {
+      "id": "g2-table2-03",
+      "level": 1,
+      "text": "בכל קבוצה 2 דגים. כמה דגים יש בסך הכול?",
+      "vars": { "n": [2, 6] },
+      "let": { "p": "n*2" },
+      "answer": "p",
+      "wrong": ["p-2", "p-1"],
+      "then": "total",
+      "figure": { "type": "groups", "groups": "n", "each": 2, "item": "fish" }
+    },
+    {
+      "id": "g2-table2-04",
+      "level": 1,
+      "text": "כמה זה 2 פעמים {n}?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*2" },
+      "answer": "p",
+      "wrong": ["p+2", "p+1"],
+      "figure": { "type": "math", "text": "2 × {n} = ?" }
+    },
+    {
+      "id": "g2-table2-05",
+      "level": 2,
+      "text": "איזה מספר חסר בתרגיל הכפל ב־2?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*2" },
+      "answer": "n",
+      "wrong": ["n-1", "n+1"],
+      "figure": { "type": "math", "text": "? × 2 = {p}" }
+    },
+    {
+      "id": "g2-table2-06",
+      "level": 2,
+      "text": "לכל ילד 2 ידיים. כמה ידיים יש ל־{n} ילדים?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*2" },
+      "where": ["p>n+2", "n+2!=p-2"],
+      "answer": "p",
+      "wrong": ["p-2", "n+2"]
+    },
+    {
+      "id": "g2-table2-07",
+      "level": 2,
+      "text": "איזה תרגיל כפל ב־2 שווה ל־{p}?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*2" },
+      "where": ["n*2!=n+2"],
+      "answer": "{n} × 2",
+      "wrong": ["{n+1} × 2", "{n} + 2"]
+    },
+    {
+      "id": "g2-table2-08",
+      "level": 2,
+      "text": "{n} × 2 = {p}. כמה זה {n+1} × 2?",
+      "vars": { "n": [2, 9] },
+      "let": { "p": "n*2" },
+      "where": ["n!=2"],
+      "answer": "p+2",
+      "wrong": ["p+1", "p+n"]
+    },
+    {
+      "id": "g2-table2-09",
+      "level": 3,
+      "text": "בכמה גדול {n} × 2 מ־{m} × 2?",
+      "vars": { "n": [3, 10], "m": [2, 9] },
+      "let": { "d": "n-m" },
+      "where": ["m<n", "d>=2"],
+      "answer": "d*2",
+      "wrong": ["d", "n*2"]
+    },
+    {
+      "id": "g2-table2-10",
+      "level": 3,
+      "text": "בגן {n} ספסלים, על כל ספסל 2 מקומות. {k} מקומות ריקים. כמה ילדים יושבים?",
+      "vars": { "n": [2, 10], "k": [2, 5] },
+      "let": { "p": "n*2" },
+      "where": ["k<p", "p-k!=1"],
+      "answer": "p-k",
+      "wrong": ["p", "p+k"]
+    },
+    {
+      "id": "g2-table2-11",
+      "level": 3,
+      "text": "סופרים {a}, {b}, {c} בקפיצות של 2. מה המספר הבא?",
+      "vars": { "k": [2, 7] },
+      "let": { "a": "k*2", "b": "(k+1)*2", "c": "(k+2)*2" },
+      "answer": "c+2",
+      "wrong": ["c+1", "c-1"]
+    },
+    {
+      "id": "g2-table2-12",
+      "level": 3,
+      "text": "איזה מספר הוא כפולה של 2?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*2" },
+      "answer": "p",
+      "wrong": ["p+1", "p+3"]
+    }
+  ]
+}

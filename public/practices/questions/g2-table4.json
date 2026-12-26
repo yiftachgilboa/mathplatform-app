@@ -1,0 +1,126 @@
+{
+  "topic": "g2-table4",
+  "questions": [
+    {
+      "id": "g2-table4-01",
+      "level": 1,
+      "text": "פתרו את תרגיל הכפל ב־4.",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*4" },
+      "answer": "p",
+      "wrong": ["p-4", "p+4"],
+      "figure": { "type": "math", "text": "{n} × 4 = ?" }
+    },
+    {
+      "id": "g2-table4-02",
+      "level": 1,
+      "text": "כמה עיגולים יש בשורות של 4?",
+      "vars": { "n": [2, 7] },
+      "let": { "p": "n*4" },
+      "where": ["n!=4"],
+      "answer": "p",
+      "wrong": ["p+4", "p+n"],
+      "then": "total",
+      "figure": { "type": "array", "rows": "n", "cols": 4, "item": "circle" }
+    },
+    {
+      "id": "g2-table4-03",
+      "level": 1,
+      "text": "בכל קבוצה 4 תפוחים. כמה תפוחים יש בסך הכול?",
+      "vars": { "n": [2, 6] },
+      "let": { "p": "n*4" },
+      "answer": "p",
+      "wrong": ["p-4", "p-1"],
+      "then": "total",
+      "figure": { "type": "groups", "groups": "n", "each": 4, "item": "apple" }
+    },
+    {
+      "id": "g2-table4-04",
+      "level": 1,
+      "text": "כמה זה 4 פעמים {n}?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*4" },
+      "answer": "p",
+      "wrong": ["p+4", "p+1"],
+      "figure": { "type": "math", "text": "4 × {n} = ?" }
+    },
+    {
+      "id": "g2-table4-05",
+      "level": 2,
+      "text": "איזה מספר חסר בתרגיל הכפל ב־4?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*4" },
+      "answer": "n",
+      "wrong": ["n-1", "n+1"],
+      "figure": { "type": "math", "text": "? × 4 = {p}" }
+    },
+    {
+      "id": "g2-table4-06",
+      "level": 2,
+      "text": "לכל מכונית 4 גלגלים. כמה גלגלים יש ל־{n} מכוניות?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*4" },
+      "where": ["p>n+4", "n+4!=p-4"],
+      "answer": "p",
+      "wrong": ["p-4", "n+4"]
+    },
+    {
+      "id": "g2-table4-07",
+      "level": 2,
+      "text": "איזה תרגיל כפל ב־4 שווה ל־{p}?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*4" },
+      "where": ["n*4!=n+4"],
+      "answer": "{n} × 4",
+      "wrong": ["{n+1} × 4", "{n} + 4"]
+    },
+    {
+      "id": "g2-table4-08",
+      "level": 2,
+      "text": "{n} × 4 = {p}. כמה זה {n+1} × 4?",
+      "vars": { "n": [2, 9] },
+      "let": { "p": "n*4" },
+      "where": ["n!=4"],
+      "answer": "p+4",
+      "wrong": ["p+1", "p+n"]
+    },
+    {
+      "id": "g2-table4-09",
+      "level": 3,
+      "text": "בכמה גדול {n} × 4 מ־{m} × 4?",
+      "vars": { "n": [3, 10], "m": [2, 9] },
+      "let": { "d": "n-m" },
+      "where": ["m<n", "d>=2"],
+      "answer": "d*4",
+      "wrong": ["d", "n*4"]
+    },
+    {
+      "id": "g2-table4-10",
+      "level": 3,
+      "text": "בכיתה {n} שולחנות, ליד כל שולחן 4 כיסאות. {k} כיסאות ריקים. כמה ילדים יושבים?",
+      "vars": { "n": [2, 10], "k": [2, 5] },
+      "let": { "p": "n*4" },
+      "where": ["k<p"],
+      "answer": "p-k",
+      "wrong": ["p", "p+k"]
+    },
+    {
+      "id": "g2-table4-11",
+      "level": 3,
+      "text": "סופרים {a}, {b}, {c} בקפיצות של 4. מה המספר הבא?",
+      "vars": { "k": [2, 7] },
+      "let": { "a": "k*4", "b": "(k+1)*4", "c": "(k+2)*4" },
+      "answer": "c+4",
+      "wrong": ["c+1", "c-1"]
+    },
+    {
+      "id": "g2-table4-12",
+      "level": 3,
+      "text": "איזה מספר הוא כפולה של 4?",
+      "vars": { "n": [2, 10] },
+      "let": { "p": "n*4" },
+      "answer": "p",
+      "wrong": ["p+1", "p+3"]
+    }
+  ]
+}

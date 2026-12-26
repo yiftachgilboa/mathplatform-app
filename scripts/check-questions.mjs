@@ -434,6 +434,10 @@ if (process.argv.includes('--self-test')) {
     ['שורות במקום טורים', 'g2-mult-array', 4, q => { q.answer = 'r'; q.wrong = ['c', 'r*c'] }, /לפי מה שרואים/],
     ['קפיצות שלא מתחילות ב־0', 'g2-mult-line', 12, q => { q.figure.jumps[0] = 't'; q.figure.to = '(n+2)*t'; q.then = 'land-jump' }, /שמתחילות ב־0/],
     ['כפל בסיפור לא כפלי', 'g2-mult-spot', 5, q => { q.answer = 'בשקית אחת חמש ובשנייה שלוש'; q.choices = ['בכל שקית חמש סוכריות', 'בשקית אחת חמש ובשנייה שלוש', 'חמש סוכריות ואכלו שתיים'] }, /מתאימות/],
+    ['כפל שלא ב־2 בתחנת ה־2', 'g2-table2', 1, q => { q.figure.text = '{n} × 3 = ?'; q.let.p = 'n*3'; q.wrong = ['p-3', 'p+3'] }, /לא בלוח של 2/],
+    ['מערך שאינו של 10', 'g2-table10', 2, q => { q.figure.cols = 4; q.let.p = 'n*4'; q.wrong = ['p+4', 'p+n'] }, /לא כפל ב־10/],
+    ['המספר הבא בלי קפיצה שלמה', 'g2-table5', 11, q => { q.answer = 'c+1'; q.wrong = ['c+5', 'c-1'] }, /לפי מה שרואים/],
+    ['כפולה שאינה של 4', 'g2-table4', 12, q => { q.answer = 'p+2'; q.wrong = ['p+1', 'p+3'] }, /לא אחת|רק אחת|אף אחת|נכונות/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

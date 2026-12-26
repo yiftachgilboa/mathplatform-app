@@ -845,3 +845,25 @@ SKILLS['g2-mult-spot'] = (b, q, v, bad) => {
   if (/תרגיל/.test(t)) return exprIs(b, G.g, G.e, bad)
   expect(b, times(G.g, G.e, bad), bad)
 }
+
+/* ---- עובדות הכפל: כל שאלה בתחנה היא כפל ב־T ---- */
+const tableRule = T => (b, q, v, bad) => {
+  const t = b.text, f = b.figure, n = numbers(t), isT = (x, y) => need(x === T || y === T, bad, `זה לא כפל ב־${T}: ${x} × ${y}`)
+  if (f?.type === 'math') {
+    const rows = mathRows(b), re = new RegExp(`(^| )${T} ×|× ${T}( |$)`)
+    need(rows.every(r => re.test(r)), bad, `התרגיל לא בלוח של ${T}: ${rows.join(' | ')}`)
+    return only(b, c => typeof c === 'number' && rows.every(r => truth(r.replaceAll('?', c))), bad)
+  }
+  if (f?.type === 'array') { isT(f.rows, f.cols); return expect(b, f.rows * f.cols, bad) }
+  if (f?.type === 'groups') { const G = groupsOf(f); need(G.same, bad, 'הקבוצות לא שוות'); isT(G.g, G.e); return expect(b, G.total, bad) }
+  if (f) return bad('השרטוט לא של התחנה')
+  if (/איזה תרגיל/.test(t)) return only(b, c => side(c) === n.at(-1) && new RegExp(`× ${T}$`).test(c), bad)
+  if (/כפולה של/.test(t)) return only(b, c => typeof c === 'number' && c % T === 0, bad)
+  if (/בקפיצות של/.test(t)) { const [a, bb, c, s] = n; need(s === T && bb - a === T && c - bb === T, bad, 'הקפיצות לא שוות'); return expect(b, c + T, bad) }
+  if (/^\d+ × \d+ = \d+\. כמה זה/.test(t)) { const [x, y, p, x2, y2] = n; isT(x, y); need(x * y === p, bad, 'התרגיל הכתוב לא נכון'); return expect(b, times(x2, y2, bad), bad) }
+  if (/בכמה גדול/.test(t)) { const [x, y, z, w] = n; isT(x, y); isT(z, w); return expect(b, x * y - z * w, bad) }
+  if (/ריקים|נשברו/.test(t)) { const [x, y, k] = n; isT(x, y); return expect(b, x * y - k, bad) }
+  if (/בכל |לכל /.test(t) && n.length === 2) { isT(n[0], n[1]); return expect(b, n[0] * n[1], bad) }
+  bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
+}
+for (const T of TABLES) SKILLS[`g2-table${T}`] = tableRule(T)
