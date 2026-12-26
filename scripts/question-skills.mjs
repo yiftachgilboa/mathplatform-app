@@ -477,3 +477,67 @@ SKILLS['g2-count-up'] = byText([
   [/^בחניון/, (b, [s, , e], bad) => { crosses(s, e, bad); let k = 0; for (let n = s; n < e; n++) k++; expect(b, k, bad) }],
   [/^דור/, (b, n, bad) => { crosses(n[0], n[2], bad); expect(b, n.find((x, i) => i && x !== n[i - 1] + 1), bad) }],
 ])
+
+/* ---- חיבור וחיסור בתחום ה-20 ---- */
+/* התרגיל כפי שהילד רואה אותו: מספר התחלה ואחריו שינויים, + או −. מתרגיל, מקבוצות, מבדידים, מקפיצות על ישר, או מהטקסט */
+const signed = (text) => {
+  const n = numbers(text), ops = text.match(/[+−]/g) ?? []
+  return [n[0], ...n.slice(1).map((x, i) => ops[i] === '−' ? -x : x)]
+}
+const counted = p => p.type === 'blocks' ? value(p) : p.count
+const seen20 = (b, table, bad) => {
+  const hit = table.find(([re]) => re.test(b.text)), f = b.figure
+  if (hit) return hit[1](b, numbers(b.text))
+  if (f?.type === 'math' && f.text.includes('?')) return signed(f.text.split('=')[0])
+  if (f?.type === 'row') return f.of.map(counted)
+  if (f?.type === 'groups') return f.counts
+  if (f?.type === 'line' && f.jumps) return [f.jumps[0], f.jumps[1] * f.jumps[2]]
+  bad(`הכלל לא יודע לפתור את השאלה: ${b.text}`)
+}
+/* add: חיבור או חיסור. carry: עם שבירת עשר (לפחות צעד אחד) או בלי (אף צעד) */
+const within20 = (add, carry, table = []) => (b, q, v, bad) => {
+  const got = seen20(b, table, bad)
+  if (!got) return
+  const [steps, right] = Array.isArray(got) ? [got, null] : [got.steps, got.answer]
+  let s = steps[0], breaks = 0
+  for (const x of steps.slice(1)) {
+    if ((x > 0) !== add) return bad(`בתחנה הזו ${add ? 'מחברים' : 'מחסרים'}: ${steps.join(', ')}`)
+    const t = s + x
+    if (t < 0 || t > 20) return bad(`מחוץ לתחום ה-20: ${s} ו־${x}`)
+    if (add ? s % 10 + x % 10 >= 10 : s % 10 < -x % 10) breaks++
+    s = t
+  }
+  if (carry && !breaks) bad(`אין שבירת עשר: ${steps.join(', ')}`)
+  if (!carry && breaks) bad(`יש שבירת עשר בתחנה בלי שבירה: ${steps.join(', ')}`)
+  if (!carry && (add ? s : steps[0]) <= 10) bad(`המספרים לא עוברים את 10: ${steps.join(', ')}`)
+  expect(b, right ?? s, bad)
+}
+/* מספרים מהטקסט: [מקום של המספר, סימן] */
+const pick = (...at) => (_b, n) => at.map(([i, sign]) => sign * n[i])
+const ADD = 1, SUB = -1
+SKILLS['g2-add20'] = within20(true, false, [
+  [/^לנועה|^באוטובוס/, pick([0, ADD], [1, ADD])],
+  [/בן \d+/, pick([0, ADD], [1, ADD])],
+  [/^בחנות/, pick([0, ADD], [1, ADD], [2, ADD])],
+])
+SKILLS['g2-add20-break'] = within20(true, true, [
+  [/^בעציץ|^דנה/, pick([0, ADD], [1, ADD])],
+  [/דרך 10/, (_b, [a, x]) => ({ steps: [a, x], answer: a + x - 10 })],
+  [/מחקים/, pick([0, ADD], [1, ADD])],
+  [/^לנועם/, pick([0, ADD], [1, ADD], [2, ADD])],
+  [/אחותו אספה/, pick([0, ADD], [1, ADD])],
+])
+SKILLS['g2-sub20'] = within20(false, false, [
+  [/ייעלמו|נשברו/, (b, n) => [b.figure.count, -n[1]]],
+  [/^לאורי/, pick([0, ADD], [1, SUB])],
+  [/מכנסיים/, pick([0, ADD], [2, SUB])],
+  [/^בקופסה/, pick([0, ADD], [1, SUB], [2, SUB])],
+  [/מבוגרים/, pick([0, ADD], [2, SUB])],
+])
+SKILLS['g2-sub20-break'] = within20(false, true, [
+  [/אוכלים/, (b, n) => [b.figure.count, -n[1]]],
+  [/^בחניה|^בגן|^לשירה/, pick([0, ADD], [1, SUB])],
+  [/מדבקות של חיות/, pick([0, ADD], [2, SUB])],
+  [/^בקופסה/, pick([0, ADD], [1, SUB], [2, SUB])],
+  [/ולאחותו/, pick([0, ADD], [2, SUB])],
+])
