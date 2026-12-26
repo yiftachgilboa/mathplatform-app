@@ -788,3 +788,108 @@ spoil('g3-tri-angles', 'משולש חד במקום קהה', 1, q => { q.figure =
 spoil('g3-tri-sides', 'הצלעות לא שוות', 1, q => { q.figure.sides = ['a', 'a', 'a+2']; q.then = 'equal==2' })
 spoil('g3-tri-double', 'רק לפי הזוויות', 1, q => { q.figure.kind = 'tri-right'; q.then = 'right==1' })
 spoil('g3-tri-per', 'שכחו שוק אחת', 3, q => { q.answer = 'a+b'; q.wrong[0] = '2*a+b'; delete q.then }, /לפי מה שרואים|לפי השרטוט/)
+
+/* 13. משוואות, אי־שוויונות ואומדן. משוואה עם ? נפתרת בהצבה של כל תשובה */
+const signs = f => mathLines(f).join(' ')
+const eqSkill = (b, op) => (_n, need) => need(b.figure?.type !== 'math' || op(signs(b.figure)), 'לא סוג המשוואה של התחנה')
+const equation = (id, op, table) => rule(id, table, (b, n, need) => eqSkill(b, op)(n, need))
+const missing = f => { const t = mathLines(f)[0]; for (let x = 0; x <= 10000; x++) if (value(t.replaceAll('?', x)) === true) return x; return NaN }
+equation('g3-eq-add', s => /\+/.test(s) && !/−|[<>]/.test(s), [
+  [/מוסיפים ל־\d+ כדי|במסיבה/, n => n[1] - n[0]], [/מספר סודי/, n => n[1] - n[0]], [/והוסיפו לו 100/, (_n, b) => missing(b.figure) + 100],
+  [/חיבר\. מה/, (n, b, need) => { need(fits(b.figure, n[0]) === false, 'צריך טעות'); return c => fits(b.figure, c) }],
+])
+equation('g3-eq-sub', s => /−/.test(s) && !/\+|[<>]/.test(s), [
+  [/מאיזה מספר מחסרים|מסמרים/, add2], [/והחסירו ממנו 100/, (_n, b) => missing(b.figure) - 100],
+])
+equation('g3-eq-both', s => /[+−].*=.*[+−]/.test(s), [
+  [/אותה תוצאה כמו/, n => c => value(c) === n[0] + n[1]], [/מאזניים/, n => n[0] + n[1] - n[2]],
+])
+/* זוג: שמים את המספר הראשון ב-? הראשון ואת השני בשני */
+const putPair = (text, c) => { const [x, y] = numbers(c); return value(text.replace('?', x).replace('?', y)) === true }
+const pairText = b => b.figure ? mathLines(b.figure) : []
+rule('g3-eq-many', [
+  [/איזה לא\?/, (_n, b) => c => !putPair(pairText(b)[0], c)],
+  [/מאות שלמות/, (_n, b) => c => numbers(c).every(x => x % 100 === 0) && putPair(pairText(b)[0], c)],
+  [/גדול ב־100/, n => c => { const [x, y] = up(numbers(c)); return x + y === n[1] && y - x === n[0] }],
+  [/פעמיים אותו מספר/, (_n, b) => numbers(pairText(b)[0])[0] / 2], [/בקבוקים/, n => c => sum(numbers(c)) === n[0]],
+  [/הוסיפו 10/, n => { return n[0] - (n[1] + n[3]) }], [/כמה חיסרנו/, take2],
+  [/./, (_n, b, need) => { const l = pairText(b); need(l.length > 0, 'אין משוואה עם שני מקומות'); return c => l.every(t => putPair(t, c)) }],
+])
+equation('g3-ineq', s => /[<>]/.test(s) || /\d \? \d/.test(s), [
+  [/המאה השלמה הגדולה/, (_n, b) => c => c % 100 === 0 && fits(b.figure, c) && !fits(b.figure, +c + 100)],
+  [/לא מתאים/, (_n, b) => c => !fits(b.figure, c)], [/לאורי/, n => c => n[0] - c > n[1]],
+  [/איזה סימן/, (_n, b) => c => value(b.figure.text.replace(' ? ', ` ${c} `)) === true],
+])
+const r100 = n => round(n, 100), r1000 = n => round(n, 1000)
+const apart = (b, need) => { const l = b.choices.filter(c => typeof c === 'number'); need(l.length < 3 || l.every((x, i) => l.every((y, j) => i === j || Math.abs(x - y) >= 100)), 'השגויות קרובות מדי לאומדן') }
+rule('g3-est-add', [
+  [/ההפרש/, n => r100(n[0]) - r100(n[1])], [/תרגיל קל/, n => `${r100(n[0])} + ${r100(n[1])}`],
+  [/עוגלו למעלה/, (n, _b, need) => { need(r100(n[0]) > n[0] && r100(n[1]) > n[1], 'לא עוגלו למעלה'); return `קטן מ־${r100(n[0]) + r100(n[1])}` }],
+  [/נותן בערך/, n => c => Math.abs(value(c) - n[0]) < 50], [/מה מספר הסימן/, () => 'בערך שווה'],
+  [/תושבים/, n => r1000(n[0]) - r100(n[1])], [/בערך בכמה/, n => r100(n[0]) - r100(n[1])],
+  [/האם הכסף/, n => { const s = r100(n[1]) + r100(n[2]); return `${s < n[0] ? 'כן' : 'לא'}, בערך ${s}` }],
+  [/./, n => sum(n.map(x => x > 900 && n.length < 3 ? r1000(x) : r100(x)))],
+], (b, _n, need) => apart(b, need))
+const judge = (got, est, words) => Math.abs(got - est) < 100 ? words[0] : got < est ? words[1] : words[2]
+rule('g3-est-error', [
+  [/לא יכולה להיות/, n => c => Math.abs(c - sum(n)) > 100], [/בטוח טעה/, n => c => Math.abs(numbers(c)[0] - sum(n)) > 100],
+  [/האם זה הגיוני/, n => judge(n[2], r100(n[0]) + r100(n[1]), ['כן, זה קרוב', 'לא, קטן מדי', 'לא, גדול מדי'])],
+  [/הקופאי/, n => judge(n[2], n[0] + n[1], ['זה הגיוני', 'זה מעט מדי', 'זה הרבה מדי'])],
+  [/לאיזו מאה/, n => r100(n[0]) + r100(n[1])], [/למה זה לא ייתכן/, (n, _b, need) => { const s = r100(n[0]) + r100(n[1]); need(n[0] < r100(n[0]) && n[1] < r100(n[1]) && n[2] > s, 'ההסבר לא מתאים'); return `היא גדולה מ־${s}` }],
+  [/בטוח לא נותן/, n => c => Math.abs(value(c) - n[0]) > 100], [/ − |ולקחו/, take2],
+  [/ספרת היחידות/, n => c => c % 10 === n[2] && Math.abs(c - n[0] - n[1]) < 100], [/מה קרה/, (n, _b, need) => { need(n[0] + n[2] === n[3], 'לא שכחו את האמצעי'); return 'שכחו מספר אחד' }],
+  [/./, n => c => Math.abs(c - n[0] - n[1]) < 100],
+])
+spoil('g3-eq-add', 'חיסור בתחנת החיבור', 1, q => { q.figure.text = '{a+x} − ? = {a}' }, /לא סוג המשוואה/)
+spoil('g3-eq-sub', 'חיסרו במקום לחבר', 3, q => { q.answer = 'x'; q.wrong[0] = 'a+x' })
+spoil('g3-eq-both', 'התוצאה של צד אחד', 8, q => { q.answer = '{a+b} + {c+10}' })
+spoil('g3-eq-many', 'שני זוגות מתאימים', 1, q => { q.wrong[0] = '{1000*k+100} ו־{1000*(a-k)+100*b-100}' })
+spoil('g3-ineq', 'הסימן ההפוך', 3, q => { q.choices = ['>', '<', '='] })
+spoil('g3-est-add', 'שגויה קרובה מדי', 1, q => { q.wrong[0] = 's-20' }, /קרובות מדי/)
+spoil('g3-est-error', 'גם השגויה הגיונית', 1, q => { q.wrong[0] = 'x+y-30' })
+
+/* 14. תכונות של חיבור וחיסור. שני תרגילים: העליון חייב להיות נכון */
+const topTrue = (b, need) => { const l = b.figure?.lines; if (l) need(l.filter(x => !x.includes('?')).every(x => value(x) === true), 'התרגיל הפתור שגוי') }
+rule('g3-inverse-add', [
+  [/^איזה חיסור/, ([s, x, y]) => c => /−/.test(c) && [x, y].includes(value(c)) && numbers(c)[0] === s],
+  [/^איזה חיבור/, ([s, y, x]) => c => /\+/.test(c) && value(c) === s && numbers(c).includes(x) && numbers(c).includes(y)],
+  [/גיא/, ([s, y, w, , , t], _b, need) => { need(w + y === t, 'הבדיקה לא נכונה'); return t === s ? 'הוא צדק' : 'הוא טעה' }],
+  [/ואז מחסרים/, ([x, y, z]) => x + y - z], [/ואז מוסיפים/, ([x, y, z]) => x - y + z],
+  [/לא מתאים/, l => c => !l.includes(value(c))], [/מחזירה/, n => `לחסר ${n[0]}`],
+  [/^לפי .*−.*כמה/, ([s, x, d, t, y], _b, need) => { need(s - x === d && t === s && y === d, 'התרגיל לא מתאים'); return x }],
+  [/^לפי .*כמה/, ([x, y, s, t, z], _b, need) => { need(x + y === s && z === y, 'התרגיל לא מתאים'); return x + t - s }],
+], (b, _n, need) => topTrue(b, need))
+rule('g3-zero-addsub', [
+  [/התוצאה של איזה תרגיל/, () => c => value(c) === 0], [/לא משנה/, n => c => value(c) === n[0]], [/במכל/, n => n[0] + n[1] - n[2]],
+], (b, _n, need) => need(/(?<!\d)0(?!\d)/.test(b.text + signs(b.figure ?? { text: '' })) || /עצמו|שווים|אותו מספר|לא משנה|לא השתנה/.test(b.text), 'אין 0 בשאלה'))
+rule('g3-laws-add', [
+  [/אילו שני מספרים/, () => c => sum(numbers(c)) === 100], [/אותה תוצאה/, n => c => value(c) === sum(n)], [/בסל/, all], [/בסדר אחר\. מה קרה/, () => 'היא לא השתנתה'],
+])
+rule('g3-change-sum', [
+  [/אחד גדל ב־\d+ והשני קטן/, n => n[0] + n[1] - n[2]], [/מספר אחד גדל ב־/, n => n[0] + n[1] - n[2]],
+  [/מה אולי קרה/, n => `אחד מהם גדל ב־${n[1] - n[0]}`], [/בכמה גדל המספר השני/, n => n[0] + n[1]],
+  [/שלושה מספרים/, n => n[0] + 3 * n[1]], [/כל אחד מהם|בכל אחד/, n => n[0] + 2 * n[1]], [/מגדילים אחד/, add2], [/מקטינים אחד/, take2],
+], (b, _n, need) => topTrue(b, need))
+rule('g3-change-diff', [
+  [/מה אולי קרה/, n => `מחסרים ${n[0]} יותר`], [/ממספר שגדול|לבר/, add2], [/ומחסרים 5 יותר/, n => n[0] + n[1] - n[2]], [/מחסרים \d+ יותר/, take2],
+  [/סבתא/, n => n[0]], [/שני המספרים בתרגיל/, n => n[1]],
+], (b, _n, need) => topTrue(b, need))
+rule('g3-same-sum', [
+  [/וקל יותר/, n => c => value(c) === n[0] + n[1] && numbers(c).some(x => x % 100 === 0)], [/מה קורה לסכום/, () => 'הוא לא משתנה'],
+  [/בשניהם ביחד/, n => n[0] + n[1]], [/כמה יהיו בשני\?/, n => n[1] + n[2]], [/^לאילו שני מספרים/, n => c => sum(numbers(c)) === n[0] + n[1]],
+  [/תוצאה אחרת/, n => c => value(c) !== n[0] + n[1]], [/כדי שיהיו שווים/, n => (n[1] - n[0]) / 2],
+], (b, _n, need) => topTrue(b, need))
+const oddEven = n => n % 2 ? 'אי־זוגי' : 'זוגי'
+rule('g3-parity-sum', [
+  [/שני מספרים (אי־)?זוגיים|מחברים מספר לעצמו/, () => 'תמיד זוגי'], [/מספר זוגי ומספר אי־זוגי|שלושה מספרים אי־זוגיים/, () => 'תמיד אי־זוגי'],
+  [/^בלי לחשב/, n => oddEven(sum(n))], [/^לאיזה תרגיל יש סכום/, (_n, b) => c => oddEven(value(c)) === b.text.match(/סכום (\S+)\?/)[1]],
+  [/יכול להיות השני/, n => c => (n[0] + +c) % 2 === 1], [/בטוח שגויה/, n => c => (c - n[0] - n[1]) % 2 !== 0],
+  [/בזוגות/, n => sum(n) % 2 ? 'לא, אחד יישאר' : 'כן, כולם'], [/מוסיפים 1/, () => 'אי־זוגי'],
+])
+spoil('g3-inverse-add', 'התרגיל העליון שגוי', 1, q => { q.figure.lines[0] = '{a} + {b} = {s+10}' }, /שגוי/)
+spoil('g3-zero-addsub', 'אין 0', 11, q => { q.text = 'איזה מספר משלים?'; q.figure.text = '{a} + 1 = {b} + ?'; q.answer = 'a-b+1' }, /אין 0/)
+spoil('g3-laws-add', 'הזוג לא נותן מאה', 2, q => { q.answer = '{100-c} ו־{c+5}' })
+spoil('g3-change-sum', 'שינוי אחד במקום שניים', 5, q => { q.answer = 's+k'; q.wrong[0] = 's+2*k' })
+spoil('g3-change-diff', 'כיוון הפוך', 5, q => { q.answer = 'd+k'; q.wrong[0] = 'd-k' })
+spoil('g3-same-sum', 'הסכום השתנה', 7, q => { q.answer = '{a+10} ו־{100*h+10}'; q.wrong[0] = '{a-10} ו־{100*h+10}' })
+spoil('g3-parity-sum', 'זוגי במקום אי־זוגי', 5, q => { q.answer = '{2*a+2} + {2*b}' })
