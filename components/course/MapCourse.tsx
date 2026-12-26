@@ -731,12 +731,14 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
   const actLesson = act ? course.lessons.find(l => l.id === act.lessonId) ?? lesson : null
   const worldLesson = worldDone ? course.lessons.find(l => l.id === worldDone) : null
 
+  const topicsHref = test ? '/worlds-test' : `/worlds-test?child=${childId}`
   const worlds = useWayBack(childId, test)   // מי שהגיע מהעולמות חוזר אליהם
   return (
     <div className={lpui ? 'ui-lp' : undefined} style={{ display: 'contents' }}>
       <CourseHeader hello={fill(ui.welcome, { name: childName })} avatar={avatar} avatarLabel={ui.yourAvatar} logoutLabel={ui.logout}
         platformHref={worlds ?? `/child/${childId}`} platformLabel={ui.toPlatform}
-        parentHref={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`} parentLabel={ui.parent.link} parentButton warmLabel={wui.button} onWarm={openWarm} strip={heroProps && <div data-hide={hide} style={{ display: 'contents' }}><HeroStrip {...heroProps} noHero bubble={null} /></div>} />
+        parentHref={test ? '/course/report-test' : `/course/${course.courseId}/parent?child=${childId}`} parentLabel={ui.parent.link} parentButton
+        topicsHref={topicsHref} topicsLabel={ui.topics} warmLabel={wui.button} onWarm={openWarm} strip={heroProps && <div data-hide={hide} style={{ display: 'contents' }}><HeroStrip {...heroProps} noHero bubble={null} /></div>} />
       <div className="c-wrap m-wrap" data-hide={hide}>
         <div className="c-side">
           {heroProps && <HeroCard {...heroProps} />}
@@ -841,6 +843,7 @@ export default function MapCourse({ course, childId, childName, avatar, initialS
               <p className="m-world pop">{fill(mui.worldDone, { key: worldLesson.key })}</p>
             )}
           </section>
+          {!act && !storyShown && <a href={topicsHref} className="press c-light c-parentbtn m-topics">{ui.topics}</a>}
           {test && (
             <div className="m-tools">
               <span>עמוד בדיקה — המפה נשמרת במכשיר בלבד</span>

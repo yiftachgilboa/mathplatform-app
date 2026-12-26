@@ -283,6 +283,7 @@
     "noAccessLink": "לעמוד הקורס",
     "noAccessUrl": "https://kidodo.vercel.app",
     "allEnrolled": "כל הקורסים כבר משויכים",
+    "topics": "כל הנושאים",
     "parent": {
       "title": "דוח הורה",
       "link": "מסך הורה",

@@ -474,6 +474,10 @@
 /* טלפון: בכותרת אין מקום — ״חזרה קצרה״ בכרטיס השיעור, כדי שהמטבעות והחנות ייראו */
 @media (max-width:699px){.c-header[data-strip] .c-warmbtn{display:none}}
 .c-parentbtn{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--ink)!important;text-decoration:none;white-space:nowrap;flex:none}
+/* ״כל הנושאים״: במחשב בכותרת, בטלפון מתחת למפה */
+.m-topics{align-self:center}
+@media (max-width:699px){.c-header[data-strip] .c-topicsbtn{display:none}}
+@media (min-width:700px){.m-topics{display:none}}
 /* מקום גם לארנק של 4–5 ספרות ב-360 */
 @media (max-width:699px){.c-header[data-strip]{gap:6px;padding:0 12px}.c-header[data-strip] .c-herostrip{gap:6px}.c-header[data-strip] .c-parentbtn{padding:0 9px}}
 /* טלפון: כרטיס השיעור המצומצם מעל המפה */
