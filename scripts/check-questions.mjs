@@ -466,6 +466,12 @@ if (process.argv.includes('--self-test')) {
     ['סדר הפוך', 'g2-len-order', 3, q => { q.answer = 'א, ג, ב'; q.choices = ['ב, ג, א', 'א, ג, ב', 'ג, ב, א']; q.then = 'len1>len3 && len3>len2' }, /לפי מה שרואים/],
     ['קו שבור בלי קטע אחד', 'g2-broken-measure', 1, q => { q.answer = 'a+c'; q.wrong = ['a+b+c', 'a+b']; q.then = 'total-b' }, /לפי מה שרואים/],
     ['קטע חסר שלא משלים לאורך', 'g2-broken-total', 4, q => { q.let.t = 'a+b+c+1' }, /לפי מה שרואים/],
+    ['ריבוע כמשולש', 'g2-triangle', 1, q => { q.answer = { type: 'shape', kind: 'square' }; q.wrong = [{ type: 'shape', kind: 'tri-iso' }, { type: 'shape', kind: 'curvy' }]; q.then = 'sides==4' }, /מתאימות|לא מתאים/],
+    ['שווה־צלעות עם שתי צלעות שוות', 'g2-tri-equal', 1, q => { q.figure.sides = ['a', 'a', 'a+1'] }, /לפי מה שרואים|מתאים/],
+    ['שווה־שוקיים בלי צלעות שוות', 'g2-tri-iso', 1, q => { q.figure.sides = ['a', 'a+1', 'b'] ; q.where = [...q.where, 'b!=a+1', 'b<2*a'] }, /לפי מה שרואים|מתאים/],
+    ['אורכים שלא סוגרים משולש', 'g2-tri-scalene', 4, q => { q.where = ['a<b', 'b<c']; q.vars = { a: [2, 3], b: [4, 5], c: [9, 10] } }, /לא סוגרים|אין מצולע/],
+    ['שונה־צלעות שנקרא שווה־שוקיים', 'g2-tri-sort', 3, q => { q.pick = '2'; q.then = 'equal==0' }, /לפי מה שרואים/],
+    ['קו קיפול שאינו סימטרייה', 'g2-tri-sym', 1, q => { q.figure.fold = [1, 2.5] }, /לפי מה שרואים|מתאים/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

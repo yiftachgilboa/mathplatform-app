@@ -1184,3 +1184,76 @@ SKILLS['g2-broken-total'] = brokenRule([
   [/עוד קטע של/, (b, s, [e], bad) => expect(b, sum(s) + e, bad)],
   [/וחזרה לאורך הקטע האחרון/, (b, s, _n, bad) => expect(b, sum(s) + s.at(-1), bad)],
 ])
+
+/* ---- משולשים: כמה צלעות שוות (לפי האורכים, או לפי סוג הצורה), וקווי סימטרייה ---- */
+const EQUAL = { 'tri-equal': 3, 'tri-iso': 2, 'tri-right-iso': 2, 'tri-scalene': 0, 'tri-right': 0 }
+const eqOf = f => { if (f.type === 'poly') { const [x, y, z] = f.sides; return x === y && y === z ? 3 : x === y || y === z || x === z ? 2 : 0 } return EQUAL[f.kind] ?? -1 }
+const TRI = { 3: 'שווה־צלעות', 2: 'שווה־שוקיים', 0: 'שונה־צלעות' }, NAMES_N = { 3: 'שלוש', 4: 'ארבע' }
+const FOLDS = { 'tri-equal': 3, 'tri-iso': 1, 'tri-right-iso': 1 }
+const MIRRORS = { 'tri-equal': ['1,2.5', '2,3.5', '1.5,3'], 'tri-iso': ['2,3.5'], 'tri-right-iso': ['2,3.5'] }
+const mirrorOf = f => (MIRRORS[f.kind] ?? []).includes(up(f.fold).join())
+const typeIn = t => { for (const e of [3, 2, 0]) if (t.includes(TRI[e])) return e; return null }
+const triRule = (b, q, v, bad) => {
+  const f = b.figure, t = b.text, n = numbers(t)
+  if (b.choices.every(isFig)) {
+    if (/^איזו צורה היא משולש\?|כשהוא מסובב/.test(t)) return only(b, c => sidesOf(c) === 3, bad)
+    if (/לא משולש/.test(t)) return only(b, c => sidesOf(c) !== 3, bad)
+    if (/שלושה קודקודים|הכי מעט צלעות/.test(t)) return only(b, c => sidesOf(c) === 3 && b.choices.every(o => !sidesOf(o) || sidesOf(o) >= 3), bad)
+    if (/לא שווה־שוקיים/.test(t)) return only(b, c => eqOf(c) === 0, bad)
+    const e = /ולא שווה־צלעות/.test(t) ? 2 : typeIn(t)
+    if (/הקצרה בו/.test(t)) return only(b, c => eqOf(c) === e && Math.min(...c.sides) === n[0], bad)
+    return only(b, c => eqOf(c) === e, bad)
+  }
+  if (f?.type === 'row') {
+    if (/כמה משולשים יש/.test(t)) return expect(b, f.of.filter(x => sidesOf(x) === 3).length, bad)
+    if (/בלי הריבוע/.test(t)) return expect(b, sum(f.of.filter(x => sidesOf(x) === 3).map(sidesOf)), bad)
+    if (/קודקודים/.test(t)) return expect(b, sum(f.of.map(sidesOf)), bad)
+    const e = typeIn(t.replace('שווי־צלעות', 'שווה־צלעות'))
+    if (/כמה מהמשולשים|כמה משולשים/.test(t)) return expect(b, f.of.filter(x => eqOf(x) === e).length, bad)
+    if (/צלעות שוות/.test(t)) return expect(b, sum(f.of.map(eqOf)), bad)
+    return expect(b, f.of[0].sides[0] - f.of[1].sides[0], bad)
+  }
+  if (f?.type === 'shape' && b.choices.every(c => typeof c === 'string') && !/סוג|נקרא|שם/.test(t)) return expect(b, b.choices.find(c => !sidesOf(f) ? (f.kind === 'open' ? /לא סגורה/ : /עקומה/).test(c) : new RegExp(`${NAMES_N[sidesOf(f)]} צלעות`).test(c)), bad)
+  if (f?.type === 'shape') return /סוג|נקרא|שם/.test(t) ? expect(b, TRI[eqOf(f)], bad) : expect(b, sidesOf(f), bad)
+  if (f?.type !== 'poly') return bad('צריך משולש')
+  const s = f.sides, e = eqOf(f)
+  need(s.length === 3 && s.every((x, i) => x < sum(s) - x), bad, 'האורכים לא סוגרים משולש')
+  if (/שווה־צלעות הוא גם/.test(t)) return expect(b, 'כן יש בו שתי צלעות שוות', bad)
+  if (/סכום הצלעות גדול מצלע/.test(t)) return expect(b, sum(s) - s[0], bad)
+  if (/הארוכה ביותר/.test(t)) return expect(b, Math.max(...s), bad)
+  if (/הקצרה ביותר/.test(t)) return expect(b, Math.min(...s), bad)
+  if (/האמצעית/.test(t)) return expect(b, middle(s), bad)
+  if (/נכון על הצלעות|איך הצלעות|לומר על אורכי/.test(t)) return expect(b, e === 3 ? 'כל הצלעות שוות' : e === 2 ? 'רק שתי צלעות שוות' : 'אין צלעות שוות', bad)
+  if (b.choices.length && b.choices.every(c => Object.values(TRI).includes(c))) return expect(b, TRI[e], bad)
+  if (/כמה צלעות שוות יש במשולש שונה/.test(t)) return expect(b, e === 0 ? 'אף צלע' : '', bad)
+  if (f.hide) {
+    const known = s.filter((_, i) => !f.hide.includes(i + 1)), type = typeIn(t)
+    if (/סכום/.test(t)) { const rest = n[0] - sum(known); if (f.hide.length === 1) return expect(b, rest, bad); need(type === 3, bad, 'לא ברור כמה כל צלע'); return expect(b, rest / f.hide.length, bad) }
+    if (n.length) return expect(b, n[0], bad)
+    return expect(b, s[0], bad)
+  }
+  if (/סכום כל הצלעות/.test(t)) return expect(b, sum(s), bad)
+  if (/שניהם/.test(t)) return expect(b, 2 * sum(s), bad)
+  if (/הארוכה מהקצרה/.test(t)) return expect(b, Math.max(...s) - Math.min(...s), bad)
+  if (/הקצרות יחד/.test(t)) return expect(b, sum(s) - Math.max(...s), bad)
+  if (/השוק ארוכה מהבסיס/.test(t)) return expect(b, s[0] - s[2], bad)
+  if (/באורכים שונים/.test(t)) return expect(b, e === 0 ? 3 : e === 2 ? 2 : 1, bad)
+  if (/שוות|באותו אורך/.test(t)) return expect(b, e, bad)
+  bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
+}
+for (const s of ['g2-triangle', 'g2-tri-equal', 'g2-tri-iso', 'g2-tri-scalene', 'g2-tri-sort']) SKILLS[s] = triRule
+SKILLS['g2-tri-sym'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text
+  if (b.choices.every(isFig)) {
+    if (/לא מחלק/.test(t)) return only(b, c => c.fold && !mirrorOf(c), bad)
+    if (/הקו המקווקו/.test(t)) return only(b, c => c.fold && mirrorOf(c), bad)
+    const k = /שלושה/.test(t) ? 3 : /אין אף/.test(t) ? 0 : 1
+    return only(b, c => (FOLDS[c.kind] ?? 0) === k, bad)
+  }
+  if (f?.type === 'row') { const [x, y] = f.of.map(c => FOLDS[c.kind] ?? 0); return expect(b, /יותר/.test(t) ? x - y : x + y, bad) }
+  if (f?.type !== 'shape') return bad('צריך משולש')
+  if (f.fold) { const m = mirrorOf(f); return expect(b, b.choices.find(c => m ? /^(זה קו|החלקים זהים|הם נופלים)/.test(c) : /שונים|לא נופלים/.test(c)), bad) }
+  const k = FOLDS[f.kind] ?? 0
+  if (b.choices.every(c => typeof c === 'number')) return expect(b, k, bad)
+  expect(b, b.choices.find(c => (k === 0 ? /אין/ : k === 1 ? /אחד/ : /שלושה/).test(c)), bad)
+}

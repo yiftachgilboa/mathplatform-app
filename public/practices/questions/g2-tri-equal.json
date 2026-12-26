@@ -1,0 +1,134 @@
+{
+  "topic": "g2-tri-equal",
+  "questions": [
+    {
+      "id": "g2-tri-equal-01",
+      "level": 1,
+      "text": "לפי אורכי הצלעות, מה סוג המשולש?",
+      "vars": { "a": [3, 9] },
+      "where": [],
+      "choices": ["שווה־צלעות", "שווה־שוקיים", "שונה־צלעות"],
+      "answer": "שווה־צלעות",
+      "then": "equal==3",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-equal-02",
+      "level": 1,
+      "text": "איזה משולש הוא שווה־צלעות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-equal", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-right-iso", "turn": "t" }, { "type": "shape", "kind": "tri-scalene", "turn": "t" }],
+      "then": "equal==3"
+    },
+    {
+      "id": "g2-tri-equal-03",
+      "level": 1,
+      "text": "המשולש שווה־צלעות. מה אורך הצלע עם סימן השאלה?",
+      "vars": { "a": [3, 9] },
+      "answer": "a",
+      "wrong": ["a+1", "2*a"],
+      "unit": "ס״מ",
+      "then": "ask1",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ", "hide": [2] }
+    },
+    {
+      "id": "g2-tri-equal-04",
+      "level": 1,
+      "text": "כמה ס״מ סכום כל הצלעות של המשולש השווה־צלעות?",
+      "vars": { "a": [3, 9] },
+      "where": [],
+      "answer": "a+a+a",
+      "wrong": ["2*a", "a"],
+      "unit": "ס״מ",
+      "then": "p",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-equal-05",
+      "level": 2,
+      "text": "איזה סוג משולש מצויר?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["שווה־צלעות", "שווה־שוקיים", "שונה־צלעות"],
+      "answer": "שווה־צלעות",
+      "then": "equal==3",
+      "figure": { "type": "shape", "kind": "tri-equal", "turn": "t" }
+    },
+    {
+      "id": "g2-tri-equal-06",
+      "level": 2,
+      "text": "צלע אחת של המשולש השווה־צלעות היא {a} ס״מ. מה אורך כל אחת משתי האחרות?",
+      "vars": { "a": [3, 9] },
+      "answer": "a",
+      "wrong": ["2*a", "3*a"],
+      "unit": "ס״מ",
+      "then": "ask1",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ", "hide": [2, 3] }
+    },
+    {
+      "id": "g2-tri-equal-07",
+      "level": 2,
+      "text": "איזו צורה היא משולש שווה־צלעות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-equal", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-iso", "turn": "t" }, { "type": "shape", "kind": "tri-scalene", "turn": "t" }],
+      "then": "equal==3"
+    },
+    {
+      "id": "g2-tri-equal-08",
+      "level": 2,
+      "text": "מה נכון על הצלעות של המשולש?",
+      "vars": { "a": [3, 9], "b": [2, 12], "c": [2, 12] },
+      "where": ["a!=b", "a!=c", "b!=c", "b<2*a", "c<a+b", "a<b+c", "b<a+c"],
+      "choices": ["רק שתי צלעות שוות", "כל הצלעות שוות", "אין צלעות שוות"],
+      "answer": "רק שתי צלעות שוות",
+      "then": "equal==2",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-equal-09",
+      "level": 3,
+      "text": "סכום הצלעות במשולש שווה־צלעות הוא {p} ס״מ. מה אורך כל צלע?",
+      "vars": { "a": [4, 9] },
+      "let": { "p": "3*a" },
+      "answer": "a",
+      "wrong": ["a-1", "a+1"],
+      "unit": "ס״מ",
+      "then": "ask1",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ", "hide": [1, 2, 3] }
+    },
+    {
+      "id": "g2-tri-equal-10",
+      "level": 3,
+      "text": "כמה צלעות שוות יש במשולש?",
+      "vars": { "a": [3, 9] },
+      "answer": "3",
+      "wrong": ["2", "4"],
+      "then": "equal",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-equal-11",
+      "level": 3,
+      "text": "בכמה ס״מ סכום הצלעות גדול מצלע אחת?",
+      "vars": { "a": [3, 9] },
+      "answer": "2*a",
+      "wrong": ["3*a", "a"],
+      "unit": "ס״מ",
+      "then": "p-side1",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-equal-12",
+      "level": 3,
+      "text": "יש שני משולשים כאלה. כמה ס״מ כל הצלעות של שניהם יחד?",
+      "vars": { "a": [3, 9] },
+      "where": ["2*(a+a+a)<=100"],
+      "answer": "2*(a+a+a)",
+      "wrong": ["3*a", "4*a"],
+      "unit": "ס״מ",
+      "then": "2*p",
+      "figure": { "type": "poly", "sides": ["a", "a", "a"], "unit": "ס״מ" }
+    }
+  ]
+}

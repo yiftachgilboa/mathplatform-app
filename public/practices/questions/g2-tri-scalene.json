@@ -1,0 +1,136 @@
+{
+  "topic": "g2-tri-scalene",
+  "questions": [
+    {
+      "id": "g2-tri-scalene-01",
+      "level": 1,
+      "text": "איזה משולש מצויר, לפי אורכי הצלעות?",
+      "vars": { "a": [3, 8], "b": [4, 9], "c": [5, 10] },
+      "where": ["a<b", "b<c", "c+1<a+b"],
+      "choices": ["שונה־צלעות", "שווה־צלעות", "שווה־שוקיים"],
+      "answer": "שונה־צלעות",
+      "then": "equal==0",
+      "figure": { "type": "poly", "sides": ["a", "b", "c"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-scalene-02",
+      "level": 1,
+      "text": "איזה משולש הוא שונה־צלעות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-scalene", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-iso", "turn": "t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "t" }],
+      "then": "equal==0"
+    },
+    {
+      "id": "g2-tri-scalene-03",
+      "level": 1,
+      "text": "כמה צלעות שוות יש במשולש שונה־צלעות?",
+      "choices": ["אף צלע", "שתי צלעות", "שלוש צלעות"],
+      "answer": "אף צלע",
+      "then": "equal==0",
+      "figure": { "type": "poly", "sides": [4, 6, 7], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-scalene-04",
+      "level": 1,
+      "text": "כמה ס״מ סכום כל הצלעות של המשולש השונה־צלעות?",
+      "vars": { "a": [3, 8], "b": [4, 9], "c": [5, 10] },
+      "where": ["a<b", "b<c", "c+1<a+b"],
+      "answer": "a+b+c",
+      "wrong": ["a+c", "b+c"],
+      "unit": "ס״מ",
+      "then": "p",
+      "figure": { "type": "poly", "sides": ["a", "b", "c"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-scalene-05",
+      "level": 2,
+      "text": "מה שם המשולש שבציור?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "choices": ["שונה־צלעות", "שווה־צלעות", "שווה־שוקיים"],
+      "answer": "שונה־צלעות",
+      "then": "equal==0",
+      "figure": { "type": "shape", "kind": "tri-scalene", "turn": "t" }
+    },
+    {
+      "id": "g2-tri-scalene-06",
+      "level": 2,
+      "text": "במשולש שונה־צלעות. כמה ס״מ ארוכה הצלע הארוכה מהקצרה?",
+      "vars": { "a": [3, 8], "b": [4, 9], "c": [5, 10] },
+      "where": ["a<b", "b<c", "c+1<a+b", "c-b!=1"],
+      "answer": "c-a",
+      "wrong": ["c-b", "c+a"],
+      "unit": "ס״מ",
+      "then": "side3-side1",
+      "figure": { "type": "poly", "sides": ["a", "b", "c"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-scalene-07",
+      "level": 2,
+      "text": "איזו צורה היא משולש שונה־צלעות?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-scalene", "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "tri-equal", "turn": "t" }, { "type": "shape", "kind": "tri-right-iso", "turn": "t" }],
+      "then": "equal==0"
+    },
+    {
+      "id": "g2-tri-scalene-08",
+      "level": 2,
+      "text": "מה אפשר לומר על אורכי הצלעות?",
+      "vars": { "a": [3, 8], "b": [4, 9], "c": [5, 10] },
+      "where": ["a<b", "b<c", "c+1<a+b", "b<2*a"],
+      "choices": ["רק שתי צלעות שוות", "כל הצלעות שוות", "אין צלעות שוות"],
+      "answer": "רק שתי צלעות שוות",
+      "then": "equal==2",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-scalene-09",
+      "level": 3,
+      "text": "סכום הצלעות {p} ס״מ. מה אורך הצלע עם סימן השאלה?",
+      "vars": { "a": [3, 8], "b": [4, 9], "c": [5, 10] },
+      "let": { "p": "a+b+c" },
+      "where": ["a<b", "b<c", "c+1<a+b"],
+      "answer": "b",
+      "wrong": ["a+c", "b+1"],
+      "unit": "ס״מ",
+      "then": "ask1",
+      "figure": { "type": "poly", "sides": ["a", "b", "c"], "unit": "ס״מ", "hide": [2] }
+    },
+    {
+      "id": "g2-tri-scalene-10",
+      "level": 3,
+      "text": "כמה צלעות באורכים שונים יש במשולש?",
+      "vars": { "a": [3, 8], "b": [4, 9], "c": [5, 10] },
+      "where": ["a<b", "b<c", "c+1<a+b"],
+      "answer": "3",
+      "wrong": ["4", "6"],
+      "then": "3-equal",
+      "figure": { "type": "poly", "sides": ["a", "b", "c"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-scalene-11",
+      "level": 3,
+      "text": "כמה ס״מ שתי הצלעות הקצרות יחד?",
+      "vars": { "a": [3, 8], "b": [4, 9], "c": [5, 10] },
+      "where": ["a<b", "b<c", "c+1<a+b"],
+      "answer": "a+b",
+      "wrong": ["c", "a+b+c"],
+      "unit": "ס״מ",
+      "then": "side1+side2",
+      "figure": { "type": "poly", "sides": ["a", "b", "c"], "unit": "ס״מ" }
+    },
+    {
+      "id": "g2-tri-scalene-12",
+      "level": 3,
+      "text": "יש עוד משולש זהה. כמה ס״מ הצלעות של שניהם יחד?",
+      "vars": { "a": [3, 8], "b": [4, 9], "c": [5, 10] },
+      "where": ["a<b", "b<c", "c+1<a+b", "2*(a+b+c)<=100"],
+      "answer": "2*(a+b+c)",
+      "wrong": ["a+b+c", "2*(a+b)"],
+      "unit": "ס״מ",
+      "then": "2*p",
+      "figure": { "type": "poly", "sides": ["a", "b", "c"], "unit": "ס״מ" }
+    }
+  ]
+}
