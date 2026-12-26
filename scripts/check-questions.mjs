@@ -408,6 +408,13 @@ if (process.argv.includes('--self-test')) {
     ['ספרת עשרות בלי העשרת שעברה', 'g2-vadd-break', 5, q => { q.answer = 't+r'; q.wrong[0] = 't+r+1'; delete q.then }, /לפי מה שרואים/],
     ['חיבור בתחנת החיסור במאונך', 'g2-vsub', 1, q => { delete q.figure.minus; q.then = 'top-bottom' }, /מחסרים/],
     ['ספרה חסרה בלי תוצאה כתובה', 'g2-vsub-break', 7, q => { delete q.figure.result; delete q.then }, /התוצאה כתובה/],
+    ['חיסור בשאלת הוספה', 'g2-q-add', 1, q => { q.answer = 'a-b'; q.wrong[0] = 's' }, /לפי מה שרואים/],
+    ['שאלת איסוף בלי מילה של ביחד', 'g2-q-join', 2, q => { q.text = 'לדנה {a} עפרונות ולשירה {b}. כמה עפרונות?' }, /לא של התחנה/],
+    ['הנתון המיותר בשאלת גריעה', 'g2-q-take', 10, q => { q.answer = 'd-c'; q.wrong[0] = 'd' }, /לפי מה שרואים/],
+    ['הפרדה שנפתרת בחיבור', 'g2-q-part', 1, q => { q.answer = 'a+b'; q.wrong[0] = 'd' }, /לפי מה שרואים/],
+    ['השוואה שעונה רק על ההפרש', 'g2-q-compare-add', 1, q => { q.answer = 'c'; q.wrong[0] = 's' }, /לפי מה שרואים/],
+    ['הפרש בין הקבוצות בלי הציור', 'g2-q-compare-sub', 1, q => { q.figure.counts = ['a', 'b+1']; q.then = 'group1-group2+1' }, /לפי מה שרואים/],
+    ['עודף שלא מהשטר', 'g2-q-shop', 8, q => { q.answer = 'q-p-10'; q.wrong[0] = 'q-p' }, /לפי מה שרואים/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

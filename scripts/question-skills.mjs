@@ -638,3 +638,40 @@ SKILLS['g2-vadd'] = vertical(true, false)
 SKILLS['g2-vadd-break'] = vertical(true, true)
 SKILLS['g2-vsub'] = vertical(false, false)
 SKILLS['g2-vsub-break'] = vertical(false, true)
+
+/* ---- סוגי שאלות מילוליות ---- */
+/* words: מה שמזהה את סוג השאלה בניסוח. table: [תבנית, מספרים ← צעדים]; ברירת מחדל: def. בקבוצות: הקבוצות לפי הסדר */
+const story = (words, def, table = []) => (b, q, v, bad) => {
+  if (!words.test(b.text)) bad(`הניסוח לא של התחנה: ${b.text}`)
+  const n = numbers(b.text), hit = table.find(([re]) => re.test(b.text))
+  const got = hit ? hit[1](b, n) : b.figure?.type === 'groups' ? def(b.figure.counts, b) : def(n, b)
+  const [steps, right] = Array.isArray(got) ? [got, null] : [got.steps, got.answer]
+  let s = 0
+  for (const x of steps) { s += x; if (s < 0 || s > 100) return bad(`מחוץ לתחום ה-100: ${steps.join(', ')}`) }
+  expect(b, typeof right === 'function' ? right(s) : right ?? s, bad)
+}
+const plus = n => n, minus = n => [n[0], ...n.slice(1).map(x => -x)], apart = n => [Math.max(n[0], n[1]), -Math.min(n[0], n[1])]
+SKILLS['g2-q-add'] = story(/עוד|הוסיפ|הגיע|קיבל|הצטרפ|עלו|נולדו|החזירו/, plus, [[/סוסים/, pick([0, ADD], [2, ADD])], [/שורות/, pick([0, ADD], [1, ADD])]])
+SKILLS['g2-q-join'] = story(/יחד|ביחד|בסך הכול|בשני|בשתי|בשלוש|על שני|שניהם|השתתפו|לתום/, plus, [
+  [/חלונות/, pick([0, ADD], [1, ADD])], [/לאחיו/, pick([0, ADD], [1, ADD])], [/אותו מספר/, (_b, [a]) => [a, a]],
+])
+SKILLS['g2-q-take'] = story(/נשאר/, minus, [[/מורות/, pick([0, ADD], [2, SUB])], [/שיש לו/, pick([0, ADD], [1, SUB])]])
+SKILLS['g2-q-part'] = story(/והשאר/, minus, [[/שולחנות/, pick([0, ADD], [2, SUB])], [/בנים ו־\d+ בנות/, pick([0, ADD], [1, ADD], [2, SUB])]])
+SKILLS['g2-q-compare-add'] = story(/יותר מ|פחות מ|גבוה ממנו|גבוה ב־|מבוגר ממנו|יותר\./, plus, [
+  [/לשניהם/, (_b, [x, y]) => [x, x, y]], [/בן \d+\. כמה ספרים/, pick([0, ADD], [1, ADD])],
+])
+SKILLS['g2-q-compare-sub'] = story(/בכמה|חסרים|חסרות/, apart, [[/ולאורן/, pick([0, ADD], [1, SUB])], [/ספרים\. בכמה/, (_b, n) => apart(n)]])
+/* קנייה: מחיר, עודף, כמה חסר, ומה יש בארנק (money) */
+const wallet = b => b.figure.pieces.reduce((s, x) => s + x, 0)
+SKILLS['g2-q-shop'] = (b, q, v, bad) => {
+  const n = numbers(b.text)
+  if (/מספיק/.test(b.text)) { const [p, m] = n; return expect(b, m === p ? 'מספיק בדיוק' : m > p ? 'מספיק ויש עודף' : 'לא מספיק', bad) }
+  story(/עולה|עולים|שקלים|עודף|קנ/, plus, [
+    [/הכסף הזה.*חסר/, (bb, [p]) => [p, -wallet(bb)]],
+    [/הכסף הזה/, (bb, ps) => [wallet(bb), ...ps.map(x => -x)]],
+    [/לכולן/, pick([0, ADD], [2, ADD])],
+    [/עודף/, (_b, ps) => [ps.at(-1), ...ps.slice(0, -1).map(x => -x)]],
+    [/חסרים/, (_b, [p, m]) => [p, -m]],
+    [/יישארו/, (_b, ps) => minus(ps)],
+  ])(b, q, v, bad)
+}
