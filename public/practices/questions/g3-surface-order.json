@@ -1,0 +1,100 @@
+{
+  "topic": "g3-surface-order",
+  "questions": [
+    {
+      "id": "g3-surface-order-01", "level": 1,
+      "text": "לאיזו צורה השטח הקטן ביותר?",
+      "vars": { "a": [2, 3], "b": [2, 4], "p": [1, 3] },
+      "let": { "c": "1", "d": "1" },
+      "answer": "{#p}",
+      "wrong": ["{#p%3+1}", "{#(p+1)%3+1}"],
+      "then": "{#(a_area<b_area&&a_area<c_area)+2*(b_area<a_area&&b_area<c_area)+3*(c_area<a_area&&c_area<b_area)}",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "tiles", "rows": [[0, "a*(p==1)+(a+c)*((p%3+1)==1)+(a+c+d)*(((p+1)%3+1)==1)"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "a*(p==2)+(a+c)*((p%3+1)==2)+(a+c+d)*(((p+1)%3+1)==2)"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "a*(p==3)+(a+c)*((p%3+1)==3)+(a+c+d)*(((p+1)%3+1)==3)"], [0, "b"]] }] }
+    },
+    {
+      "id": "g3-surface-order-02", "level": 1,
+      "text": "לאיזו צורה השטח הגדול ביותר?",
+      "vars": { "a": [2, 3], "b": [2, 4], "p": [1, 3] },
+      "let": { "c": "1", "d": "1" },
+      "answer": "{#(p+1)%3+1}",
+      "wrong": ["{#p}", "{#p%3+1}"],
+      "then": "{#(a_area>b_area&&a_area>c_area)+2*(b_area>a_area&&b_area>c_area)+3*(c_area>a_area&&c_area>b_area)}",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "tiles", "rows": [[0, "a*(p==1)+(a+c)*((p%3+1)==1)+(a+c+d)*(((p+1)%3+1)==1)"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "a*(p==2)+(a+c)*((p%3+1)==2)+(a+c+d)*(((p+1)%3+1)==2)"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "a*(p==3)+(a+c)*((p%3+1)==3)+(a+c+d)*(((p+1)%3+1)==3)"], [0, "b"]] }] }
+    },
+    {
+      "id": "g3-surface-order-03", "level": 1,
+      "text": "איזו צורה נמצאת באמצע, כשמסדרים לפי השטח?",
+      "vars": { "a": [2, 3], "b": [2, 4], "p": [1, 3] },
+      "let": { "c": "1", "d": "1" },
+      "answer": "{#p%3+1}",
+      "wrong": ["{#p}", "{#(p+1)%3+1}"],
+      "then": "{#p%3+1}",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "tiles", "rows": [[0, "a*(p==1)+(a+c)*((p%3+1)==1)+(a+c+d)*(((p+1)%3+1)==1)"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "a*(p==2)+(a+c)*((p%3+1)==2)+(a+c+d)*(((p+1)%3+1)==2)"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "a*(p==3)+(a+c)*((p%3+1)==3)+(a+c+d)*(((p+1)%3+1)==3)"], [0, "b"]] }] }
+    },
+    {
+      "id": "g3-surface-order-04", "level": 1,
+      "text": "השטחים: צורה א {a+c} משבצות, צורה ב {a} וצורה ג {a+c+d}. מה הסדר מהקטן לגדול?",
+      "vars": { "a": [12, 20], "c": [3, 9], "d": [4, 9] },
+      "choices": ["ב, א, ג", "א, ב, ג", "ג, א, ב"], "answer": "ב, א, ג"
+    },
+    {
+      "id": "g3-surface-order-05", "level": 2,
+      "text": "השטחים: צורה א {a} משבצות, צורה ב {a+c+d} וצורה ג {a+c}. מה הסדר מהגדול לקטן?",
+      "vars": { "a": [12, 20], "c": [3, 9], "d": [4, 9] },
+      "choices": ["ב, ג, א", "א, ג, ב", "ב, א, ג"], "answer": "ב, ג, א"
+    },
+    {
+      "id": "g3-surface-order-06", "level": 2,
+      "text": "מה הסדר של הצורות מהשטח הקטן לגדול?",
+      "vars": { "a": [2, 3], "b": [2, 4] },
+      "choices": ["ג, א, ב", "א, ב, ג", "ב, א, ג"], "answer": "ג, א, ב",
+      "then": "c_area<a_area&&a_area<b_area",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "tiles", "rows": [[0, "a+1"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "a+2"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "a"], [0, "b"]] }] }
+    },
+    {
+      "id": "g3-surface-order-07", "level": 2,
+      "text": "שטח א גדול משטח ב, ושטח ב גדול משטח ג. למי השטח הקטן ביותר?",
+      "choices": ["לצורה ג", "לצורה א", "לצורה ב"], "answer": "לצורה ג"
+    },
+    {
+      "id": "g3-surface-order-08", "level": 2,
+      "text": "סידרו לפי השטח: {a}, {a+c+d} ו־{a+2*c+2*d+9} משבצות. איפה שמים צורה של {a+c}?",
+      "vars": { "a": [12, 20], "c": [3, 9], "d": [4, 9] },
+      "choices": ["אחרי הראשונה", "לפני כולן", "אחרי כולן"], "answer": "אחרי הראשונה"
+    },
+    {
+      "id": "g3-surface-order-09", "level": 3,
+      "text": "בכמה משבצות גדול השטח הגדול מהשטח הקטן?",
+      "vars": { "a": [2, 3], "b": [2, 4], "k": [2, 3] },
+      "answer": "k",
+      "wrong": ["k-1", "k+1"],
+      "then": "c_area-a_area",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "tiles", "rows": [[0, "a"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "a+1"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "a+k"], [0, "b"]] }] }
+    },
+    {
+      "id": "g3-surface-order-10", "level": 3,
+      "text": "לאיזו צורה שטח גדול יותר מלצורה הארוכה?",
+      "vars": { "b": [3, 4], "l": [6, 8] },
+      "choices": ["ב", "א", "לאף אחת"], "answer": "ב",
+      "then": "a_area<b_area",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "tiles", "rows": [[0, "l"]] }, { "type": "tiles", "rows": [[0, "b"], [0, "b"], [0, "b"]] }] }
+    },
+    {
+      "id": "g3-surface-order-11", "level": 3,
+      "text": "לאיזה זוג צורות יש אותו שטח?",
+      "vars": { "a": [2, 3], "b": [1, 4] },
+      "where": ["b!=a+1"],
+      "choices": ["א ו־ג", "א ו־ב", "ב ו־ג"], "answer": "א ו־ג",
+      "then": "a_area==c_area&&a_area!=b_area",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "tiles", "rows": [[0, "a+1"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "a+2"], [0, "b"]] }, { "type": "tiles", "rows": [[0, "b"], [0, "a+1"]] }] }
+    },
+    {
+      "id": "g3-surface-order-12", "level": 3,
+      "text": "שלוש צורות: {a}, {a+c} ו־{b} משבצות. צורה ב היא האמצעית לפי השטח. מה השטח שלה?",
+      "vars": { "a": [12, 20], "c": [8, 9], "b": [14, 26] },
+      "where": ["b>a", "b<a+c"],
+      "answer": "b",
+      "wrong": ["a", "a+c"]
+    }
+  ]
+}

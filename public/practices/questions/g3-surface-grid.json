@@ -1,0 +1,103 @@
+{
+  "topic": "g3-surface-grid",
+  "questions": [
+    {
+      "id": "g3-surface-grid-01", "level": 1,
+      "text": "כמה משבצות בשטח של הצורה?",
+      "vars": { "a": [3, 6], "b": [2, 5], "c": [3, 6] },
+      "answer": "a+b+c",
+      "wrong": ["a+b+c+2", "a+b+c+1"],
+      "then": "area",
+      "figure": { "type": "tiles", "rows": [[0, "a"], [0, "b"], [0, "c"]], "grid": 1 }
+    },
+    {
+      "id": "g3-surface-grid-02", "level": 1,
+      "text": "שני חצאים הם משבצת אחת. מה השטח של הצורה?",
+      "choices": ["7", "9", "5"], "answer": "7",
+      "then": "area==7",
+      "figure": { "type": "tiles", "cells": ["c#d", "###", "b#a"], "grid": 1 }
+    },
+    {
+      "id": "g3-surface-grid-03", "level": 1,
+      "text": "ספרו את המשבצות. מה השטח של הצורה שבציור?",
+      "vars": { "a": [3, 6], "b": [4, 6] },
+      "where": ["a!=b"],
+      "answer": "2*a+b",
+      "wrong": ["2*a+b-2", "2*a+b-1"],
+      "then": "area",
+      "figure": { "type": "tiles", "rows": [[0, "a"], [0, "a"], [0, "b"]], "grid": 1 }
+    },
+    {
+      "id": "g3-surface-grid-04", "level": 1,
+      "text": "לאיזו צורה שטח של {a+b} משבצות?",
+      "vars": { "a": [3, 5], "b": [1, 2] },
+      "answer": { "type": "tiles", "rows": [[0, "a"], [0, "b"]], "grid": 1 },
+      "wrong": [{ "type": "tiles", "rows": [[0, "a"], [0, "b+1"]], "grid": 1 }, { "type": "tiles", "rows": [[0, "a-1"], [0, "b"]], "grid": 1 }],
+      "then": "area==a+b"
+    },
+    {
+      "id": "g3-surface-grid-05", "level": 2,
+      "text": "כמה חצאי משבצות יש בצורה?",
+      "choices": ["4", "2", "6"], "answer": "4",
+      "then": "halves==4",
+      "figure": { "type": "tiles", "cells": ["c##d", "####", "b##a"], "grid": 1 }
+    },
+    {
+      "id": "g3-surface-grid-06", "level": 2,
+      "text": "מוסיפים לצורה עוד 3 משבצות. מה יהיה השטח?",
+      "vars": { "a": [3, 6], "b": [2, 5] },
+      "answer": "a+b+3",
+      "wrong": ["a+b", "a+b+2"],
+      "then": "area+3",
+      "figure": { "type": "tiles", "rows": [[0, "a"], [0, "b"]], "grid": 1 }
+    },
+    {
+      "id": "g3-surface-grid-07", "level": 2,
+      "text": "בצורה {2*n} חצאי משבצות, ואין בה משבצות שלמות. מה השטח שלה במשבצות?",
+      "vars": { "n": [3, 12] },
+      "where": ["n!=2"],
+      "answer": "n",
+      "wrong": ["2*n", "n+2"]
+    },
+    {
+      "id": "g3-surface-grid-08", "level": 2,
+      "text": "בצורה {a} משבצות שלמות ו־{2*b} חצאים. מה השטח שלה במשבצות?",
+      "vars": { "a": [6, 20], "b": [2, 6] },
+      "answer": "a+b",
+      "wrong": ["a+2*b", "a"]
+    },
+    {
+      "id": "g3-surface-grid-09", "level": 3,
+      "text": "בתוך הצורה יש חור. כמה משבצות בשטח שלה?",
+      "choices": ["8", "9", "7"], "answer": "8",
+      "then": "area==8",
+      "figure": { "type": "tiles", "cells": ["###", "#.#", "###"], "grid": 1 }
+    },
+    {
+      "id": "g3-surface-grid-10", "level": 3,
+      "text": "מה השטח של שתי הצורות ביחד?",
+      "vars": { "a": [2, 4], "b": [2, 4], "c": [2, 4], "d": [2, 4] },
+      "answer": "a+b+c+d",
+      "wrong": ["a+b", "a+b+c+d-1"],
+      "then": "a_area+b_area",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "tiles", "rows": [[0, "a"], [0, "b"]], "grid": 1 }, { "type": "tiles", "rows": [[0, "c"], [0, "d"]], "grid": 1 }] }
+    },
+    {
+      "id": "g3-surface-grid-11", "level": 3,
+      "text": "מוחקים מהצורה את השורה התחתונה. מה השטח שיישאר?",
+      "vars": { "a": [3, 6], "b": [2, 5], "c": [3, 6] },
+      "where": ["a!=c"],
+      "answer": "a+b",
+      "wrong": ["a+b+c", "b+c"],
+      "then": "area-c",
+      "figure": { "type": "tiles", "rows": [[0, "a"], [0, "b"], [0, "c"]], "grid": 1 }
+    },
+    {
+      "id": "g3-surface-grid-12", "level": 3,
+      "text": "מה השטח של הצורה? שימו לב למשבצות החצויות.",
+      "choices": ["6", "8", "5"], "answer": "6",
+      "then": "area==6",
+      "figure": { "type": "tiles", "cells": [".cd", "###", "b#a"], "grid": 1 }
+    }
+  ]
+}

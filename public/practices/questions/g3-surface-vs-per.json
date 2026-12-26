@@ -1,0 +1,101 @@
+{
+  "topic": "g3-surface-vs-per",
+  "questions": [
+    {
+      "id": "g3-surface-vs-per-01", "level": 1,
+      "text": "כמה משבצות בתוך הצורה? זה השטח שלה.",
+      "vars": { "a": [3, 6], "b": [2, 4] },
+      "where": ["a>b", "2*a+4>a+b+1"],
+      "answer": "a+b",
+      "wrong": ["a+b+1", "2*a+4"],
+      "then": "area",
+      "figure": { "type": "tiles", "rows": [[0, "a"], [0, "b"]], "grid": 1 }
+    },
+    {
+      "id": "g3-surface-vs-per-02", "level": 1,
+      "text": "צלע של משבצת היא 1. מה ההיקף של הצורה?",
+      "vars": { "a": [3, 6], "b": [2, 4] },
+      "where": ["a>b"],
+      "answer": "2*a+4",
+      "wrong": ["a+b", "2*a+3"],
+      "then": "p",
+      "figure": { "type": "tiles", "rows": [[0, "a"], [0, "b"]], "grid": 1 }
+    },
+    {
+      "id": "g3-surface-vs-per-03", "level": 1,
+      "text": "מה נכון על שתי הצורות?",
+      "vars": { "a": [3, 5], "o": [0, 1] },
+      "choices": ["רק השטח שווה", "רק ההיקף שווה", "שניהם שווים"], "answer": "רק השטח שווה",
+      "then": "a_area==b_area&&a_p!=b_p",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "tiles", "rows": [[0, "2*a"]], "grid": 1 }, { "type": "tiles", "rows": [[0, "a"], ["o", "a"]], "grid": 1 }] }
+    },
+    {
+      "id": "g3-surface-vs-per-04", "level": 1,
+      "text": "מה נכון על צורה א ועל צורה ב?",
+      "vars": { "a": [3, 5], "k": [1, 2] },
+      "choices": ["רק ההיקף שווה", "רק השטח שווה", "שניהם שווים"], "answer": "רק ההיקף שווה",
+      "then": "a_p==b_p&&a_area!=b_area",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "tiles", "rows": [[0, "a"], [0, "a"]], "grid": 1 }, { "type": "tiles", "rows": [[0, "a"], [0, "a-k"]], "grid": 1 }] }
+    },
+    {
+      "id": "g3-surface-vs-per-05", "level": 2,
+      "text": "רוצים לשים גדר מסביב לגינה. מה צריך למדוד?",
+      "choices": ["את ההיקף", "את השטח", "את הגובה"], "answer": "את ההיקף"
+    },
+    {
+      "id": "g3-surface-vs-per-06", "level": 2,
+      "text": "רוצים לכסות את כל הגינה בדשא. מה צריך למדוד?",
+      "choices": ["את השטח", "את ההיקף", "את הגובה"], "answer": "את השטח"
+    },
+    {
+      "id": "g3-surface-vs-per-07", "level": 2,
+      "text": "הוציאו משבצת מפינה של מלבן, כמו בציור. מה קרה?",
+      "vars": { "a": [4, 6], "o": [0, 1] },
+      "choices": ["רק השטח קטן", "רק ההיקף קטן", "שניהם קטנו"], "answer": "רק השטח קטן",
+      "then": "area==3*a-1&&p==2*a+6",
+      "figure": { "type": "tiles", "rows": [["o", "a-1"], [0, "a"], [0, "a"]], "grid": 1 }
+    },
+    {
+      "id": "g3-surface-vs-per-08", "level": 2,
+      "text": "מהו השטח של המלבן שעל המשבצות?",
+      "vars": { "a": [4, 7], "b": [2, 3] },
+      "where": ["a*b+1<2*a+2*b"],
+      "answer": "a*b",
+      "wrong": ["2*a+2*b", "a*b+1"],
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1, "bare": 1 }
+    },
+    {
+      "id": "g3-surface-vs-per-09", "level": 3,
+      "text": "השטח של מלבן הוא {a*b} משבצות, ובכל שורה {a}. מה ההיקף שלו?",
+      "vars": { "a": [4, 8], "b": [2, 3] },
+      "where": ["a!=b"],
+      "answer": "2*a+2*b",
+      "wrong": ["a+b", "a+2*b"]
+    },
+    {
+      "id": "g3-surface-vs-per-10", "level": 3,
+      "text": "לאיזו צורה אותו שטח כמו לצורה שבציור, והיקף אחר?",
+      "vars": { "a": [3, 5], "b": [2, 3] },
+      "answer": { "type": "tiles", "rows": [[0, "a+b"]] },
+      "wrong": [{ "type": "tiles", "rows": [[0, "a+b-1"]] }, { "type": "tiles", "rows": [[0, "a"], [0, "b-1"]] }],
+      "then": "area==q_area&&p!=q_p",
+      "figure": { "type": "tiles", "rows": [[0, "a"], [0, "b"]] }
+    },
+    {
+      "id": "g3-surface-vs-per-11", "level": 3,
+      "text": "מדביקים משבצת אחת על הצלע העליונה של המלבן. בכמה גדל ההיקף?",
+      "vars": { "a": [4, 8] },
+      "choices": ["2", "1", "4"], "answer": "2",
+      "then": "side1==a",
+      "figure": { "type": "rect", "w": "a", "h": 3, "grid": 1 }
+    },
+    {
+      "id": "g3-surface-vs-per-12", "level": 3,
+      "text": "תמונה בצורת מלבן של {a} על {b}. כמה יחידות סרט צריך מסביב לה?",
+      "vars": { "a": [6, 9], "b": [3, 5] },
+      "where": ["a*b!=2*a+2*b"],
+      "answer": "2*a+2*b",
+      "wrong": ["a*b", "a+b"]
+    }
+  ]
+}

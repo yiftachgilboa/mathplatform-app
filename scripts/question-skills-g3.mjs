@@ -951,3 +951,56 @@ spoil('g3-div-mean', 'כמה קבוצות במקום כמה בקבוצה', 1, q 
 for (const id of ['g3-div-old', 'g3-div3', 'g3-div6', 'g3-div9', 'g3-div8', 'g3-div7']) spoil(id, 'המנה גדולה באחד', 1, q => { q.answer = 'n+1'; q.wrong[1] = 'n' })
 spoil('g3-div-all', 'הסימן ההפוך', 6, q => { q.choices = ['>', '<', '='] })
 spoil('g3-inverse-mult', 'התרגיל העליון שגוי', 1, q => { q.figure.lines[0] = '{a} × {b} = {a*b+1}' }, /שגוי/)
+
+/* 16. שטחים. שטח של אריחים: סופרים משבצות, חצי משבצת היא 0.5 */
+const cellsOf = f => f.cells ?? f.rows.map(([x, n]) => '.'.repeat(x) + '#'.repeat(n))
+const areaOf = f => f.type === 'rect' ? f.w * f.h : sum(cellsOf(f).flatMap(r => [...r].map(c => c === '#' ? 1 : c === '.' ? 0 : .5)))
+const perOf = f => { if (f.type === 'rect') return 2 * (f.w + f.h); const c = cellsOf(f), at = (x, y) => c[y]?.[x] === '#'; let p = 0; c.forEach((r, y) => [...r].forEach((s, x) => { if (s === '#') for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!at(x + i, y + j)) p++ })); return p }
+const areas = b => b.figure.of.map(areaOf)
+const overs = f => { const inIt = (p, q) => p[0] <= q[0] && p[1] <= q[1]; return inIt(f.a, f.b) && inIt(f.b, f.a) ? 3 : inIt(f.b, f.a) ? 1 : inIt(f.a, f.b) ? 2 : 0 }   // 1 הכחול גדול, 2 הצהוב גדול, 3 שווים
+const ovNeed = (b, k, need) => need(overs(b.figure) === k, 'הציור לא מראה את מה שכתוב')
+rule('g3-surface-direct', [
+  [/^הניחו מלבן/, (_n, b, need) => { ovNeed(b, 1, need); return 'לכחול' }], [/ובולט החוצה/, (_n, b, need) => { ovNeed(b, 2, need); return 'לצהוב' }], [/בלי שום שוליים/, (_n, b, need) => { ovNeed(b, 3, need); return 'השטחים שווים' }],
+  [/מפית/, () => 'לשולחן'], [/מה רואים כאן/, (_n, b) => ['', 'הכחול גדול יותר', 'הצהוב גדול יותר', 'השטחים שווים'][overs(b.figure)]], [/איך משווים/, (_n, b, need) => { ovNeed(b, 0, need); return 'סופרים משבצות' }],
+  [/דף א/, () => 'לדף א'], [/סובבו/, () => 'הוא לא השתנה'], [/לא מכוסות/, (_n, b, need) => { ovNeed(b, 1, need); return b.figure.a[0] * b.figure.a[1] - b.figure.b[0] * b.figure.b[1] }],
+  [/קיפלו/, () => 'חצי ממה שהיה'], [/לפי המשבצות/, (_n, b, need) => { ovNeed(b, 0, need); const x = mult(b.figure.a), y = mult(b.figure.b); return x > y ? 'לכחול' : x < y ? 'לצהוב' : 'הם שווים' }], [/כשגוזרים/, () => 'השטחים שווים'],
+])
+rule('g3-surface-parts', [
+  [/בנויות מאותם/, (_n, b) => { const [x, y] = areas(b); return x === y ? 'הם שווים' : x > y ? 'לצורה א גדול יותר' : 'לצורה ב גדול יותר' }], [/לאיזו צורה שטח גדול/, (_n, b) => { const [x, y] = areas(b); return x === y ? 'הן שוות' : x > y ? 'א' : 'ב' }],
+  [/לשני משולשים/, () => 'הוא לא השתנה'], [/כמה ריבועים שלמים/, (_n, b) => areaOf(b.figure)], [/אותו שטח כמו/, (_n, b) => c => areaOf(c) === areaOf(b.figure)], [/מחברים צורה/, add2], [/גזרו \d+/, take2], [/משולשים קטנים/, n => 2 * n[0]],
+  [/חלק אחד נשאר/, () => 'הוא קטן'], [/מכולם צורה/, () => 'שווה לקודם'], [/^בכמה/, (_n, b) => areas(b)[0] - areas(b)[1]], [/זהות/, n => n[0] / 2],
+])
+const tilesOf = f => areaOf(f) * (f.tile === 'triangle' ? 2 : 1)
+rule('g3-surface-units', [
+  [/^כמה אריחים מכסים את הצורה|^כל אריח/, (_n, b, need) => { need(/משולש/.test(b.text) === (b.figure.tile === 'triangle'), 'האריח בטקסט שונה מהציור'); return tilesOf(b.figure) }], [/ב־\d+ ריבועים\. בכמה משולשים/, n => 2 * n[0]], [/ב־\d+ משולשים\. בכמה ריבועים/, n => n[0] / 2],
+  [/מחברות/, () => 'המחברת גדולה יותר'], [/אותו קיר/, () => 'כשהם קטנים'], [/שורות/, mult], [/הדביקו/, take2], [/אריחים יותר/, (_n, b) => tilesOf(b.figure.of[0]) - tilesOf(b.figure.of[1])], [/איך מודדים/, () => 'בלי רווחים ובלי חפיפה'], [/חדר א/, () => 'לחדר א'],
+  [/החליפו/, (_n, b, need) => { need(b.figure.tile === 'triangle', 'צריך אריחים משולשים'); return areaOf(b.figure) }],
+])
+rule('g3-surface-grid', [
+  [/לאיזו צורה/, n => c => areaOf(c) === n[0]], [/כמה חצאי/, (_n, b) => cellsOf(b.figure).join('').replace(/[#.]/g, '').length], [/עוד 3 משבצות/, (n, b) => areaOf(b.figure) + n[0]], [/ואין בה/, n => n[0] / 2], [/ו־\d+ חצאים/, n => n[0] + n[1] / 2],
+  [/חור/, (_n, b, need) => { need(cellsOf(b.figure).slice(1, -1).some(r => /#\.+#/.test(r)), 'אין חור'); return areaOf(b.figure) }], [/ביחד/, (_n, b) => sum(areas(b))], [/השורה התחתונה/, (_n, b) => areaOf(b.figure) - b.figure.rows.at(-1)[1]], [/./, (_n, b) => areaOf(b.figure)],
+], (b, _n, need) => { const f = b.figure; need(!f || (f.of ?? [f]).every(x => x.grid), 'צריך דף משבצות') })
+const orderOf = (list, down) => list.map((x, i) => [x, letter(i)]).sort((x, y) => (x[0] - y[0]) * (down ? -1 : 1)).map(x => x[1])
+rule('g3-surface-order', [
+  [/^לאיזו צורה השטח הקטן/, (_n, b) => orderOf(areas(b))[0]], [/^לאיזו צורה השטח הגדול/, (_n, b) => orderOf(areas(b))[2]], [/נמצאת באמצע/, (_n, b) => orderOf(areas(b))[1]],
+  [/^השטחים.*מהקטן/, n => orderOf(n).join(', ')], [/^השטחים.*מהגדול/, n => orderOf(n, true).join(', ')], [/מה הסדר של הצורות/, (_n, b) => orderOf(areas(b)).join(', ')], [/^שטח א גדול/, () => 'לצורה ג'],
+  [/איפה שמים/, (n, _b, need) => { need(n[3] > n[0] && n[3] < n[1], 'המקום לא נכון'); return 'אחרי הראשונה' }], [/גדול השטח הגדול/, (_n, b) => Math.max(...areas(b)) - Math.min(...areas(b))], [/הארוכה/, (_n, b, need) => { need(areas(b)[1] > areas(b)[0] && b.figure.of[0].rows.length === 1, 'הארוכה לא קטנה יותר'); return 'ב' }],
+  [/זוג צורות/, (_n, b) => { const [x, y, z] = areas(b); return x === z && x !== y ? 'א ו־ג' : x === y && x !== z ? 'א ו־ב' : 'ב ו־ג' }], [/האמצעית/, n => up(n)[1]],
+])
+rule('g3-surface-unit-pick', [
+  [/מחברת|בול\?/, () => 'בסמ״ר'], [/רצפת|כדורגל/, () => 'במ״ר'], [/סנטימטר רבוע אחד/, () => 'שצלעו 1 ס״מ'], [/מטר רבוע אחד/, () => 'שצלעו 1 מטר'], [/מכסים צורה/, n => `${n[1]} סמ״ר`], [/כריכה/, () => c => / סמ״ר$/.test(c)], [/חדר ילדים/, () => c => / מ״ר$/.test(c)],
+  [/השטיח/, n => n[0] * 10000 > n[1] ? 'לשטיח' : 'לדף'], [/מה לא מודדים/, () => 'אורך של חבל'], [/דלת/, n => `${n[0]} מ״ר`],
+])
+const both = b => { const [x, y] = b.figure.of, s = areaOf(x) === areaOf(y), p = perOf(x) === perOf(y); return s && p ? 'שניהם שווים' : s ? 'רק השטח שווה' : p ? 'רק ההיקף שווה' : '' }
+rule('g3-surface-vs-per', [
+  [/זה השטח שלה|השטח של המלבן שעל/, (_n, b) => areaOf(b.figure)], [/מה ההיקף של הצורה/, (_n, b) => perOf(b.figure)], [/מה נכון על/, (_n, b) => both(b)], [/גדר/, () => 'את ההיקף'], [/דשא/, () => 'את השטח'],
+  [/הוציאו משבצת/, (_n, b, need) => { const f = b.figure, full = { rows: f.rows.map(() => f.rows.at(-1)) }; need(areaOf(full) - areaOf(f) === 1 && perOf(full) === perOf(f), 'לא הוציאו משבצת אחת מהפינה'); return 'רק השטח קטן' }],
+  [/ובכל שורה/, n => 2 * (n[1] + n[0] / n[1])], [/והיקף אחר/, (_n, b) => c => areaOf(c) === areaOf(b.figure) && perOf(c) !== perOf(b.figure)], [/מדביקים/, () => 2], [/סרט/, n => 2 * (n[0] + n[1])],
+])
+spoil('g3-surface-direct', 'הצהוב גדול יותר', 1, q => { q.figure.b = ['w+1', 'h+1']; q.then = 'inside==1' }, /לא מראה/)
+spoil('g3-surface-parts', 'גם לשגויה אותו שטח', 5, q => { q.wrong[0].rows = [[0, 'a'], [0, 'b']] }, /./)
+spoil('g3-surface-units', 'ספרו ריבועים במקום משולשים', 2, q => { q.answer = 'a+b'; q.wrong[0] = '2*a+2*b'; q.then = 'area' })
+spoil('g3-surface-grid', 'חצי נספר כשלם', 2, q => { q.choices = ['9', '7', '5']; q.answer = '9'; q.then = 'count==9' })
+spoil('g3-surface-order', 'הסדר ההפוך', 6, q => { q.choices[0] = 'ב, א, ג'; q.choices[2] = 'ג, א, ב'; q.answer = q.choices[0] })
+spoil('g3-surface-unit-pick', 'ס״מ במקום סמ״ר', 7, q => { q.answer = '{n} ס״מ'; q.wrong[0] = '{n} סמ״ר' })
+spoil('g3-surface-vs-per', 'שטח במקום היקף', 2, q => { q.answer = 'a+b'; q.wrong[0] = '2*a+4'; q.then = 'area' })
