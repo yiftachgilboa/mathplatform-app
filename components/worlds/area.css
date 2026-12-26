@@ -68,7 +68,11 @@ body>.a-prize{translate:none}
 @keyframes aSway{25%{transform:rotate(7deg)}65%{transform:rotate(-5deg)}}
 
 /* המקדש שמופיע כשמד הקסם מלא (templeArt.ts): מצויר על canvas, והכפתור הוא רק שטח המגע */
-.a-temple::before{left:calc(-118px*var(--sc));top:calc(-206px*var(--sc));width:calc(236px*var(--sc));height:calc(220px*var(--sc))}
+.a-temple::before{left:calc(-118px*var(--sc));top:calc((10px - 1px*var(--tall))*var(--sc));width:calc(236px*var(--sc));height:calc(1px*var(--tall)*var(--sc))}
+/* הדלת שלו: לוח אבן שנגרר לתוך הקיר */
+.a-slab{position:absolute;overflow:hidden}
+.a-slab svg{display:block;width:100%;height:100%;transition:transform .4s ease-in-out}
+.a-slab[data-open] svg{transform:translateX(102%)}
 
 /* מד הקסם (MagicMeter.tsx): מלא בפאות צבעוניות, ובראשו כדור קסם. שוכב ליד כפתור המסך המלא, ובמסך צר עומד מתחתיו */
 .a-magic{--g:13px;position:absolute;left:72px;top:12px;z-index:4;display:flex;flex-direction:row;direction:ltr;align-items:center;height:48px;pointer-events:none}
@@ -99,7 +103,11 @@ body>.a-prize{translate:none}
 .t-wall{position:absolute;inset:0;width:100%;height:100%;display:block}
 .course .t-out{position:absolute;padding:0;border:0;background:none;cursor:pointer}
 .t-out:focus-visible{outline:3px solid var(--primary);outline-offset:-6px}
-.t-kid{position:absolute;width:0;height:0;transition:left .45s ease-in-out}
+.t-kid{position:absolute;width:0;height:0}
+.t-slab{transition:transform .35s ease-in-out}
+.t-day{opacity:0;transition:opacity .35s}
+.t-room[data-door] .t-slab{transform:translateX(360px)}
+.t-room[data-door] .t-day{opacity:1}
 .t-fx{position:absolute;left:0;top:0;pointer-events:none}
 .t-fig{position:absolute;pointer-events:none}
 .t-say{position:absolute;margin:0;text-wrap:balance;box-sizing:border-box;padding:12px 18px;border-radius:22px;background:#fff;color:var(--ink);font-size:20px;line-height:1.35;text-align:center;animation:fadeIn .3s}
@@ -173,4 +181,4 @@ body>.a-prize{translate:none}
   .a-guard[data-near] .a-no{display:none}
   .a-guard[data-near] .a-name{display:block}
 }
-@media (prefers-reduced-motion:reduce){.a-say,.a-mark.on,.a-prize,.a-house:hover .a-tag,.a-flow svg,.a-orb,.course .a-orbbtn,.t-book,.course .t-again{animation:none}.t-kid{transition:none}.a-flow>div{transition:none}.a-sign,.a-door{transition:none}}
+@media (prefers-reduced-motion:reduce){.a-say,.a-mark.on,.a-prize,.a-house:hover .a-tag,.a-flow svg,.a-orb,.course .a-orbbtn,.t-book,.course .t-again{animation:none}.t-slab,.t-day{transition:none}.a-flow>div{transition:none}.a-sign,.a-door,.a-slab svg{transition:none}}

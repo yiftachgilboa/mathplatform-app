@@ -42,28 +42,41 @@ const offRoad = (road: P[], x: number, y: number, h: number) => !road.some(p => 
 function houses(f: Field, turn: number): House[] {
   const n = f.barriers.length, r = rng(turn * 613 + 29), out: House[] = []
   for (let k = 0; k * 2 + 1 < n; k++) {
-    const stretch = k * 2 + 1 + (r() < .5 ? 1 : 0), jitter = r(), at = lot(f, stretch, jitter, HOUSE), shop = HOUSE_SHOPS[(turn * 2 + k) % HOUSE_SHOPS.length]
+    const stretch = k * 2 + 1 + (r() < .5 ? 1 : 0), jitter = r(), at = lot(f, stretch, jitter), shop = HOUSE_SHOPS[(turn * 2 + k) % HOUSE_SHOPS.length]
     if (at) out.push({ id: `${f.barriers[k * 2].id}:house`, slot: shop.slot, stretch, ...at })
   }
   return out
 }
-/** המקדש (ה13), באותן מידות כמו HOUSE. הוא מופיע רק כשמד הקסם מלא, ולכן לכל קטע יש מגרש ששמור לו תמיד */
-export const TEMPLE = { w: 232, tall: 216, deep: 40, door: 0, sign: 0 }
+/** המקדש (ה13, ה21). tall = הגובה המלא. במסך נמוך הוא נמוך יותר, ועד low הרוחב לא משתנה. הוא מופיע רק כשמד הקסם מלא, ולכן לכל קטע יש מגרש ששמור לו תמיד */
+export const TEMPLE = { w: 232, tall: 432, low: 330 }
+export const tallAt = (t: Site) => t.tall ?? TEMPLE.tall
 export const TEMPLE_ID = 'temple'
 
-/** המגרשים של המקדש: קרוב ככל האפשר לדמות שעברו, ולא על בית או על השבילון שלו */
+/** המגרשים של המקדש: תמיד מעל השביל, כדי שיראו שמגיעים אליו, וגבוה ככל שהמסך מרשה. קרוב ככל האפשר לדמות שעברו, ולא על בית או על השבילון שלו */
 function plots(f: Field): Site[] {
   return f.roads.flatMap((_, i) => {
-    const home = houseIn(f, i), clear = (x: number, y: number) => !home || !(meets(home, x, y) || home.path.some(p => Math.abs(p.x - x) < TEMPLE.w / 2 + 30 && p.y > y - TEMPLE.tall && p.y < y + 60))
-    const at = lot(f, i, -.5, TEMPLE, clear)
-    return at ? [{ id: TEMPLE_ID, stretch: i, ...at, path: [] }] : []
+    const { from, to } = span(f, i), road = roadOf(f, i), home = houseIn(f, i), half = TEMPLE.w / 2, wish = from + (to - from) * -.1
+    let best: { x: number; y: number; tall: number; score: number } | null = null
+    for (let x = from + half + 40; x < to - half - 30; x += 20) {
+      const ys = road.filter(p => Math.abs(p.x - x) < half + 40).map(p => p.y)
+      if (!ys.length) continue
+      // הכי נמוך שאפשר: צמוד לשביל. כשיש מקום הוא מתרחק, ורואים את השביל הקצר שמוביל אליו
+      const near = Math.min(...ys) - 80, y = Math.max(Math.min(near, TEMPLE.tall + 12), near - 60), tall = Math.min(TEMPLE.tall, Math.round(y - 6)), score = tall * 3 - Math.abs(x - wish)
+      if (y < f.top + 4 || tall < TEMPLE.low * .7 || score <= (best?.score ?? -Infinity)) continue
+      if (!home || !(meets(home, x, y, tall) || home.path.some(p => Math.abs(p.x - x) < half + 30 && p.y > y - tall && p.y < y + 60))) best = { x, y, tall, score }
+    }
+    if (!best) return []
+    const { x, y, tall } = best, door = { x, y: y + 22 }, gate = road.filter(p => p.y > y + 66).reduce((a, p) => (Math.hypot((p.x - x) * 1.6, p.y - y) < Math.hypot((a.x - x) * 1.6, a.y - y) ? p : a)), down = gate.y - door.y
+    // מאחור אי אפשר ללכת: שם המקדש היה מסתיר את הילד
+    const y0 = y - tall + 110
+    return [{ id: TEMPLE_ID, stretch: i, x, y, tall, door, path: smooth([gate, { x: x + (gate.x - x) * .45, y: door.y + down * .72 }, { x, y: door.y + down * .3 }, door]), box: { x0: x - half - 12, x1: x + half + 12, y0: y0 < f.top + 30 ? f.top - 1 : y0, y1: y + 6 } }]
   })
 }
-const meets = (h: House, x: number, y: number) => x + TEMPLE.w / 2 + 20 > h.x - HOUSE.w / 2 && x - TEMPLE.w / 2 - 20 < h.x + HOUSE.w / 2 + HOUSE.sign && y + 60 > h.y - HOUSE.tall && y - TEMPLE.tall < h.y + 60
+const meets = (h: House, x: number, y: number, tall: number) => x + TEMPLE.w / 2 + 20 > h.x - HOUSE.w / 2 && x - TEMPLE.w / 2 - 20 < h.x + HOUSE.w / 2 + HOUSE.sign && y + 60 > h.y - HOUSE.tall && y - tall < h.y + 60
 export const plotIn = (f: Field, i: number) => f.plots.find(p => p.stretch === i)
 
 /** המגרש: מעל השביל או מתחתיו, עם מקום לעמוד מול הדלת. where = איפה בקטע מעדיפים, 0 עד 1 */
-function lot(f: Field, i: number, where: number, HOUSE: typeof TEMPLE, clear: (x: number, y: number) => boolean = () => true): Omit<Site, 'id' | 'stretch'> | null {
+function lot(f: Field, i: number, where: number): Omit<Site, 'id' | 'stretch'> | null {
   const { from, to } = span(f, i), road = roadOf(f, i), half = HOUSE.w / 2, wish = from + (to - from) * (.25 + .5 * where)
   let best: { x: number; y: number; score: number } | null = null
   for (let x = from + half + 40; x < to - half - HOUSE.sign; x += 20) {
@@ -73,7 +86,7 @@ function lot(f: Field, i: number, where: number, HOUSE: typeof TEMPLE, clear: (x
     for (const [y0, y1, near] of [[f.top + 4, Math.min(...ys) - 78, 1], [Math.max(...ys) + HOUSE.tall + 26, f.bottom - 30, 0]]) {
       if (y1 < y0) continue
       const y = near ? Math.max(y0, y1 - 90) : Math.min(y1, y0 + 50), score = -Math.abs(x - wish)
-      if (score > (best?.score ?? -Infinity) && clear(x, y)) best = { x, y, score }
+      if (score > (best?.score ?? -Infinity)) best = { x, y, score }
     }
   }
   if (!best) return null
@@ -84,8 +97,8 @@ function lot(f: Field, i: number, where: number, HOUSE: typeof TEMPLE, clear: (x
 }
 /** עצם בגובה h ליד הבית: לא בתוכו, לא צמוד אליו ולא מסתיר אותו או את השבילון שלו */
 const offHouse = (g: House | undefined, x: number, y: number, h: number) => !g || !((x > g.x - HOUSE.w / 2 - 46 && x < g.x + HOUSE.w / 2 + HOUSE.sign + 30 && y > g.y - HOUSE.tall * .7 && y < g.y + 40 + h) || g.path.some(p => Math.abs(p.x - x) < 46 && y > p.y - 24 && y < p.y + h + 16))
-/** על המגרש של המקדש, או במקום שיסתיר אותו */
-const offPlot = (g: Site | undefined, x: number, y: number, h: number) => !g || !(Math.abs(x - g.x) < TEMPLE.w / 2 + 34 && y > g.y - TEMPLE.tall * .7 && y < g.y + 44 + h)
+/** על המגרש של המקדש, על השביל שלו, או במקום שיסתיר אותו או יוסתר מאחוריו */
+const offPlot = (g: Site | undefined, x: number, y: number, h: number) => !g || !((Math.abs(x - g.x) < TEMPLE.w / 2 + 34 && y > g.y - tallAt(g) * .85 && y < g.y + 44 + h) || g.path.some(p => Math.abs(p.x - x) < 50 && y > p.y - 24 && y < p.y + h + 16))
 const houseIn = (f: Field, i: number) => f.houses.find(h => h.stretch === i)
 
 /** כמה יחידות עולם נכנסות בחלון, והשטח. במחשב הדמויות קטנות ב-50% ובטלפון לא. המרחק ביניהן: רוחב המסך ועוד השלט, כדי שלא יראו שתיים יחד */
@@ -121,7 +134,7 @@ export function clearing(f: Field, i: number, place: Place, seed: number): Clear
       // הרבה מקום, ולא צמוד למחסום
       const far = Math.min(room - 30, 430), score = far - Math.abs(x - (from + to) / 2) * .12
       const y = above ? f.top + room - far : f.bottom - room + far
-      if (far > 100 && score > (best?.score ?? -Infinity) && (!plot || Math.abs(x - plot.x) > 250 || y < plot.y - TEMPLE.tall - 30 || y > plot.y + tall + 50)) best = { score, at: { x, y } }
+      if (far > 100 && score > (best?.score ?? -Infinity) && (!plot || Math.abs(x - plot.x) > 250 || y < plot.y - tallAt(plot) - 30 || y > plot.y + tall + 50)) best = { score, at: { x, y } }
     }
   }
   if (!best) return null

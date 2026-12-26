@@ -12,7 +12,7 @@ export type Barrier = { id: string; kind: number; x: number; gap: number }
 /** מלבן על הקרקע שאי אפשר לעבור דרכו */
 export type Box = { x0: number; x1: number; y0: number; y1: number }
 /** מגרש ליד השביל בקטע stretch. x, y = אמצע הקיר הקדמי, על הקרקע. door = איפה עומדים מול הדלת. box = מה שאי אפשר לעבור דרכו */
-export type Site = { id: string; stretch: number; x: number; y: number; door: P; path: P[]; box: Box }
+export type Site = { id: string; stretch: number; x: number; y: number; door: P; path: P[]; box: Box; /** הגובה של המקדש במגרש הזה */ tall?: number }
 /** בית שהוא חנות של סוג לבוש אחד (ה12) */
 export type House = Site & { slot: Slot }
 /** roads = השביל, קטע אחרי קטע: מהמעבר הקודם עד מעבר i, והאחרון עד הפורטל. lengths = האורך של כל קטע. step = המרחק בין דמות לדמות. נגזר מרוחב המסך (AreaScene), כדי שתמיד תהיה דמות אחת במסך */

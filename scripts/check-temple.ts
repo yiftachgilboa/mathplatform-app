@@ -2,7 +2,7 @@
 //   npx tsx scripts/check-temple.ts        (פחות מדקה)
 import { getWorld } from '@/lib/worlds/content'
 import { carry, free, guardAt, meetAt, roadOf, route, settle, walk, type Field, type P } from '@/lib/worlds/field'
-import { HOUSE, TEMPLE, clearing, openLand, viewFor } from '@/lib/worlds/land'
+import { HOUSE, TEMPLE, clearing, tallAt, openLand, viewFor } from '@/lib/worlds/land'
 import { placeOf } from '@/lib/worlds/places'
 import { rng } from '@/lib/worlds/trail'
 
@@ -10,7 +10,8 @@ let bad = 0
 const ok = (name: string, wrong: unknown[], got: unknown = '') => { if (wrong.length) bad++; console.log(`${wrong.length ? '✗' : '✓'} ${name} ${got}${wrong.length ? `\n    ${wrong.length}: ${wrong.slice(0, 6).join(' · ')}` : ''}`) }
 const world = getWorld(2)!
 const SIZES: [string, number, number, boolean][] = [['מחשב', 860, 640, false], ['מסך מלא', 1920, 1080, false], ['מסך מלא קטן', 1280, 800, false], ['375', 359, 560, true], ['360', 344, 440, true], ['טלפון שוכב', 480, 300, false], ['טאבלט', 620, 850, false]]
-const wrong: Record<string, string[]> = Object.fromEntries(['first', 'gap', 'road', 'wall', 'house', 'things', 'stuck', 'door', 'carry'].map(k => [k, []]))
+const wrong: Record<string, string[]> = Object.fromEntries(['first', 'gap', 'road', 'wall', 'house', 'things', 'stuck', 'door', 'carry', 'high', 'path'].map(k => [k, []]))
+const talls: number[][] = SIZES.map(() => [])
 let plots = 0, stretches = 0, walks = 0
 
 /** הולך לאורך הדרך כמו הלולאה של AreaScene. null = נתקע */
@@ -33,10 +34,13 @@ world.areas.forEach((area, turn) => {
     if (!has.has(0)) wrong.first.push(at)
     f.roads.forEach((_, i) => { if (!has.has(i) && !has.has(i - 1) && !has.has(i + 1)) wrong.gap.push(`${at} ${i}`) })
     for (const t of f.plots) {
-      const g: Field = { ...f, temple: t }, covers = (p: P, m = 0) => p.x > t.x - TEMPLE.w / 2 - m && p.x < t.x + TEMPLE.w / 2 + m && p.y > t.y - TEMPLE.tall - m && p.y < t.y + 8 + m, inBox = (p: P, m = 0) => p.x > t.box.x0 - m && p.x < t.box.x1 + m && p.y > t.box.y0 - m && p.y < t.box.y1 + m
+      const g: Field = { ...f, temple: t }, covers = (p: P, m = 0) => p.x > t.x - TEMPLE.w / 2 - m && p.x < t.x + TEMPLE.w / 2 + m && p.y > t.y - tallAt(t) - m && p.y < t.y + 8 + m, inBox = (p: P, m = 0) => p.x > t.box.x0 - m && p.x < t.box.x1 + m && p.y > t.box.y0 - m && p.y < t.box.y1 + m
       if (roadOf(f, t.stretch).some(p => covers(p, 8))) wrong.road.push(`${at} ${t.stretch}`)
       if (f.barriers.some(b => b.x > t.x - TEMPLE.w / 2 - 30 && b.x < t.x + TEMPLE.w / 2 + 30 || [true, false].some(o => inBox(guardAt(f, b, o), 20) || !free(g, open, meetAt(f, b, true)))) || !free(g, open, t.door) || t.door.y > f.bottom - 4) wrong.wall.push(`${at} ${t.stretch}`)
-      for (const h of f.houses) if (Math.abs(h.x - t.x) < (HOUSE.w + TEMPLE.w) / 2 && h.y > t.y - TEMPLE.tall && h.y - HOUSE.tall < t.y || !free(g, open, h.door) || h.path.some(p => inBox(p, 4))) wrong.house.push(`${at} ${t.stretch}`)
+      for (const h of f.houses) if (Math.abs(h.x - t.x) < (HOUSE.w + TEMPLE.w) / 2 && h.y > t.y - tallAt(t) && h.y - HOUSE.tall < t.y || !free(g, open, h.door) || h.path.some(p => inBox(p, 4))) wrong.house.push(`${at} ${t.stretch}`)
+      if (t.y - tallAt(t) < 4 || tallAt(t) < TEMPLE.low * .7 || (v < 3 && tallAt(t) < TEMPLE.tall - 32)) wrong.high.push(`${at} ${t.stretch}`)
+      talls[v].push(tallAt(t))
+      if (roadOf(f, t.stretch).some(p => Math.abs(p.x - t.x) < TEMPLE.w / 2 && p.y < t.door.y + 20) || go(g, open, t.door, t.path[0]) === null) wrong.path.push(`${at} ${t.stretch}`)
       const glade = clearing(f, t.stretch, place, turn + 1)
       if ([...openLand(f, t.stretch, place, turn + 1), ...(glade ? [glade.at] : [])].some(s => inBox(s, 14) || Math.hypot(s.x - t.door.x, s.y - t.door.y) < 40)) wrong.things.push(`${at} ${t.stretch}`)
       const x0 = t.stretch ? f.barriers[t.stretch - 1].x + 60 : 60, x1 = (f.barriers[t.stretch]?.x ?? f.length - 60) - 60
@@ -57,6 +61,8 @@ world.areas.forEach((area, turn) => {
 })
 ok('יש מגרש בקטע הראשון, לילד שעוד לא עבר אף דמות', wrong.first, `${plots} מגרשים ב-${stretches} קטעים`)
 ok('קטע בלי מגרש: יש אחד בקטע שלידו', wrong.gap)
+ok('כולו בתוך המסך, ובמחשב בגובה המלא', wrong.high, talls.map((l, v) => `${SIZES[v][0]} ${Math.min(...l)}-${Math.max(...l)}`).join(', '))
+ok('מעל השביל, והשביל הקצר פנוי', wrong.path)
 ok('לא על השביל ולא מסתיר אותו', wrong.road)
 ok('רחוק ממחסומים ומדמויות, ואפשר לעמוד מול הפתח', wrong.wall)
 ok('לא על בית, על הדלת שלו או על השבילון', wrong.house)
