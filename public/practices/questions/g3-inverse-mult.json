@@ -1,0 +1,97 @@
+{
+  "topic": "g3-inverse-mult",
+  "questions": [
+    {
+      "id": "g3-inverse-mult-01", "level": 1,
+      "text": "לפי הכפל שלמעלה, מה התוצאה של החילוק?",
+      "vars": { "a": [6, 9], "b": [3, 9] },
+      "where": ["a!=b", "b-1!=a"],
+      "answer": "b",
+      "wrong": ["b-1", "a"],
+      "figure": { "type": "math", "lines": ["{a} × {b} = {a*b}", "{a*b} : {a} = ?"] }
+    },
+    {
+      "id": "g3-inverse-mult-02", "level": 1,
+      "text": "לפי החילוק שלמעלה, מה התוצאה של הכפל?",
+      "vars": { "a": [6, 9], "b": [3, 9] },
+      "where": ["a!=b"],
+      "answer": "a*b",
+      "wrong": ["a*b-a", "a*b-b"],
+      "figure": { "type": "math", "lines": ["{a*b} : {a} = {b}", "{b} × {a} = ?"] }
+    },
+    {
+      "id": "g3-inverse-mult-03", "level": 1,
+      "text": "איזה כפל בודק אם {a*b} : {a} הם באמת {b}?",
+      "vars": { "a": [6, 9], "b": [3, 9] },
+      "answer": "{b} × {a}",
+      "wrong": ["{a*b} × {a}", "{a} + {b}"]
+    },
+    {
+      "id": "g3-inverse-mult-04", "level": 1,
+      "text": "איזה חילוק בודק אם {a} × {b} הם באמת {a*b}?",
+      "vars": { "a": [6, 9], "b": [3, 9] },
+      "where": ["a!=b"],
+      "answer": "{a*b} : {b}",
+      "wrong": ["{a} : {b}", "{b} : {a*b}"]
+    },
+    {
+      "id": "g3-inverse-mult-05", "level": 2,
+      "text": "מאיה פתרה {a*b} : {a} וקיבלה {w}. בבדיקה, {w} × {a} הם {w*a}. מה זה אומר?",
+      "vars": { "a": [6, 9], "b": [4, 8], "k": [1, 2] },
+      "let": { "w": "b+(k==2)" },
+      "choices": ["היא צדקה", "היא טעתה", "אי אפשר לדעת"], "pick": "k"
+    },
+    {
+      "id": "g3-inverse-mult-06", "level": 2,
+      "text": "מתחילים ב־{n}, כופלים ב־{a} ואז מחלקים ב־{a}. לאיזה מספר מגיעים?",
+      "vars": { "n": [12, 60], "a": [6, 9] },
+      "answer": "n",
+      "wrong": ["n+a", "2*n"]
+    },
+    {
+      "id": "g3-inverse-mult-07", "level": 2,
+      "text": "איזה תרגיל לא מתאים לשלושת המספרים {a}, {b} ו־{a*b}?",
+      "vars": { "a": [6, 9], "b": [3, 9] },
+      "answer": "{a*b} × {a}",
+      "wrong": ["{a*b} : {a}", "{a} × {b}"]
+    },
+    {
+      "id": "g3-inverse-mult-08", "level": 2,
+      "text": "איזו פעולה מחזירה אותנו למספר שהתחלנו ממנו, אחרי שכפלנו ב־{a}?",
+      "vars": { "a": [3, 10] },
+      "answer": "לחלק ב־{a}",
+      "wrong": ["לכפול ב־{a}", "לחסר {a}"]
+    },
+    {
+      "id": "g3-inverse-mult-09", "level": 3,
+      "text": "משלימים את הבדיקה של הכפל. איזה מספר חסר?",
+      "vars": { "a": [6, 9], "b": [3, 9] },
+      "answer": "b",
+      "wrong": ["b+1", "a*b"],
+      "figure": { "type": "math", "lines": ["{a} × {b} = {a*b}", "{a*b} : ? = {a}"] }
+    },
+    {
+      "id": "g3-inverse-mult-10", "level": 3,
+      "text": "לפי {a*b} : {a} = {b}, כמה הם {a*b} : {b}?",
+      "vars": { "a": [6, 9], "b": [3, 9] },
+      "where": ["a>b"],
+      "answer": "a",
+      "wrong": ["b", "a*b"]
+    },
+    {
+      "id": "g3-inverse-mult-11", "level": 3,
+      "text": "חשבתי על מספר, חילקתי אותו ב־{a} וקיבלתי {b}. מה המספר?",
+      "vars": { "a": [6, 9], "b": [3, 9] },
+      "where": ["b>3"],
+      "answer": "a*b",
+      "wrong": ["a*b-a", "a+b"]
+    },
+    {
+      "id": "g3-inverse-mult-12", "level": 3,
+      "text": "לפי {n} × 7 = {7*n}, כמה הם {7*n+7} : 7?",
+      "vars": { "n": [13, 29] },
+      "answer": "n+1",
+      "wrong": ["n", "n-1"]
+    }
+  ]
+}
