@@ -1,0 +1,102 @@
+{
+  "topic": "g3-table-build",
+  "questions": [
+    {
+      "id": "g3-table-build-01", "level": 1,
+      "text": "ממיינים את הצורות לפי הסוג ורושמים בטבלה. כמה משולשים נרשום?",
+      "answer": "5",
+      "wrong": ["4", "3"],
+      "then": "(kind1==kind1)+(kind2==kind1)+(kind3==kind1)+(kind4==kind1)+(kind5==kind1)+(kind6==kind1)+(kind7==kind1)+(kind8==kind1)+(kind9==kind1)+(kind10==kind1)+(kind11==kind1)+(kind12==kind1)",
+      "figure": { "type": "items", "list": ["triangle", "circle", "triangle", "square", "triangle", "circle", "triangle", "square", "circle", "triangle", "circle", "square"] }
+    },
+    {
+      "id": "g3-table-build-02", "level": 1,
+      "text": "השאילו {a} ספרים ביום ראשון, {b} ביום שני ו־{c} ביום שלישי. מה כותבים במקום ה־?",
+      "vars": { "a": { "in": [110, 130, 140, 160, 180] }, "b": { "in": [115, 125, 145, 155, 175] }, "c": { "in": [112, 128, 136, 154, 172] } },
+      "answer": "c",
+      "wrong": ["a", "b"],
+      "then": "c+0*r1c2",
+      "figure": { "type": "table", "heads": ["יום", "ספרים"], "rows": [["ראשון", "a"], ["שני", "b"], ["שלישי", "?"]] }
+    },
+    {
+      "id": "g3-table-build-03", "level": 1,
+      "text": "ממיינים מספרים לשורות בטבלה. לאיזו שורה שייך המספר {100*k+r-100}?",
+      "vars": { "k": [1, 3], "r": [1, 99] },
+      "where": ["r%7==1"],
+      "choices": ["1 עד 100", "101 עד 200", "201 עד 300"], "pick": "k"
+    },
+    {
+      "id": "g3-table-build-04", "level": 1,
+      "text": "בטבלה רשומה לכל עיר הטמפרטורה בצהריים. מה כותרת הטור של המספרים?",
+      "choices": ["מעלות", "עיר", "שעה"], "answer": "מעלות"
+    },
+    {
+      "id": "g3-table-build-05", "level": 2,
+      "text": "ביום שני באו {c} מבקרים בבוקר ו־{d} בערב. איזה מספר חסר בטבלה?",
+      "vars": { "b": [20, 60], "c": [20, 60], "d": [20, 60] },
+      "where": ["b!=c", "b!=d", "c!=d"],
+      "answer": "d",
+      "wrong": ["c", "b"],
+      "then": "d+0*r1c2",
+      "figure": { "type": "table", "heads": ["יום", "בוקר", "ערב"], "rows": [["ראשון", 25, "b"], ["שני", "c", "?"]] }
+    },
+    {
+      "id": "g3-table-build-06", "level": 2,
+      "text": "ממיינים לפי צבע ולפי צורה. כמה עיגולים כחולים נרשום?",
+      "answer": "3",
+      "wrong": ["5", "7"],
+      "then": "(kind1==kind1)+(kind2==kind1)+(kind3==kind1)+(kind4==kind1)+(kind5==kind1)+(kind6==kind1)+(kind7==kind1)+(kind8==kind1)+(kind9==kind1)+(kind10==kind1)",
+      "figure": { "type": "items", "list": ["circle:blue", "square:blue", "circle:yellow", "circle:blue", "square:yellow", "square:blue", "circle:yellow", "circle:blue", "square:blue", "square:yellow"] }
+    },
+    {
+      "id": "g3-table-build-07", "level": 2,
+      "text": "השורה האחרונה היא של כל הימים ביחד. מה כותבים בה?",
+      "vars": { "a": { "in": [25, 30, 45, 60] }, "b": [21, 79], "c": { "in": [21, 33, 49, 57] } },
+      "answer": "a+b+c",
+      "wrong": ["a+b", "a+b+c+10"],
+      "then": "r1c2+r2c2+r3c2",
+      "figure": { "type": "table", "heads": ["יום", "ספרים"], "rows": [["ראשון", "a"], ["שני", "b"], ["שלישי", "c"], ["ביחד", "?"]] }
+    },
+    {
+      "id": "g3-table-build-08", "level": 2,
+      "text": "ביום שלישי השאילו פי {k} ספרים מאשר ביום ראשון. מה כותבים במקום ה־?",
+      "vars": { "a": [12, 30], "b": { "in": [40, 50, 60] }, "k": [2, 5] },
+      "answer": "k*a",
+      "wrong": ["a+k", "k*b"],
+      "then": "k*r1c2",
+      "figure": { "type": "table", "heads": ["יום", "ספרים"], "rows": [["ראשון", "a"], ["שני", "b"], ["שלישי", "?"]] }
+    },
+    {
+      "id": "g3-table-build-09", "level": 3,
+      "text": "ביום שני באו בבוקר {k} מבקרים יותר מאשר ביום ראשון. כמה כותבים בבוקר של יום שני?",
+      "vars": { "a": { "in": [25, 30, 40, 45, 50] }, "b": { "in": [21, 31, 51] }, "k": { "in": [7, 9, 11, 13, 17] } },
+      "answer": "a+k",
+      "wrong": ["b+k", "a+k+10"],
+      "then": "r1c2+k",
+      "figure": { "type": "table", "heads": ["יום", "בוקר", "ערב"], "rows": [["ראשון", "a", "b"], ["שני", "?", 34]] }
+    },
+    {
+      "id": "g3-table-build-10", "level": 3,
+      "text": "ממיינים את המספרים {2*a}, {2*b+1}, {2*c}, {2*d} ו־{2*a+3} לזוגיים ולאי־זוגיים. כמה זוגיים יש?",
+      "vars": { "a": { "in": [10, 15, 25] }, "b": { "in": [8, 22, 29, 36] }, "c": { "in": [14, 20, 32] }, "d": { "in": [13, 31, 40] } },
+      "answer": "3",
+      "wrong": ["2", "4"]
+    },
+    {
+      "id": "g3-table-build-11", "level": 3,
+      "text": "בשורה ביחד כתוב {a+b+c}. איזה מספר חסר בטבלה?",
+      "vars": { "a": { "in": [25, 30, 45, 60] }, "b": { "in": [21, 33, 49, 57] }, "c": [21, 79] },
+      "where": ["a+b!=c", "a+b!=c+10"],
+      "answer": "c",
+      "wrong": ["a+b", "c+10"],
+      "then": "r4c2-r1c2-r2c2",
+      "figure": { "type": "table", "heads": ["יום", "ספרים"], "rows": [["ראשון", "a"], ["שני", "b"], ["שלישי", "?"], ["ביחד", "a+b+c"]] }
+    },
+    {
+      "id": "g3-table-build-12", "level": 3,
+      "text": "רוצים לרשום לכל יום בשבוע כמה באו בבוקר וכמה בערב. כמה מספרים יהיו בטבלה?",
+      "answer": "14",
+      "wrong": ["7", "9"]
+    }
+  ]
+}

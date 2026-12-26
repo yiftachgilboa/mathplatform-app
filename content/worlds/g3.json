@@ -215,14 +215,14 @@
   {"id":"g3-gem-letters","name":"ערכי האותיות א׳ עד ת׳","domain":"num","games":["wordduel"],"encounter":"duel","character":"wizard"},
   {"id":"g3-gem-word","name":"חישוב הערך של מילה","domain":"num","games":["wordduel"],"encounter":"duel","character":"huntress"},
   {"id":"g3-gem-number","name":"מספרים באותיות","domain":"num","games":["wordduel"],"encounter":"duel","character":"footballer"},
-  {"id":"g3-table-read","name":"קריאת נתונים מטבלה","domain":"data","games":[],"encounter":"duel","character":"dancer"},
-  {"id":"g3-table-build","name":"הצגת נתונים בטבלה","domain":"data","games":[],"encounter":"duel","character":"giantess"},
-  {"id":"g3-bar-read","name":"קריאת נתונים מדיאגרמת עמודות","domain":"data","games":[],"encounter":"duel","character":"superhero"},
-  {"id":"g3-bar-scale","name":"דיאגרמה שהציר שלה בדילוגים","domain":"data","games":[],"encounter":"duel","character":"unicorn"},
-  {"id":"g3-bar-build","name":"בנייה של דיאגרמת עמודות","domain":"data","games":[],"encounter":"duel","character":"warlock"},
-  {"id":"g3-dbar","name":"דיאגרמת עמודות כפולה","domain":"data","games":[],"encounter":"duel","character":"wizard"},
-  {"id":"g3-picto","name":"קריאה ובנייה של פיקטוגרם","domain":"data","games":[],"encounter":"duel","character":"huntress"},
-  {"id":"g3-data-convert","name":"מעבר בין טבלה, דיאגרמת עמודות ופיקטוגרם","domain":"data","games":[],"encounter":"duel","character":"footballer"},
-  {"id":"g3-data-story","name":"סיפור על נתונים בדיאגרמה","domain":"data","games":[],"encounter":"duel","character":"dancer"}
+  {"id":"g3-table-read","name":"קריאת נתונים מטבלה","domain":"data","games":["wordduel"],"encounter":"duel","character":"dancer"},
+  {"id":"g3-table-build","name":"הצגת נתונים בטבלה","domain":"data","games":["wordduel"],"encounter":"duel","character":"giantess"},
+  {"id":"g3-bar-read","name":"קריאת נתונים מדיאגרמת עמודות","domain":"data","games":["wordduel"],"encounter":"duel","character":"superhero"},
+  {"id":"g3-bar-scale","name":"דיאגרמה שהציר שלה בדילוגים","domain":"data","games":["wordduel"],"encounter":"duel","character":"unicorn"},
+  {"id":"g3-bar-build","name":"בנייה של דיאגרמת עמודות","domain":"data","games":["wordduel"],"encounter":"duel","character":"warlock"},
+  {"id":"g3-dbar","name":"דיאגרמת עמודות כפולה","domain":"data","games":["wordduel"],"encounter":"duel","character":"wizard"},
+  {"id":"g3-picto","name":"קריאה ובנייה של פיקטוגרם","domain":"data","games":["wordduel"],"encounter":"duel","character":"huntress"},
+  {"id":"g3-data-convert","name":"מעבר בין טבלה, דיאגרמת עמודות ופיקטוגרם","domain":"data","games":["wordduel"],"encounter":"duel","character":"footballer"},
+  {"id":"g3-data-story","name":"סיפור על נתונים בדיאגרמה","domain":"data","games":["wordduel"],"encounter":"duel","character":"dancer"}
  ]
 }

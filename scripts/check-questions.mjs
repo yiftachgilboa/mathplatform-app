@@ -186,6 +186,7 @@ function checkQuestion(q, topic, max, min) {
     let seed = 7
     const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647
     const all = size > MAX_COMBOS ? Array.from({ length: MAX_COMBOS }, () => Q.draw(q, rnd)) : Q.combos(q)
+    if (size <= MAX_COMBOS && all.length && all.length < size / 100) bad(`${size} צירופים ורק ${all.length} מותרים: ההגרלה במשחק לא תמצא`)
     if (!all.length || !all[0]) return [...found, 'אין אף צירוף מספרים שמתאים לתנאים']
     if (q.vars && all.length < MIN_COMBOS) bad(`רק ${all.length} צירופי מספרים`)
     for (const v of all) {

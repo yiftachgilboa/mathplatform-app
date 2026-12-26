@@ -1459,3 +1459,73 @@ rule('g3-gem-number', [
 spoil('g3-gem-letters', 'יחידות במקום עשרות', 2, q => { q.answer = 'a'; q.wrong[0] = '10*a' })
 spoil('g3-gem-word', 'ערך שגוי של מילה', 6, q => { q.answer = '23'; q.wrong[0] = '32' })
 spoil('g3-gem-number', 'האותיות הפוכות', 1, q => { q.answer = '10*b+a'; q.wrong[1] = '10*a+b' })
+
+/* 33. חקר נתונים. הפותר קורא את השרטוט כשורות של [שם, ערך, ערך שני], ומוצא בטקסט על אילו שמות ואיזה טור שואלים */
+const dataRows = f => f.type === 'table' ? f.rows.filter(r => r[0] !== 'ביחד').map(r => [r[0], r[1], r[2]]) : f.names.map((m, i) => [m, f.ask?.includes(i + 1) ? '?' : f.values[i], f.ask2?.includes(i + 1) ? '?' : f.values2?.[i]])
+const colsIn = (f, t) => { const at = f.type === 'table' ? f.heads.slice(1) : f.series ?? ['']; const hit = at.map((h, i) => [h, i + 1]).filter(([h]) => h && t.includes(h)); return at.length === 1 || !hit.length ? [1] : hit.map(h => h[1]) }
+const namedIn = (f, t) => dataRows(f).map(r => [r, t.search(new RegExp(`(?<![א-ת])[בלמהו]{0,2}${r[0]}(?![א-ת])`))]).filter(([, i]) => i >= 0).sort((x, y) => x[1] - y[1]).map(([r]) => r)
+const cells = (f, t) => { const rs = namedIn(f, t); return (rs.length ? rs : dataRows(f)).flatMap(r => colsIn(f, t).map(c => r[c])) }
+const bestName = (f, pickOne, c = 1) => { const rs = dataRows(f), goal = pickOne(...rs.map(r => r[c])); return x => rs.filter(r => r[0] === x)[0]?.[c] === goal }
+const readData = (_n, b) => { // כמה, בכמה, פי כמה, ביחד, הכי
+  const f = b.figure, t = b.text, v = cells(f, t)
+  if (/הכי הרבה/.test(t)) return bestName(f, Math.max)
+  if (/^פי כמה| פי כמה/.test(t)) return Math.max(...v) / Math.min(...v)
+  if (/בכמה/.test(t)) return Math.abs(v[0] - v[1])
+  if (/ביחד|בסך הכול|בכל |שלושת הילדים/.test(t)) return sum(v)
+  return v[0]
+}
+const missing33 = (n, b) => n.at(-1) - sum(dataRows(b.figure).map(r => r[1]).filter(x => x !== '?'))   // הסכום שבטקסט פחות מה שכתוב
+const which33 = test => (_n, b) => c => { const r = dataRows(b.figure).find(x => x[0] === c); return !!r && test(r, dataRows(b.figure)) }
+const drawn = (b, fit) => c => fit(dataRows(b.figure.of[LETTERS.indexOf(c)]).map(r => r[1]))   // תשובה באות: הדיאגרמה שלה
+const sameAs33 = l => v => v.length === l.length && v.every((x, i) => x === l[i])
+const stepFits = l => c => l.every(x => x % +c === 0)
+rule('g3-table-read', [
+  [/פחות מבקרים מאשר בערב/, which33(r => r[1] < r[2])], [/ביום חמישי/, (_n, b) => { const r = dataRows(b.figure); return r[0][1] + r[1][1] }], [/באילו שני ימים/, (n, b) => c => sum(namedIn(b.figure, c).map(r => r[1])) === n[0]], [/שנמחק/, (n, b) => missing33([n[0]], b)], [/./, readData],
+])
+const kindsIn = (b, k) => b.figure.list.filter(x => x === k || x.split(':')[0] === k).length
+rule('g3-table-build', [
+  [/משולשים/, (_n, b) => kindsIn(b, 'triangle')], [/עיגולים כחולים/, (_n, b) => kindsIn(b, 'circle:blue')], [/לאיזו שורה/, n => c => { const [x, y] = numbers(c); return x <= n[0] && n[0] <= y }], [/כותרת/, () => 'מעלות'], [/^השאילו/, n => n[2]], [/^ביום שני באו \d/, (n, b, need) => { need(b.figure.rows[1][1] === n[0], 'הטבלה לא מתאימה לסיפור'); return n[1] }],
+  [/של כל הימים/, (_n, b) => sum(dataRows(b.figure).map(r => r[1]))], [/פי \d/, (n, b) => n[0] * dataRows(b.figure)[0][1]], [/יותר מאשר ביום ראשון/, (n, b) => dataRows(b.figure)[0][1] + n[0]], [/זוגיים/, n => n.filter(x => x % 2 === 0).length], [/^בשורה ביחד/, (n, b, need) => { need(b.figure.rows.at(-1)[1] === n[0], 'הסכום בטבלה אחר'); return missing33(n, b) }], [/בשבוע/, () => 7 * 2],
+])
+const between = (_n, b) => b.figure.step
+rule('g3-bar-read', [
+  [/דילוג/, between], [/אותו מספר/, (_n, b) => c => { const v = namedIn(b.figure, c); return v.length === 2 && v[0][1] === v[1][1] }], [/בכמה ימים/, (n, b) => dataRows(b.figure).filter(r => r[1] > n[0]).length], [/חסרה/, missing33], [/ביום חמישי/, (n, b) => dataRows(b.figure)[1][1] - n[0]], [/./, readData],
+])
+rule('g3-bar-scale', [
+  [/מקו לקו/, between], [/^באיזה חודש/, (n, b) => which33(r => r[1] === n[0])(n, b)], [/בכמה קווים/, (_n, b) => { const [x, y] = cells(b.figure, b.text); return (x - y) / b.figure.step }], [/בשלושת החודשים/, missing33], [/כמה קווים צריכה/, (n, b) => n[0] / b.figure.step], [/פי 2/, (n, b) => n[0] * namedIn(b.figure, b.text)[0][1]],
+  [/^כל קו|הדילוגים/, (n, b, need) => { need(b.figure.step === n[0], 'הדילוג בציר אחר'); return cells(b.figure, b.text)[0] }], [/./, readData],
+])
+rule('g3-bar-build', [
+  [/^ביום א׳ באו \d/, (n, b) => drawn(b, sameAs33([n[0], n[0] + n[1], n[2]]))], [/פי 2 .*איזו דיאגרמה/, (_n, b) => drawn(b, v => v[1] === 2 * v[0] && v[2] === v[0])], [/איזו דיאגרמה/, (n, b) => drawn(b, sameAs33(n))], [/ביום רביעי/, n => n[0]], [/כמה קווים צריכה/, n => n[1] / n[0]], [/מינואר/, () => 6], [/באיזה דילוג/, n => stepFits(n)],
+  [/^במאי נמכרו/, (n, b) => dataRows(b.figure)[1][1] - n[0]], [/הנתון הגדול/, n => c => +c >= n[0] && +c - n[0] < 100], [/ביחד/, (_n, b) => sum(dataRows(b.figure).map(r => r[1]).filter(x => x !== '?'))], [/חסרים/, (n, b) => dataRows(b.figure)[2][1] + n[0]],
+])
+rule('g3-dbar', [
+  [/^באיזה ענף בחרו יותר/, which33(r => r[2] > r[1])], [/אותו מספר/, which33(r => r[2] === r[1])], [/ההפרש/, which33((r, all) => Math.abs(r[2] - r[1]) === Math.max(...all.map(x => Math.abs(x[2] - x[1]))))], [/ פי \d/, (n, b) => n[0] * namedIn(b.figure, b.text)[0][1]], [/בחרו \d+ ילדים/, (n, b) => n[0] - namedIn(b.figure, b.text)[0][1]],
+  [/איזה משפט/, (_n, b) => c => { const r = namedIn(b.figure, c)[0]; return /יותר בנות/.test(c) ? r[2] > r[1] : r[1] > r[2] }], [/./, readData],
+])
+rule('g3-picto', [
+  [/חצי ציור/, (_n, b) => b.figure.each / 2], [/^כל ציור הוא 100/, n => n[1] / n[0]], [/כדאי/, n => stepFits(n)], [/רואים את זה/, (n, b) => drawn(b, sameAs33(n))], [/כמה ציורים מוסיפים/, (n, b) => n[0] / b.figure.each], [/מציירים שוב/, (n, b, need) => { need(b.figure.each === n[1], 'ציור שווה משהו אחר'); return namedIn(b.figure, b.text)[0][1] / n[0] }], [/חסרות/, (_n, b) => { const [x, y, z] = cells(b.figure, b.text); return y + z - x }],
+  [/^כל ציור הוא/, (n, b, need) => { need(b.figure.each === n[0], 'ציור שווה משהו אחר'); return cells(b.figure, b.text)[0] }], [/./, readData],
+])
+const pairOf = b => b.figure.of.map(dataRows)
+const differs = (_n, b) => c => { const [x, y] = pairOf(b), i = x.findIndex(r => r[0] === c); return x[i][1] !== y[i][1] }
+const hole = b => { const [x, y] = pairOf(b), i = [x, y].map(l => l.findIndex(r => r[1] === '?')); return i[0] >= 0 ? y[i[0]][1] : x[i[1]][1] }
+rule('g3-data-convert', [
+  [/לא נכון|לא מתאים/, differs], [/במקום ה|ליד יואב|חסרה עמודה/, (_n, b) => hole(b)], [/אין עדיין/, (_n, b) => dataRows(b.figure.of[0]).find(r => r[0] === 'דנה')[1] / b.figure.of[1].each], [/הסכום/, (_n, b) => sum(pairOf(b)[0].map(r => r[1]))], [/הופכים/, (n, b) => namedIn(b.figure, b.text)[0][1] / n[0]], [/להגדיל/, (_n, b) => { const [x, y] = pairOf(b); return x[1][1] - y[1][1] }],
+  [/שווה 4/, (n, b) => namedIn(b.figure, b.text)[0][1] / n[0]], [/איזה דילוג/, n => stepFits(n)], [/./, readData],
+])
+const vals = b => dataRows(b.figure).map(r => r[1])
+rule('g3-data-story', [
+  [/איזה סיפור/, (_n, b) => c => { const [x, y, z] = vals(b); return /עלה/.test(c) ? x < y && y < z : /ירד/.test(c) ? x > y && y > z : x === y && y === z }], [/מה קרה/, (_n, b) => { const [, y, z] = vals(b); return z > y ? 'עלייה' : z < y ? 'ירידה' : 'אין שינוי' }], [/באו מעט/, (_n, b) => drawn(b, v => v[1] > v[0] && v[1] > v[2])], [/עמוס/, (_n, b) => bestName(b.figure, Math.max)], [/אי אפשר לדעת/, () => c => /^למה/.test(c)],
+  [/פחות מאתמול/, (_n, b) => c => { const v = vals(b), i = dataRows(b.figure).findIndex(r => r[0] === c); return i > 0 && v[i] < v[i - 1] }], [/נועה סיפרה/, (n, b) => n[0] * vals(b)[0]], [/חצי/, (_n, b) => vals(b)[2] / 2], [/איזה משפט/, (_n, b) => c => { const [x, y] = [c.match(/^ב([א-ת]+)/)[1], c.match(/מב([א-ת]+)$/)[1]].map(m => dataRows(b.figure).find(r => r[0] === m)[1]); return x === 2 * y }],
+  [/דני/, (n, b) => { const v = vals(b); return v[2] - v[1] }], [/לאיזו שאלה/, () => c => /^כמה/.test(c)], [/מאשר ביום הקודם/, (n, b) => drawn(b, v => v[1] - v[0] === n[0] && v[2] - v[1] === n[0])],
+])
+spoil('g3-table-read', 'השורה הלא נכונה', 1, q => { q.answer = 'a'; q.wrong[0] = 'b' })
+spoil('g3-table-build', 'ספירה חסרה', 1, q => { q.answer = '4'; q.wrong[0] = '5' })
+spoil('g3-bar-read', 'קריאה של הקו במקום האמצע', 4, q => { q.answer = '10*c'; q.wrong[0] = '10*c+5' })
+spoil('g3-bar-scale', 'מספר הקווים במקום הכמות', 1, q => { q.answer = 'b'; q.wrong[0] = '20*b' })
+spoil('g3-bar-build', 'אות של דיאגרמה אחרת', 1, q => { q.answer = '{#p%3+1}'; q.wrong[0] = '{#p}' })
+spoil('g3-dbar', 'הסדרה הלא נכונה', 1, q => { q.answer = 'b'; q.wrong[0] = 'e' })
+spoil('g3-picto', 'מספר הציורים במקום הכמות', 1, q => { q.answer = 'a'; q.wrong[0] = '20*a' })
+spoil('g3-data-convert', 'העמודה הלא נכונה', 1, q => { q.answer = '20*a'; q.wrong[0] = '20*b' })
+spoil('g3-data-story', 'ההפרש השגוי של דני', 10, q => { q.answer = '10*k'; q.wrong[0] = '10*c-10*b' })

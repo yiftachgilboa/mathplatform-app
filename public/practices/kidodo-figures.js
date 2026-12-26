@@ -960,6 +960,7 @@
     alt: function (f) { return 'דיאגרמת עמודות: ' + f.names.join(', ') + '. הקווים הם דילוגים של ' + f.step },
     facts: function (f) {
       var o = dataFacts(f)
+      o.step = f.step
       if (f.values2) { var q = dataFacts({ values: f.values2 }); f.values2.forEach(function (v, i) { o['w' + (i + 1)] = v }); o.sum2 = q.sum; o.most2 = q.most; o.least2 = q.least }
       return o
     },
