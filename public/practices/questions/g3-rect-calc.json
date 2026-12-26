@@ -1,0 +1,110 @@
+{
+  "topic": "g3-rect-calc",
+  "questions": [
+    {
+      "id": "g3-rect-calc-01", "level": 1,
+      "text": "מה השטח של המלבן שבציור?",
+      "vars": { "a": [5, 9], "b": [3, 6] },
+      "where": ["a>b", "a*b>2*a+2*b"],
+      "answer": "a*b",
+      "wrong": ["a+b", "2*a+2*b"],
+      "unit": "סמ״ר", "then": "total",
+      "figure": { "type": "rect", "w": "a", "h": "b", "unit": "ס״מ" }
+    },
+    {
+      "id": "g3-rect-calc-02", "level": 1,
+      "text": "האורך של מלבן הוא {a} ס״מ, והרוחב {b} ס״מ. מה השטח שלו?",
+      "vars": { "a": [4, 9], "b": [3, 8] },
+      "where": ["a>b"],
+      "answer": "a*b",
+      "wrong": ["a*b-b", "a*b+b"],
+      "unit": "סמ״ר"
+    },
+    {
+      "id": "g3-rect-calc-03", "level": 1,
+      "text": "מה השטח של הריבוע שבציור?",
+      "vars": { "a": [3, 10] },
+      "where": ["a>4"],
+      "answer": "a*a",
+      "wrong": ["4*a", "2*a"],
+      "unit": "סמ״ר", "then": "total",
+      "figure": { "type": "rect", "w": "a", "h": "a", "unit": "ס״מ" }
+    },
+    {
+      "id": "g3-rect-calc-04", "level": 1,
+      "text": "רצפה היא מלבן של {a} מ׳ על {b} מ׳. מה השטח שלה?",
+      "vars": { "a": [4, 9], "b": [3, 8] },
+      "where": ["a!=b"],
+      "answer": "a*b",
+      "wrong": ["a*b+a", "a*b+2*(a)"],
+      "unit": "מ״ר"
+    },
+    {
+      "id": "g3-rect-calc-05", "level": 2,
+      "text": "איזה תרגיל מחשב את השטח של המלבן, ולא את ההיקף?",
+      "vars": { "a": [6, 9], "b": [3, 5] },
+      "answer": "{a} × {b}",
+      "wrong": ["{a} + {b}", "2 × {a}"],
+      "then": "side1==a&&side2==b",
+      "figure": { "type": "rect", "w": "a", "h": "b", "unit": "ס״מ" }
+    },
+    {
+      "id": "g3-rect-calc-06", "level": 2,
+      "text": "כל צלע של ריבוע היא {a} ס״מ. מה השטח שלו?",
+      "vars": { "a": [5, 10] },
+      "where": ["a>5"],
+      "answer": "a*a",
+      "wrong": ["4*a", "a*a-a"],
+      "unit": "סמ״ר"
+    },
+    {
+      "id": "g3-rect-calc-07", "level": 2,
+      "text": "מדביקים שני מלבנים זהים של {a} ס״מ על {b} ס״מ. מה השטח של שניהם ביחד?",
+      "vars": { "a": [5, 9], "b": [2, 4] },
+      "answer": "2*a*b",
+      "wrong": ["a*b", "4*a*b"],
+      "unit": "סמ״ר"
+    },
+    {
+      "id": "g3-rect-calc-08", "level": 2,
+      "text": "מאריכים את הצלע של {a} ס״מ בסנטימטר אחד. בכמה סמ״ר גדל שטח המלבן?",
+      "vars": { "a": [6, 9], "b": [3, 5] },
+      "answer": "b",
+      "wrong": ["a", "a+b"],
+      "unit": "סמ״ר", "then": "side2",
+      "figure": { "type": "rect", "w": "a", "h": "b", "unit": "ס״מ" }
+    },
+    {
+      "id": "g3-rect-calc-09", "level": 3,
+      "text": "מלבן א הוא {a} על {b} ס״מ, ומלבן ב הוא {a-k-1} על {b+k+1} ס״מ. לאיזה מהם שטח גדול יותר?",
+      "vars": { "a": [5, 9], "b": [2, 5], "k": [1, 2] },
+      "where": ["a*b!=(a-k-1)*(b+k+1)"],
+      "choices": ["למלבן א", "למלבן ב", "הם שווים"], "pick": "1+(a*b<(a-k-1)*(b+k+1))"
+    },
+    {
+      "id": "g3-rect-calc-10", "level": 3,
+      "text": "המידות של מלבן הן {a} מ׳ ו־{b} מ׳. איפה השטח כתוב נכון?",
+      "vars": { "a": [4, 9], "b": [3, 8] },
+      "answer": "{a*b} מ״ר",
+      "wrong": ["{a*b} מ׳", "{a*b} סמ״ר"]
+    },
+    {
+      "id": "g3-rect-calc-11", "level": 3,
+      "text": "המלבן מחולק לשני חלקים, והאורכים בס״מ. מה השטח של כולו?",
+      "vars": { "a": [7, 9], "b": [3, 6], "k": [2, 3] },
+      "answer": "a*b",
+      "wrong": ["a*b-k*b", "a*b-b"],
+      "unit": "סמ״ר", "then": "total",
+      "figure": { "type": "rect", "w": "a", "h": "b", "unit": "ס״מ", "split": "k" }
+    },
+    {
+      "id": "g3-rect-calc-12", "level": 3,
+      "text": "ההיקף של ריבוע הוא {4*a} ס״מ. מה השטח שלו?",
+      "vars": { "a": [3, 10] },
+      "where": ["a!=4"],
+      "answer": "a*a",
+      "wrong": ["a*a+a", "a*a+2*a"],
+      "unit": "סמ״ר"
+    }
+  ]
+}

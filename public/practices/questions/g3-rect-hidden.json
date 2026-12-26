@@ -1,0 +1,109 @@
+{
+  "topic": "g3-rect-hidden",
+  "questions": [
+    {
+      "id": "g3-rect-hidden-01", "level": 1,
+      "text": "כמה משבצות מסתתרות מתחת לכתם?",
+      "vars": { "a": [6, 9], "b": [4, 5], "c": [2, 4], "d": [2, 3] },
+      "answer": "c*d",
+      "wrong": ["c*d+c", "c*d-1"],
+      "then": "hidden",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1, "cover": [1, 1, "c", "d"] }
+    },
+    {
+      "id": "g3-rect-hidden-02", "level": 1,
+      "text": "כמה משבצות יש במלבן כולו, גם מתחת לכתם?",
+      "vars": { "a": [6, 9], "b": [4, 5], "c": [2, 4], "d": [2, 3] },
+      "where": ["a!=c*d"],
+      "answer": "a*b",
+      "wrong": ["a*b-c*d", "a*b-a"],
+      "then": "total",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1, "cover": [1, 1, "c", "d"] }
+    },
+    {
+      "id": "g3-rect-hidden-03", "level": 1,
+      "text": "כמה משבצות של המלבן עוד רואים?",
+      "vars": { "a": [6, 9], "b": [4, 5], "c": [2, 4], "d": [2, 3] },
+      "answer": "a*b-c*d",
+      "wrong": ["a*b", "a*b-1"],
+      "then": "shown",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1, "cover": [1, 1, "c", "d"] }
+    },
+    {
+      "id": "g3-rect-hidden-04", "level": 1,
+      "text": "הכתם מסתיר חלק. איזה תרגיל מוצא את כל המשבצות במלבן?",
+      "vars": { "a": [6, 9], "b": [4, 5], "c": [2, 4], "d": [2, 3] },
+      "answer": "{b} × {a}",
+      "wrong": ["{b} + {a}", "{d} × {c}"],
+      "then": "side1==a&&side2==b",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1, "cover": [1, 1, "c", "d"] }
+    },
+    {
+      "id": "g3-rect-hidden-05", "level": 2,
+      "text": "במלבן של {b} שורות, {a} משבצות בשורה, רואים רק {k}. כמה משבצות מוסתרות?",
+      "vars": { "a": [5, 9], "b": [3, 6], "k": [6, 12] },
+      "where": ["a*b-k>6"],
+      "answer": "a*b-k",
+      "wrong": ["a*b", "a*b-k-5"]
+    },
+    {
+      "id": "g3-rect-hidden-06", "level": 2,
+      "text": "כתם מסתיר {k} משבצות של מלבן, ועוד {m} רואים. כמה משבצות יש במלבן?",
+      "vars": { "k": [4, 12], "m": [14, 30] },
+      "answer": "m+k",
+      "wrong": ["m-k", "m"]
+    },
+    {
+      "id": "g3-rect-hidden-07", "level": 2,
+      "text": "הטור הימני גלוי. כמה שורות יש במלבן?",
+      "vars": { "a": [6, 9], "b": [4, 5], "c": [2, 4], "d": [2, 3] },
+      "where": ["a!=b+1"],
+      "answer": "b",
+      "wrong": ["a", "b+1"],
+      "then": "side2",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1, "cover": [1, 1, "c", "d"] }
+    },
+    {
+      "id": "g3-rect-hidden-08", "level": 2,
+      "text": "כתם כיסה {k} שורות שלמות של מלבן. בכל שורה {a} משבצות. כמה משבצות מוסתרות?",
+      "vars": { "a": [4, 9], "k": [2, 5] },
+      "answer": "a*k",
+      "wrong": ["a*k+a", "a+k"]
+    },
+    {
+      "id": "g3-rect-hidden-09", "level": 3,
+      "text": "בכמה משבצות יש יותר גלויות ממוסתרות?",
+      "vars": { "a": [7, 9], "b": [4, 5], "c": [2, 3], "d": [2, 2] },
+      "answer": "a*b-2*c*d",
+      "wrong": ["a*b-c*d", "a*b-2*c*d+c"],
+      "then": "shown-hidden",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1, "cover": [1, 1, "c", "d"] }
+    },
+    {
+      "id": "g3-rect-hidden-10", "level": 3,
+      "text": "מה יש יותר במלבן, משבצות גלויות או מוסתרות?",
+      "vars": { "a": [6, 8], "b": [4, 5], "k": [1, 2] },
+      "choices": ["גלויות", "מוסתרות", "אותו מספר"], "pick": "k",
+      "then": "(shown>hidden)==(k==1)",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1, "cover": [1, 1, "2+(k==2)*(a-3)", "2+(k==2)*(b-3)"] }
+    },
+    {
+      "id": "g3-rect-hidden-11", "level": 3,
+      "text": "גם הכתם הוא מלבן. כמה שורות וכמה טורים של משבצות הוא מסתיר?",
+      "vars": { "a": [6, 9], "b": [4, 5], "c": [2, 4], "d": [2, 3] },
+      "answer": "{d} שורות, {c} טורים",
+      "wrong": ["{b} שורות, {a} טורים", "{d} שורות, {a} טורים"],
+      "then": "hidden==c*d",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1, "cover": [1, 1, "c", "d"] }
+    },
+    {
+      "id": "g3-rect-hidden-12", "level": 3,
+      "text": "מוסיפים מתחת למלבן עוד שורה גלויה. כמה משבצות יהיו בכולו?",
+      "vars": { "a": [6, 9], "b": [4, 5], "c": [2, 4], "d": [2, 3] },
+      "answer": "a*b+a",
+      "wrong": ["a*b", "a*b+1"],
+      "then": "total+side1",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1, "cover": [1, 1, "c", "d"] }
+    }
+  ]
+}

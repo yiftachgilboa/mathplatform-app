@@ -1,0 +1,105 @@
+{
+  "topic": "g3-rect-count",
+  "questions": [
+    {
+      "id": "g3-rect-count-01", "level": 1,
+      "text": "כמה משבצות יש במלבן? אפשר לספור לפי שורות.",
+      "vars": { "a": [5, 9], "b": [3, 5] },
+      "answer": "a*b",
+      "wrong": ["a*b-a", "a*b+a"],
+      "then": "total",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1 }
+    },
+    {
+      "id": "g3-rect-count-02", "level": 1,
+      "text": "במלבן {b} שורות, ובכל שורה {a} משבצות. כמה משבצות יש בו?",
+      "vars": { "a": [6, 10], "b": [3, 9] },
+      "answer": "a*b",
+      "wrong": ["a*b-a", "a*b-2*(a)"]
+    },
+    {
+      "id": "g3-rect-count-03", "level": 1,
+      "text": "כמה שורות יש במלבן, וכמה משבצות בכל שורה?",
+      "vars": { "a": [6, 9], "b": [3, 5] },
+      "answer": "{b} שורות של {a}",
+      "wrong": ["{a} שורות של {b}", "{b} שורות של {a-1}"],
+      "then": "side1==a&&side2==b",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1 }
+    },
+    {
+      "id": "g3-rect-count-04", "level": 1,
+      "text": "איזה תרגיל מוצא כמה משבצות יש במלבן?",
+      "vars": { "a": [6, 9], "b": [3, 5] },
+      "answer": "{b} × {a}",
+      "wrong": ["{b} + {a}", "{a} × {a}"],
+      "then": "side1==a&&side2==b",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1 }
+    },
+    {
+      "id": "g3-rect-count-05", "level": 2,
+      "text": "מוסיפים למלבן עוד שורה כמו האחרות. כמה משבצות יהיו בו?",
+      "vars": { "a": [5, 9], "b": [3, 5] },
+      "answer": "a*b+a",
+      "wrong": ["a*b+1", "a*b"],
+      "then": "total+side1",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1 }
+    },
+    {
+      "id": "g3-rect-count-06", "level": 2,
+      "text": "קו מחלק את המלבן לשניים. כמה משבצות יש בחלק הצהוב?",
+      "vars": { "a": [6, 9], "b": [3, 5], "k": [2, 3] },
+      "where": ["a!=2*k"],
+      "answer": "a*b-k*b",
+      "wrong": ["k*b", "a*b"],
+      "then": "part2",
+      "figure": { "type": "rect", "w": "a", "h": "b", "grid": 1, "split": "k" }
+    },
+    {
+      "id": "g3-rect-count-07", "level": 2,
+      "text": "בכמה משבצות גדול מלבן א ממלבן ב?",
+      "vars": { "a": [4, 6], "b": [3, 4] },
+      "answer": "a*b-2*a+4",
+      "wrong": ["a*b-2*a+5", "a*b-2*a+6"],
+      "then": "a_total-b_total",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "rect", "w": "a", "h": "b", "grid": 1 }, { "type": "rect", "w": "a-2", "h": 2, "grid": 1 }] }
+    },
+    {
+      "id": "g3-rect-count-08", "level": 2,
+      "text": "במלבן {b} שורות של {a} משבצות. צבעו {k} שורות. כמה משבצות לא נצבעו?",
+      "vars": { "a": [6, 10], "b": [5, 9], "k": [2, 3] },
+      "where": ["b!=2*k"],
+      "answer": "a*b-a*k",
+      "wrong": ["a*k", "a*b-k"]
+    },
+    {
+      "id": "g3-rect-count-09", "level": 3,
+      "text": "סופרים 5 שורות של {a} משבצות ועוד {k} שורות של {a}. כמה משבצות יש במלבן?",
+      "vars": { "a": [3, 9], "k": [2, 4] },
+      "answer": "5*a+k*a",
+      "wrong": ["5*a+k", "5*a"]
+    },
+    {
+      "id": "g3-rect-count-10", "level": 3,
+      "text": "לאיזה מלבן שטח של {a*b} משבצות?",
+      "vars": { "a": [4, 5], "b": [2, 4] },
+      "answer": { "type": "rect", "w": "a", "h": "b", "grid": 1 },
+      "wrong": [{ "type": "rect", "w": "a", "h": "b-1", "grid": 1 }, { "type": "rect", "w": "a-1", "h": "b", "grid": 1 }],
+      "then": "total==a*b"
+    },
+    {
+      "id": "g3-rect-count-11", "level": 3,
+      "text": "מסובבים מלבן של {b} שורות עם {a} משבצות בכל שורה. כמה משבצות יהיו בו אחרי הסיבוב?",
+      "vars": { "a": [6, 10], "b": [3, 5] },
+      "answer": "a*b",
+      "wrong": ["a*b+a", "a*b+b"]
+    },
+    {
+      "id": "g3-rect-count-12", "level": 3,
+      "text": "מדף של 100 משבצות גזרו מלבן של {b} שורות, {a} משבצות בכל שורה. כמה משבצות נשארו?",
+      "vars": { "a": [5, 9], "b": [3, 9] },
+      "where": ["a*b<50"],
+      "answer": "100-a*b",
+      "wrong": ["a*b", "100-a-b"]
+    }
+  ]
+}
