@@ -49,17 +49,17 @@
     return out
   }
 
-  /* מספר במילים, 0 עד 1,000, בלשון ספירה (נקבה): ״ארבע מאות וחמש״ */
+  /* מספר במילים, 0 עד 10,000, בלשון ספירה (נקבה): ״שלושת אלפים ארבע מאות וחמש״ */
   var ONES = ['', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע']
   var TEENS = ['עשר', 'אחת עשרה', 'שתים עשרה', 'שלוש עשרה', 'ארבע עשרה', 'חמש עשרה', 'שש עשרה', 'שבע עשרה', 'שמונה עשרה', 'תשע עשרה']
   var TENS = ['', '', 'עשרים', 'שלושים', 'ארבעים', 'חמישים', 'שישים', 'שבעים', 'שמונים', 'תשעים']
   var HUNDREDS = ['', 'מאה', 'מאתיים', 'שלוש מאות', 'ארבע מאות', 'חמש מאות', 'שש מאות', 'שבע מאות', 'שמונה מאות', 'תשע מאות']
+  var THOUSANDS = ['', 'אלף', 'אלפיים', 'שלושת אלפים', 'ארבעת אלפים', 'חמשת אלפים', 'ששת אלפים', 'שבעת אלפים', 'שמונת אלפים', 'תשעת אלפים', 'עשרת אלפים']
   function words(n) {
     if (n === 0) return 'אפס'
-    if (n === 1000) return 'אלף'
-    if (!(n > 0 && n < 1000 && n % 1 === 0)) throw new Error('אין מילים למספר ' + n)
+    if (!(n > 0 && n <= 10000 && n % 1 === 0)) throw new Error('אין מילים למספר ' + n)
     var t = Math.floor(n / 10) % 10, u = n % 10
-    var list = [HUNDREDS[Math.floor(n / 100)]].concat(t === 1 ? [TEENS[u]] : [TENS[t], ONES[u]]).filter(Boolean)
+    var list = [THOUSANDS[Math.floor(n / 1000)], HUNDREDS[Math.floor(n / 100) % 10]].concat(t === 1 ? [TEENS[u]] : [TENS[t], ONES[u]]).filter(Boolean)
     if (list.length > 1) list[list.length - 1] = 'ו' + list[list.length - 1]
     return list.join(' ')
   }
@@ -95,12 +95,12 @@
   }
 
   /* שרטוט: כל ערך הוא ביטוי, חוץ משדות של שמות (NAMES) ומטקסט בעברית או ״?״. בטקסט ממלאים {} */
-  var NAMES = ['type', 'kind', 'look', 'item', 'list', 'part', 'text', 'lines']
+  var NAMES = ['type', 'kind', 'look', 'item', 'list', 'part', 'text', 'lines', 'cells', 'tile']
   function figure(f, vars) {
     function read(v, name) {
       if (Array.isArray(v)) return v.map(function (e) { return read(e, name) })
       if (v && typeof v === 'object') return figure(v, vars)
-      return typeof v === 'string' && (name || /[א-ת?{]/.test(v)) ? fill(v, vars) : calc(v, vars)
+      return typeof v === 'string' && (name || /[א-ת?{]|^[#.]+$/.test(v)) ? fill(v, vars) : calc(v, vars)
     }
     var out = {}
     for (var k in f) out[k] = read(f[k], NAMES.indexOf(k) >= 0)
@@ -162,10 +162,10 @@
     })
   }
 
-  /* תרגיל או סימן בתוך משפט בעברית: בלי זה 25 + 4 = 29 מוצג הפוך, ו-< נראה כמו > */
+  /* תרגיל או סימן בתוך משפט בעברית, גם עם סוגריים ועם ≈: בלי זה 25 + 4 = 29 מוצג הפוך, ו-< נראה כמו > */
   function parts(text) {
     var out = [], at = 0
-    String(text).replace(/(?:\d+|\?|_+)(?:\s*[+−×:=<>]\s*(?:\d+|\?|_+))+|[<>]/g, function (m, i) {
+    String(text).replace(/\(?(?:\d+|\?|_+)(?:\s*[+−×:=<>≈]\s*\(?(?:\d+|\?|_+)\)?)+|[<>]/g, function (m, i) {
       if (i > at) out.push({ s: text.slice(at, i) })
       out.push({ s: m, ltr: true }); at = i + m.length
       return m

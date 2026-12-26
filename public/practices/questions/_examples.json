@@ -251,6 +251,103 @@
         { "type": "solid", "kind": "box", "w": "3+(p==2)", "h": "2+(p==2)*a", "d": "2+(p==2)" },
         { "type": "solid", "kind": "box", "w": "3+(p==3)", "h": "2+(p==3)*a", "d": "2+(p==3)" }
       ] }
+    },
+    {
+      "id": "_examples-31", "level": 1,
+      "text": "איזו זווית מצוירת?",
+      "choices": ["שטוחה", "קהה", "ישרה"], "answer": "שטוחה",
+      "then": "size==4",
+      "figure": { "type": "angle", "deg": 180, "arc": 1 }
+    },
+    {
+      "id": "_examples-32", "level": 2,
+      "text": "איזו זווית מסומנת בצהוב?",
+      "choices": ["קהה", "חדה", "ישרה"], "answer": "קהה",
+      "then": "angle1==3",
+      "figure": { "type": "shape", "kind": "quad", "angle": 2 }
+    },
+    {
+      "id": "_examples-33", "level": 2,
+      "text": "השעון מראה זמן מדויק. כמה דקות עברו מאז השעה {h}?",
+      "vars": { "h": [1, 12], "m": [31, 34] },
+      "answer": "m",
+      "wrong": ["m-5", "m+10"],
+      "then": "min",
+      "figure": { "type": "clock", "hour": "h", "min": "m", "ticks": 1 }
+    },
+    {
+      "id": "_examples-34", "level": 2,
+      "text": "כמה ילדות בחרו בחתול, לפי הדיאגרמה?",
+      "vars": { "a": [2, 5], "b": [6, 8] },
+      "where": ["b!=2*a"],
+      "answer": "2*b",
+      "wrong": ["2*a", "b"],
+      "then": "w2",
+      "figure": { "type": "bars", "names": ["כלב", "חתול"], "values": ["2*b", "2*a"], "values2": ["2*a", "2*b"], "series": ["בנים", "בנות"], "step": 2, "max": 16 }
+    },
+    {
+      "id": "_examples-35", "level": 3,
+      "text": "כתם כיסה חלק מהמלבן. כמה משבצות מתחת לכתם?",
+      "vars": { "w": [7, 10], "h": [5, 6], "a": [3, 4], "b": [2, 3] },
+      "answer": "a*b",
+      "wrong": ["w*h-a*b", "w*h"],
+      "then": "hidden",
+      "figure": { "type": "rect", "w": "w", "h": "h", "grid": 1, "cover": ["w-a-1", 1, "a", "b"] }
+    },
+    {
+      "id": "_examples-36", "level": 2,
+      "text": "קו מחלק את המלבן לשני חלקים. מה השטח של החלק הצהוב?",
+      "vars": { "h": [6, 8], "a": [2, 3] },
+      "answer": "a*h",
+      "wrong": ["5*h", "(5+a)*h"],
+      "unit": "משבצות", "then": "part2",
+      "figure": { "type": "rect", "w": "5+a", "h": "h", "grid": 1, "split": 5 }
+    },
+    {
+      "id": "_examples-37", "level": 1,
+      "text": "כמה אריחים משולשים מכסים את הצורה?",
+      "choices": ["14", "9", "7"], "answer": "14",
+      "then": "count",
+      "figure": { "type": "tiles", "tile": "triangle", "cells": ["c#d", "###", "b#a"] }
+    },
+    {
+      "id": "_examples-38", "level": 2,
+      "text": "מה השטח של הצורה, במשבצות?",
+      "vars": { "a": [6, 9], "b": [2, 4] },
+      "answer": "2*a+b",
+      "wrong": ["2*a+2*b", "a+b"],
+      "then": "area",
+      "figure": { "type": "tiles", "grid": 1, "rows": [[0, "a"], [0, "a"], [1, "b"]] }
+    },
+    {
+      "id": "_examples-39", "level": 1,
+      "text": "לאיזה מלבן שטח גדול יותר?",
+      "vars": { "a": [7, 9], "b": [4, 5] },
+      "choices": ["לכחול", "לצהוב", "אותו שטח"], "answer": "לכחול",
+      "then": "inside==2",
+      "figure": { "type": "overlay", "a": ["a", "b+2"], "b": ["a-3", "b"] }
+    },
+    {
+      "id": "_examples-40", "level": 2,
+      "text": "איזו פריסה נסגרת לקובייה?",
+      "answer": { "type": "net", "map": [".#..", "####", ".#.."] },
+      "wrong": [{ "type": "net", "map": ["##.", "###", ".#."] }, { "type": "net", "map": [".#..", "####"] }],
+      "then": "folds==1"
+    },
+    {
+      "id": "_examples-41", "level": 3,
+      "text": "מקפלים את הפריסה לתיבה. איזו פאה תהיה מול הצהובה?",
+      "choices": ["ג", "א", "ב"], "answer": "ג",
+      "then": "{#facing}",
+      "figure": { "type": "net", "map": [".#..", "####", ".#.."], "w": 4, "h": 6, "d": 2, "mark": 3, "letters": [1, 2, 5] }
+    },
+    {
+      "id": "_examples-42", "level": 2,
+      "text": "איזו ספרה מתאימה במקום סימן השאלה?",
+      "vars": { "a": [2, 7] },
+      "answer": "a+1",
+      "wrong": ["a-1", "a"],
+      "figure": { "type": "math", "text": "84?6 > 84{a}6" }
     }
   ]
 }

@@ -20,6 +20,7 @@
   var INK = '#33373B', FILL = '#DFF3FF', EDGE = '#176FBE', ASK = '#FFF0B8', ASK_INK = '#9B6A00', MARK = '#FF9E42'
   var GREEN = '#DFF6EE', GREEN_INK = '#23866E', PURPLE = '#E9DFFF', PURPLE_INK = '#7656B4', CREAM = '#F7F3EC', STONE = '#D4CDC3', LIGHT = '#F4F8FF', SOFT = '#D6E3ED', DUSK = '#B0A79C'
   var LETTERS = 'אבגדהו'
+  var SECOND = '#FFC531'   // הסדרה השנייה בדיאגרמה כפולה
 
   function r1(n) { return Math.round(n * 10) / 10 }
   function sum(a) { return a.reduce(function (t, n) { return t + n }, 0) }
@@ -49,6 +50,13 @@
   function path(d, stroke, width, more) { return '<path d="' + d + '" fill="none" stroke="' + stroke + '" stroke-width="' + width + '" stroke-linecap="round" stroke-linejoin="round"' + (more || '') + '/>' }
   function poly(p, open) { return 'M' + p.map(function (v) { return r1(v[0]) + ' ' + r1(v[1]) }).join('L') + (open ? '' : 'Z') }
   function area(p, fill, stroke, width) { return '<path d="' + poly(p) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + width + '" stroke-linejoin="round"/>' }
+  /* גזרה שמסמנת זווית: הקודקוד v והכיוונים אל שתי השוקיים */
+  function wedge(v, a, b, r, fill) {
+    var s = Math.atan2(a[1] - v[1], a[0] - v[0]), d = Math.atan2(b[1] - v[1], b[0] - v[0]) - s
+    d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI
+    var p = [v]; for (var i = 0; i <= 16; i++) p.push([v[0] + r * Math.cos(s + d * i / 16), v[1] + r * Math.sin(s + d * i / 16)])
+    return '<path data-wedge="1" d="' + poly(p) + '" fill="' + fill + '"/>'
+  }
   function dot(x, y, r, fill) { return '<circle cx="' + r1(x) + '" cy="' + r1(y) + '" r="' + r + '" fill="' + fill + '"/>' }
   function box(p) {
     var x = p.map(function (v) { return v[0] }), y = p.map(function (v) { return v[1] })
@@ -71,7 +79,7 @@
   function ticks(f) { var out = []; for (var n = f.from; n <= f.to; n += f.step) out.push(n); return out }
   function labels(f) { return f.labels || ticks(f).filter(function (n) { return (f.ask || []).indexOf(n) < 0 }) }
   function hour(n, twelve) { var h = Math.floor(n), m = Math.round((n - h) * 60); return (twelve ? (h + 11) % 12 + 1 : h) + ':' + (m < 10 ? '0' : '') + m }
-  function onLine(f, n) { return f.time ? hour(n, f.time === 12) : n }
+  function onLine(f, n) { return f.time === 60 ? hour(n / 60) : f.time ? hour(n, f.time === 12) : n }   // time 60: המספרים הם דקות מחצות
   function linePad(c) { return c.w < 200 ? 16 : 30 }
   /* קשתות הקפיצה. נוחתות 9 יחידות מעל y */
   function hops(c, f, x, y) {
@@ -243,12 +251,36 @@
     for (i = 0; i <= h; i++) d += 'M' + r1(x) + ' ' + r1(y + i * k) + 'h' + r1(w * k)
     return '<path d="' + d + '" data-grid="' + r1(k) + '" stroke="' + DUSK + '" stroke-width="1" fill="none"/>'
   }
+  /* כתם שמסתיר משבצות שלמות: [טור, שורה, רוחב, גובה], מהפינה השמאלית העליונה */
+  function blot(x, y, w, h) {
+    var p = [], n = 9
+    ;[[x, y, 1, 0, w], [x + w, y, 0, 1, h], [x + w, y + h, -1, 0, w], [x, y + h, 0, -1, h]].forEach(function (s, j) {
+      for (var i = 0; i < n; i++) { var out = i ? 1.5 + 2.2 * ((i * 5 + j * 3) % 4) / 3 : 0, t = s[4] * i / n; p.push([s[0] + s[2] * t + s[3] * out, s[1] + s[3] * t - s[2] * out]) }
+    })
+    return '<path data-blot="1" d="' + poly(p) + '" fill="' + PURPLE_INK + '" stroke="' + PURPLE_INK + '" stroke-width="2" stroke-linejoin="round"/>'
+  }
+  /* מלבן שקו מחלק לשני מלבנים בשני צבעים. split: אחרי כמה טורים, splitRows: אחרי כמה שורות. על משבצות סופרים, בלי משבצות האורכים כתובים */
+  function splitScale(f, W, H) { return f.grid ? Math.min((W - 12) / f.w, (H - 12) / f.h) : Math.min((W - 76) / f.w, (H - 34) / f.h) }
+  function halves(c, f) {
+    var k = c.k || splitScale(f, c.w, c.h), w = f.w * k, h = f.h * k, x = (c.w - w) / 2, y = f.grid ? 6 : f.split ? 28 : 6, at = (f.split || f.splitRows) * k
+    function part(i, x, y, w, h) { c.s += '<path data-part="' + i + '" d="' + poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]) + '" fill="' + (i === 1 ? FILL : ASK) + '"/>' }
+    if (f.split) { part(1, x, y, at, h); part(2, x + at, y, w - at, h) } else { part(1, x, y, w, at); part(2, x, y + at, w, h - at) }
+    if (f.grid) c.s += grid(x, y, f.w, f.h, k)
+    c.s += path(poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]), EDGE, 3) + path(f.split ? 'M' + r1(x + at) + ' ' + r1(y) + 'v' + r1(h) : 'M' + r1(x) + ' ' + r1(y + at) + 'h' + r1(w), MARK, 4)
+    if (!f.grid) {
+      if (f.split) { write(c, x + at / 2, y - 14, f.split); write(c, x + (at + w) / 2, y - 14, f.w - f.split); write(c, x - 18, y + h / 2, f.h) }
+      else { write(c, x - 18, y + at / 2, f.splitRows); write(c, x - 18, y + (at + h) / 2, f.h - f.splitRows); write(c, x + w / 2, y + h + 14, f.w) }
+    }
+    c.h = f.grid ? h + 12 : h + 34
+  }
   var sided = {
     draw: function (c, f) {
+      if (f.split || f.splitRows) return halves(c, f)
       var o = layout(f, c), b = box(o.p)
       c.h = o.h
       c.s += '<path d="' + poly(o.p) + '" fill="' + FILL + '" stroke="' + EDGE + '" stroke-width="3" stroke-linejoin="round"/>'
       if (f.grid) c.s += grid(b.x, b.y, f.w, f.h, o.k) + path(poly(o.p), EDGE, 3)
+      if (f.cover) c.s += blot(b.x + f.cover[0] * o.k, b.y + f.cover[1] * o.k, f.cover[2] * o.k, f.cover[3] * o.k)
       if (f.ruler) { strip(c, b.x, b.y + b.h + 5, 0, f.w, o.k); strip(c, b.x - 5, b.y + b.h, 0, f.h, o.k, true) }
       o.texts.forEach(function (t) {
         if (t.ask) return tag(c, t.x, t.y, '?', 24, 22)
@@ -263,11 +295,14 @@
     facts: function (f) {
       var sh = sideShape(f), o = polygonFacts(sh.p)
       o.p = sum(sh.n)
+      if (f.type === 'rect' && !f.cut) o.total = f.w * f.h
+      if (f.cover) { o.hidden = f.cover[2] * f.cover[3]; o.shown = o.total - o.hidden }
+      if (f.split || f.splitRows) { o.part1 = f.split ? f.split * f.h : f.splitRows * f.w; o.part2 = o.total - o.part1 }
       sh.n.forEach(function (n, i) { o['side' + (i + 1)] = n })
       ;(f.hide || []).forEach(function (n, i) { o['ask' + (i + 1)] = sh.n[n - 1] })
       return o
     },
-    scale: sideScale,
+    scale: function (f, W, H) { return f.split || f.splitRows ? splitScale(f, W, H) : sideScale(f, W, H) },
     problems: function (f, c) {
       var nums = f.type === 'rect' ? [f.w, f.h].concat(f.cut || []) : f.sides || [], out = []
       if (!nums.length || nums.some(function (n) { return !(n > 0) })) return ['אורך צלע שאינו חיובי']
@@ -276,6 +311,19 @@
       if (f.sides) {
         var max = Math.max.apply(null, f.sides)
         if (f.sides.length < 3 || 2 * max >= sum(f.sides)) return ['אין מצולע עם האורכים ' + f.sides.join(', ')]
+      }
+      if (f.split || f.splitRows) {
+        if (f.split && f.splitRows || f.cut || f.hide || f.cover || f.ruler || f.bare) return ['split או splitRows, ואפשר רק grid לידם']
+        if (!whole(f.split || f.splitRows, 1, (f.split ? f.w : f.h) - 1)) return ['הקו צריך לעבור בתוך המלבן']
+        var sk = c.k || splitScale(f, c.w, c.h), small = f.split ? Math.min(f.split, f.w - f.split) : Math.min(f.splitRows, f.h - f.splitRows)
+        if (Math.min(f.w, f.h) / Math.max(f.w, f.h) < .2) out.push('הצורה שטוחה מדי')
+        return out.concat(f.grid ? sk < 9 ? ['המשבצות קטנות מדי'] : [] : small * sk < 14 ? ['חלק צר מדי'] : [])
+      }
+      if (f.cover) {
+        var v = f.cover
+        if (!f.grid || f.cut) return ['cover רק על מלבן עם grid']
+        if (v.length !== 4 || !whole(v[0], 0, f.w) || !whole(v[1], 0, f.h) || !whole(v[2], 1, f.w - v[0]) || !whole(v[3], 1, f.h - v[1])) return ['cover הוא [טור, שורה, רוחב, גובה] בתוך המלבן']
+        if (v[2] >= f.w || v[3] >= f.h) return ['הכתם צריך להשאיר שורה וטור שלמים']
       }
       if (f.ruler && f.cut) return ['ruler רק למלבן בלי פינה חתוכה']
       var o = layout(f, c), b = box(o.p), n = o.n.length
@@ -306,6 +354,7 @@
       return Math.acos(((a[0] - v[0]) * (b[0] - v[0]) + (a[1] - v[1]) * (b[1] - v[1])) / far(v, a) / far(v, b)) * 180 / Math.PI
     })
   }
+  function angleKind(a) { return Math.abs(a - 90) < 1e-4 ? 2 : a < 90 ? 1 : a < 180 ? 3 : 4 }   // 1 חדה, 2 ישרה, 3 קהה, 4 שטוחה
   function alike(a, b) { return Math.abs(a - b) < 1e-6 * Math.max(a, b, 1) }
   function place(p, i) {   // 1 = הקודקוד הראשון, 1.5 = אמצע הצלע שאחריו
     var a = p[(Math.floor(i) - 1) % p.length], b = p[Math.floor(i) % p.length]
@@ -364,7 +413,7 @@
     return [walk(a, b), walk(b, a)]
   }
   var shape = {
-    fields: ['kind', 'points', 'turn', 'cut', 'fold', 'part'],
+    fields: ['kind', 'points', 'turn', 'cut', 'fold', 'part', 'angle'],
     draw: function (c, f) {
       var round = ROUND[f.kind], pad = 8
       if (round) {
@@ -376,7 +425,10 @@
       var p = plain(f), b = box(p), k = c.k || shape.scale(f, c.w, c.h), x0 = (c.w - b.w * k) / 2
       p = p.map(function (v) { return [x0 + (v[0] - b.x) * k, pad + (v[1] - b.y) * k] })
       c.h = b.h * k + 2 * pad
-      c.s += area(p, FILL, EDGE, 3)
+      if (f.angle) {   // הזווית מסומנת בגזרה צהובה, והמסגרת מעליה
+        var va = p[f.angle - 1], vb = p[(f.angle + p.length - 2) % p.length], vc = p[f.angle % p.length]
+        c.s += area(p, FILL, FILL, 0) + wedge(va, vb, vc, Math.min(far(va, vb), far(va, vc), 64) * .42, '#FFD95A') + '<path d="' + poly(p) + '" fill="none" stroke="' + EDGE + '" stroke-width="3" stroke-linejoin="round"/>'
+      } else c.s += area(p, FILL, EDGE, 3)
       if (f.cut) c.s += path(poly([place(p, f.cut[0]), place(p, f.cut[1])], true), MARK, 3.5)
       if (f.fold) {
         var a = place(p, f.fold[0]), z = place(p, f.fold[1]), l = far(a, z), ex = (z[0] - a[0]) / l * 6, ey = (z[1] - a[1]) / l * 6
@@ -390,6 +442,8 @@
       if (!plain(f)) return { polygon: 0 }
       var p = plain(f), o = polygonFacts(p)
       o.polygon = 1
+      angles(p).forEach(function (a) { var k = angleKind(a); o.acute = (o.acute || 0) + (k === 1); o.obtuse = (o.obtuse || 0) + (k === 3) })
+      if (f.angle) o.angle1 = angleKind(angles(p)[f.angle - 1])   // 1 חדה, 2 ישרה, 3 קהה
       if (f.cut) split(p, f.cut[0], f.cut[1]).forEach(function (q, i) { var g = polygonFacts(q); o['piece' + (i + 1)] = q.length; o['right' + (i + 1)] = g.right })
       if (f.fold) o.mirror = +mirrored(p, place(p, f.fold[0]), place(p, f.fold[1]))
       return o
@@ -399,7 +453,7 @@
     problems: function (f, c) {
       var out = []
       if (f.points ? f.points.length < 6 || f.points.length % 2 : !KINDS[f.kind] && !ROUND[f.kind]) return ['אין צורה כזו: ' + (f.kind || 'points צריך לפחות 3 זוגות')]
-      if (ROUND[f.kind]) return f.cut || f.fold || f.part ? ['cut, fold ו-part רק במצולע'] : []
+      if (ROUND[f.kind]) return f.cut || f.fold || f.part || f.angle ? ['cut, fold, part ו-angle רק במצולע'] : []
       var p = plain(f), n = p.length, b = box(p)
       function side(o, a, v) { return Math.sign((a[0] - o[0]) * (v[1] - o[1]) - (a[1] - o[1]) * (v[0] - o[0])) }
       p.forEach(function (a, i) {
@@ -413,30 +467,43 @@
         if (v && (v.length !== 2 || v[0] >= v[1] || v.some(function (i) { return !(i >= 1 && i < n + 1) || i * 2 % 1 }) || (v[1] - v[0] <= 1 && Math.floor(v[0]) === Math.ceil(v[1]) - 1))) out.push(key + ' הוא שני מקומות על ההיקף, מהקטן לגדול, שלא על אותה צלע')
       })
       if (f.part && ['side', 'corner'].indexOf(f.part) < 0) out.push('part הוא side או corner')
+      if (f.angle && !whole(f.angle, 1, n)) out.push('angle הוא מספר של קודקוד')
       if (Math.min.apply(null, lengths(p)) * (c.k || shape.scale(f, c.w, c.h)) < 9) out.push('צלע קצרה מדי')
       if (!out.length) almost(p, out)
       return out
     },
   }
 
-  /* ---- זווית ---- */
+  /* ---- זווית ----
+   * arms (רשות): אורך כל שוק, 0.4 עד 1. part: corner או side מסומן. arc: הפתיחה צבועה. kind: curve או gap, קווים שאינם זווית */
   var angle = {
-    fields: ['deg', 'turn', 'note'],
+    fields: ['deg', 'turn', 'note', 'arms', 'part', 'arc', 'kind'],
     draw: function (c, f) {
-      var t = -(f.turn || 0), p = spin([[1, 0], [0, 0], spin([[1, 0]], -f.deg)[0]], t), n = spin([[0, 0], [.42, 0], [.42, -.42], [0, -.42]], t)
-      var b = box(p.concat(f.note ? n : [])), l = Math.min((c.w - 16) / b.w, (c.h - 16) / b.h, Math.min(c.w, c.h) * .8)
+      var arms = f.arms || [1, 1], gap = f.kind === 'gap' ? .34 : 0
+      var t = -(f.turn || 0), p = spin([[arms[0], 0], [0, 0], spin([[arms[1], 0]], -f.deg)[0]], t), n = spin([[0, 0], [.42, 0], [.42, -.42], [0, -.42]], t)
+      var bend = spin(spin([[arms[1] * .55, arms[1] * .5]], -f.deg), t)[0], extra = f.note ? n : f.kind === 'curve' ? [bend] : f.arc || f.deg === 180 ? spin(range(9).map(function (i) { return spin([[.3, 0]], -f.deg * i / 8)[0] }), t) : []
+      var b = box(p.concat(extra)), l = Math.min((c.w - 16) / b.w, (c.h - 16) / b.h, Math.min(c.w, c.h) * .8)
       function big(v) { return [v[0] * l, v[1] * l] }
-      p = p.map(big); n = n.map(big); b = box(p.concat(f.note ? n : []))
+      p = p.map(big); n = n.map(big); extra = extra.map(big); b = box(p.concat(extra))
       var x = (c.w - b.w) / 2 - b.x, y = 8 - b.y
       function at(v) { return [v[0] + x, v[1] + y] }
       if (f.note) c.s += area(n.map(at), ASK, ASK_INK, 1.5)
-      c.s += path(poly(p.map(at), true), EDGE, 4)
+      if (f.arc) c.s += wedge(at(p[1]), at(p[0]), at(p[2]), l * .3, '#FFD95A')
+      if (f.kind === 'curve') { var q = p.map(at), m = at(big(bend)); c.s += path('M' + r1(q[0][0]) + ' ' + r1(q[0][1]) + 'L' + r1(q[1][0]) + ' ' + r1(q[1][1]) + 'Q' + r1(m[0]) + ' ' + r1(m[1]) + ' ' + r1(q[2][0]) + ' ' + r1(q[2][1]), EDGE, 4) }
+      else if (gap) c.s += path([p[0], p[2]].map(function (v) { return poly([at([v[0] * gap, v[1] * gap]), at(v)], true) }).join(''), EDGE, 4)
+      else c.s += path(poly(p.map(at), true), EDGE, 4)
+      if (f.part === 'side') c.s += path(poly([at(p[0]), at(p[1])], true), MARK, 7)
+      if (f.part === 'corner' || f.deg === 180) { var v = at(p[1]); c.s += dot(v[0], v[1], f.part === 'corner' ? 7 : 5, f.part === 'corner' ? MARK : EDGE) }
       c.h = b.h + 16
     },
     alt: function () { return 'זווית' },
-    facts: function (f) { return { deg: f.deg, right: +(f.deg === 90) } },
+    facts: function (f) { var k = angleKind(f.deg); return { deg: f.deg, right: +(f.deg === 90), angle: +!f.kind, size: k } },   // size: 1 חדה, 2 ישרה, 3 קהה, 4 שטוחה
     problems: function (f) {
-      if (!whole(f.deg, 25, 155)) return ['זווית בין 25 ל-155']
+      if (!whole(f.deg, 25, 155) && f.deg !== 180) return ['זווית בין 25 ל-155, או 180']
+      if (f.kind && ['curve', 'gap'].indexOf(f.kind) < 0) return ['kind הוא curve או gap']
+      if (f.arms && (f.arms.length !== 2 || f.arms.some(function (n) { return !(n >= .4 && n <= 1) }))) return ['arms: אורך לכל שוק, בין 0.4 ל-1']
+      if (f.part && ['side', 'corner'].indexOf(f.part) < 0) return ['part הוא side או corner']
+      if (f.note && f.deg === 180 || f.kind && (f.note || f.arc || f.part || f.deg === 180)) return ['note, arc ו-part רק בזווית, ו-note לא בשטוחה']
       return f.deg !== 90 && Math.abs(f.deg - 90) < 15 ? ['זווית כמעט ישרה: בעין אי אפשר להכריע'] : []
     },
   }
@@ -586,8 +653,8 @@
     },
   }
 
-  /* ---- ספרות בטבלת מאות, עשרות ויחידות ---- */
-  var PLACES = [[1000, 'אלפים'], [100, 'מאות'], [10, 'עשרות'], [1, 'יחידות']]
+  /* ---- ספרות בטבלת אלפים, מאות, עשרות ויחידות ---- */
+  var PLACES = [[10000, 'רבבות'], [1000, 'אלפים'], [100, 'מאות'], [10, 'עשרות'], [1, 'יחידות']]
   var digits = {
     fields: ['n', 'hide', 'mark'],
     draw: function (c, f) {
@@ -601,11 +668,11 @@
       })
       c.h = 84
     },
-    alt: function (f) { return 'טבלת ספרות: ' + String(f.n).split('').map(function (d, i, all) { var p = PLACES[4 - all.length + i]; return ((f.hide || []).indexOf(p[0]) >= 0 ? '?' : d) + ' ' + p[1] }).join(', ') },
-    facts: function (f) { var o = { n: f.n, hundreds: Math.floor(f.n / 100) % 10, tens: Math.floor(f.n / 10) % 10, ones: f.n % 10 }; (f.hide || []).forEach(function (p, i) { o['ask' + (i + 1)] = Math.floor(f.n / p) % 10 }); return o },
+    alt: function (f) { return 'טבלת ספרות: ' + String(f.n).split('').map(function (d, i, all) { var p = PLACES[PLACES.length - all.length + i]; return ((f.hide || []).indexOf(p[0]) >= 0 ? '?' : d) + ' ' + p[1] }).join(', ') },
+    facts: function (f) { var o = { n: f.n, thousands: Math.floor(f.n / 1000) % 10, hundreds: Math.floor(f.n / 100) % 10, tens: Math.floor(f.n / 10) % 10, ones: f.n % 10 }; (f.hide || []).forEach(function (p, i) { o['ask' + (i + 1)] = Math.floor(f.n / p) % 10 }); return o },
     problems: function (f) {
-      if (!whole(f.n, 0, 1000)) return ['מספר שלם מ-0 עד 1,000']
-      return (f.hide || []).concat(f.mark || []).some(function (p) { return [1, 10, 100, 1000].indexOf(p) < 0 || p > f.n && p > 1 }) ? ['hide ו-mark הם 1, 10 או 100, ורק ספרה שיש במספר'] : []
+      if (!whole(f.n, 0, 10000)) return ['מספר שלם מ-0 עד 10,000']
+      return (f.hide || []).concat(f.mark || []).some(function (p) { return [1, 10, 100, 1000, 10000].indexOf(p) < 0 || p > f.n && p > 1 }) ? ['hide ו-mark הם 1, 10, 100 או 1000, ורק ספרה שיש במספר'] : []
     },
   }
 
@@ -776,7 +843,7 @@
 
   /* ---- שעון ---- */
   var clock = {
-    fields: ['hour', 'min', 'digital'],
+    fields: ['hour', 'min', 'digital', 'ticks'],
     draw: function (c, f) {
       if (f.digital) {
         var size = Math.min(46, c.w * .27), w = size * 3.2, h = size * 1.55
@@ -792,6 +859,11 @@
         d += 'M' + r1(x + s * (r - 2)) + ' ' + r1(y + k * (r - 2)) + 'L' + r1(x + s * (r - (big ? 7 : 4))) + ' ' + r1(y + k * (r - (big ? 7 : 4)))
         write(c, x + s * at, y + k * at, i + 1, { size: font })
       })
+      if (f.ticks) {   // שנתה לכל דקה, קצרה מהשנתות של המספרים
+        var t = ''
+        range(60).forEach(function (i) { if (i % 5) { var a = i * Math.PI / 30, s = Math.sin(a), k = -Math.cos(a), l = r - (big ? 5.5 : 3.6); t += 'M' + r1(x + s * (r - 1.5)) + ' ' + r1(y + k * (r - 1.5)) + 'L' + r1(x + s * l) + ' ' + r1(y + k * l) } })
+        c.s += path(t, INK, big ? 1 : .7, ' data-ticks="1"')
+      }
       c.s += path(d, INK, 1.5)
       function hand(kind, deg, len, w, ink) { var a = deg * Math.PI / 180; c.s += '<path data-hand="' + kind + '" d="M' + r1(x) + ' ' + r1(y) + 'L' + r1(x + Math.sin(a) * len) + ' ' + r1(y - Math.cos(a) * len) + '" stroke="' + ink + '" stroke-width="' + w + '" stroke-linecap="round"/>' }
       var m = f.min || 0
@@ -806,7 +878,7 @@
       return 'שעון מחוגים. המחוג הקצר ' + (m ? 'בין ' + h + ' ל-' + (h % 12 + 1) : 'על ' + h) + ', המחוג הארוך על ' + (m ? r1(m / 5) : 12)
     },
     facts: function (f) { return { hour: f.hour, min: f.min || 0 } },
-    problems: function (f) { return !whole(f.hour, 0, 23) || !whole(f.min || 0, 0, 59) || (!f.digital && !whole(f.hour, 1, 12)) ? ['שעה מ-1 עד 12 (בדיגיטלי 0 עד 23), ודקות עד 59'] : [] },
+    problems: function (f) { return !whole(f.hour, 0, 23) || !whole(f.min || 0, 0, 59) || (!f.digital && !whole(f.hour, 1, 12)) ? ['שעה מ-1 עד 12 (בדיגיטלי 0 עד 23), ודקות עד 59'] : !f.digital && !f.ticks && (f.min || 0) % 5 ? ['דקה שאינה כפולה של 5 צריכה ticks: שנתה לכל דקה'] : [] },
   }
 
   /* ---- טבלה, דיאגרמת עמודות ופיקטוגרם. הקטגוריה הראשונה תמיד מימין או למעלה ---- */
@@ -849,36 +921,58 @@
     f.values.forEach(function (v, i) { o['v' + (i + 1)] = v })
     return o
   }
-  function dataProblems(f) { return !f.names || !f.values || f.names.length !== f.values.length || f.names.length < 2 || f.names.length > 6 ? ['names ו-values: 2 עד 6 קטגוריות, ומספר לכל שם'] : f.values.some(function (v) { return !whole(v, 0, 1000) }) ? ['ערך שאינו מספר שלם'] : [] }
+  function dataProblems(f) { return !f.names || !f.values || f.names.length !== f.values.length || f.names.length < 2 || f.names.length > 6 ? ['names ו-values: 2 עד 6 קטגוריות, ומספר לכל שם'] : f.values.some(function (v) { return !whole(v, 0, 10000) }) ? ['ערך שאינו מספר שלם עד 10,000'] : [] }
   function same3(f) { return f.names.map(function (n, i) { return n + ' ' + f.values[i] }).join(', ') }
-  function barTop(f) { return f.max || Math.ceil(Math.max.apply(null, f.values) / f.step) * f.step || f.step }
+  function barTop(f) { return f.max || Math.ceil(Math.max.apply(null, f.values.concat(f.values2 || [])) / f.step) * f.step || f.step }
+  function barLeft(f, W) { var base = W < 200 ? 20 : 30, w = wide(barTop(f), SMALL); return w + 3 <= base ? base : w + 6 }   // מקום למספר הארוך שליד הציר
+  function barHead(f) { return f.values2 ? 30 : 10 }   // מעל דיאגרמה כפולה: המקרא
   var bars = {
-    fields: ['names', 'values', 'step', 'max', 'ask'],
+    fields: ['names', 'values', 'step', 'max', 'ask', 'values2', 'series', 'ask2'],
     draw: function (c, f) {
-      var top = barTop(f), left = c.w < 200 ? 20 : 30, y0 = c.h - 24, k = (y0 - 10) / top, slot = (c.w - left - 4) / f.names.length, bw = Math.min(34, slot * .6)
+      var top = barTop(f), left = barLeft(f, c.w), y0 = c.h - 24, k = (y0 - barHead(f)) / top, slot = (c.w - left - 4) / f.names.length, bw = f.values2 ? Math.min(26, slot * .38) : Math.min(34, slot * .6)
       for (var n = 0; n <= top; n += f.step) {
         c.s += '<path data-level="' + n + '" d="M' + left + ' ' + r1(y0 - n * k) + 'H' + (c.w - 4) + '" stroke="' + (n ? SOFT : INK) + '" stroke-width="' + (n ? 1.5 : 2) + '"/>'
         write(c, left - 4, y0 - n * k, n, { size: SMALL, end: -1 })
       }
       f.names.forEach(function (name, i) {
         var x = c.w - 4 - (i + .5) * slot
+        if (f.values2) {   // הסדרה הראשונה מימין
+          ;[[f.values, f.ask, x + bw / 2, '#4F92CE', 1], [f.values2, f.ask2, x - bw / 2, SECOND, 2]].forEach(function (q) {
+            var v = q[0][i]
+            if ((q[1] || []).indexOf(i + 1) >= 0) tag(c, q[2], y0 - 14, '?', bw - 2, 24)
+            else if (v) c.s += '<rect data-bar="' + (i + 1) + '" data-series="' + q[4] + '" x="' + r1(q[2] - bw / 2) + '" y="' + r1(y0 - v * k) + '" width="' + r1(bw) + '" height="' + r1(v * k) + '" fill="' + q[3] + '" stroke="' + INK + '" stroke-width=".8"/>'
+          })
+          return write(c, x, y0 + 13, name, { size: 15 })
+        }
         if ((f.ask || []).indexOf(i + 1) >= 0) tag(c, x, y0 - 18, '?')
         else if (f.values[i]) c.s += '<rect data-bar="' + (i + 1) + '" x="' + r1(x - bw / 2) + '" y="' + r1(y0 - f.values[i] * k) + '" width="' + r1(bw) + '" height="' + r1(f.values[i] * k) + '" fill="#4F92CE"/>'
         write(c, x, y0 + 13, name, { size: c.w < 200 ? SMALL : 15 })
       })
-      c.s += path('M' + left + ' 6V' + y0, INK, 2)
+      c.s += path('M' + left + ' ' + (f.values2 ? 26 : 6) + 'V' + y0, INK, 2)
+      if (f.values2) {
+        var at = c.w - 6
+        ;['#4F92CE', SECOND].forEach(function (fill, i) {
+          c.s += '<rect data-legend="' + (i + 1) + '" x="' + r1(at - 14) + '" y="5" width="14" height="14" rx="2" fill="' + fill + '" stroke="' + INK + '" stroke-width=".8"/>'
+          write(c, at - 19, 12, f.series[i], { size: 14, end: -1 }); at -= 19 + wide(f.series[i], 14) + 16
+        })
+      }
     },
     alt: function (f) { return 'דיאגרמת עמודות: ' + f.names.join(', ') + '. הקווים הם דילוגים של ' + f.step },
-    facts: dataFacts,
+    facts: function (f) {
+      var o = dataFacts(f)
+      if (f.values2) { var q = dataFacts({ values: f.values2 }); f.values2.forEach(function (v, i) { o['w' + (i + 1)] = v }); o.sum2 = q.sum; o.most2 = q.most; o.least2 = q.least }
+      return o
+    },
     problems: function (f, c) {
       var out = dataProblems(f)
+      if (f.values2) { out = out.concat(dataProblems({ names: f.names, values: f.values2 })); if (!f.series || f.series.length !== 2) out.push('series: שם לכל אחת משתי הסדרות'); if (c.w < 200) out.push('דיאגרמה כפולה לא נכנסת בתשובה מצוירת או בשורה') }
       if (out.length) return out
-      if (!whole(f.step, 1, 100)) return ['חסר step: הדילוג בין הקווים']
+      if (!whole(f.step, 1, 5000)) return ['חסר step: הדילוג בין הקווים']
       var top = barTop(f)
-      if (top % f.step || top < Math.max.apply(null, f.values)) out.push('max קטן מהעמודות או לא מתחלק ב-step')
-      if ((c.h - 34) / (top / f.step) < 11.5) out.push('יותר מדי קווים בדיאגרמה')
-      if (f.values.some(function (v) { return v * 2 % f.step })) out.push('עמודה שנגמרת בין הקווים, ולא באמצע: אי אפשר לקרוא אותה')
-      if ((f.ask || []).some(function (i) { return !whole(i, 1, f.names.length) })) out.push('ask הוא מספר של עמודה')
+      if (top % f.step || top < Math.max.apply(null, f.values.concat(f.values2 || []))) out.push('max קטן מהעמודות או לא מתחלק ב-step')
+      if ((c.h - 24 - barHead(f)) / (top / f.step) < 11.5) out.push('יותר מדי קווים בדיאגרמה')
+      if (f.values.concat(f.values2 || []).some(function (v) { return v * 2 % f.step })) out.push('עמודה שנגמרת בין הקווים, ולא באמצע: אי אפשר לקרוא אותה')
+      if ((f.ask || []).concat(f.ask2 || []).some(function (i) { return !whole(i, 1, f.names.length) })) out.push('ask הוא מספר של עמודה')
       return out
     },
   }
@@ -915,7 +1009,7 @@
     problems: function (f, c) {
       var out = dataProblems(f).concat(badItem(f)), each = f.each || 1
       if (out.length) return out
-      if (!whole(each, 1, 100)) return ['each הוא מספר שלם']
+      if (!whole(each, 1, 1000)) return ['each הוא מספר שלם עד 1,000']
       if (f.values.some(function (v) { return v * 2 % each })) out.push('כמות שאי אפשר לצייר בציורים שלמים ובחצאים')
       if (pictoPlan(f, c.w, c.h).r < 5) out.push('הציורים קטנים מדי')
       return out
@@ -939,7 +1033,7 @@
     facts: function (f) { var o = { from: f.from, step: f.step || 1, cols: f.cols, last: f.from + (f.rows * f.cols - 1) * (f.step || 1) }; (f.ask || []).forEach(function (n, i) { o['ask' + (i + 1)] = n }); return o },
     problems: function (f, c) {
       var step = f.step || 1
-      if (!whole(f.rows, 1, 10) || !whole(f.cols, 2, 10) || !whole(f.from, 0, 1000) || !whole(step, 1, 100)) return ['עד 10 שורות ו-10 טורים, וממספר שלם']
+      if (!whole(f.rows, 1, 10) || !whole(f.cols, 2, 10) || !whole(f.from, 0, 10000) || !whole(step, 1, 1000)) return ['עד 10 שורות ו-10 טורים, וממספר שלם']
       var out = [], on = range(f.rows * f.cols).map(function (i) { return f.from + i * step })
       if ((f.ask || []).concat(f.blank || []).some(function (n) { return on.indexOf(n) < 0 })) out.push('ask או blank שלא נמצאים בלוח')
       if ((c.h - 4) / f.rows < 14) out.push('יותר מדי שורות בלוח')
@@ -970,16 +1064,19 @@
       return o
     },
     problems: function (f) {
-      if (!whole(f.top, 0, 999) || !whole(f.bottom, 0, 999) || (f.minus && f.bottom > f.top)) return ['תרגיל במאונך: שני מספרים שלמים, ותוצאה שאינה שלילית']
+      if (!whole(f.top, 0, 9999) || !whole(f.bottom, 0, 9999) || (f.minus && f.bottom > f.top)) return ['תרגיל במאונך: שני מספרים שלמים, ותוצאה שאינה שלילית']
       var rows = columnRows(f)
-      return f.hide && (!rows[f.hide[0] - 1] || [1, 10, 100].indexOf(f.hide[1]) < 0 || String(rows[f.hide[0] - 1]).length < String(f.hide[1]).length) ? ['hide הוא [שורה, 1 או 10 או 100], ורק ספרה שיש שם'] : []
+      return f.hide && (!rows[f.hide[0] - 1] || [1, 10, 100, 1000].indexOf(f.hide[1]) < 0 || String(rows[f.hide[0] - 1]).length < String(f.hide[1]).length) ? ['hide הוא [שורה, 1 או 10 או 100 או 1000], ורק ספרה שיש שם'] : []
     },
   }
 
   /* ---- תרגיל בשורה, תמיד משמאל לימין. ? הוא המקום הריק ---- */
-  function sums(f) { return (f.lines || [f.text]).map(function (s) { return String(s).replace(/-/g, '−').split(/\s+/).filter(Boolean) }) }
+  function inner(t) { return /^[\d?]*\?[\d?]*$/.test(t) && t !== '?' }   // ספרה חסרה בתוך מספר: 84?6
+  function sums(f) { return (f.lines || [f.text]).map(function (s) { return String(s).replace(/-/g, '−').replace(/\(\?/g, '( ?').replace(/\?\)/g, '? )').split(/\s+/).filter(Boolean) }) }
+  function chars(t) { return t.split('') }
+  function tokenWide(t, size) { return inner(t) ? sum(chars(t).map(function (ch) { return ch === '?' ? 1.1 * size : wide(ch, size) })) : t === '?' ? 1.1 * size : wide(t, size) }
   function sumSize(f, W) {
-    var most = Math.max.apply(null, sums(f).map(function (l) { return sum(l.map(function (t) { return t === '?' ? 1.1 : wide(t, 1) })) + (l.length - 1) * .34 }))
+    var most = Math.max.apply(null, sums(f).map(function (l) { return sum(l.map(function (t) { return tokenWide(t, 1) })) + (l.length - 1) * .34 }))
     return Math.min(30, (W - 12) / most)
   }
   var math = {
@@ -987,9 +1084,11 @@
     draw: function (c, f) {
       var size = Math.floor(sumSize(f, c.w)), h = Math.min(Math.max(size * 1.5, 32), (c.h - 8) / sums(f).length)
       sums(f).forEach(function (l, i) {
-        var w = l.map(function (t) { return t === '?' ? size * 1.1 : wide(t, size) }), gap = size * .34, x = (c.w - sum(w) - gap * (l.length - 1)) / 2, y = 4 + (i + .5) * h
+        var w = l.map(function (t) { return tokenWide(t, size) }), gap = size * .34, x = (c.w - sum(w) - gap * (l.length - 1)) / 2, y = 4 + (i + .5) * h
         l.forEach(function (t, j) {
-          if (t === '?') tag(c, x + w[j] / 2, y, '?', w[j], size * 1.15); else write(c, x + w[j] / 2, y, t, { size: size })
+          if (t === '?') tag(c, x + w[j] / 2, y, '?', w[j], size * 1.15)
+          else if (inner(t)) { var at = x; chars(t).forEach(function (ch) { var cw = tokenWide(ch, size); if (ch === '?') tag(c, at + cw / 2, y, '?', cw - 1, size * 1.15); else write(c, at + cw / 2, y, ch, { size: size }); at += cw }) }
+          else write(c, x + w[j] / 2, y, t, { size: size })
           x += w[j] + gap
         })
       })
@@ -1165,6 +1264,155 @@
     },
   }
 
+  /* ---- צורה מאריחים שווים, או על דף משבצות ----
+   * cells: שורות של תווים. # ריבוע, . ריק, ו-a b c d חצי ריבוע שהפינה הישרה שלו למעלה משמאל, למעלה מימין, למטה מימין ולמטה משמאל.
+   * או rows: [התחלה, אורך] לכל שורה, במספרים של השאלה. tile: 'triangle' = כל ריבוע הוא שני אריחים משולשים */
+  var HALF = { a: [[0, 0], [1, 0], [0, 1]], b: [[0, 0], [1, 0], [1, 1]], c: [[1, 0], [1, 1], [0, 1]], d: [[0, 0], [1, 1], [0, 1]] }
+  function tileList(f) {
+    var out = []
+    if (f.rows) f.rows.forEach(function (r, y) { range(r[1]).forEach(function (i) { out.push([r[0] + i, y, '#']) }) })
+    else f.cells.forEach(function (s, y) { s.split('').forEach(function (ch, x) { if (ch !== '.') out.push([x, y, ch]) }) })
+    return out
+  }
+  function tilePoly(t) { return (t[2] === '#' ? [[0, 0], [1, 0], [1, 1], [0, 1]] : HALF[t[2]]).map(function (v) { return [t[0] + v[0], t[1] + v[1]] }) }
+  /* הצלעות של הצורה: כל קטע ששייך לאריח אחד בלבד */
+  function tileEdges(f) {
+    var all = {}
+    tileList(f).forEach(function (t) { var p = tilePoly(t); p.forEach(function (v, i) { var q = p[(i + 1) % p.length], key = [v, q].map(String).sort().join('|'); all[key] = (all[key] || []).concat([[v, q]]) }) })
+    return Object.keys(all).filter(function (k) { return all[k].length === 1 }).map(function (k) { return all[k][0] })
+  }
+  function tileBox(f) { var p = []; tileList(f).forEach(function (t) { p = p.concat(tilePoly(t)) }); return box(p) }
+  var tiles = {
+    fields: ['cells', 'rows', 'tile', 'grid', 'bare'],
+    scale: function (f, W, H) { var b = tileBox(f), g = f.grid ? 1 : 0; return Math.min((W - 8) / (b.w + g), (H - 8) / (b.h + g), 34) },
+    draw: function (c, f) {
+      var b = tileBox(f), k = c.k || tiles.scale(f, c.w, c.h), g = f.grid ? .5 : 0, x0 = (c.w - b.w * k) / 2 - b.x * k, y0 = 4 + g * k - b.y * k
+      function at(v) { return [x0 + v[0] * k, y0 + v[1] * k] }
+      c.h = (b.h + 2 * g) * k + 8
+      tileList(f).forEach(function (t) {
+        c.s += '<path data-tile="1" d="' + poly(tilePoly(t).map(at)) + '" fill="' + FILL + '"' + (f.bare ? ' stroke="' + FILL + '" stroke-width="1"' : f.grid ? '' : ' stroke="' + EDGE + '" stroke-width="1.5" stroke-linejoin="round"') + '/>'
+        if (f.tile === 'triangle' && t[2] === '#') c.s += path(poly([at([t[0], t[1]]), at([t[0] + 1, t[1] + 1])], true), EDGE, 1.5, ' data-cross="1"')
+      })
+      if (f.grid) {
+        var m = '', left = Math.floor((x0 + b.x * k - 2) / k), right = Math.floor((c.w - x0 - (b.x + b.w) * k - 2) / k), i
+        for (i = b.x - left; i <= b.x + b.w + right; i++) m += 'M' + r1(x0 + i * k) + ' ' + r1(y0 + (b.y - g) * k) + 'v' + r1((b.h + 2 * g) * k)
+        for (i = b.y; i <= b.y + b.h; i++) m += 'M' + r1(x0 + (b.x - left) * k) + ' ' + r1(y0 + i * k) + 'h' + r1((b.w + left + right) * k)
+        c.s += '<path d="' + m + '" data-grid="' + r1(k) + '" stroke="' + DUSK + '" stroke-width="1" fill="none"/>'
+      }
+      c.s += '<path data-outline="1" d="' + tileEdges(f).map(function (e) { return poly(e.map(at), true) }).join('') + '" fill="none" stroke="' + EDGE + '" stroke-width="3" stroke-linecap="round"/>'
+    },
+    alt: function (f) { return f.grid ? 'צורה על דף משבצות' : 'צורה מכוסה באריחים' },
+    facts: function (f) {
+      var t = tileList(f), n = t.filter(function (q) { return q[2] === '#' }).length, h = t.length - n, o = { squares: n, halves: h, count: f.tile === 'triangle' ? 2 * n + h : t.length, area: n + h / 2 }
+      if (!h) o.p = tileEdges(f).length
+      return o
+    },
+    problems: function (f, c) {
+      if (!f.cells === !f.rows) return ['cells או rows, אחד מהם']
+      if (f.rows ? f.rows.some(function (r) { return !Array.isArray(r) || r.length !== 2 || !whole(r[0], 0, 30) || !whole(r[1], 1, 30) }) : f.cells.some(function (s) { return !/^[#.abcd]+$/.test(s) })) return ['cells הוא שורות של # . a b c d, ו-rows הוא [התחלה, אורך] לכל שורה']
+      if (f.tile && ['square', 'triangle'].indexOf(f.tile) < 0) return ['tile הוא square או triangle']
+      var t = tileList(f), out = [], seen = [0], near = {}
+      if (!t.length) return ['אין אריחים']
+      if (f.tile !== 'triangle' && !f.grid && !f.bare && t.some(function (q) { return q[2] !== '#' })) out.push('אריח חצוי: tile triangle, או grid')
+      t.forEach(function (q, i) { var p = tilePoly(q); p.forEach(function (v, j) { var key = [v, p[(j + 1) % p.length]].map(String).sort().join('|'); near[key] = (near[key] || []).concat(i) }) })
+      for (var i = 0; i < seen.length; i++) for (var key in near) if (near[key].indexOf(seen[i]) >= 0) near[key].forEach(function (j) { if (seen.indexOf(j) < 0) seen.push(j) })
+      if (seen.length < t.length) out.push('הצורה לא מחוברת')
+      if ((c.k || tiles.scale(f, c.w, c.h)) < 9) out.push('האריחים קטנים מדי')
+      return out
+    },
+  }
+
+  /* ---- שני מלבנים זה על זה, מיושרים לפינה השמאלית התחתונה: a הכחול מתחת, b הצהוב מעליו ---- */
+  var overlay = {
+    fields: ['a', 'b', 'grid'],
+    scale: function (f, W, H) { return Math.min((W - 12) / Math.max(f.a[0], f.b[0]), (H - 12) / Math.max(f.a[1], f.b[1])) },
+    draw: function (c, f) {
+      var k = c.k || overlay.scale(f, c.w, c.h), w = Math.max(f.a[0], f.b[0]) * k, h = Math.max(f.a[1], f.b[1]) * k, x = (c.w - w) / 2, y = 6 + h
+      ;[[f.a, FILL, EDGE, 'a'], [f.b, '#FFD95A', ASK_INK, 'b']].forEach(function (q) { c.s += '<path data-sheet="' + q[3] + '" d="' + poly([[x, y], [x + q[0][0] * k, y], [x + q[0][0] * k, y - q[0][1] * k], [x, y - q[0][1] * k]]) + '" fill="' + q[1] + '"' + (q[3] === 'b' ? ' fill-opacity=".72"' : '') + ' stroke="' + q[2] + '" stroke-width="3" stroke-linejoin="round"/>' })
+      if (f.grid) c.s += grid(x, y - h, Math.max(f.a[0], f.b[0]), Math.max(f.a[1], f.b[1]), k)
+      c.h = h + 12
+    },
+    alt: function () { return 'מלבן כחול, ועליו מלבן צהוב' },
+    facts: function (f) {
+      var a = f.a, b = f.b
+      return { area1: a[0] * a[1], area2: b[0] * b[1], over: Math.min(a[0], b[0]) * Math.min(a[1], b[1]), inside: a[0] === b[0] && a[1] === b[1] ? 3 : b[0] <= a[0] && b[1] <= a[1] ? 2 : a[0] <= b[0] && a[1] <= b[1] ? 1 : 0 }   // inside: 2 הצהוב בתוך הכחול, 1 להפך, 3 שווים, 0 אף אחד
+    },
+    problems: function (f, c) {
+      if (![f.a, f.b].every(function (s) { return Array.isArray(s) && s.length === 2 && s.every(function (n) { return whole(n, 1, 30) }) })) return ['a ו-b הם [רוחב, גובה]']
+      var k = c.k || overlay.scale(f, c.w, c.h), out = []
+      if ([0, 1].some(function (i) { var d = Math.abs(f.a[i] - f.b[i]); return d && d * k < 10 })) out.push('ההבדל בין המלבנים קטן מדי')
+      if (f.grid && k < 9) out.push('המשבצות קטנות מדי')
+      return out
+    },
+  }
+
+  /* ---- פריסה של תיבה: map הוא איפה יש פאה, # או . כמו בפריסה של קובייה. w, h ו-d: מידות התיבה, והפאה הראשונה היא w על h ----
+   * המידות של כל פאה באות מגלגול התיבה על הדף, ולכן כל שתי פאות צמודות באותו אורך. odd: [פאה, אורך] פאה במידה לא נכונה */
+  function netFaces(f) {
+    var X = f.w || 1, Y = f.h || 1, Z = f.d || 1, m = f.map, id = {}, list = [], start = [0, m[0].indexOf('#')]
+    m.forEach(function (s, y) { s.split('').forEach(function (ch, x) { if (ch === '#') { id[y + ',' + x] = list.length; list.push([y, x]) } }) })
+    var done = {}, out = [], queue = [{ y: start[0], x: start[1], s: { c: 1, o: 2, l: 3, r: 4, u: 5, b: 6 }, X: X, Y: Y, Z: Z, px: 0, py: 0 }], links = 0
+    done[start.join()] = 1
+    while (queue.length) {
+      var q = queue.shift(), s = q.s, i = id[q.y + ',' + q.x], kids = 0
+      var next = [
+        [0, 1, { c: s.r, o: s.l, l: s.c, r: s.o, u: s.u, b: s.b }, q.Z, q.Y, q.X, function (n) { return [q.px + q.X, q.py] }],
+        [0, -1, { c: s.l, o: s.r, r: s.c, l: s.o, u: s.u, b: s.b }, q.Z, q.Y, q.X, function (n) { return [q.px - n.X, q.py] }],
+        [-1, 0, { c: s.u, o: s.b, b: s.c, u: s.o, l: s.l, r: s.r }, q.X, q.Z, q.Y, function (n) { return [q.px, q.py - n.Y] }],
+        [1, 0, { c: s.b, o: s.u, u: s.c, b: s.o, l: s.l, r: s.r }, q.X, q.Z, q.Y, function (n) { return [q.px, q.py + q.Y] }],
+      ]
+      next.forEach(function (n) {
+        var key = (q.y + n[0]) + ',' + (q.x + n[1])
+        if (id[key] == null) return
+        links++
+        if (done[key]) return
+        done[key] = 1; kids++
+        var one = { y: q.y + n[0], x: q.x + n[1], s: n[2], X: n[3], Y: n[4], Z: n[5] }
+        if (f.odd && f.odd[0] === id[key] + 1) { if (n[1]) one.X = f.odd[1]; else one.Y = f.odd[1] }
+        var at = n[6](one); one.px = at[0]; one.py = at[1]
+        queue.push(one)
+      })
+      out[i] = { x: q.px, y: q.py, w: q.X, h: q.Y, side: s.c, kids: kids }
+    }
+    return { faces: out, count: list.length, reached: Object.keys(done).length, links: links / 2 }
+  }
+  function netBox(f) { var p = []; netFaces(f).faces.forEach(function (q) { p.push([q.x, q.y], [q.x + q.w, q.y + q.h]) }); return box(p) }
+  var OPPOSITE = [0, 2, 1, 4, 3, 6, 5]
+  var net = {
+    fields: ['map', 'w', 'h', 'd', 'odd', 'mark', 'letters'],
+    scale: function (f, W, H) { var b = netBox(f); return Math.min((W - 8) / b.w, (H - 8) / b.h, 48) },
+    draw: function (c, f) {
+      var b = netBox(f), k = c.k || net.scale(f, c.w, c.h), x0 = (c.w - b.w * k) / 2 - b.x * k, y0 = 4 - b.y * k
+      netFaces(f).faces.forEach(function (q, i) {
+        var x = x0 + q.x * k, y = y0 + q.y * k, at = (f.letters || []).indexOf(i + 1)
+        c.s += '<rect data-side="' + (i + 1) + '" x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(q.w * k) + '" height="' + r1(q.h * k) + '" fill="' + (f.mark === i + 1 ? '#FFD95A' : FILL) + '" stroke="' + EDGE + '" stroke-width="' + (c.w < 200 ? 2 : 2.5) + '" stroke-linejoin="round"/>'
+        if (at >= 0) write(c, x + q.w * k / 2, y + q.h * k / 2 + 1, LETTERS[at], { size: 18 })
+      })
+      c.h = b.h * k + 8
+    },
+    alt: function (f) { return 'פריסה, ' + netFaces(f).count + ' מלבנים צמודים' },
+    facts: function (f) {
+      var n = netFaces(f), sides = n.faces.map(function (q) { return q.side }), o = { faces: n.count, squares: n.faces.filter(function (q) { return q.w === q.h }).length }
+      o.folds = +(n.count === 6 && !f.odd && [1, 2, 3, 4, 5, 6].every(function (s) { return sides.indexOf(s) >= 0 }))
+      o.cube = +n.faces.every(function (q) { return q.w === q.h && q.w === n.faces[0].w })
+      if (f.mark && f.letters) o.facing = f.letters.indexOf(sides.indexOf(OPPOSITE[sides[f.mark - 1]]) + 1) + 1   // האות של הפאה שמול המסומנת
+      return o
+    },
+    problems: function (f, c) {
+      if (!Array.isArray(f.map) || !f.map.length || f.map.some(function (s) { return !/^[#.]+$/.test(s) }) || f.map[0].indexOf('#') < 0) return ['map הוא שורות של # ו-., ובשורה הראשונה יש פאה']
+      if ((f.w || f.h || f.d) && ![f.w, f.h, f.d].every(function (n) { return whole(n, 1, 12) })) return ['w, h ו-d ביחד, עד 12']
+      var n = netFaces(f), out = [], same = !f.w || f.w === f.h && f.h === f.d
+      if (n.count < 4 || n.count > 7) out.push('בפריסה 4 עד 7 פאות')
+      if (n.reached < n.count) return out.concat('הפאות לא צמודות')
+      if (n.links > n.count - 1 && (!same || f.odd)) return out.concat('פאות בריבוע של 2 על 2: רק בקובייה')
+      if (f.odd && (!whole(f.odd[0], 1, n.count) || n.faces[f.odd[0] - 1].kids || f.odd[1] === (n.faces[f.odd[0] - 1].w) && f.odd[1] === n.faces[f.odd[0] - 1].h)) out.push('odd הוא [פאה שבקצה, אורך אחר]')
+      n.faces.forEach(function (a, i) { n.faces.slice(i + 1).forEach(function (z) { if (a.x < z.x + z.w - .01 && z.x < a.x + a.w - .01 && a.y < z.y + z.h - .01 && z.y < a.y + a.h - .01) out.push('פאות שעולות זו על זו') }) })
+      if (f.mark && !whole(f.mark, 1, n.count) || (f.letters || []).some(function (i) { return !whole(i, 1, n.count) })) out.push('mark ו-letters הם מספרי פאות')
+      if (Math.min.apply(null, n.faces.map(function (q) { return Math.min(q.w, q.h) })) * (c.k || net.scale(f, c.w, c.h)) < 8) out.push('הפאות קטנות מדי')
+      return out
+    },
+  }
+
   /* ---- כמה שרטוטים זה ליד זה, מימין לשמאל. מה שמשווים לפי גודל נשאר באותו קנה מידה ---- */
   function cells(f, c) {
     var n = f.of.length, w = (c.w - (n - 1) * 8) / n, h = c.h - (f.names || f.letters ? 22 : 0), scale = {}
@@ -1204,9 +1452,9 @@
   }
 
   var TYPES = {
-    line: line, rect: { fields: ['w', 'h', 'cut', 'hide', 'bare', 'grid', 'ruler'] }, poly: { fields: ['sides', 'hide', 'bare', 'turn'] }, shape: shape, angle: angle, path: broken, ruler: ruler,
+    line: line, rect: { fields: ['w', 'h', 'cut', 'hide', 'bare', 'grid', 'ruler', 'cover', 'split', 'splitRows'] }, poly: { fields: ['sides', 'hide', 'bare', 'turn'] }, shape: shape, angle: angle, path: broken, ruler: ruler,
     blocks: blocks, digits: digits, items: items, groups: groups, array: array, money: money, clock: clock,
-    table: table, bars: bars, picto: picto, numbers: numbers, column: column, math: math, solid: solid, cubes: cubes, row: row,
+    table: table, bars: bars, picto: picto, numbers: numbers, column: column, math: math, solid: solid, cubes: cubes, tiles: tiles, overlay: overlay, net: net, row: row,
   }
   ;['rect', 'poly'].forEach(function (t) { for (var k in sided) TYPES[t][k] = sided[k] })
 

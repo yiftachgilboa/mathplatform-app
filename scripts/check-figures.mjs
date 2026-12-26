@@ -72,7 +72,7 @@ const SHAPES = {   // צלעות, זוגות זוויות ישרות, כמה צ�
 const EDGES = { cube: 12, box: 12, prism3: 9, prism5: 15, prism6: 18, pyramid3: 6, pyramid4: 8, pyramid5: 10, pyramid6: 12, 'pyramid-lean': 8 }
 const READ = {
   line(e, f, bad) {
-    const base = f.look ? texts(e).find(t => /\d/.test(t.text)).y : f.jumps ? 60 : 72, value = t => f.time ? clockText(t.text) : Number(t.text)
+    const base = f.look ? texts(e).find(t => /\d/.test(t.text)).y : f.jumps ? 60 : 72, value = t => f.time ? clockText(t.text) * (f.time === 60 ? 60 : 1) : Number(t.text)
     let last = -1
     const axis = scale(texts(e).filter(t => near(t.y, base, 1) && /\d/.test(t.text)).map(t => { let n = value(t); if (f.time === 12) while (n < last) n += 12; last = n; return [n, t.x] }), bad, 'הישר')
     const mark = f.look === 'path' ? p => p.a['data-post'] : p => (f.look ? /^M[\d.]+ [\d.]+v11$/ : /^M[\d.]+ [\d.]+v16$/).test(p.a.d)
@@ -118,8 +118,24 @@ const READ = {
     return k
   },
   rect(e, f, bad) {
+    if (f.split || f.splitRows) return READ.halves(e, f, bad)
     const c = f.cut, k = READ.sides(e, f, bad, c ? [f.w - c[0], c[1], c[0], f.h - c[1], f.w, f.h] : [f.w, f.h, f.w, f.h]), p = outline(e)
     if (p.some((v, i) => !near(angleAt(p.at(i - 1), v, p[(i + 1) % p.length]), 90, .6))) bad('זווית במלבן אינה ישרה')
+    if (f.cover) {   // הכתם מכסה בדיוק את המשבצות שלו: אף משבצת גלויה לא נגעה, ואף מוסתרת לא מציצה
+      const b = e.find(q => q.data.blot).p[0], x = Math.min(...p.map(v => v[0])), y = Math.min(...p.map(v => v[1])), inside = polygonHas(b)
+      for (let i = 0; i < f.w; i++) for (let j = 0; j < f.h; j++) {
+        const hidden = i >= f.cover[0] && i < f.cover[0] + f.cover[2] && j >= f.cover[1] && j < f.cover[1] + f.cover[3], spots = [[.08, .08], [.92, .08], [.08, .92], [.92, .92], [.5, .5]].filter(([a, c]) => inside([x + (i + a) * k, y + (j + c) * k])).length
+        if (hidden ? spots !== 5 : inside([x + (i + .5) * k, y + (j + .5) * k]) || spots > 2) bad(`הכתם לא מתאים למשבצת ${i + 1}, ${j + 1}`)
+      }
+    }
+    return k
+  },
+  halves(e, f, bad) {   // שני החלקים ביחד הם המלבן, והקו ביניהם במקום שביקשו
+    const [a, b] = ['1', '2'].map(n => e.find(q => q.data.part === n).p[0]), size = p => [p[1][0] - p[0][0], p[2][1] - p[1][1]], [aw, ah] = size(a), [bw, bh] = size(b), k = f.split ? (aw + bw) / f.w : aw / f.w
+    const want = f.split ? [f.split, f.h, f.w - f.split, f.h] : [f.w, f.splitRows, f.w, f.h - f.splitRows]
+    if ([aw, ah, bw, bh].some((n, i) => !near(n, want[i] * k, .3))) bad(`החלקים ${[aw, ah, bw, bh].map(n => (n / k).toFixed(1))} במקום ${want}`)
+    if (f.grid) gridOf(e, k, [...a, ...b], bad)
+    else if (texts(e).map(t => +t.text).sort((x, y) => x - y).join() !== (f.split ? [f.split, f.w - f.split, f.h] : [f.w, f.splitRows, f.h - f.splitRows]).sort((x, y) => x - y).join()) bad('האורכים הכתובים שגויים')
     return k
   },
   poly(e, f, bad) { return READ.sides(e, f, bad, f.sides) },
@@ -130,6 +146,11 @@ const READ = {
     const right = p.filter((v, i) => near(angleAt(p.at(i - 1), v, p[(i + 1) % p.length]), 90, 1.2)).length, facts = F.facts(f)
     if (want && (p.length !== want[0] || right !== want[1] || (same === 1 ? 0 : same) !== want[2])) bad(`${f.kind}: ${p.length} צלעות, ${right} זוויות ישרות, ${same} שוות`)
     if (facts.sides !== p.length || facts.right !== right || facts.equal !== (same === 1 ? 0 : same)) bad(`facts של ${f.kind ?? 'points'} שונה מהציור`)
+    if (f.angle) {   // הגזרה יושבת על הקודקוד, ושתי השפות שלה על שתי הצלעות
+      const w = e.find(q => q.data.wedge).p[0], i = f.angle - 1, v = p[i], sides = [p.at(i - 1), p[(i + 1) % p.length]], d = angleAt(sides[0], v, sides[1]), kind = Math.abs(d - 90) < 1.2 ? 2 : d < 90 ? 1 : 3
+      if (dist(w[0], v) > .3 || [w[1], w.at(-1)].some((q, j) => angleAt(q, v, sides[j]) > 2)) bad('סימון הזווית לא במקום')
+      if (kind !== facts.angle1) bad('סוג הזווית המסומנת שונה מהציור')
+    }
     const cut = e.find(q => q.a?.stroke === '#FF9E42' && !q.a['stroke-dasharray'] && f.cut)
     if (f.cut) for (const [j, v] of cut.p[0].entries()) { const i = f.cut[j], a = p[Math.floor(i) - 1], b = p[Math.floor(i) % p.length], to = i % 1 ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : a; if (dist(v, to) > .3) bad('החיתוך לא מגיע לשפה') }
     if (f.fold) {   // מקפלים: כל קודקוד נופל על קודקוד
@@ -138,7 +159,15 @@ const READ = {
     }
   },
   angle(e, f, bad) {
-    const [a, v, b] = e.find(p => p.a?.stroke === '#176FBE').p[0]
+    const line = e.find(p => p.a?.stroke === '#176FBE')
+    if (f.kind) {   // לא זווית: קו עקום, או שני קטעים שלא נפגשים
+      if (f.kind === 'curve' ? !/Q/.test(line.a.d) : line.p.length !== 2 || dist(line.p[0][0], line.p[1][0]) < 12) bad('צוירה זווית, וביקשו משהו אחר')
+      return
+    }
+    const [a, v, b] = line.p[0]
+    if (f.arms && !near(dist(a, v) / dist(b, v), f.arms[0] / f.arms[1], .03)) bad('השוקיים לא ביחס שביקשו')
+    if (f.arc) { const w = e.find(q => q.data.wedge).p[0]; if (dist(w[0], v) > .3 || angleAt(w[1], v, a) > 2 || angleAt(w.at(-1), v, b) > 2) bad('הגזרה לא על הזווית') }
+    if (f.part) { const m = e.find(q => (q.a?.stroke ?? q.a?.fill) === '#FF9E42'); if (f.part === 'corner' ? Math.hypot(m.x - v[0], m.y - v[1]) > .3 : !m.p || dist(m.p[0][0], a) > .3 && dist(m.p[0][0], v) > .3) bad('הסימון לא על החלק הנכון') }
     if (!near(angleAt(a, v, b), f.deg, .6)) bad(`זווית של ${angleAt(a, v, b)} במקום ${f.deg}`)
     if (f.note && e[0].p[0].some((q, i, all) => !near(angleAt(all.at(i - 1), q, all[(i + 1) % 4]), 90, 1))) bad('הפתקית אינה ישרה')
   },
@@ -168,7 +197,7 @@ const READ = {
   digits(e, f, bad) {
     const d = texts(e).filter(t => /^[\d?]$/.test(t.text)).sort((a, b) => a.x - b.x), n = String(f.n), heads = texts(e).filter(t => /[א-ת]/.test(t.text)).sort((a, b) => a.x - b.x).map(t => t.text)
     if (d.map(t => t.text).join('') !== [...n].map((c, i) => (f.hide ?? []).includes(10 ** (n.length - 1 - i)) ? '?' : c).join('')) bad('הספרות שגויות')
-    if (heads.join() !== ['אלפים', 'מאות', 'עשרות', 'יחידות'].slice(-n.length).join()) bad('הכותרות שגויות')
+    if (heads.join() !== ['רבבות', 'אלפים', 'מאות', 'עשרות', 'יחידות'].slice(-n.length).join()) bad('הכותרות שגויות')
   },
   items(e, f, bad) {
     const it = e.filter(i => i.tag === 'item'), n = f.list ? f.list.filter(s => s !== '?').length : f.count
@@ -198,6 +227,7 @@ const READ = {
     if (off(m.deg, min * 6) > .8) bad(`המחוג הארוך ב-${m.deg}`)
     if (off(h.deg, (f.hour + min / 60) * 30) > .8) bad(`המחוג הקצר ב-${h.deg}`)
     if (h.len > m.len * .75) bad('המחוג הקצר לא קצר')
+    if (f.ticks) { const t = e.find(q => q.data.ticks).p.map(s => turn(...s[0])); if (t.length !== 48 || t.some(a => off(a, Math.round(a / 6) * 6) > .9 || Math.round(a / 6) % 5 === 0)) bad('שנתות הדקות לא במקום') }
   },
   table(e, f, bad) {
     const rows = {}
@@ -206,13 +236,25 @@ const READ = {
     if (got !== [f.heads, ...f.rows].filter(Boolean).map(r => r.join('|')).join('/')) bad(`בטבלה כתוב ${got}`)
   },
   bars(e, f, bad) {
+    if (f.values2) READ.pairs(e, f, bad)
     const nums = texts(e).filter(t => /^\d+$/.test(t.text)), lines = e.filter(p => p.data.level), at = scale(nums.map(t => [+t.text, t.y]), bad, 'הציר')
     if (lines.some((l, i) => !near(l.p[0][0][1], nums[i].y, .1))) bad('קו לא מול המספר שלו')
     for (const [i, v] of f.values.entries()) {
       const b = e.find(r => r.data.bar === String(i + 1)), name = texts(e).filter(t => t.text === f.names[i]).at(-1)
       if ((f.ask ?? []).includes(i + 1) || !v) { if (b) bad('עמודה מיותרת'); continue }
       if (!near(at(b.y), v, f.step * .04) || !near(at(b.y + +b.a.height), 0, f.step * .04)) bad(`העמודה של ${f.names[i]} בגובה ${at(b.y)}`)
-      if (!near(b.x + b.a.width / 2, name.x, .2)) bad('השם לא מתחת לעמודה')
+      if (!near(b.x + b.a.width / 2 - (f.values2 ? b.a.width / 2 : 0), name.x, .2)) bad('השם לא מתחת לעמודה')
+    }
+  },
+  pairs(e, f, bad) {   // הסדרה השנייה: הגובה, הצבע לפי המקרא, והיא צמודה לראשונה
+    const nums = texts(e).filter(t => /^\d+$/.test(t.text)), at = scale(nums.map(t => [+t.text, t.y]), bad, 'הציר'), color = n => { const box = e.find(r => r.data.legend === String(n)), name = texts(e).filter(t => near(t.y, 12, 1)).sort((a, b) => b.x - a.x)[n - 1]; if (name.text !== f.series[n - 1] || name.x > box.x) bad('המקרא שגוי'); return box.a.fill }
+    const bars = e.filter(r => r.data.series === '2')
+    if (color(1) === color(2)) bad('שתי הסדרות באותו צבע')
+    for (const [i, v] of f.values2.entries()) {
+      const b = bars.find(r => r.data.bar === String(i + 1)), a = e.find(r => r.data.series === '1' && r.data.bar === String(i + 1))
+      if ((f.ask2 ?? []).includes(i + 1) || !v) { if (b) bad('עמודה מיותרת'); continue }
+      if (!near(at(b.y), v, f.step * .04) || !near(at(b.y + +b.a.height), 0, f.step * .04)) bad(`העמודה השנייה של ${f.names[i]} בגובה ${at(b.y)}`)
+      if (b.a.fill !== color(2) || a && (a.a.fill !== color(1) || !near(b.x + +b.a.width, a.x, .2))) bad('העמודות לא צמודות או לא בצבע של המקרא')
     }
   },
   picto(e, f, bad) {
@@ -237,6 +279,7 @@ const READ = {
     const w = xs.length > 1 ? xs[0] - xs[1] : 1
     const merged = ys.filter((y, i) => !i || y - ys[i - 1] > 5)
     if (merged.length !== (f.result || f.hide?.[0] === 3 ? 3 : 2)) bad('מספר השורות שגוי')
+    if (d.length !== merged.reduce((s, _y, i) => s + String(rows[i]).length, 0)) bad('חסרה ספרה')
     for (const t of d) { const i = merged.findIndex(y => near(t.y, y, 3)), p = Math.round((right - t.x) / w), want = String(Math.floor(rows[i] / 10 ** p) % 10), hidden = f.hide?.[0] === i + 1 && f.hide[1] === 10 ** p; if (t.text !== (hidden ? '?' : want)) bad(`בשורה ${i + 1} כתוב ${t.text} במקום ${want}`) }
     if (texts(e).find(t => /[+−]/.test(t.text)).text !== (f.minus ? '−' : '+')) bad('הסימן שגוי')
   },
@@ -244,7 +287,8 @@ const READ = {
     const rows = {}
     for (const t of texts(e)) (rows[Math.round(t.y / 12)] ??= []).push(t)
     const got = Object.keys(rows).sort((a, b) => a - b).map(y => rows[y].sort((a, b) => a.x - b.x).map(t => t.text).join(' '))
-    if (got.join('/') !== (f.lines ?? [f.text]).map(s => s.replace(/-/g, '−')).join('/')) bad(`כתוב ${got.join('/')}`)
+    const want = (f.lines ?? [f.text]).map(s => s.replace(/-/g, '−')), tight = /\d\?|\?\d|[()]/.test(want.join()) ? s => s.replace(/ /g, '') : s => s   // ״84?6״ וסוגריים: כל חלק נכתב לחוד
+    if (tight(got.join('/')) !== tight(want.join('/'))) bad(`כתוב ${got.join('/')}`)
   },
   solid(e, f, bad) {
     if (!EDGES[f.kind]) return
@@ -255,6 +299,50 @@ const READ = {
     const faces = round ? EDGES[f.kind] / 2 + 1 : EDGES[f.kind] / 3 + 2
     if (ends.length !== EDGES[f.kind] - faces + 2) bad(`${ends.length} קודקודים`)
     if (f.w) { const up = edges.filter(p => near(p.p[0][0][0], p.p[0][1][0], .1)); if (up.length !== 4) bad('חסר מקצוע עומד'); return dist(...up[0].p[0]) / f.h }
+  },
+  tiles(e, f, bad) {
+    const t = e.filter(q => q.data.tile), area = p => Math.abs(p.reduce((s, v, i) => { const q = p[(i + 1) % p.length]; return s + v[0] * q[1] - q[0] * v[1] }, 0)) / 2, whole = t.filter(q => q.p[0].length === 4), k = Math.sqrt(area((whole[0] ?? t[0]).p[0]) * (whole.length ? 1 : 2)), facts = F.facts(f)
+    const cells = f.cells ?? f.rows.map(([x, n]) => '.'.repeat(x) + '#'.repeat(n)), full = cells.join('').split('#').length - 1, half = cells.join('').replace(/[.#]/g, '').length
+    if (whole.length !== full || t.length - full !== half) bad(`${whole.length} ריבועים ו-${t.length - whole.length} חצאים`)
+    for (const q of t) if (!near(area(q.p[0]), k * k / (q.p[0].length === 4 ? 1 : 2), k * .6)) bad('אריחים בגדלים שונים')
+    const cross = e.filter(q => q.data.cross).length
+    if (cross !== (f.tile === 'triangle' ? full : 0)) bad('ריבוע שלא נחצה לשני משולשים')
+    if (facts.count !== whole.length * (f.tile === 'triangle' ? 2 : 1) + half || facts.area !== full + half / 2) bad('facts שונה מהציור')
+    const around = e.find(q => q.data.outline).p
+    if (facts.p != null && !near(around.reduce((s, q) => s + dist(...q), 0) / k, facts.p, .2)) bad('ההיקף של הציור שונה מ-facts')
+    if (f.grid) for (const s of e.find(q => q.a?.['data-grid']).p) { const v = near(s[0][0], s[1][0], .01) ? 0 : 1, at = (s[0][v] - t[0].p[0][0][v]) / k; if (!near(at, Math.round(at), .04)) bad('קו של הדף לא על שפת משבצת') }
+    return k
+  },
+  overlay(e, f, bad) {
+    const [a, b] = ['a', 'b'].map(n => e.find(q => q.data.sheet === n).p[0]), k = (a[1][0] - a[0][0]) / f.a[0]
+    for (const [p, s] of [[a, f.a], [b, f.b]]) if (!near(p[1][0] - p[0][0], s[0] * k, .3) || !near(p[1][1] - p[2][1], s[1] * k, .3)) bad('המלבנים לא באותו קנה מידה')
+    if (dist(a[0], b[0]) > .2) bad('המלבנים לא מיושרים לאותה פינה')
+    return k
+  },
+  /* מקפלים את הפריסה באמת: כל פאה מקבלת מקום במרחב, ובודקים אם שש הפאות סוגרות תיבה */
+  net(e, f, bad) {
+    const r = e.filter(q => q.data.side).map(q => ({ x: q.x, y: q.y, w: +q.a.width, h: +q.a.height })), facts = F.facts(f), eq = (a, b) => near(a, b, .35)
+    if (r.length !== f.map.join('').split('#').length - 1) return bad('מספר הפאות שגוי')
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], neg = a => a.map(n => -n), move = (p, d, n) => p.map((v, i) => v + d[i] * n)
+    const put = [{ i: 0, o: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0] }], done = new Set([0])   // o: הפינה השמאלית העליונה, u: ימינה, v: למטה
+    for (const q of put) r.forEach((t, j) => {
+      if (done.has(j)) return
+      const s = r[q.i], n = cross(q.u, q.v)
+      let next
+      if (eq(t.y, s.y) && eq(t.h, s.h)) { if (eq(t.x, s.x + s.w)) next = { o: move(q.o, q.u, s.w), u: n, v: q.v }; else if (eq(t.x + t.w, s.x)) next = { o: move(q.o, n, t.w), u: neg(n), v: q.v } }
+      if (eq(t.x, s.x) && eq(t.w, s.w)) { if (eq(t.y, s.y + s.h)) next = { o: move(q.o, q.v, s.h), u: q.u, v: n }; else if (eq(t.y + t.h, s.y)) next = { o: move(q.o, n, t.h), u: q.u, v: neg(n) } }
+      if (next) { done.add(j); put.push({ i: j, ...next }) }
+    })
+    if (put.length !== r.length) return void (f.odd || bad('פאות שלא צמודות לאורך צלע שלמה'))
+    const boxes = put.map(q => { const s = r[q.i], a = [q.o, move(q.o, q.u, s.w), move(q.o, q.v, s.h), move(move(q.o, q.u, s.w), q.v, s.h)]; return [0, 1, 2].map(i => [Math.min(...a.map(p => p[i])), Math.max(...a.map(p => p[i]))]) })
+    const all = [0, 1, 2].map(i => [Math.min(...boxes.map(b => b[i][0])), Math.max(...boxes.map(b => b[i][1]))]), on = new Set()
+    const closed = boxes.length === 6 && boxes.every(b => { const flat = b.findIndex(p => near(p[0], p[1], .35)); on.add(flat + (near(b[flat][0], all[flat][0], .8) ? 'a' : 'b')); return b.every((p, i) => i === flat ? near(p[0], all[i][0], .8) || near(p[0], all[i][1], .8) : near(p[0], all[i][0], .8) && near(p[1], all[i][1], .8)) }) && on.size === 6
+    if (+closed !== facts.folds) bad(closed ? 'הפריסה נסגרת, ו-facts אומר שלא' : 'הפריסה לא נסגרת לתיבה')
+    if (facts.facing) {
+      const mark = e.filter(q => q.data.side).findIndex(q => q.a.fill === '#FFD95A'), face = i => boxes[put.findIndex(q => q.i === i)], flat = b => b.findIndex(p => near(p[0], p[1], .35)), letter = texts(e).find(t => t.text === F.letters[facts.facing - 1]), at = r.findIndex(s => letter.x > s.x && letter.x < s.x + s.w && letter.y > s.y && letter.y < s.y + s.h)
+      if (flat(face(at)) !== flat(face(mark)) || at === mark) bad('הפאה שמול המסומנת היא לא האות שב-facts')
+    }
+    if (f.w) return r[0].w / f.w
   },
   /* המבנה: בכל נקודה על הציור בודקים איזו פאה רואים, מול קרן שהולכת אל העין בתוך טבלת הגבהים */
   cubes(e, f, bad) {
@@ -279,6 +367,7 @@ const READ = {
     return k
   },
 }
+function polygonHas(p) { return ([x, y]) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c } }
 function gridOf(e, k, p, bad) {
   const g = e.find(q => q.a?.['data-grid']), xs = g.p.filter(s => near(s[0][0], s[1][0], .01)).map(s => s[0][0]), ys = g.p.filter(s => near(s[0][1], s[1][1], .01)).map(s => s[0][1])
   for (const v of [xs, ys]) if (v.some((n, i) => i && !near(n - v[i - 1], k, .25))) bad('המשבצות לא בגודל של יחידה אחת')
@@ -302,7 +391,7 @@ function check(f, svg) {
 const examples = JSON.parse(readFileSync(join(root, 'content/worlds/figure-examples.json'), 'utf8'))
 if (process.argv.includes('--self-test')) {
   const first = (t, n = 0) => examples.find(g => g.type === t).sizes[n], turnHand = s => s.replace(/(data-hand="hour" d="M\S+ \S+L)(\S+) (\S+)"/, (_, a, x, y) => `${a}${+x + 9} ${y}"`)
-  const look = l => examples.find(g => g.type === 'line').more.find(f => f.look === l)
+  const look = l => examples.find(g => g.type === 'line').more.find(f => f.look === l), pick = (t, fits) => { const g = examples.find(g => g.type === t); return [...g.sizes, ...g.more].find(fits) }
   const CASES = [
     ['בדידים בקנה מידה אחר', { type: 'row', letters: 1, of: [{ type: 'blocks', hundreds: 3, tens: 2 }, { type: 'blocks', hundreds: 2, tens: 4 }] }, s => s.replace(/data-cell="1" transform="translate\([^)]*\)/, '$& scale(.8)')],
     ['המחוג הקצר זז', first('clock', 1), turnHand], ['שנתה בישר זזה', first('line'), s => s.replace(/M(\S+) 42v16/, (_, x) => `M${+x + 6} 42v16`)],
@@ -314,6 +403,18 @@ if (process.argv.includes('--self-test')) {
     ['עשרת עם 9 יחידות', first('blocks', 1), s => s.replace(/(data-block="10" d="M[^M]+)M[^M"]+/, '$1')], ['תרגיל הפוך', first('math'), s => s.replace('>4<', '>@<').replace('>9<', '>4<').replace('>@<', '>9<')],
     ['קובייה נמחקה', first('cubes'), s => s.replace(/<path data-face="top".*?\/>/, '')], ['מקצוע חסר', first('solid'), s => s.replace(/<path data-edge.*?\/>/, '')],
     ['ספרות התחלפו', first('digits', 1), s => s.replace('>4<', '>@<').replace('>5<', '>4<').replace('>@<', '>5<')], ['זווית אחרת', first('angle'), s => s.replace(/L(\S+) (\S+)" fill="none"/, (_, x, y) => `L${+x + 12} ${y}" fill="none"`)],
+    ['כתם שזז במשבצת', pick('rect', f => f.cover), s => s.replace(/data-blot="1" d="([^"]*)"/, (_, d) => `data-blot="1" d="${d.replace(/([\d.]+) ([\d.]+)/g, (_m, x, y) => `${+x + 12} ${y}`)}"`)],
+    ['קו שמחלק במקום אחר', pick('rect', f => f.split), s => s.replace(/data-part="1" d="M(\S+) (\S+)L(\S+) (\S+)L(\S+)/, (_, a, b, x, y, z) => `data-part="1" d="M${a} ${b}L${+x + 8} ${y}L${+z + 8}`)],
+    ['זווית מסומנת בקודקוד אחר', pick('shape', f => f.angle), s => s.replace(/data-wedge="1" d="M(\S+)/, (_, x) => `data-wedge="1" d="M${+x + 9}`)],
+    ['זווית שטוחה שנשברה', pick('angle', f => f.deg === 180), s => s.replace(/L(\S+) (\S+)L/, (_, x, y) => `L${x} ${+y - 6}L`)],
+    ['שוק באורך אחר', pick('angle', f => f.arms), s => s.replace(/d="M(\S+) (\S+)L(?=[^"]*" fill="none")/, (_, x, y) => `d="M${+x + 20} ${y}L`)],
+    ['שנתת דקה חסרה', pick('clock', f => f.ticks), s => s.replace(/(<path d="M[^M]+)M[^M"]+([^"]*"[^>]*data-ticks)/, '$1$2')],
+    ['עמודה שנייה נמוכה', pick('bars', f => f.values2), s => s.replace(/data-series="2" x="(\S+)" y="(\S+)"/, (_, x, y) => `data-series="2" x="${x}" y="${+y + 7}"`)],
+    ['צבעי המקרא התחלפו', pick('bars', f => f.values2), s => s.replace(/(data-legend="1"[^>]*fill=")[^"]*/, '$1#FFC531').replace(/(data-legend="2"[^>]*fill=")[^"]*/, '$1#4F92CE')],
+    ['ספרת האלפים נעלמה', pick('digits', f => f.n === 4052), s => s.replace('>4<', '><')], ['ספרה חסרה בתרגיל במאונך', pick('column', f => f.top === 3658), s => s.replace(/<text[^>]*>3<\/text>/, '')],
+    ['אריח חסר', first('tiles'), s => s.replace(/<path data-tile.*?\/>/, '')], ['אריח שלא נחצה', first('tiles', 1), s => s.replace(/<path [^>]*data-cross="1"\/>/, '')],
+    ['מלבן צהוב גדול מדי', first('overlay'), s => s.replace(/data-sheet="b" d="M(\S+) (\S+)L(\S+) (\S+)L(\S+)/, (_, a, b, x, y, z) => `data-sheet="b" d="M${a} ${b}L${+x + 9} ${y}L${+z + 9}`)],
+    ['פאה בגודל אחר', first('net', 1), s => s.replace(/data-side="6" x="(\S+)" y="(\S+)" width="(\S+)" height="(\S+)"/, (_, x, y, w, h) => `data-side="6" x="${x}" y="${y}" width="${w}" height="${+h + 8}"`)], ['פאה שעברה צד', first('net'), s => s.replace(/data-side="6" x="(\S+)" y="(\S+)"/, (_, x, y) => `data-side="6" x="${+x + 48}" y="${y}"`).replace(/data-side="1" x="(\S+)"/, (_, x) => `data-side="1" x="${+x + 48}"`).replace(/data-side="6" x="(\S+)" y="(\S+)"/, (_, x, y) => `data-side="6" x="${+x}" y="${+y - 144}"`)],
   ]
   let missed = 0
   for (const [name, f, edit] of CASES) { const s = F.svg(f), t = edit(s), hit = t !== s && !check(f, s).length && check(f, t)[0]; if (!hit) missed++; console.log(`${hit ? 'נתפס ' : 'לא נתפס'}  ${name}${hit ? `  ←  ${hit}` : ''}`) }

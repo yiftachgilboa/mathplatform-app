@@ -1,6 +1,8 @@
 // בודק מאגר השאלות של העולמות: public/practices/questions/<תחנה>.json (docs/worlds/README.md ← ״מאגר השאלות״)
 //   node scripts/check-questions.mjs                 כל הקבצים
 //   node scripts/check-questions.mjs g2-per-given    תחנה אחת
+//   node scripts/check-questions.mjs --places g3-x   כמה פעמים הנכונה היא הקטנה, האמצעית והגדולה
+//   node scripts/check-questions.mjs --self-test g3-  רק הקלקולים של תחנות שהמזהה שלהן מתחיל כך
 //   node scripts/check-questions.mjs --self-test     מקלקל שאלות ושרטוטים בכוונה ומוודא שכל קלקול נתפס
 // _examples.json: שאלה לדוגמה לכל סוג שרטוט (docs/worlds/figures.md). נבדק כמו השאר, בלי תחנה ובלי 4 לכל רמה.
 // עובר על כל צירופי המספרים; מעל MAX_COMBOS על מדגם קבוע.
@@ -8,6 +10,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, join } from 'node:path'
 import { SKILLS as STATIONS } from './question-skills.mjs'
+import { CASES as CASES_G3, SKILLS as STATIONS_G3 } from './question-skills-g3.mjs'
 
 const root = join(import.meta.dirname, '..'), dir = join(root, 'public', 'practices', 'questions')
 const require = createRequire(import.meta.url)
@@ -16,13 +19,18 @@ const Q = require('../public/practices/kidodo-questions.js'), F = require('../pu
 const PER_LEVEL = 4, LEVELS = [1, 2, 3], MAX_COMBOS = 5000, MIN_COMBOS = 5
 const MAX_TEXT = 92, MAX_HINT = 70, MAX_STEP = 62, MAX_CHOICE = 14   // 3 שורות, 2 שורות, 2 שורות ורוחב כפתור ב-360
 const MAX_WORDS = 30, MAX_WORD = 9   // תשובה במילים בלבד נשברת לשורות בתוך הכפתור
-// תחום המספרים: בתחנות של מספרים עד 1,000, ובפעולות ובמדידות עד 100
-const RANGE = { 2: { num: 1000, other: 100 } }
+// תחום המספרים. כיתה ב׳: בתחנות של מספרים עד 1,000, ובפעולות ובמדידות עד 100. כיתה ג׳: עד 10,000 בכל התחומים
+const RANGE = { 2: { num: 1000, other: 100 }, 3: { num: 10000, other: 10000 } }
+// כללים שנוספו אחרי הביקורת של כיתה ב׳, ונבדקים מכיתה ג׳
+const STRICT_FROM = 3, MIN_PLACE = .2, MIN_NUMERIC = 5, BUTTON = 95   // רוחב הטקסט בכפתור ב-360
 const FIELDS = ['id', 'level', 'text', 'say', 'vars', 'let', 'where', 'choices', 'pick', 'answer', 'wrong', 'unit', 'then', 'hint', 'explain', 'figure']
 
 const numbers = s => (String(s).match(/\d+/g) ?? []).map(Number)
 const same = (a, b = []) => a.length === b.length && a.every((n, i) => n === b[i])
 
+/* רוחב משוער של תשובה בלי עברית, בגודל שהקרב נותן לה (wordSize ב-magicduel.html) */
+const textWide = s => [...s].reduce((w, c) => w + (/[ .:()]/.test(c) ? .3 : /[+−×=<>≈]/.test(c) ? .62 : .6), 0)
+const onButton = (c, all) => { const n = Math.max(...all.map(x => String(x).length)); return textWide(String(c)) * (n < 5 ? 30 : n < 8 ? 22 : 17) <= BUTTON }
 const isFigure = v => !!v && typeof v === 'object'
 const looks = c => { try { return isFigure(c) ? F.svg(c, 'answer') : String(c) } catch { return JSON.stringify(c) } }
 /* תרגיל עם מקום ריק: שמים בו מספר ובודקים אם יוצא נכון */
@@ -134,7 +142,7 @@ function checkStory(q, bad) {
 
 /* המיומנות של כל תחנה: פותרים מהשרטוט, בלי להסתכל על answer. תחנה חדשה מוסיפה כלל ב-question-skills.mjs */
 const SKILLS = {
-  ...STATIONS,
+  ...STATIONS, ...STATIONS_G3,
   'g2-line-fill': (b, _q, _v, bad) => {
     if (b.figure?.type !== 'line') return bad('צריך ישר מספרים')
     if (!same(numbers(b.answer), b.figure.ask)) bad(`התשובה ${b.answer} לא המספר שחסר על הישר (${b.figure.ask})`)
@@ -195,6 +203,10 @@ function checkQuestion(q, topic, max, min) {
         else for (const n of numbers(c)) if (n > max) at(`תשובה מחוץ לתחום: ${c}`)
       }
       for (const n of numbers(b.text)) if (n > max) at(`מספר מחוץ לתחום בטקסט: ${n}`)
+      if (Number(topic[1]) >= STRICT_FROM && b.choices.every(c => typeof c !== 'object')) {
+        for (const c of b.choices) if (!/[א-ת]/.test(c) && !onButton(c, b.choices)) at(`תשובה שנשברת לשתי שורות בכפתור: ${c}`)
+        if (/(?<![\d−+×:.] ?)(?<!\d)1 (?!מתוך)[א-ת]+(ים|ות)(?![א-ת])/.test(b.text)) at('״1״ לפני שם עצם ברבים')
+      }
       if (/(?<!\d)1 (קוביות|מוטות|לוחות|מאות|עשרות|יחידות|מדפים|ארונות|ארגזים|חבילות|בלונים|קופסאות|שקיות|שטרות|מטבעות|ערימות)(?![א-ת])/.test(b.text)) at('״1״ לפני שם עצם ברבים')
       if (/\d: [\d?]/.test(b.text)) at('נקודתיים בין שני מספרים מוצגות כתרגיל חילוק, משמאל לימין')
       if (b.figure) {
@@ -212,6 +224,22 @@ function checkQuestion(q, topic, max, min) {
   return [...found]
 }
 
+/* אי אפשר לנחש לפי הגודל: בשאלות שהתשובות בהן מספרים, הנכונה היא הקטנה, האמצעית והגדולה, כל אחת לפחות ב-20% מהמקרים */
+function places(questions) {
+  const share = [0, 0, 0]; let count = 0
+  for (const q of questions) {
+    let list, seed = 7
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, size = Object.values(q.vars ?? {}).reduce((n, r) => n * (r.in?.length ?? r[1] - r[0] + 1), 1)
+    try { list = (size > 400 ? Array.from({ length: 400 }, () => Q.draw(q, rnd)) : Q.combos(q)).map(v => Q.build(q, v)) } catch { return [] }
+    const nums = list.map(b => [b.answer, b.choices].flat().every(c => /^\d+$/.test(String(c))) && b.choices.map(Number).sort((a, z) => a - z).indexOf(Number(b.answer)))
+    if (!nums.length || nums.some(n => n === false || n < 0)) continue
+    count++; for (const n of nums) share[n] += 1 / nums.length
+  }
+  const part = share.map(n => n / count)
+  places.last = count ? { count, part } : null
+  return count >= MIN_NUMERIC && part.some(p => p < MIN_PLACE - 1e-9) ? [`אפשר לנחש לפי הגודל: הנכונה היא הקטנה, האמצעית או הגדולה ב-${part.map(p => Math.round(100 * p) + '%').join(', ')} (${count} שאלות במספרים)`] : []
+}
+
 function checkBank(bank, name, seen) {
   const out = [], { topic, questions = [] } = bank, examples = name === '_examples'
   const grade = Number(topic?.match(/^g([1-6])-/)?.[1]), file = join(root, 'content', 'worlds', `g${grade}.json`)
@@ -222,7 +250,8 @@ function checkBank(bank, name, seen) {
   if (!examples && !RANGE[grade]) return [...out, `אין תחום מספרים לכיתה ${grade} (RANGE)`]
   if (!examples && !SKILLS[topic]) out.push('אין כלל שבודק את המיומנות של התחנה (SKILLS)')
   if (!examples) for (const l of LEVELS) { const n = questions.filter(q => q.level === l).length; if (n !== PER_LEVEL) out.push(`רמה ${l}: ${n} שאלות במקום ${PER_LEVEL}`) }
-  const range = RANGE[examples ? 2 : grade], num = examples || station.domain === 'num', max = num ? range.num : range.other, min = num ? 0 : 1
+  if (grade >= STRICT_FROM && !bank.touched) out.push(...places(questions))
+  const range = RANGE[examples ? 3 : grade], num = examples || station.domain === 'num', max = num ? range.num : range.other, min = num ? 0 : 1
   for (const q of questions) {
     for (const k of [q.id, q.text]) { if (seen.has(k)) out.push(`${q.id}: חוזר פעמיים: ${k}`); seen.add(k) }
     if (bank.touched && q !== bank.touched) continue   // --self-test: השאר נבדקו בהרצה הרגילה
@@ -307,7 +336,26 @@ if (process.argv.includes('--self-test')) {
     ['סוג שלא קיים', E, 18, q => { of(q).type = 'watch' }, /סוג שרטוט לא מוכר/],
     ['שרטוט בלי then', E, 18, q => { delete q.then }, /חסר then/],
     ['משתנה בשם תפוס', E, 9, q => { q.vars.len1 = [1, 2]; q.text += ' {len1}' }, /תפוס/],
-    ['מספר מחוץ לתחום בשרטוט', E, 25, q => { of(q).top = 'a+980' }, /מחוץ לתחום|שלמים/],
+    ['מספר מחוץ לתחום בשרטוט', E, 25, q => { of(q).top = 'a+9980' }, /מחוץ לתחום|שלמים/],
+    ['זווית שטוחה שהפכה לקהה', E, 31, q => { of(q).deg = 130 }, /לא מתאים לתשובה/],
+    ['זווית בין קהה לשטוחה', E, 31, q => { of(q).deg = 170 }, /בין 25 ל-155, או 180/],
+    ['קודקוד אחר מסומן', E, 32, q => { of(q).angle = 3 }, /לא מתאים לתשובה/],
+    ['דקה בלי שנתות', E, 33, q => { delete of(q).ticks }, /צריכה ticks/],
+    ['הסדרה הלא נכונה', E, 34, q => { q.then = 'v2' }, /לפי השרטוט/],
+    ['דיאגרמה כפולה בלי מקרא', E, 34, q => { delete of(q).series }, /שם לכל אחת משתי הסדרות/],
+    ['כתם בגודל אחר', E, 35, q => { of(q).cover[2] = 'a+1'; of(q).cover[0] = 'w-a-2' }, /לפי השרטוט/],
+    ['כתם שמכסה שורה שלמה', E, 35, q => { of(q).cover = [0, 1, 'w', 'b'] }, /שורה וטור שלמים/],
+    ['קו במקום אחר', E, 36, q => { of(q).split = 4 }, /לפי השרטוט/],
+    ['קו מחוץ למלבן', E, 36, q => { of(q).split = '5+a' }, /בתוך המלבן/],
+    ['אריח חסר', E, 37, q => { of(q).cells[1] = '##.' }, /לפי השרטוט/],
+    ['צורה בשני חלקים', E, 37, q => { of(q).cells = ['c#d', '...', 'b#a'] }, /לא מחוברת/],
+    ['שורה ארוכה מדי', E, 38, q => { of(q).rows[2][1] = 'b+1' }, /לפי השרטוט/],
+    ['המלבן הצהוב הוא הגדול', E, 39, q => { [of(q).a, of(q).b] = [of(q).b, of(q).a] }, /לא מתאים לתשובה/],
+    ['שתי פריסות נסגרות', E, 40, q => { q.wrong[0].map = ['#...', '####', '.#..'] }, /גם תשובה שגויה/],
+    ['פריסה עם פאה חסרה', E, 40, q => { q.answer.map = ['.#..', '####'] }, /לא מתאים לשאלה|שלוש תשובות/],
+    ['פאה סמוכה במקום נגדית', E, 41, q => { q.answer = 'ב'; q.choices = ['ב', 'א', 'ג'] }, /לפי השרטוט/],
+    ['פאה במידה שגויה שאינה בקצה', E, 41, q => { of(q).odd = [3, 9] }, /פאה שבקצה/],
+    ['ספרה חסרה ששתי תשובות מתאימות לה', E, 42, q => { q.wrong[1] = 'a+2' }, /גם .* פותר/],
     ['תחנה שלא קיימת', P, 1, (q, b) => { b.topic = 'g2-nope' }, /אין תחנה/],
     // הכלל של כל תחנה (question-skills.mjs): תשובה או שאלה שגויה
     ['מילים של מספר אחר', 'g2-read-words', 5, q => { q.answer = '{@n+1}' }, /והמספר בטקסט/],
@@ -509,12 +557,23 @@ if (process.argv.includes('--self-test')) {
     ['שני נתונים לא מתאימים', 'g2-data-convert', 1, q => { q.figure.of[1].values = ['a+1', 'b+1', 'c'] }, /יותר מנתון אחד|לפי מה שרואים/],
   ]
   let missed = 0
-  for (const [name, topic, n, edit, expect] of CASES) {
+  const only = process.argv.slice(2).filter(a => !a.startsWith('--')), cases = [...CASES, ...CASES_G3].filter(c => !only.length || only.some(o => c[1].startsWith(o)))
+  for (const [name, topic, n, edit, expect] of cases) {
     const hit = change(topic, n, edit).find(m => expect.test(m))
     if (!hit) missed++
     console.log(`${hit ? 'נתפס ' : 'לא נתפס'}  ${name}${hit ? `  ←  ${hit}` : ''}`)
   }
-  console.log(`\n${CASES.length - missed} מתוך ${CASES.length} קלקולים נתפסו`)
+  /* בכל שאלה של כיתה ג׳: מחליפים בין התשובה לשגויה הראשונה, והכלל של התחנה לבדו צריך לתפוס */
+  let swapped = 0, blind = 0, seed = 7
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  for (const topic of Object.keys(STATIONS_G3).filter(t => (!only.length || only.some(o => t.startsWith(o))) && existsSync(join(dir, `${t}.json`)))) for (const q of load(topic).questions) {
+    let caught = 0
+    for (let i = 0; i < 4; i++) { const v = Q.draw(q, rnd), b = Q.build(q, v); b.answer = b.choices.find(c => c !== b.answer); let hit = false; STATIONS_G3[topic](b, q, v, m => { hit ||= /לפי מה שרואים/.test(m) }); caught += hit }
+    swapped++
+    if (caught < 4) { blind++; missed++; console.log(`לא נתפס  ${q.id}: תשובה שגויה במקום הנכונה`) }
+  }
+  if (swapped) console.log(`\n${swapped - blind} מתוך ${swapped} החלפות של תשובה נתפסו`)
+  console.log(`\n${cases.length - (missed - blind)} מתוך ${cases.length} קלקולים נתפסו`)
   process.exit(missed ? 1 : 0)
 }
 
@@ -524,8 +583,9 @@ if (!names.length) { console.error('לא נמצא מאגר'); process.exit(1) }
 const seen = new Set()
 let failed = false
 for (const name of names) {
-  const bank = load(name), out = checkBank(bank, name, seen)
+  const bank = load(name), out = process.argv.includes('--places') ? [] : checkBank(bank, name, seen)
   if (out.length) failed = true
+  if (process.argv.includes('--places')) { places(bank.questions); if (places.last) console.log(`| \`${name}\` | ${places.last.part.map(p => Math.round(100 * p) + '%').join(' | ')} | ${places.last.count} |`); continue }   // לטבלה שבהערות
   console.log(out.length ? `✗ ${name}\n  ${out.join('\n  ')}` : `✓ ${name}: ${bank.questions.length} שאלות`)
 }
 // תחנה עם קרב ובלי מאגר: הקרב נפתח וחוזר מיד לאזור
