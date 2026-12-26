@@ -1522,3 +1522,77 @@ SKILLS['g2-clock-hour'] = SKILLS['g2-clock-half'] = SKILLS['g2-digital-hour'] = 
   if (/כמה שעות יש ביממה/.test(t)) return expect(b, 24, bad)
   bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
 }
+
+/* ---- חקר נתונים: טבלה, דיאגרמת עמודות, פיקטוגרם, ושורה של שניים או שלושה מהם ---- */
+const DATA_ITEMS = [['עיגול', 'circle'], ['ריבוע', 'square'], ['משולש', 'triangle'], ['כוכב', 'star'], ['תפוח', 'apple'], ['פרח', 'flower'], ['עוגי', 'cookie'], ['כוס', 'cup']]
+const DATA_COLORS = [['ירוק', 'green'], ['כחול', 'blue'], ['צהוב', 'yellow'], ['סגול', 'purple']]
+const numBefore = (t, name) => { const m = t.slice(0, t.indexOf(name)).match(/\d+/g); return m ? +m.at(-1) : NaN }
+const iconsOf = (x, e) => x % e === 0 ? x / e : (2 * x) % e === 0 ? `${Math.floor(x / e)} ציורים וחצי` : NaN
+const seriesRule = (b, names, vals, bad) => {
+  const t = b.text, named = names.filter(x => t.includes(x)), val = x => vals[names.indexOf(x)]
+  if (/הכי הרבה/.test(t)) return expect(b, names[vals.indexOf(Math.max(...vals))], bad)
+  if (/הכי מעט/.test(t)) return expect(b, names[vals.indexOf(Math.min(...vals))], bad)
+  const more = t.match(/עוד (\d+)/)
+  if (more) return expect(b, val(named[0]) + +more[1], bad)
+  if (/יותר|פחות|חסרים|חסרות/.test(t)) { need(named.length === 2, bad, 'השוואה צריכה שתי קטגוריות בטקסט'); return expect(b, Math.abs(val(named[0]) - val(named[1])), bad) }
+  if (named.length >= 2) return expect(b, sum(named.map(val)), bad)
+  if (!named.length) return expect(b, sum(vals), bad)
+  expect(b, val(named[0]), bad)
+}
+SKILLS['g2-table-read'] = SKILLS['g2-table-build'] = SKILLS['g2-bar-read'] = SKILLS['g2-bar-build'] = SKILLS['g2-picto-read'] = SKILLS['g2-picto-build'] = SKILLS['g2-data-convert'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text, n = numbers(t)
+  if (f?.type === 'row' && b.choices.every(c => LETTERS.includes(c))) {
+    const fits = f.of.map(g => g.values.length === n.length && g.values.every((x, j) => x === n[j]))
+    need(fits.filter(Boolean).length === 1, bad, 'לא בדיוק שרטוט אחד מתאים לנתונים שבטקסט')
+    return expect(b, LETTERS[fits.indexOf(true)], bad)
+  }
+  if (f?.type === 'row') {
+    const tb = f.of.find(g => g.type === 'table'), ch = f.of.find(g => g.type !== 'table')
+    if (!tb || !ch) return bad('צריך טבלה ליד דיאגרמה או פיקטוגרם')
+    const names = tb.rows.map(r => r[0]), tv = tb.rows.map(r => r[1]), cv = x => ch.values[ch.names.indexOf(x)]
+    const qi = tv.indexOf('?')
+    if (qi >= 0) return expect(b, names[qi] === 'סך הכול' ? sum(ch.values) : cv(names[qi]), bad)
+    if (/כמה ציורים/.test(t)) { const named = names.filter(x => t.includes(x)); return expect(b, iconsOf(named.length ? tv[names.indexOf(named[0])] : sum(tv), ch.each || 1), bad) }
+    const off = names.filter((x, i) => tv[i] !== cv(x))
+    need(off.length <= 1, bad, 'יותר מנתון אחד לא מתאים')
+    return expect(b, off[0] ?? 'הכול מתאים', bad)
+  }
+  if (f?.type === 'items' && f.list) {
+    const kinds = DATA_ITEMS.filter(([h]) => t.includes(h) || b.choices.includes(h)), color = DATA_COLORS.find(([h]) => t.includes(h))
+    const count = h => { const id = DATA_ITEMS.find(d => d[0] === h)[1]; return f.list.filter(x => { const [k, c] = x.split(':'); return k === id && (!color || (c ?? 'blue') === color[1]) }).length }
+    if (/הכי הרבה/.test(t)) return expect(b, b.choices.reduce((m, c) => count(c) > count(m) ? c : m), bad)
+    if (/בסך הכול/.test(t)) return expect(b, f.list.length, bad)
+    const named = kinds.filter(([h]) => t.includes(h)).sort((x, y) => t.indexOf(x[0]) - t.indexOf(y[0])).map(d => d[0])
+    if (/יותר/.test(t)) return expect(b, Math.abs(count(named[0]) - count(named[1])), bad)
+    return expect(b, count(named[0]), bad)
+  }
+  if (f?.type === 'table') {
+    const heads = f.heads || [], rows = f.rows
+    let col = heads.findIndex((h, j) => j > 0 && h && t.includes(h)); if (col < 1) col = rows[0].length - 1
+    const names = rows.map(r => r[0]), vals = rows.map(r => r[col]), qi = vals.indexOf('?')
+    if (qi < 0) return seriesRule(b, names, vals, bad)
+    const tot = t.match(/(\d+) ילדים בסך הכול/), other = names.findIndex((x, i) => i !== qi && t.includes(x))
+    if (tot) return expect(b, +tot[1] - sum(vals.filter(x => x !== '?')), bad)
+    if (/יותר|פחות/.test(t)) { need(vals[other] === n[0], bad, 'בטבלה מספר אחר מבטקסט'); return expect(b, n[0] + (/יותר/.test(t) ? n[1] : -n[1]), bad) }
+    names.forEach((x, i) => { if (i !== qi && t.includes(x)) need(numBefore(t, x) === vals[i], bad, `בטבלה ל${x} מספר אחר מבטקסט`) })
+    return expect(b, numBefore(t, names[qi]), bad)
+  }
+  if (f?.type === 'bars') {
+    if (!f.ask?.length) return seriesRule(b, f.names, f.values, bad)
+    const i = f.ask[0] - 1, hidden = f.values[i], others = f.values.filter((_, j) => j !== i)
+    const named = f.names.filter((x, j) => j !== i && t.includes(x)), nn = n.filter(x => !t.includes(`כל קו הוא ${x}`))
+    const want = /בסך הכול/.test(t) ? nn[0] - sum(others) : /יחד/.test(t) ? nn[0] - sum(named.map(x => f.values[f.names.indexOf(x)])) : /יותר|פחות/.test(t) ? f.values[f.names.indexOf(named[0])] + (/יותר/.test(t) ? nn[0] : -nn[0]) : nn.at(-1)
+    need(want === hidden, bad, 'העמודה החסרה לא מתאימה לטקסט')
+    return expect(b, /כמה קווים/.test(t) ? want / f.step : want, bad)
+  }
+  if (f?.type === 'picto') {
+    const named = f.names.filter(x => t.includes(x)), val = x => f.values[f.names.indexOf(x)], e = f.each || 1
+    if (/כמה ציורים/.test(t)) {
+      const more = t.match(/עוד (\d+)/), plus = t.match(/(\d+) \S+ יותר/)
+      const x = more ? +more[1] : plus ? val(named[0]) + +plus[1] : /בכל הפיקטוגרם/.test(t) ? sum(f.values) + (n.at(-1) ?? 0) : n.length ? n.at(-1) : named.length ? val(named[0]) : sum(f.values)
+      return expect(b, iconsOf(x, e), bad)
+    }
+    return seriesRule(b, f.names, f.values, bad)
+  }
+  bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
+}

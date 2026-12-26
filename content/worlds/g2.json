@@ -195,12 +195,12 @@
   {"id":"g2-time-hours","name":"חישובי משך זמן בשעות שלמות","domain":"meas","games":["wordduel"],"encounter":"duel","character":"footballer"},
   {"id":"g2-time-half","name":"חישובי משך זמן בחצאי שעות","domain":"meas","games":["wordduel"],"encounter":"duel","character":"dancer"},
   {"id":"g2-time-noon","name":"חישובי משך זמן שעובר את השעה 12:00","domain":"meas","games":["wordduel"],"encounter":"duel","character":"giantess"},
-  {"id":"g2-table-read","name":"קריאת נתונים מטבלה","domain":"data","games":[],"encounter":"duel","character":"superhero"},
-  {"id":"g2-table-build","name":"הצגת נתונים בטבלה","domain":"data","games":[],"encounter":"duel","character":"unicorn"},
-  {"id":"g2-bar-read","name":"קריאת נתונים מדיאגרמת עמודות","domain":"data","games":[],"encounter":"duel","character":"warlock"},
-  {"id":"g2-bar-build","name":"בנייה של דיאגרמת עמודות","domain":"data","games":[],"encounter":"duel","character":"wizard"},
-  {"id":"g2-picto-read","name":"קריאת נתונים מפיקטוגרם","domain":"data","games":[],"encounter":"duel","character":"huntress"},
-  {"id":"g2-picto-build","name":"בנייה של פיקטוגרם","domain":"data","games":[],"encounter":"duel","character":"footballer"},
-  {"id":"g2-data-convert","name":"מעבר בין טבלה, דיאגרמת עמודות ופיקטוגרם","domain":"data","games":[],"encounter":"duel","character":"dancer"}
+  {"id":"g2-table-read","name":"קריאת נתונים מטבלה","domain":"data","games":["wordduel"],"encounter":"duel","character":"superhero"},
+  {"id":"g2-table-build","name":"הצגת נתונים בטבלה","domain":"data","games":["wordduel"],"encounter":"duel","character":"unicorn"},
+  {"id":"g2-bar-read","name":"קריאת נתונים מדיאגרמת עמודות","domain":"data","games":["wordduel"],"encounter":"duel","character":"warlock"},
+  {"id":"g2-bar-build","name":"בנייה של דיאגרמת עמודות","domain":"data","games":["wordduel"],"encounter":"duel","character":"wizard"},
+  {"id":"g2-picto-read","name":"קריאת נתונים מפיקטוגרם","domain":"data","games":["wordduel"],"encounter":"duel","character":"huntress"},
+  {"id":"g2-picto-build","name":"בנייה של פיקטוגרם","domain":"data","games":["wordduel"],"encounter":"duel","character":"footballer"},
+  {"id":"g2-data-convert","name":"מעבר בין טבלה, דיאגרמת עמודות ופיקטוגרם","domain":"data","games":["wordduel"],"encounter":"duel","character":"dancer"}
  ]
 }

@@ -500,6 +500,13 @@ if (process.argv.includes('--self-test')) {
     ['משך שסופר את שעת ההתחלה', 'g2-time-hours', 1, q => { q.answer = 'd+1'; q.wrong = ['d', 'h+d'] }, /לפי מה שרואים/],
     ['וחצי כשהסוף עגול', 'g2-time-half', 1, q => { q.figure.of[1].min = 0 }, /לפי מה שרואים/],
     ['כל הקפיצות במקום אלה שאחרי 12', 'g2-time-noon', 10, q => { q.answer = 'd'; q.wrong = ['h+d-12', 'h+d-13'] }, /לפי מה שרואים/],
+    ['קורא את השורה של התפוח', 'g2-table-read', 1, q => { q.answer = 'a'; q.wrong = ['b', 'c'] }, /לפי מה שרואים/],
+    ['ספירה של כל הצורות במקום העיגולים', 'g2-table-build', 1, q => { q.answer = '9'; q.wrong = ['3', '4'] }, /לפי מה שרואים/],
+    ['כל קו כאילו הוא ילד אחד', 'g2-bar-read', 3, q => { q.answer = 'a/2'; q.wrong = ['a', 'b'] }, /לפי מה שרואים/],
+    ['דיאגרמה שהעמודות בה הפוכות', 'g2-bar-build', 2, q => { q.figure.of[0].values = ['b', 'a', 'c']; q.figure.of[1].values = ['b', 'a', 'c']; q.figure.of[2].values = ['b', 'a', 'c'] }, /לא בדיוק שרטוט אחד|לפי מה שרואים/],
+    ['כל ציור כאילו הוא כוכב אחד', 'g2-picto-read', 1, q => { q.answer = 'b/2'; q.wrong = ['b', 'a'] }, /לפי מה שרואים/],
+    ['ציור לכל כוכב', 'g2-picto-build', 1, q => { q.answer = 'x'; q.wrong = ['x/2', 'x/2+1'] }, /לפי מה שרואים/],
+    ['שני נתונים לא מתאימים', 'g2-data-convert', 1, q => { q.figure.of[1].values = ['a+1', 'b+1', 'c'] }, /יותר מנתון אחד|לפי מה שרואים/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {
