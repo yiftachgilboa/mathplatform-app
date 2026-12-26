@@ -475,6 +475,10 @@ if (process.argv.includes('--self-test')) {
     ['זווית חדה שנקראת ישרה', 'g2-right', 2, q => { q.figure.deg = 50; q.then = 'deg<90' }, /לפי מה שרואים/],
     ['מעוין עם 4 זוויות ישרות', 'g2-right-poly', 3, q => { q.answer = { type: 'shape', kind: 'rhombus' }; q.wrong = [{ type: 'shape', kind: 'square' }, { type: 'shape', kind: 'trapezoid' }] }, /מתאימות|לא מתאים/],
     ['צלחת עם זווית ישרה', 'g2-right-life', 1, q => { q.answer = 'פרוסה של פיצה'; q.choices = ['פינה של ספר', 'קצה של עיפרון מחודד', 'פרוסה של פיצה'] }, /מתאימות/],
+    ['שטח במקום היקף', 'g2-per-measure', 2, q => { q.answer = 'w*h'; q.wrong = ['2*(w+h)', '2*(w+h)+4']; q.then = 'side1*side2' }, /לפי מה שרואים/],
+    ['כפל במספר צלעות לא נכון', 'g2-per-equal', 2, q => { q.answer = '4*a'; q.wrong = ['5*a', '6*a'] }, /לפי מה שרואים/],
+    ['צלע חסרה בלי דרך לדעת אותה', 'g2-per-missing', 3, q => { q.text = 'מה ההיקף של המשולש?'; q.figure.sides = ['a', 'a+1', 'b']; q.answer = '2*a+1+b'; q.wrong = ['a+b', '2*a+2*b'] }, /אין דרך|לא שווה/],
+    ['צלע מהיקף בלי להוריד את הידוע', 'g2-per-side', 2, q => { q.answer = 'p'; q.wrong = ['c', 'c+1'] }, /לפי מה שרואים/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

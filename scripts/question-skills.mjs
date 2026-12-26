@@ -1299,3 +1299,33 @@ SKILLS['g2-right-life'] = (b, q, v, bad) => {
   if (/לכל חלון/.test(t)) return expect(b, n[0] * n[1], bad)
   bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
 }
+
+/* ---- היקף: צלעות המלבן (w, h, h ו־w בסדר 1 למעלה, 2 ימין, 3 למטה, 4 שמאל) או של המצולע, ו־hide ---- */
+const perSides = f => f.type === 'rect' ? [f.w, f.h, f.w, f.h] : f.sides
+const perRule = (b, q, v, bad) => {
+  const f = b.figure, t = b.text, n = numbers(t)
+  if (f?.type === 'row') return expect(b, sum(f.of.map(x => sum(perSides(x)))), bad)
+  if (!['rect', 'poly'].includes(f?.type)) return bad('צריך מלבן או מצולע')
+  const s = perSides(f), p = sum(s), hide = f.hide ?? [], seen = s.filter((_, i) => !hide.includes(i + 1))
+  if (b.choices.some(c => /×/.test(c))) return only(b, c => side(c) === p && c.includes('×'), bad)
+  if (hide.length) {
+    const h = hide.map(i => s[i - 1])
+    if ((/היקף.* \d+ /.test(t) || /באורך \d+ .*מקיפה/.test(t)) && !/^רוצים/.test(t)) {
+      if (/שתי צלעות יחד/.test(t)) return expect(b, 2 * n[0] / s.length, bad)
+      need(h.every(x => x === h[0]), bad, 'הצלעות החסרות לא שוות'); const given = n.find(x => x > Math.max(...seen, 0)) ?? n[0]; return expect(b, (given - sum(seen)) / hide.length, bad) }
+    const known = f.type === 'rect' || /שוות|שווה|ריבוע|שוקיים|נגדיות/.test(t)
+    need(known, bad, 'אין דרך לדעת את הצלע החסרה'); need(h.every(x => seen.includes(x) || n.includes(x)), bad, 'הצלע החסרה לא שווה לאף צלע שרואים')
+    if (/סימן השאלה ארוכה מהצלע הקצרה/.test(t)) return expect(b, h[0] - Math.min(...s), bad)
+    if (/מה אורך הצלע עם סימן השאלה/.test(t)) return expect(b, h[0], bad)
+    if (/סימני השאלה/.test(t)) return expect(b, sum(h), bad)
+    return expect(b, p, bad)
+  }
+  if (/פעמיים/.test(t)) return expect(b, 2 * p, bad)
+  if (/חסרים להיקף/.test(t)) return expect(b, n[0] - p, bad)
+  if (/הצלע הארוכה ארוכה מהקצרה/.test(t)) return expect(b, Math.max(...s) - Math.min(...s), bad)
+  if (/הצלע הארוכה/.test(t)) return expect(b, Math.max(...s), bad)
+  if (/שנפגשות בפינה/.test(t)) return expect(b, s[0] + s[1], bad)
+  if (/גדול יותר/.test(t)) return expect(b, p - 4 * n[0], bad)
+  expect(b, p, bad)
+}
+for (const s of ['g2-per-measure', 'g2-per-equal', 'g2-per-missing', 'g2-per-side']) SKILLS[s] = perRule

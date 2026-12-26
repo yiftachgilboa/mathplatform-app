@@ -1,0 +1,150 @@
+{
+  "topic": "g2-per-measure",
+  "questions": [
+    {
+      "id": "g2-per-measure-01",
+      "level": 1,
+      "text": "מודדים את המלבן בסרגל. מה ההיקף שלו?",
+      "vars": { "w": [5, 9], "h": [2, 4] },
+      "where": ["w<=4*h"],
+      "answer": "2*(w+h)",
+      "wrong": ["w+h", "2*w+h"],
+      "unit": "ס״מ",
+      "then": "p",
+      "figure": { "type": "rect", "w": "w", "h": "h", "ruler": 1 }
+    },
+    {
+      "id": "g2-per-measure-02",
+      "level": 1,
+      "text": "כל משבצת היא ס״מ. מה היקף המלבן?",
+      "vars": { "w": [4, 8], "h": [2, 4] },
+      "where": ["w<=4*h", "w*h!=2*(w+h)+4", "w*h!=2*(w+h)"],
+      "answer": "2*(w+h)",
+      "wrong": ["w*h", "2*(w+h)+4"],
+      "unit": "ס״מ",
+      "then": "p",
+      "figure": { "type": "rect", "w": "w", "h": "h", "grid": 1 }
+    },
+    {
+      "id": "g2-per-measure-03",
+      "level": 1,
+      "text": "לפי הסרגל, כמה ס״מ הצלע הארוכה של המלבן?",
+      "vars": { "w": [5, 9], "h": [2, 4] },
+      "where": ["w<=4*h"],
+      "answer": "w",
+      "wrong": ["w+1", "2*w"],
+      "unit": "ס״מ",
+      "then": "side1",
+      "figure": { "type": "rect", "w": "w", "h": "h", "ruler": 1 }
+    },
+    {
+      "id": "g2-per-measure-04",
+      "level": 1,
+      "text": "כל משבצת היא ס״מ. כמה ס״מ שתי הצלעות שנפגשות בפינה?",
+      "vars": { "w": [4, 8], "h": [2, 5] },
+      "where": ["w<=4*h", "w!=h"],
+      "answer": "w+h",
+      "wrong": ["w", "h"],
+      "unit": "ס״מ",
+      "then": "side1+side2",
+      "figure": { "type": "rect", "w": "w", "h": "h", "grid": 1 }
+    },
+    {
+      "id": "g2-per-measure-05",
+      "level": 2,
+      "text": "כל משבצת היא ס״מ. מה היקף הריבוע?",
+      "vars": { "w": [3, 8] },
+      "where": ["w*w!=4*w", "2*w!=w*w"],
+      "answer": "4*w",
+      "wrong": ["w*w", "2*w"],
+      "unit": "ס״מ",
+      "then": "p",
+      "figure": { "type": "rect", "w": "w", "h": "w", "grid": 1 }
+    },
+    {
+      "id": "g2-per-measure-06",
+      "level": 2,
+      "text": "לפי הסרגל, בכמה ס״מ הצלע הארוכה ארוכה מהקצרה?",
+      "vars": { "w": [5, 9], "h": [2, 4] },
+      "where": ["w<=4*h", "w-h!=1"],
+      "answer": "w-h",
+      "wrong": ["w+h", "w-h+1"],
+      "unit": "ס״מ",
+      "then": "side1-side2",
+      "figure": { "type": "rect", "w": "w", "h": "h", "ruler": 1 }
+    },
+    {
+      "id": "g2-per-measure-07",
+      "level": 2,
+      "text": "כל משבצת היא ס״מ. לצורה חסרה פינה. מה ההיקף שלה?",
+      "vars": { "w": [5, 8], "h": [3, 5], "x": [1, 2], "y": [1, 2] },
+      "where": ["w<=4*h"],
+      "answer": "2*(w+h)",
+      "wrong": ["2*(w+h)-x-y", "2*(w+h)+x+y"],
+      "unit": "ס״מ",
+      "then": "p",
+      "figure": { "type": "rect", "w": "w", "h": "h", "grid": 1, "cut": ["x", "y"] }
+    },
+    {
+      "id": "g2-per-measure-08",
+      "level": 2,
+      "text": "מדביקים סרט מסביב למלבן שבציור. כמה ס״מ סרט צריך?",
+      "vars": { "w": [5, 9], "h": [2, 4] },
+      "where": ["w<=4*h"],
+      "answer": "2*(w+h)",
+      "wrong": ["2*(w+h)+2", "w+h"],
+      "unit": "ס״מ",
+      "then": "p",
+      "figure": { "type": "rect", "w": "w", "h": "h", "ruler": 1 }
+    },
+    {
+      "id": "g2-per-measure-09",
+      "level": 3,
+      "text": "כל משבצת היא ס״מ. נמלה הולכת פעמיים מסביב למלבן. כמה ס״מ היא הולכת?",
+      "vars": { "w": [4, 8], "h": [2, 4] },
+      "where": ["w<=4*h"],
+      "answer": "4*(w+h)",
+      "wrong": ["2*(w+h)", "w+h"],
+      "unit": "ס״מ",
+      "then": "2*p",
+      "figure": { "type": "rect", "w": "w", "h": "h", "grid": 1 }
+    },
+    {
+      "id": "g2-per-measure-10",
+      "level": 3,
+      "text": "רוצים מלבן שההיקף שלו {m} ס״מ. כמה ס״מ חסרים להיקף של המלבן שבציור?",
+      "vars": { "w": [5, 8], "h": [2, 4], "d": [2, 6] },
+      "let": { "m": "2*(w+h)+d" },
+      "where": ["w<=4*h"],
+      "answer": "d",
+      "wrong": ["m", "d+1"],
+      "unit": "ס״מ",
+      "then": "m-p",
+      "figure": { "type": "rect", "w": "w", "h": "h", "ruler": 1 }
+    },
+    {
+      "id": "g2-per-measure-11",
+      "level": 3,
+      "text": "כל משבצת היא ס״מ. מה ההיקף של שני המלבנים יחד?",
+      "vars": { "w": [3, 5], "h": [2, 3] },
+      "where": ["w<=4*h", "w!=h"],
+      "answer": "2*(w+h)+2*(w+1+h)",
+      "wrong": ["2*(w+h)", "2*(w+h)+2*(w+1+h)+2"],
+      "unit": "ס״מ",
+      "then": "a_p+b_p",
+      "figure": { "type": "row", "of": [{ "type": "rect", "w": "w", "h": "h", "grid": 1 }, { "type": "rect", "w": "w+1", "h": "h", "grid": 1 }] }
+    },
+    {
+      "id": "g2-per-measure-12",
+      "level": 3,
+      "text": "מה היקף הריבוע, לפי הסרגל?",
+      "vars": { "w": [3, 8] },
+      "where": ["w!=4"],
+      "answer": "4*w",
+      "wrong": ["2*w", "w+4"],
+      "unit": "ס״מ",
+      "then": "p",
+      "figure": { "type": "rect", "w": "w", "h": "w", "ruler": 1 }
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "topic": "g2-per-missing",
+  "questions": [
+    {
+      "id": "g2-per-missing-01",
+      "level": 1,
+      "text": "צלע אחת של המלבן לא כתובה. מה ההיקף שלו?",
+      "vars": { "w": [5, 15], "h": [2, 9] },
+      "where": ["w<=4*h", "w>h"],
+      "answer": "2*(w+h)",
+      "wrong": ["2*w+h", "w+h"],
+      "unit": "ס״מ",
+      "figure": { "type": "rect", "w": "w", "h": "h", "hide": [3] }
+    },
+    {
+      "id": "g2-per-missing-02",
+      "level": 1,
+      "text": "במלבן, מה אורך הצלע עם סימן השאלה?",
+      "vars": { "w": [5, 15], "h": [2, 9] },
+      "where": ["w<=4*h", "w>h", "w!=h+1"],
+      "answer": "h",
+      "wrong": ["w", "h+1"],
+      "unit": "ס״מ",
+      "figure": { "type": "rect", "w": "w", "h": "h", "hide": [2] }
+    },
+    {
+      "id": "g2-per-missing-03",
+      "level": 1,
+      "text": "המשולש שווה־שוקיים. מה ההיקף שלו?",
+      "vars": { "a": [4, 12], "b": [2, 9] },
+      "where": ["a<=4*b", "a!=b", "b<2*a"],
+      "answer": "2*a+b",
+      "wrong": ["a+b", "2*a+2*b"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "b"], "unit": "ס״מ", "hide": [2] }
+    },
+    {
+      "id": "g2-per-missing-04",
+      "level": 1,
+      "text": "שתי צלעות של המלבן לא כתובות. מה ההיקף?",
+      "vars": { "w": [5, 15], "h": [2, 9] },
+      "where": ["w<=4*h", "w>h"],
+      "answer": "2*(w+h)",
+      "wrong": ["w+h", "2*(w+h)+2"],
+      "unit": "ס״מ",
+      "figure": { "type": "rect", "w": "w", "h": "h", "hide": [1, 2] }
+    },
+    {
+      "id": "g2-per-missing-05",
+      "level": 2,
+      "text": "זה ריבוע, ולכל הצלעות אותו אורך. מה ההיקף?",
+      "vars": { "a": [3, 12] },
+      "answer": "4*a",
+      "wrong": ["a", "2*a"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a"], "unit": "ס״מ", "hide": [2, 3, 4] }
+    },
+    {
+      "id": "g2-per-missing-06",
+      "level": 2,
+      "text": "כמה ס״מ יחד שתי הצלעות שליד סימני השאלה?",
+      "vars": { "w": [5, 15], "h": [2, 9] },
+      "where": ["w<=4*h", "w>h"],
+      "answer": "w+h",
+      "wrong": ["2*(w+h)", "w+2*h"],
+      "unit": "ס״מ",
+      "figure": { "type": "rect", "w": "w", "h": "h", "hide": [3, 4] }
+    },
+    {
+      "id": "g2-per-missing-07",
+      "level": 2,
+      "text": "בצורה כל שתי צלעות נגדיות שוות. מה ההיקף?",
+      "vars": { "a": [5, 12], "b": [3, 8] },
+      "where": ["a!=b"],
+      "answer": "2*(a+b)",
+      "wrong": ["a+b", "2*a+b"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "b", "a", "b"], "unit": "ס״מ", "hide": [3, 4] }
+    },
+    {
+      "id": "g2-per-missing-08",
+      "level": 2,
+      "text": "כמה ס״מ מסביב למלבן?",
+      "vars": { "w": [5, 15], "h": [2, 9] },
+      "where": ["w<=4*h", "w>h"],
+      "answer": "2*(w+h)",
+      "wrong": ["w+2*h", "2*(w+h)-h"],
+      "unit": "ס״מ",
+      "figure": { "type": "rect", "w": "w", "h": "h", "hide": [4] }
+    },
+    {
+      "id": "g2-per-missing-09",
+      "level": 3,
+      "text": "בדלתון שתי צלעות קצרות שוות ושתי צלעות ארוכות שוות. מה ההיקף?",
+      "vars": { "a": [3, 6], "b": [7, 12] },
+      "answer": "2*(a+b)",
+      "wrong": ["a+b", "2*a+b"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "b", "b"], "unit": "ס״מ", "hide": [2, 4] }
+    },
+    {
+      "id": "g2-per-missing-10",
+      "level": 3,
+      "text": "בכמה ס״מ הצלע עם סימן השאלה ארוכה מהצלע הקצרה?",
+      "vars": { "w": [6, 15], "h": [2, 5] },
+      "where": ["w<=4*h", "w-h!=1"],
+      "answer": "w-h",
+      "wrong": ["w+h", "w"],
+      "unit": "ס״מ",
+      "figure": { "type": "rect", "w": "w", "h": "h", "hide": [3] }
+    },
+    {
+      "id": "g2-per-missing-11",
+      "level": 3,
+      "text": "למחומש כל הצלעות שוות, ורק אחת כתובה. מה ההיקף?",
+      "vars": { "a": [3, 12] },
+      "where": ["6*a<=100"],
+      "answer": "5*a",
+      "wrong": ["a+5", "5*a+a"],
+      "unit": "ס״מ",
+      "figure": { "type": "poly", "sides": ["a", "a", "a", "a", "a"], "unit": "ס״מ", "hide": [2, 3, 4, 5] }
+    },
+    {
+      "id": "g2-per-missing-12",
+      "level": 3,
+      "text": "הצורה ריבוע. מה ההיקף שלו?",
+      "vars": { "a": [3, 12] },
+      "answer": "4*a",
+      "wrong": ["4+a", "3*a"],
+      "unit": "ס״מ",
+      "figure": { "type": "rect", "w": "a", "h": "a", "hide": [2, 3, 4] }
+    }
+  ]
+}
