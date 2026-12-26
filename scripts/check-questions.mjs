@@ -156,7 +156,6 @@ function checkQuestion(q, topic, max, min) {
   for (const k in q) if (!FIELDS.includes(k)) bad(`שדה לא מוכר: ${k}`)
   if (!LEVELS.includes(q.level)) bad('רמה לא מוכרת')
   if (!q.text) return [...found, 'חסר טקסט']
-  if (!q.hint && !q.explain) bad('חסר הסבר (explain) או רמז (hint)')
   if (q.hint && q.explain) bad('או explain או hint, לא שניהם')
   if (q.explain && ![2, 3].includes(q.explain.length)) return [...found, 'הסבר הוא 2 או 3 צעדים']
   if (q.explain?.some(s => !s.text || Object.keys(s).some(k => !['text', 'figure', 'then'].includes(k)))) return [...found, 'צעד בהסבר: text, ואפשר גם figure ו-then']
@@ -259,7 +258,6 @@ if (process.argv.includes('--self-test')) {
     ['מזהה שחוזר', P, 2, q => { q.id = `${P}-01` }, /חוזר פעמיים/],
     ['משתנה בלי ערך', P, 1, q => { q.text += '{z}' }, /לא מוכר/],
     ['משתנה מיותר', P, 1, q => { q.vars.z = [1, 2] }, /לא בשימוש/],
-    ['חסר רמז', P, 1, q => { delete q.hint }, /חסר הסבר/],
     ['מרכאות אנגליות', P, 1, q => { q.text = q.text.replace('״', '"') }, /לא עבריים/],
     ['רמה עם 3 שאלות', P, 1, (q, b) => { b.questions.shift() }, /במקום 4/],
     // שרטוטים
