@@ -1266,3 +1266,73 @@ spoil('g3-rem-calc', 'השלמים קטנים באחד', 1, q => { [q.answer, q.
 spoil('g3-rem-check', 'שכחו להוסיף את השארית', 2, q => { q.answer = 'n-r'; q.wrong[0] = 'n' })
 spoil('g3-rem-word', 'עיגלו כלפי מעלה', 1, q => { q.answer = 'q+1'; q.wrong[0] = 'q' })
 spoil('g3-rem-more', 'שכחו את הקבוצה האחרונה', 1, q => { q.answer = 'q'; q.wrong[0] = 'q+1' })
+
+/* 26. זמן. הכול בדקות מחצות */
+const clocksIn = s => [...String(s).matchAll(/(\d+):(\d\d)(?!\d)/g)].map(m => +m[1] * 60 + +m[2])
+const clk = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
+const plain = s => numbers(String(s).replace(/\d+:\d\d/g, ' '))   // המספרים שאינם שעה
+const face = f => (f.hour * 60) + (f.min ?? 0)
+const lasts = (h, m) => `${h} שעות ו־${m} דקות`, long = t => lasts(Math.floor(t / 60), t % 60)
+const at = (b, i = 0) => clocksIn(b.text)[i]
+rule('g3-clock-five', [
+  [/^מה השעה\?/, (_n, b) => clk(face(b.figure))], [/מאז השעה/, n => 5 * n[0]], [/^באיזה שעון/, (_n, b) => c => face(c) === at(b)], [/ממספר אחד/, () => 5], [/על איזה מספר/, (_n, b) => (at(b) % 60) / 5], [/בעוד 5/, (_n, b) => clk(face(b.figure) + 5)], [/לפני השעה/, (n, b) => clk(face(b.figure) - n[0])],
+  [/המחוג הקצר/, n => clk(60 * n[0] + 5 * n[2])], [/זז מהמספר/, n => 5 * (n[1] - n[0])], [/חסרות/, (_n, b) => 60 - face(b.figure) % 60], [/ממהר/, (n, b) => clk(face(b.figure) - n[0])], [/רבע ל/, n => clk(60 * n[0] - 15)],
+])
+rule('g3-clock-min', [
+  [/^כל קו קטן/, (_n, b) => clk(face(b.figure))], [/עד השעה שבשעון/, (_n, b) => face(b.figure) - at(b)], [/קווים קטנים/, n => 5 * n[1] + n[0]], [/בין המספר/, n => 5 * (n[1] - n[0])], [/בעוד 3/, (_n, b) => clk(face(b.figure) + 3)], [/לפני השעה/, (n, b) => clk(face(b.figure) - n[0])], [/^כמה דקות חסרות/, (_n, b) => at(b) - face(b.figure)],
+  [/בין אילו/, (_n, b) => { const k = Math.floor(at(b) % 60 / 5); return `בין ${k} ל־${k + 1}` }], [/מאיה/, (_n, b, need) => { need(at(b) !== face(b.figure), 'צריך טעות'); return clk(face(b.figure)) }], [/האוטובוס/, (_n, b) => at(b) - face(b.figure)], [/תוך כמה/, (_n, b) => 5 * plain(b.text)[0] - at(b) % 60], [/מפגר/, (n, b) => clk(face(b.figure) + n[0])],
+], (b, _n, need) => need(!b.figure || b.figure.min % 5 !== 0, 'הדקות צריכות להיות לא כפולה של 5'))
+rule('g3-digital', [
+  [/כמו הדיגיטלי|כמו שעון המחוגים/, (_n, b) => c => face(c) === face(b.figure) && !!c.digital !== !!b.figure.digital], [/^מה יהיה כתוב/, (_n, b) => clk(face(b.figure))], [/מה אומרות/, () => 'כמה דקות עברו'], [/דקות אחרי/, n => clk(60 * n[1] + n[0])], [/״.+ דקות״/, (_n, b) => { const w = b.text.match(/״(.+) דקות״/)[1].split(' ו'); return clk(60 * fromWords(w[0]) + fromWords(w.slice(1).join(' ו'))) }],
+  [/בעוד 10/, (_n, b) => clk(face(b.figure) + 10)], [/אחרי דקה/, (_n, b) => clk(at(b) + 1)], [/לא יכולה/, () => c => +c.split(':')[1] > 59], [/^האם שני/, (_n, b) => { const [x, y] = b.figure.of; return x.hour !== y.hour ? 'לא, השעות שונות' : x.min !== y.min ? 'לא, הדקות שונות' : 'כן' }], [/יצביע/, (_n, b) => at(b) % 60 / 5], [/מאוחרת/, (_n, b) => { const [x, y] = b.figure.of.map(face); return x > y ? 'א' : y > x ? 'ב' : 'אותה שעה' }],
+])
+rule('g3-clock-24', [
+  [/בשעון של 12 שעות/, (_n, b) => clk(at(b) - 720)], [/אחר הצוהריים\. איך/, (_n, b) => clk(at(b) + 720)], [/בבוקר\. מה/, (_n, b) => clk(at(b))], [/מוקדמת/, (_n, b) => c => clocksIn(c)[0] === Math.min(...b.choices.map(x => clocksIn(x)[0]))], [/מאוחרת/, (_n, b) => c => clocksIn(c)[0] === Math.max(...b.choices.map(x => clocksIn(x)[0]))], [/איזה שעון/, (_n, b) => c => face(c) === face(b.figure) - 720],
+  [/חלק של היום/, (_n, b) => { const h = at(b) / 60; return h >= 6 && h < 11 ? 'בבוקר' : h >= 13 && h < 18 ? 'אחר הצוהריים' : h >= 21 ? 'בלילה' : '' }], [/כמה שעות/, (_n, b) => (at(b, 1) - at(b)) / 60], [/החנות/, (_n, b) => { const [x, y, t] = clocksIn(b.text); return t < x ? 'לא, עוד לא פתחו' : t < y ? 'כן, היא פתוחה' : 'לא, כבר סגרו' }], [/הרכבת/, (_n, b) => at(b) - (at(b, 1) + 720)], [/בעוד שעה/, (_n, b) => clk(face(b.figure) + 780)], [/חצי שעה/, (_n, b) => clk(at(b) + 750)],
+])
+const span = b => at(b, 1) - at(b)
+rule('g3-time-min', [
+  [/רותם/, (_n, b) => span(b) - plain(b.text)[0]], [/ההפסקה היא/, (_n, b) => span(b) - plain(b.text)[0]], [/^כמה דקות עוברות|נעם/, (_n, b) => span(b)], [/לפי השעונים/, (_n, b) => face(b.figure.of[1]) - face(b.figure.of[0])], [/על הישר/, (_n, b) => b.figure.jumps[1] * b.figure.jumps[2]], [/העגולה הבאה/, (_n, b) => 60 - at(b) % 60], [/שיעור/, take2], [/הן שעה/, n => 60 + n[0]], [/חצי שעה/, n => 30 + n[0]],
+])
+rule('g3-time-hour-min', [
+  [/^כמה זמן עובר|יצאו לדרך/, (_n, b) => long(span(b))], [/לפי השעונים/, (_n, b) => long(face(b.figure.of[1]) - face(b.figure.of[0]))], [/^כמה דקות הן \d+ שעות ו־/, n => 60 * n[0] + n[1]], [/הן כמה שעות/, n => long(n[0])], [/שיעור אחד/, (n, _b, need) => { need(sum(n) < 60, 'עובר שעה'); return `שעתיים ו־${sum(n)} דקות` }], [/הטיסה/, n => long(60 * n[0] + n[1] + n[2])], [/^כמה שעות/, (_n, b) => (at(b, 1) + 720 - at(b)) / 60],
+  [/וחצי/, n => 60 * n[0] + 30], [/המנוחה/, (_n, b) => span(b) - plain(b.text)[0]], [/ארוך יותר/, n => { const x = 60 * n[0] + n[1]; return x > n[2] ? 'הזמן הראשון' : x < n[2] ? 'הזמן השני' : 'הם שווים' }],
+])
+rule('g3-time-end', [
+  [/ונמשך \d+ שעות/, (_n, b) => { const [h, m] = plain(b.text); return clk(at(b) + 60 * h + m) }], [/השעון מראה מתי התחיל/, (n, b) => clk(face(b.figure) + n[0])], [/השעון מראה מתי נגמר/, (n, b) => clk(face(b.figure) - n[0])], [/נגמר ב/, (_n, b) => clk(at(b) - plain(b.text)[0])], [/על הישר/, (_n, b) => { const [s, k, n] = b.figure.jumps; return clk(s + k * n) }], [/להגיע לחוג/, (_n, b) => clk(at(b) - plain(b.text)[0])],
+  [/ואחריו הפסקה/, (_n, b) => clk(at(b) + sum(plain(b.text)))], [/שעתיים פחות/, (_n, b) => clk(at(b) + 120 - plain(b.text)[0])], [/סבא/, (_n, b) => clk(at(b) + sum(plain(b.text)))], [/./, (_n, b) => clk(at(b) + plain(b.text)[0])],
+])
+spoil('g3-clock-five', 'המספר במקום הדקות', 2, q => { q.answer = 'k'; q.wrong[0] = '5*k' })
+spoil('g3-clock-five', 'מחוגים חופפים', 1, q => { q.where = ['h==1', 'm==5']; q.vars.m = { in: [5] }; q.vars.h = [1, 1] }, /חופפים/)
+spoil('g3-clock-min', 'שכחו את הקווים הקטנים', 3, q => { q.answer = '5*k'; q.wrong[0] = '5*k+r' })
+spoil('g3-digital', 'אפס במקום הלא נכון', 4, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer] })
+spoil('g3-clock-24', 'הורידו 10 במקום 12', 1, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer] })
+spoil('g3-time-min', 'חמש דקות יותר', 1, q => { q.answer = 'd+5'; q.wrong[0] = 'd' })
+spoil('g3-time-hour-min', 'שעה אחת יותר', 1, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer] })
+spoil('g3-time-end', 'קדימה במקום אחורה', 4, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer] })
+
+/* 27. הגדלה והקטנה פי 10 ופי 100, מטרים, שקלים */
+const moved = (n, d, k) => { const p = where(n, d); return p.length === 1 ? p[0] * k : NaN }
+const PLACES = { 1: 'היחידות', 10: 'העשרות', 100: 'המאות', 1000: 'האלפים' }
+rule('g3-grow', [
+  [/שבטבלה/, (n, b) => b.figure.n * n[0]], [/^מגדילים את \d+ פי \d+\. /, mult], [/לאן היא עוברת/, ([n, d, k]) => 'למקום ' + PLACES[moved(n, d, k)]], [/תהיה שווה/, ([d, v, n, k], _b, need) => { need(where(n, d).some(p => p * d === v), 'הערך שגוי'); return v * k }], [/פי כמה/, n => n[1] / n[0]], [/שוב פי/, n => n[0] * n[1] * n[2]], [/באיזה מקום/, ([n, d, k]) => 'במקום ' + PLACES[moved(n, d, k)]],
+  [/במחסן/, mult], [/^איזה מספר גדול/, mult], [/היו מגדילים/, n => n[1] / n[0] * n[2]], [/^בכמה/, n => n[0] * n[2] - n[0]], [/מה קורה לספרות/, () => 'כל ספרה שווה פי 10'],
+])
+rule('g3-shrink', [
+  [/שבטבלה/, (n, b) => b.figure.n / n[0]], [/^מקטינים את \d+ פי \d+\. /, quot], [/לאן היא עוברת/, ([n, d, k]) => 'למקום ' + PLACES[moved(n, d, 1 / k)]], [/פי כמה/, quot], [/תהיה שווה/, ([d, v, n, k], _b, need) => { need(where(n, d).some(p => p * d === v), 'הערך שגוי'); return v / k }], [/^איזה מספר קטן/, n => n[1] / n[0]], [/^הגדילו/, n => n[0] * n[1] / n[2]], [/בדלי/, quot],
+  [/אפשר להקטין/, n => c => c % n[0] === 0], [/^מאיזה/, mult], [/^הקטינו/, mult], [/המחיר/, n => n[1] / n[0]],
+])
+const inCm = c => sum([...String(c).matchAll(/(\d+) (מ׳|ס״מ)/g)].map(m => m[1] * (m[2] === 'מ׳' ? 100 : 1)))
+const inAg = c => sum([...String(c).matchAll(/(\d+) (שקלים|אגורות)/g)].map(m => m[1] * (m[2] === 'שקלים' ? 100 : 1)))
+const longer = (b, f) => { const [x, y] = b.text.match(/, (.+) או (.+)\?/).slice(1); return f(x) > f(y) ? x : f(x) < f(y) ? y : 'הם שווים' }
+const byLeast = (f, b) => c => f(c) === Math.min(...b.choices.map(f))
+rule('g3-meter-cm', [
+  [/^כמה סנטימטרים/, n => 100 * n[0]], [/^כמה מטרים הם/, n => n[0] / 100], [/ועוד \d+ ס״מ\?|חצי מטר/, (_n, b) => inCm(b.text) + (/חצי/.test(b.text) ? 50 : 0)], [/מטרים וסנטימטרים/, n => c => inCm(c) === n[0] && numbers(c)[1] < 100], [/מה ארוך/, (_n, b) => longer(b, inCm)], [/גזרו/, n => 100 * n[0] - n[1]], [/חסרים/, n => 100 * n[1] - n[0]], [/קרשים/, n => mult(n) / 100], [/לוח/, n => 100 / n[0]], [/קפצה/, n => 100 + n[1] - n[0]], [/הכי קצר/, (_n, b) => byLeast(inCm, b)],
+])
+rule('g3-shekel-agorot', [
+  [/^כמה אגורות יש/, n => 100 * n[0]], [/^כמה שקלים הם/, n => n[0] / 100], [/^כמה אגורות הן/, (_n, b) => inAg(b.text)], [/שקלים ואגורות/, n => c => inAg(c) === n[0] && numbers(c)[1] < 100], [/מה שווה/, (_n, b) => longer(b, inAg)], [/מטבעות של 10/, n => 100 * n[1] / n[0]], [/חצי שקל/, n => 2 * n[0]], [/עודף/, n => 100 * n[2] - 100 * n[0] - n[1]], [/תפוח/, sum], [/בלונים/, n => mult(n) / 100], [/בקופה/, n => 100 * n[1] - n[0]], [/הכי נמוך/, (_n, b) => byLeast(inAg, b)],
+])
+spoil('g3-grow', 'הוסיפו 10 במקום פי 10', 1, q => { [q.answer, q.wrong[0]] = [q.wrong[0], q.answer]; q.then = 'n+10' })
+spoil('g3-shrink', 'פי 10 במקום פי 100', 2, q => { q.answer = '10*n'; q.wrong[0] = 'n' })
+spoil('g3-meter-cm', 'פי 10 במקום פי 100', 1, q => { q.answer = '10*a'; q.wrong[0] = '100*a' })
+spoil('g3-shekel-agorot', 'פי 10 במקום פי 100', 1, q => { q.answer = '10*a'; q.wrong[0] = '100*a' })

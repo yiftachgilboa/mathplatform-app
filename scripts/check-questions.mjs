@@ -158,6 +158,8 @@ const SKILLS = {
   },
 }
 
+/* שעוני המחוגים בשרטוט של השאלה */
+const dials = f => !f ? [] : f.of ? f.of.flatMap(dials) : f.type === 'clock' && !f.digital ? [f] : []
 function checkQuestion(q, topic, max, min) {
   const found = new Set(), bad = m => found.add(m)
   if (!new RegExp(`^${topic}-\\d\\d$`).test(q.id ?? '')) bad('מזהה צריך להיות <תחנה>-NN')
@@ -190,6 +192,7 @@ function checkQuestion(q, topic, max, min) {
       const b = Q.build(q, v), at = m => bad(`${m}   [${Object.entries(v).map(e => e.join('=')).join(' ')}]`)
       if (b.choices.length !== 3 || new Set(b.choices.map(looks)).size !== 3) at(`לא שלוש תשובות שונות: ${b.choices.map(c => isFigure(c) ? JSON.stringify(c) : c).join(' | ')}`)
       if (!b.choices.includes(b.answer)) at('התשובה הנכונה לא בין האפשרויות')
+      if (Number(topic[1]) >= STRICT_FROM) for (const c of [b.figure, b.answer].flatMap(dials)) { const d = ((60 * c.hour - 11 * (c.min ?? 0)) % 720 + 720) % 720; if (Math.min(d, 720 - d) < 28) at('שני המחוגים של השעון כמעט חופפים') }
       if (b.text.length > MAX_TEXT) at(`טקסט ארוך: ${b.text.length} תווים`)
       for (const c of b.choices) {
         if (isFigure(c)) {
