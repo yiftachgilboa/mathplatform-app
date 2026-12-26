@@ -1,0 +1,112 @@
+{
+  "topic": "g2-edges",
+  "questions": [
+    {
+      "id": "g2-edges-01",
+      "level": 1,
+      "text": "מקצוע אחד מסומן. כמה מקצועות יש לקובייה?",
+      "answer": "12",
+      "wrong": ["8", "6"],
+      "then": "edges",
+      "figure": { "type": "solid", "kind": "cube", "part": "edge" }
+    },
+    {
+      "id": "g2-edges-02",
+      "level": 1,
+      "text": "כמה מקצועות יש לפירמידה המרובעת?",
+      "answer": "8",
+      "wrong": ["12", "16"],
+      "then": "edges",
+      "figure": { "type": "solid", "kind": "pyramid4", "part": "edge" }
+    },
+    {
+      "id": "g2-edges-03",
+      "level": 1,
+      "text": "המקצוע המסומן הוא אחד מכמה מקצועות במנסרה?",
+      "answer": "9",
+      "wrong": ["6", "12"],
+      "then": "edges",
+      "figure": { "type": "solid", "kind": "prism3", "part": "edge" }
+    },
+    {
+      "id": "g2-edges-04",
+      "level": 1,
+      "text": "כמה מקצועות יש לפירמידה שבסיסה משולש?",
+      "answer": "6",
+      "wrong": ["8", "12"],
+      "then": "edges",
+      "figure": { "type": "solid", "kind": "pyramid3", "part": "edge" }
+    },
+    {
+      "id": "g2-edges-05",
+      "level": 2,
+      "text": "כמה מקצועות יש למנסרה המחומשת?",
+      "answer": "15",
+      "wrong": ["10", "20"],
+      "then": "edges",
+      "figure": { "type": "solid", "kind": "prism5", "part": "edge" }
+    },
+    {
+      "id": "g2-edges-06",
+      "level": 2,
+      "text": "לאיזה גוף שישה מקצועות?",
+      "answer": { "type": "solid", "kind": "pyramid3" },
+      "wrong": [{ "type": "solid", "kind": "pyramid4" }, { "type": "solid", "kind": "prism3" }],
+      "then": "edges==6"
+    },
+    {
+      "id": "g2-edges-07",
+      "level": 2,
+      "text": "כמה מקצועות יש לקובייה ולפירמידה יחד?",
+      "answer": "20",
+      "wrong": ["12", "24"],
+      "then": "a_edges+b_edges",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "pyramid4" }] }
+    },
+    {
+      "id": "g2-edges-08",
+      "level": 2,
+      "text": "אחד המקצועות מסומן. כמה יש לפירמידה כולה?",
+      "answer": "12",
+      "wrong": ["6", "7"],
+      "then": "edges",
+      "figure": { "type": "solid", "kind": "pyramid6", "part": "edge" }
+    },
+    {
+      "id": "g2-edges-09",
+      "level": 3,
+      "text": "לאיזה גוף הכי מעט מקצועות?",
+      "answer": { "type": "solid", "kind": "pyramid3" },
+      "wrong": [{ "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "prism3" }],
+      "then": "edges==6"
+    },
+    {
+      "id": "g2-edges-10",
+      "level": 3,
+      "text": "כמה מקצועות יש לתיבה שבציור?",
+      "vars": { "a": [2, 6] },
+      "answer": "12",
+      "wrong": ["6", "8"],
+      "then": "edges",
+      "figure": { "type": "solid", "kind": "box", "w": "a+1", "h": "a", "d": "a-1", "part": "edge" }
+    },
+    {
+      "id": "g2-edges-11",
+      "level": 3,
+      "text": "בכמה מקצועות יש למנסרה יותר מלפירמידה?",
+      "answer": "3",
+      "wrong": ["6", "9"],
+      "then": "a_edges-b_edges",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "prism3" }, { "type": "solid", "kind": "pyramid3" }], "letters": 1 }
+    },
+    {
+      "id": "g2-edges-12",
+      "level": 3,
+      "text": "כמה מקצועות יש למנסרה עם בסיס משושה?",
+      "answer": "18",
+      "wrong": ["24", "12"],
+      "then": "edges",
+      "figure": { "type": "solid", "kind": "prism6", "part": "edge" }
+    }
+  ]
+}

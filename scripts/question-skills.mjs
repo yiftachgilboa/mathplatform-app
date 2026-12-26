@@ -1329,3 +1329,64 @@ const perRule = (b, q, v, bad) => {
   expect(b, p, bad)
 }
 for (const s of ['g2-per-measure', 'g2-per-equal', 'g2-per-missing', 'g2-per-side']) SKILLS[s] = perRule
+
+/* ---- גופים: פאות, קודקודים ומקצועות לפי סוג הגוף (מנסרה עם בסיס של n: n+2, 2n, 3n; פירמידה: n+1, n+1, 2n) ---- */
+const solidOf = f => {
+  const k = f.kind, m = k.match(/^(prism|pyramid)(\d)$/), n = k === 'cube' || k === 'box' ? 4 : k === 'pyramid-lean' ? 4 : m ? +m[2] : 0
+  if (['cylinder', 'cone', 'ball'].includes(k)) return { round: 1, corners: k === 'cone' ? 1 : 0, bases: k === 'cylinder' ? 2 : k === 'cone' ? 1 : 0, name: { cylinder: 'גליל', cone: 'חרוט', ball: 'כדור' }[k] }
+  const prism = k === 'cube' || k === 'box' || k.startsWith('prism')
+  const cube = k === 'cube' || (k === 'box' && f.w === f.h && f.h === f.d)
+  return prism ? { prism: 1, n, faces: n + 2, corners: 2 * n, edges: 3 * n, bases: 2, side: n === 4 && cube ? 'ריבוע' : 'מלבן', name: cube ? 'קובייה' : k === 'box' ? 'תיבה' : 'מנסרה' }
+    : { prism: 0, n, faces: n + 1, corners: n + 1, edges: 2 * n, bases: 1, side: 'משולש', name: 'פירמידה' }
+}
+const BASE = { 3: 'משולש', 4: 'ריבוע', 5: 'מחומש', 6: 'משושה' }
+const WORD_N = { שש: 6, חמש: 5, ארבעה: 4, שישה: 6 }
+const countOf = (t, o) => /מקצוע/.test(t) ? o.edges : /קודקוד/.test(t) ? o.corners : /בסיס/.test(t) ? o.bases : o.faces
+SKILLS['g2-box'] = SKILLS['g2-prism'] = SKILLS['g2-pyramid'] = SKILLS['g2-round'] = SKILLS['g2-faces'] = SKILLS['g2-edges'] = SKILLS['g2-vertices'] = SKILLS['g2-bases'] = SKILLS['g2-solids-sort'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text, n = numbers(t)[0] ?? WORD_N[Object.keys(WORD_N).find(w => t.includes(` ${w} `))]
+  if (b.choices.every(isFig)) {
+    const O = c => solidOf(c), fit = test => only(b, c => test(O(c)), bad)
+    if (/לא תיבה וגם לא קובייה/.test(t)) return fit(o => !['תיבה', 'קובייה'].includes(o.name))
+    if (/תיבה, ולא קובייה/.test(t)) return fit(o => o.name === 'תיבה')
+    if (/קובייה\?/.test(t)) return fit(o => o.name === 'קובייה')
+    if (/מנסרה\?|המנסרות/.test(t)) return fit(o => o.prism === 1)
+    if (/פירמידה( שאינה|\?)/.test(t) || /מהגופים פירמידה/.test(t)) return fit(o => o.prism === 0)
+    for (const [w, name] of [['גליל', 'גליל'], ['חרוט', 'חרוט'], ['כדור', 'כדור']]) if (t.includes(`הוא ${w}`)) return fit(o => o.name === name)
+    if (/להתגלגל/.test(t)) return fit(o => o.round)
+    if (/אין אף פאה שטוחה|אין קודקודים|בלי אף קודקוד/.test(t)) return fit(o => o.round && o.corners === 0 && o.bases === 0)
+    if (/קודקוד אחד/.test(t)) return fit(o => o.corners === 1)
+    if (/יותר קודקודים מפאות/.test(t)) return fit(o => !o.round && o.corners > o.faces)
+    const base = Object.entries(BASE).find(([, w]) => t.includes(`בסיס ${w}`) || t.includes(`בסיסה ${w}`) || t.includes(`הבסיס הוא ${w}`) || t.includes(`הבסיס ${w}`))
+    if (base) return fit(o => o.n === +base[0])
+    if (/הכי הרבה/.test(t)) return only(b, c => b.choices.every(o => (O(o).faces ?? 0) <= O(c).faces), bad)
+    if (/הכי מעט/.test(t)) return only(b, c => b.choices.every(o => (O(o).edges ?? 99) >= O(c).edges), bad)
+    return fit(o => !o.round && countOf(t, o) === n)
+  }
+  if (f?.type === 'row') {
+    const S = f.of.map(solidOf)
+    if (b.choices.every(c => typeof c === 'string')) return expect(b, /דומה בין החרוט/.test(t) ? 'לשניהם קודקוד למעלה' : /מה דומה/.test(t) ? 'לשתיהן שש פאות' : 'בקובייה כל הפאות ריבועים', bad)
+    if (/יותר/.test(t)) return expect(b, Math.abs(countOf(t, S[0]) - countOf(t, S[1])), bad)
+    if (/עגולים|להתגלגל/.test(t)) return expect(b, S.filter(o => o.round).length, bad)
+    if (/מנסרות/.test(t)) return expect(b, S.filter(o => o.prism === 1).length, bad)
+    if (/פירמידות יש|כמו פירמידה/.test(t)) return expect(b, S.filter(o => o.prism === 0).length, bad)
+    if (/רק פאות שטוחות/.test(t)) return expect(b, S.filter(o => !o.round).length, bad)
+    if (/שני בסיסים/.test(t)) return expect(b, S.filter(o => o.bases === 2).length, bad)
+    if (/לכמה מהגופים יש קודקודים/.test(t)) return expect(b, S.filter(o => o.corners > 0).length, bad)
+    return expect(b, sum(S.map(o => countOf(t, o))), bad)
+  }
+  if (f?.type !== 'solid') return bad('צריך גוף')
+  const o = solidOf(f)
+  if (b.choices.every(c => typeof c === 'string')) {
+    if (b.choices.includes(o.name) && !/צורת|צורה/.test(t)) return expect(b, o.name, bad)
+    if (/קודקוד/.test(t)) return expect(b, b.choices.find(c => o.corners === 0 ? /^אין/.test(c) : o.corners === 1 ? /אחד/.test(c) : /שניים/.test(c)), bad)
+    if (/כמה בסיסים/.test(t)) return expect(b, o.bases === 1 ? 'בסיס אחד' : 'שני בסיסים', bad)
+    if (/בסיס/.test(t)) return expect(b, o.round ? 'עיגול' : BASE[o.n], bad)
+    return expect(b, o.side, bad)
+  }
+  need(!o.round || /בסיסים/.test(t), bad, 'לא סופרים פאות בגוף עגול')
+  if (/שתי (תיבות|קוביות)/.test(t)) return expect(b, 2 * countOf(t, o), bad)
+  if (/משולשות|משולשים/.test(t)) return expect(b, o.prism ? 2 : o.n === 3 ? 4 : o.faces - 1, bad)
+  if (/מלבניות/.test(t)) return expect(b, o.n, bad)
+  if (/צלעות יש לבסיס/.test(t)) return expect(b, o.n, bad)
+  expect(b, countOf(t, o), bad)
+}

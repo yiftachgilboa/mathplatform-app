@@ -479,6 +479,15 @@ if (process.argv.includes('--self-test')) {
     ['כפל במספר צלעות לא נכון', 'g2-per-equal', 2, q => { q.answer = '4*a'; q.wrong = ['5*a', '6*a'] }, /לפי מה שרואים/],
     ['צלע חסרה בלי דרך לדעת אותה', 'g2-per-missing', 3, q => { q.text = 'מה ההיקף של המשולש?'; q.figure.sides = ['a', 'a+1', 'b']; q.answer = '2*a+1+b'; q.wrong = ['a+b', '2*a+2*b'] }, /אין דרך|לא שווה/],
     ['צלע מהיקף בלי להוריד את הידוע', 'g2-per-side', 2, q => { q.answer = 'p'; q.wrong = ['c', 'c+1'] }, /לפי מה שרואים/],
+    ['תיבה שנקראת קובייה', 'g2-box', 1, q => { q.answer = { type: 'solid', kind: 'box', w: 'a+1', h: 'a', d: 'a-1' }; q.wrong = [{ type: 'solid', kind: 'box', w: 'a', h: 'a', d: 'a' }, { type: 'solid', kind: 'prism3' }]; q.then = 'faces==6 && w>h' }, /מתאימות|לא מתאים/],
+    ['פאות של מנסרה כמו של פירמידה', 'g2-prism', 3, q => { q.answer = '4'; q.wrong = ['5', '6'] }, /לפי מה שרואים/],
+    ['פירמידה עם קודקודים של מנסרה', 'g2-pyramid', 4, q => { q.answer = '8'; q.wrong = ['5', '10'] }, /לפי מה שרואים/],
+    ['גליל במקום חרוט', 'g2-round', 4, q => { q.figure.kind = 'cylinder' }, /לפי מה שרואים/],
+    ['פאות של פירמידה במנסרה', 'g2-faces', 4, q => { q.figure.kind = 'pyramid5' }, /לפי מה שרואים/],
+    ['מקצועות של קובייה בפירמידה', 'g2-edges', 2, q => { q.answer = '12'; q.wrong = ['8', '16'] }, /לפי מה שרואים/],
+    ['קודקודים של פירמידה במנסרה', 'g2-vertices', 3, q => { q.figure.kind = 'pyramid3' }, /לפי מה שרואים/],
+    ['בסיס משושה למחומשת', 'g2-bases', 11, q => { q.answer = 'משושה'; q.choices = ['מחומש', 'מלבן', 'משושה'] }, /לפי מה שרואים/],
+    ['מנסרה שנספרת כפירמידה', 'g2-solids-sort', 5, q => { q.figure.of[1] = { type: 'solid', kind: 'pyramid6' } }, /לפי מה שרואים/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

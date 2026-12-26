@@ -1,0 +1,112 @@
+{
+  "topic": "g2-vertices",
+  "questions": [
+    {
+      "id": "g2-vertices-01",
+      "level": 1,
+      "text": "קודקוד אחד מסומן. כמה קודקודים יש לגוף כולו?",
+      "answer": "8",
+      "wrong": ["6", "4"],
+      "then": "corners",
+      "figure": { "type": "solid", "kind": "cube", "part": "corner" }
+    },
+    {
+      "id": "g2-vertices-02",
+      "level": 1,
+      "text": "כמה קודקודים יש לפירמידה המרובעת?",
+      "answer": "5",
+      "wrong": ["4", "8"],
+      "then": "corners",
+      "figure": { "type": "solid", "kind": "pyramid4", "part": "corner" }
+    },
+    {
+      "id": "g2-vertices-03",
+      "level": 1,
+      "text": "כמה קודקודים יש למנסרה שבציור?",
+      "answer": "6",
+      "wrong": ["9", "12"],
+      "then": "corners",
+      "figure": { "type": "solid", "kind": "prism3", "part": "corner" }
+    },
+    {
+      "id": "g2-vertices-04",
+      "level": 1,
+      "text": "לאיזה גוף אין קודקודים?",
+      "answer": { "type": "solid", "kind": "ball" },
+      "wrong": [{ "type": "solid", "kind": "cone" }, { "type": "solid", "kind": "cube" }],
+      "then": "corners==0"
+    },
+    {
+      "id": "g2-vertices-05",
+      "level": 2,
+      "text": "כמה קודקודים יש לחרוט?",
+      "choices": ["יש לו אחד", "אין לו בכלל", "יש לו שניים"],
+      "answer": "יש לו אחד",
+      "then": "corners==1",
+      "figure": { "type": "solid", "kind": "cone", "part": "corner" }
+    },
+    {
+      "id": "g2-vertices-06",
+      "level": 2,
+      "text": "כמה קודקודים יש לפירמידה המשושה?",
+      "answer": "7",
+      "wrong": ["6", "5"],
+      "then": "corners",
+      "figure": { "type": "solid", "kind": "pyramid6", "part": "corner" }
+    },
+    {
+      "id": "g2-vertices-07",
+      "level": 2,
+      "text": "לאיזה גוף יש בדיוק קודקוד אחד?",
+      "answer": { "type": "solid", "kind": "cone" },
+      "wrong": [{ "type": "solid", "kind": "ball" }, { "type": "solid", "kind": "pyramid3" }],
+      "then": "corners==1"
+    },
+    {
+      "id": "g2-vertices-08",
+      "level": 2,
+      "text": "כמה קודקודים יש לקובייה ולמנסרה יחד?",
+      "answer": "14",
+      "wrong": ["12", "16"],
+      "then": "a_corners+b_corners",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "prism3" }] }
+    },
+    {
+      "id": "g2-vertices-09",
+      "level": 3,
+      "text": "לכמה מהגופים יש קודקודים?",
+      "answer": "2",
+      "wrong": ["3", "4"],
+      "then": "(a_corners>0)+(b_corners>0)+(c_corners>0)+(d_corners>0)",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "cylinder" }, { "type": "solid", "kind": "pyramid3" }, { "type": "solid", "kind": "cube" }, { "type": "solid", "kind": "ball" }] }
+    },
+    {
+      "id": "g2-vertices-10",
+      "level": 3,
+      "text": "כמה קודקודים יש למנסרה המחומשת?",
+      "answer": "10",
+      "wrong": ["5", "15"],
+      "then": "corners",
+      "figure": { "type": "solid", "kind": "prism5", "part": "corner" }
+    },
+    {
+      "id": "g2-vertices-11",
+      "level": 3,
+      "text": "בכמה קודקודים יש למנסרה יותר מלפירמידה?",
+      "answer": "5",
+      "wrong": ["6", "7"],
+      "then": "a_corners-b_corners",
+      "figure": { "type": "row", "of": [{ "type": "solid", "kind": "prism6" }, { "type": "solid", "kind": "pyramid6" }], "letters": 1 }
+    },
+    {
+      "id": "g2-vertices-12",
+      "level": 3,
+      "text": "כמה קודקודים יש לתיבה שבציור?",
+      "vars": { "a": [2, 6] },
+      "answer": "8",
+      "wrong": ["6", "4"],
+      "then": "corners",
+      "figure": { "type": "solid", "kind": "box", "w": "a+1", "h": "a", "d": "a-1", "part": "corner" }
+    }
+  ]
+}
