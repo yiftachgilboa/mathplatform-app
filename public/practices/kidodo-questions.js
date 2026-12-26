@@ -64,10 +64,19 @@
     return list.join(' ')
   }
 
-  /* {ביטוי} בתוך טקסט. {#ביטוי}: האות של שרטוט בשורה, 1 = א. {@ביטוי}: המספר במילים. {<a:b}: הסימן שבין a ל-b */
+  /* מספר באותיות, 1 עד 999: ל׳, כ״ג. 15 ו-16 הם ט״ו ו-ט״ז */
+  function gematria(n) {
+    if (!(n > 0 && n < 1000 && n % 1 === 0)) throw new Error('אין אותיות למספר ' + n)
+    var u = n % 10, t = Math.floor(n / 10) % 10, h = Math.floor(n / 100), out = ''
+    for (; h > 4; h -= 4) out += 'ת'
+    out += ' קרשת'.charAt(h).trim() + (t === 1 && (u === 5 || u === 6) ? 'ט' + 'וז'.charAt(u - 5) : ' יכלמנסעפצ'.charAt(t).trim() + ' אבגדהוזחט'.charAt(u).trim())
+    return out.length === 1 ? out + '׳' : out.slice(0, -1) + '״' + out.slice(-1)
+  }
+
+  /* {ביטוי} בתוך טקסט. {#ביטוי}: האות של שרטוט בשורה, 1 = א. {@ביטוי}: המספר במילים. {^ביטוי}: המספר באותיות. {<a:b}: הסימן שבין a ל-b */
   function sign(a, b) { return a < b ? '<' : a > b ? '>' : '=' }
   function fill(text, vars) {
-    return text.replace(/\{([#@<]?)([^}]*)\}/g, function (_m, as, e) { if (as === '<') { var s = e.split(':'); return sign(calc(s[0], vars), calc(s[1], vars)) } var n = calc(e, vars); return as === '#' ? 'אבגדהו'.charAt(n - 1) : as === '@' ? words(n) : String(n) })
+    return text.replace(/\{([#@<^]?)([^}]*)\}/g, function (_m, as, e) { if (as === '<') { var s = e.split(':'); return sign(calc(s[0], vars), calc(s[1], vars)) } var n = calc(e, vars); return as === '#' ? 'אבגדהו'.charAt(n - 1) : as === '@' ? words(n) : as === '^' ? gematria(n) : String(n) })
   }
   /* תשובה: ביטוי שיוצא ממנו מספר, טקסט עם {}, או שרטוט */
   function value(v, vars) { return v && typeof v === 'object' ? figure(v, vars) : typeof v === 'string' && v.indexOf('{') >= 0 ? fill(v, vars) : calc(v, vars) }

@@ -1414,3 +1414,48 @@ spoil('g3-dist-model', 'החלק השני במקום הראשון', 1, q => { q.
 spoil('g3-dist-table', 'חיברו רק את המספר', 3, q => { q.answer = '5*a+k'; q.wrong[1] = '5*a+a*k' })
 spoil('g3-dist-add', 'שכחו לכפול את היחידות', 7, q => { q.answer = '10*t*k+u'; q.wrong[0] = 'k*n' })
 spoil('g3-dist-sub', 'חיסרו רק פעם אחת', 5, q => { q.answer = '10*t*k-r'; q.wrong[0] = 'n*k' }, /./)
+
+/* 31. חילוק בתחום הרבבה */
+const dvd = n => n[0] / n[1], quotIs = x => c => value(c) === x
+const splitOk = (n, need, d = 0, k = 1) => need(n[d] % n[k] === 0, 'לא מתחלק בדיוק')
+rule('g3-bdiv10', [
+  [/^כמה הם/, dvd], [/כמה עשרות/, n => n[0] / 10], [/סיכות/, dvd], [/איזה תרגיל/, n => quotIs(n[0])], [/שטרות/, n => n[1] / n[0]], [/ואת התוצאה שוב/, n => n[0] / n[1] / n[2]], [/^פי כמה/, dvd], [/הגדולה ביותר/, (_n, b) => most(0, b)], [/^רץ/, n => n[0] / n[1] + n[2]],
+])
+rule('g3-bdiv-tens', [
+  [/עשרות חלקי/, n => `${n[0] / n[1]} עשרות`], [/^כמה הם/, dvd], [/מדבקות/, n => n[1] / n[0]], [/איזה כפל בודק/, (n, _b, need) => { need(n[0] / n[1] === n[2], 'החילוק שגוי'); return c => value(c) === n[0] && numbers(c).includes(n[1]) && numbers(c).includes(n[2]) }], [/נעם/, dvd], [/כיסאות/, n => n[0] - n[0] / n[1]], [/איזה חילוק/, n => quotIs(n[0])], [/תפוזים/, n => n[0] / n[1] - n[2]],
+])
+rule('g3-bdiv-hundreds', [
+  [/מאות חלקי/, n => `${n[0] / n[1]} מאות`], [/^כמה הם/, dvd], [/כיתות/, n => n[1] / n[0]], [/^במה חילקו/, dvd], [/איזה מספר חלקי/, mult], [/כרטיס/, n => n[1] / n[0]], [/^1000 חלקי/, (n, _b, need) => { need(n[0] / n[1] === n[2], 'החילוק שגוי'); return n[3] / n[4] }], [/ארגזים/, n => n[0] / n[1] + n[2]], [/איזה סימן/, signOf],
+])
+rule('g3-bdiv-split', [
+  [/^איך כדאי/, n => c => { const [x, y] = numbers(c); return x + y === n[0] && x % n[1] === 0 && y % n[1] === 0 }], [/, וגם/, (n, _b, need) => { need(n[0] / n[1] === n[2] && n[3] / n[4] === n[5] && n[0] + n[3] === n[6], 'הפירוק שגוי'); return n[6] / n[7] }], [/^כמה הם/, (n, _b, need) => { need(n[2] + n[3] === n[0], 'הפירוק שגוי'); return dvd(n) }],
+  [/תלמידים/, dvd], [/רותם/, (n, _b, need) => { need(n[2] / n[1] === n[3], 'החלק שגוי'); return n[0] / n[1] - n[3] }], [/איזה תרגיל בודק/, (n, _b, need) => { need(dvd(n) === n[2], 'החילוק שגוי'); return quotIs(n[0]) }], [/בכמה גדלה/, n => n[1] / n[2]], [/לחיסור/, (n, _b, need) => { need(n[1] - n[2] === n[0], 'הפירוק שגוי'); return n[3] / n[4] }], [/אחים/, n => n[1] / n[0] - n[2]],
+])
+spoil('g3-bdiv10', 'חילוק ב־100 במקום ב־10', 1, q => { q.answer = 'n'; q.wrong[0] = '10*n' })
+spoil('g3-bdiv-tens', 'אפס חסר בתוצאה', 4, q => { q.answer = 'q'; q.wrong[1] = '10*q' })
+spoil('g3-bdiv-hundreds', 'עשרות במקום מאות', 5, q => { q.answer = '10*q'; q.wrong[1] = '100*q' })
+spoil('g3-bdiv-split', 'רק החלק הראשון', 7, q => { q.answer = '10*t'; q.wrong[1] = 'q' })
+
+/* 32. גימטרייה. ערך של מילה: סכום האותיות, ואות סופית שווה כמו הרגילה */
+const ALEF = [...'אבגדהוזחטיכלמנסעפצקרשת'], FINAL = { ם: 'מ', ן: 'נ', ץ: 'צ', ף: 'פ', ך: 'כ' }
+const letterVal = c => { const i = ALEF.indexOf(FINAL[c] ?? c); return i < 0 ? 0 : i < 9 ? i + 1 : i < 18 ? (i - 8) * 10 : (i - 17) * 100 }
+const gem = w => sum([...String(w)].map(letterVal))
+const marked = t => t.match(/(?<![א-ת])[א-ת]׳|[א-ת]+״[א-ת]/g).map(gem)   // האותיות והמספרים שמסומנים בגרש או בגרשיים
+const isGem = x => c => gem(c) === x
+const wordIn = b => gem(b.text.match(/של (?:המילה )?([א-ת]+)[?.]?/g).at(-1).replace(/^של (המילה )?/, ''))
+const given2 = (b, need) => { for (const m of b.text.matchAll(/([א-ת])׳? (?:היא )?שווה (\d+)/g)) need(letterVal(m[1]) === +m[2], 'ערך האות שגוי') }
+rule('g3-gem-letters', [
+  [/חסר בטבלת/, (_n, b) => gem(b.figure.rows.find(r => r[1] === '?')[0])],
+  [/האחרונה באלף/, () => letterVal('ת')], [/שבאה מיד/, (_n, b, need) => { given2(b, need); return letterVal(ALEF[ALEF.indexOf(b.text.match(/([א-ת])׳/)[1]) + 1]) }], [/ם בסוף/, () => letterVal('ם')], [/^כמה שוו/, (_n, b) => sum(marked(b.text))], [/פי 10/, (n, b) => isGem(marked(b.text)[0] * n[0])], [/^איזו אות שווה/, n => isGem(n[0])], [/^בכמה/, (_n, b) => { const [x, y] = marked(b.text); return x - y }], [/הגדול ביותר/, (_n, b) => (c => gem(c) === Math.max(...b.choices.map(gem)))],
+])
+rule('g3-gem-word', [
+  [/איזו מילה שווה 18/, () => isGem(18)], [/כמו המילה/, () => isGem(gem('אחד'))], [/איזו אות הוסיפו/, (n, _b, need) => { need(gem('לב') === n[0], 'הערך שגוי'); return isGem(n[1] - n[0]) }], [/במילה חי/, (_n, b, need) => { given2(b, need); return gem('חי') }], [/יום/, (n, b, need) => { need(gem('יום') === n[0], 'הערך שגוי'); return wordIn(b) }],
+  [/./, (_n, b, need) => { given2(b, need); return wordIn(b) }],
+])
+rule('g3-gem-number', [
+  [/כלומר/, () => isGem(16)], [/עלו כיתה/, (_n, b) => isGem(marked(b.text)[0] + 1)], [/^איך כותבים/, n => isGem(n[0])], [/מיד אחרי/, (_n, b) => isGem(marked(b.text)[0] + 1)], [/הגדול ביותר/, (_n, b) => (c => gem(c) === Math.max(...b.choices.map(gem)))], [/בעוד שבוע/, (_n, b) => isGem(marked(b.text)[0] + 7)], [/סוכות/, (_n, b) => { const [x, y] = marked(b.text); return y - x }],
+  [/נשארו/, (n, b, need) => { need(marked(b.text)[0] + n[0] === n[1], 'הימים לא מסתדרים'); return marked(b.text)[0] }], [/ל״ג|יום בחודש|באותיות/, (_n, b) => marked(b.text)[0]],
+])
+spoil('g3-gem-letters', 'יחידות במקום עשרות', 2, q => { q.answer = 'a'; q.wrong[0] = '10*a' })
+spoil('g3-gem-word', 'ערך שגוי של מילה', 6, q => { q.answer = '23'; q.wrong[0] = '32' })
+spoil('g3-gem-number', 'האותיות הפוכות', 1, q => { q.answer = '10*b+a'; q.wrong[1] = '10*a+b' })
