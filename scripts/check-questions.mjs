@@ -404,6 +404,10 @@ if (process.argv.includes('--self-test')) {
     ['חיסור חד־ספרתי בלי שבירה בתחנת השבירה', 'g2-sub-one-break', 1, q => { q.where = ['b<u'] }, /אין שבירת עשר/],
     ['שבירה בחיסור דו־ספרתי בלי שבירה', 'g2-sub-two', 4, q => { q.where = ['r<t-1', 'w>u'] }, /יש שבירת עשר/],
     ['הפיכת היחידות בחיסור דו־ספרתי', 'g2-sub-two-break', 4, q => { q.answer = 'e'; q.wrong[0] = 'd' }, /לפי מה שרואים/],
+    ['שבירה בחיבור במאונך בלי שבירה', 'g2-vadd', 1, q => { q.where = ['u+w>=10', 't+r<=7'] }, /יש שבירת עשר/],
+    ['ספרת עשרות בלי העשרת שעברה', 'g2-vadd-break', 5, q => { q.answer = 't+r'; q.wrong[0] = 't+r+1'; delete q.then }, /לפי מה שרואים/],
+    ['חיבור בתחנת החיסור במאונך', 'g2-vsub', 1, q => { delete q.figure.minus; q.then = 'top-bottom' }, /מחסרים/],
+    ['ספרה חסרה בלי תוצאה כתובה', 'g2-vsub-break', 7, q => { delete q.figure.result; delete q.then }, /התוצאה כתובה/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

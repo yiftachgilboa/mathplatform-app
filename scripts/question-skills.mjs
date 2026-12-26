@@ -618,3 +618,23 @@ SKILLS['g2-sub-one'] = arith({ add: false, carry: false, shape: twoAndOnes }, [[
 SKILLS['g2-sub-one-break'] = arith({ add: false, carry: true, shape: twoAndOnes }, [[/קוביות/, takeCubes], [/שחורים/, pick([0, ADD], [2, SUB])]])
 SKILLS['g2-sub-two'] = arith({ add: false, carry: false, shape: twoTwos }, [[/קוביות/, takeCubes], [/פרות/, pick([0, ADD], [2, SUB])]])
 SKILLS['g2-sub-two-break'] = arith({ add: false, carry: true, shape: twoTwos }, [[/קוביות/, takeCubes], [/ולאחיה/, pick([0, ADD], [2, SUB])]])
+
+/* חיבור וחיסור במאונך: פותרים מהמספרים שכתובים. כשחסרה ספרה, מוצאים את המספר שלה מהשניים האחרים */
+const vertical = (add, carry) => (b, q, v, bad) => {
+  const f = b.figure
+  if (f?.type !== 'column') return bad('צריך תרגיל במאונך')
+  if (!f.minus !== add) return bad(`בתחנה הזו ${add ? 'מחברים' : 'מחסרים'}`)
+  const [top, bottom] = [f.top, f.bottom], res = add ? top + bottom : top - bottom
+  if (!two(top) || !two(bottom) || round(bottom)) bad('צריך שני מספרים דו־ספרתיים')
+  if (res < 0 || res > 100) return bad(`מחוץ לתחום ה-100: ${res}`)
+  if (carries(top, add ? bottom : -bottom) !== carry) bad(carry ? `אין שבירת עשר: ${top}, ${bottom}` : `יש שבירת עשר בתחנה בלי שבירה: ${top}, ${bottom}`)
+  if (!f.hide) return expect(b, res, bad)
+  const [row, place] = f.hide
+  if (row < 3 && !f.result) return bad('כשחסרה ספרה באחד המספרים, התוצאה כתובה')
+  const seen = [add ? res - bottom : res + bottom, add ? res - top : top - res, res][row - 1]
+  expect(b, Math.floor(seen / place) % 10, bad)
+}
+SKILLS['g2-vadd'] = vertical(true, false)
+SKILLS['g2-vadd-break'] = vertical(true, true)
+SKILLS['g2-vsub'] = vertical(false, false)
+SKILLS['g2-vsub-break'] = vertical(false, true)

@@ -1,0 +1,149 @@
+{
+  "topic": "g2-vsub",
+  "questions": [
+    {
+      "id": "g2-vsub-01",
+      "level": 1,
+      "text": "חסרו במאונך. מה התוצאה?",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t", "w<u"],
+      "answer": "d",
+      "wrong": ["a-w", "10*(t-r)"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    },
+    {
+      "id": "g2-vsub-02",
+      "level": 1,
+      "text": "מה יוצא בחיסור במאונך?",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t", "w<u", "a+b<=100"],
+      "answer": "d",
+      "wrong": ["a+b", "d+1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    },
+    {
+      "id": "g2-vsub-03",
+      "level": 1,
+      "text": "פתרו את תרגיל החיסור במאונך.",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t-1", "w<u"],
+      "answer": "d",
+      "wrong": ["d-10", "d-1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    },
+    {
+      "id": "g2-vsub-04",
+      "level": 1,
+      "text": "כמה זה? חסרו את המספר התחתון מהעליון.",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t", "w<u-1"],
+      "answer": "d",
+      "wrong": ["10*(t-r)", "d-1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    },
+    {
+      "id": "g2-vsub-05",
+      "level": 2,
+      "text": "איזו ספרה חסרה בעשרות של תוצאת החיסור?",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t", "w<u", "t+r<=9"],
+      "answer": "t-r",
+      "wrong": ["t-r+1", "t+r"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1, "hide": [3, 10] }
+    },
+    {
+      "id": "g2-vsub-06",
+      "level": 2,
+      "text": "איזו ספרה חסרה ביחידות של תוצאת החיסור?",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t", "w<u", "u+w<=9"],
+      "answer": "u-w",
+      "wrong": ["u+w", "u-w+1"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1, "hide": [3, 1] }
+    },
+    {
+      "id": "g2-vsub-07",
+      "level": 2,
+      "text": "בחיסור הזה חסרה ספרה ביחידות של המספר העליון. איזו?",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t", "w<u", "u!=2*w"],
+      "answer": "u",
+      "wrong": ["u-w", "w"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1, "result": 1, "hide": [1, 1] }
+    },
+    {
+      "id": "g2-vsub-08",
+      "level": 2,
+      "text": "בחיסור הזה חסרה ספרה ביחידות של המספר התחתון. איזו?",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t", "w<u", "u!=2*w"],
+      "answer": "w",
+      "wrong": ["u", "u-w"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1, "result": 1, "hide": [2, 1] }
+    },
+    {
+      "id": "g2-vsub-09",
+      "level": 3,
+      "text": "בספרייה {a} ספרים. השאילו {b}. חסרו במאונך: כמה ספרים נשארו?",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t-1", "w<u"],
+      "answer": "d",
+      "wrong": ["d-10", "d+10"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    },
+    {
+      "id": "g2-vsub-10",
+      "level": 3,
+      "text": "בחיסור נמחקה ספרה בעשרות של המספר העליון. איזו ספרה?",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t", "w<u", "t!=2*r"],
+      "answer": "t",
+      "wrong": ["t-r", "r"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1, "result": 1, "hide": [1, 10] }
+    },
+    {
+      "id": "g2-vsub-11",
+      "level": 3,
+      "text": "בחיסור נמחקה ספרה בעשרות של המספר התחתון. איזו ספרה?",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t", "w<u", "r+1!=t"],
+      "answer": "r",
+      "wrong": ["t", "r+1"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1, "result": 1, "hide": [2, 10] }
+    },
+    {
+      "id": "g2-vsub-12",
+      "level": 3,
+      "text": "בחווה {a} תרנגולות ו־{c} פרות. מכרו {b} תרנגולות. כמה תרנגולות נשארו?",
+      "vars": { "t": [2, 9], "u": [2, 9], "r": [1, 8], "w": [1, 8], "c": [3, 9] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "d": "10*(t-r)+u-w" },
+      "where": ["r<t", "w<u"],
+      "answer": "d",
+      "wrong": ["d+c", "a-w"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "minus": 1 }
+    }
+  ]
+}

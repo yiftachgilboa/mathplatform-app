@@ -1,0 +1,149 @@
+{
+  "topic": "g2-vadd",
+  "questions": [
+    {
+      "id": "g2-vadd-01",
+      "level": 1,
+      "text": "פתרו את התרגיל במאונך.",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [1, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=9", "s+10<=100"],
+      "answer": "s",
+      "wrong": ["a+w", "s+10"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    },
+    {
+      "id": "g2-vadd-02",
+      "level": 1,
+      "text": "מה התוצאה של החיבור במאונך?",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [1, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=9"],
+      "answer": "s",
+      "wrong": ["10*(t+r)", "s-1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    },
+    {
+      "id": "g2-vadd-03",
+      "level": 1,
+      "text": "חברו את שני המספרים שבתרגיל.",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [1, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=8"],
+      "answer": "s",
+      "wrong": ["s+10", "s+1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    },
+    {
+      "id": "g2-vadd-04",
+      "level": 1,
+      "text": "כמה יוצא כשמחברים במאונך?",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [2, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=9"],
+      "answer": "s",
+      "wrong": ["s-10", "a+w"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    },
+    {
+      "id": "g2-vadd-05",
+      "level": 2,
+      "text": "איזו ספרה חסרה בעשרות של התוצאה?",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [1, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=8"],
+      "answer": "t+r",
+      "wrong": ["t", "t+r+1"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "hide": [3, 10] }
+    },
+    {
+      "id": "g2-vadd-06",
+      "level": 2,
+      "text": "איזו ספרה חסרה ביחידות של התוצאה?",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [1, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=9", "u!=w"],
+      "answer": "u+w",
+      "wrong": ["u", "w"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "hide": [3, 1] }
+    },
+    {
+      "id": "g2-vadd-07",
+      "level": 2,
+      "text": "ביחידות של המספר העליון חסרה ספרה. איזו?",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [1, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=9", "u!=w"],
+      "answer": "u",
+      "wrong": ["u+w", "w"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "result": 1, "hide": [1, 1] }
+    },
+    {
+      "id": "g2-vadd-08",
+      "level": 2,
+      "text": "בעשרות של המספר התחתון חסרה ספרה. איזו?",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [1, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=8", "r+1!=t", "t>=2"],
+      "answer": "r",
+      "wrong": ["t+r", "r+1"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "result": 1, "hide": [2, 10] }
+    },
+    {
+      "id": "g2-vadd-09",
+      "level": 3,
+      "text": "בכיתה א׳ {a} ילדים ובכיתה ב׳ {b}. מחברים במאונך. כמה ילדים בשתי הכיתות?",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [1, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=8"],
+      "answer": "s",
+      "wrong": ["s+10", "s+1"],
+      "then": "result",
+      "figure": { "type": "column", "top": "a", "bottom": "b" }
+    },
+    {
+      "id": "g2-vadd-10",
+      "level": 3,
+      "text": "בעשרות של המספר העליון נמחקה ספרה. איזו ספרה נמחקה?",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [1, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=9", "t!=r"],
+      "answer": "t",
+      "wrong": ["t+r", "r"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "result": 1, "hide": [1, 10] }
+    },
+    {
+      "id": "g2-vadd-11",
+      "level": 3,
+      "text": "ביחידות של המספר התחתון נמחקה ספרה. מה היא?",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [1, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=9", "u!=w"],
+      "answer": "w",
+      "wrong": ["u+w", "u"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "result": 1, "hide": [2, 1] }
+    },
+    {
+      "id": "g2-vadd-12",
+      "level": 3,
+      "text": "דנה חיברה במאונך, ונמחקה לה ספרה בתוצאה. איזו ספרה נמחקה?",
+      "vars": { "t": [1, 7], "u": [1, 8], "r": [1, 7], "w": [1, 8] },
+      "let": { "a": "10*t+u", "b": "10*r+w", "s": "10*(t+r)+u+w" },
+      "where": ["u+w<=9", "t+r<=9", "t+r>=3", "r!=1"],
+      "answer": "t+r",
+      "wrong": ["t+r-1", "t"],
+      "then": "digit",
+      "figure": { "type": "column", "top": "a", "bottom": "b", "hide": [3, 10] }
+    }
+  ]
+}
