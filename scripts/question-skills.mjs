@@ -541,3 +541,61 @@ SKILLS['g2-sub20-break'] = within20(false, true, [
   [/^בקופסה/, pick([0, ADD], [1, SUB], [2, SUB])],
   [/ולאחותו/, pick([0, ADD], [2, SUB])],
 ])
+
+/* ---- חיבור וחיסור עד 100 (במאוזן, במאונך ובסיפור) ---- */
+/* התרגיל שהילד רואה: מהטבלה, מהשרטוט, ואם אין, כל המספרים בטקסט לפי הסדר (בחיסור: הראשון פחות כל השאר) */
+const seenOps = (b, table, add, bad) => {
+  const hit = table.find(([re]) => re.test(b.text)), f = b.figure
+  if (hit) return hit[1](b, numbers(b.text))
+  if (f?.type === 'column') return [f.top, (f.minus ? -1 : 1) * f.bottom]
+  if (f) return seen20(b, [], bad)
+  const n = numbers(b.text)
+  if (n.length < 2) return bad(`הכלל לא יודע לפתור את השאלה: ${b.text}`)
+  return [n[0], ...n.slice(1).map(x => add ? x : -x)]
+}
+const carries = (s, x) => x > 0 ? s % 10 + x % 10 >= 10 : s % 10 < -x % 10
+const round = x => x % 10 === 0
+/*
+ * add: חיבור או חיסור (null: שניהם). carry: true עם שבירה בצעד אחד לפחות, false בלי שבירה, null לא משנה.
+ * shape(n): המספרים בלי סימן, לפי הסדר. מחזיר הודעה כשהם לא של התחנה.
+ * בטבלה אפשר להחזיר { steps, answer }, ו-answer יכול להיות פונקציה של התוצאה.
+ */
+const arith = ({ add, carry = null, shape = () => null }, table = []) => (b, q, v, bad) => {
+  const got = seenOps(b, table, add, bad)
+  if (!got) return
+  const [steps, right] = Array.isArray(got) ? [got, null] : [got.steps, got.answer]
+  let s = steps[0], breaks = 0
+  for (const x of steps.slice(1)) {
+    if (add != null && (x > 0) !== add) return bad(`בתחנה הזו ${add ? 'מחברים' : 'מחסרים'}: ${steps.join(', ')}`)
+    const t = s + x
+    if (t < 0 || t > 100) return bad(`מחוץ לתחום ה-100: ${s} ו־${x}`)
+    if (carries(s, x)) breaks++
+    s = t
+  }
+  if (carry === true && !breaks) bad(`אין שבירת עשר: ${steps.join(', ')}`)
+  if (carry === false && breaks) bad(`יש שבירת עשר בתחנה בלי שבירה: ${steps.join(', ')}`)
+  const m = shape(steps.map(Math.abs))
+  if (m) bad(`${m}: ${steps.join(', ')}`)
+  expect(b, typeof right === 'function' ? right(s) : right ?? s, bad)
+}
+const two = n => n >= 10 && n <= 99, one = n => n >= 1 && n <= 9
+/* כמה עשרות יש בתוצאה, וכמה קפיצות של 10 מ-x עד y */
+const tensIn = (_b, n) => ({ steps: n, answer: s => Math.floor(s / 10) })
+const tensJumps = (_b, n) => { const x = n[0], y = n.at(-1); return { steps: [x, y - x], answer: () => (y - x) / 10 } }
+
+/* חיבור במאוזן */
+const tensOnly = n => n.every(round) ? null : 'בתחנה הזו רק עשרות שלמות'
+const oneNotRound = n => n.filter(x => !round(x)).length === 1 && n.filter(x => !round(x)).every(two) ? null : 'מספר דו־ספרתי אחד ועשרות שלמות'
+const twoAndOnes = n => n.filter(two).length === 1 && n.filter(x => !two(x)).every(one) ? null : 'מספר דו־ספרתי אחד ומספרים חד־ספרתיים'
+const twoTwos = n => n.filter(x => two(x) && !round(x)).length >= 2 ? null : 'שני מספרים דו־ספרתיים לפחות'
+SKILLS['g2-add-tens'] = arith({ add: true, shape: tensOnly }, [
+  [/כמה עשרות/, tensIn], [/כמה קפיצות/, tensJumps], [/היא בת/, pick([0, ADD], [1, ADD])],
+])
+SKILLS['g2-add-tens-num'] = arith({ add: true, shape: oneNotRound }, [
+  [/כמה עשרות/, tensIn], [/כמה קפיצות/, tensJumps], [/בת \d+/, pick([0, ADD], [1, ADD])],
+])
+SKILLS['g2-add-one'] = arith({ add: true, carry: false, shape: twoAndOnes }, [[/מעילים/, pick([0, ADD], [2, ADD])]])
+SKILLS['g2-add-one-break'] = arith({ add: true, carry: true, shape: twoAndOnes }, [[/מחקים/, pick([0, ADD], [2, ADD])]])
+SKILLS['g2-add-two'] = arith({ add: true, carry: false, shape: twoTwos }, [[/פרות/, pick([0, ADD], [1, ADD])], [/כמה עשרות/, tensIn]])
+SKILLS['g2-add-two-break'] = arith({ add: true, carry: true, shape: twoTwos }, [[/בן \d+/, pick([0, ADD], [1, ADD])]])
+SKILLS['g2-add-many'] = arith({ add: true, shape: n => n.length >= 3 ? null : 'יותר משני מחוברים' }, [[/מסטיקים/, pick([0, ADD], [1, ADD], [2, ADD])]])
