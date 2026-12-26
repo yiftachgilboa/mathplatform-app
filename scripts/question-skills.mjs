@@ -986,12 +986,12 @@ const propRule = (form, table = []) => (b, q, v, bad) => {
 const hasRow = re => rows => rows.some(r => re.test(r)) ? null : 'התרגיל לא של התחנה'
 const groupsCase = (b, fn, bad) => { if (b.figure?.type !== 'groups') return bad('צריך קבוצות'); const G = groupsOf(b.figure); need(G.same, bad, 'הקבוצות לא שוות'); fn(G) }
 SKILLS['g2-zero-mult'] = propRule(hasRow(/(^| )0 ×|× 0( |$)/), [
-  [/צלחות/, (b, _n, bad) => groupsCase(b, G => { need(G.e === 0, bad, 'הצלחות לא ריקות'); /כמה צלחות/.test(b.text) ? expect(b, G.g, bad) : only(b, c => truth(c) && numbers(c)[0] === G.g && c.includes('× 0'), bad) }, bad)],
+  [/צלחות/, (b, _n, bad) => groupsCase(b, G => { need(G.e === 0, bad, 'הצלחות לא ריקות'); if (/כמה צלחות/.test(b.text)) expect(b, G.g, bad); else only(b, c => truth(c) && numbers(c)[0] === G.g && c.includes('× 0'), bad) }, bad)],
   [/אין .* בכלל/, (b, n, bad) => expect(b, n.at(-1), bad)],
   [/אמרה ש־/, (b, [x, z, , k], bad) => { need(z === 0, bad, 'אין כפל באפס'); expect(b, x * z + k, bad) }],
 ])
 SKILLS['g2-one-mult'] = propRule(hasRow(/(^| )1 ×|× 1( |$)/), [
-  [/צלחת/, (b, _n, bad) => groupsCase(b, G => { need(G.g === 1 || G.e === 1, bad, 'אין כפל ב־1'); /איזה תרגיל/.test(b.text) ? only(b, c => /×/.test(c) && side(c) === G.total && numbers(c).includes(G.g), bad) : expect(b, G.total, bad) }, bad)],
+  [/צלחת/, (b, _n, bad) => groupsCase(b, G => { need(G.g === 1 || G.e === 1, bad, 'אין כפל ב־1'); if (/איזה תרגיל/.test(b.text)) only(b, c => /×/.test(c) && side(c) === G.total && numbers(c).includes(G.g), bad); else expect(b, G.total, bad) }, bad)],
   [/כדור אחד/, (b, [x], bad) => expect(b, x * 1, bad)],
 ])
 SKILLS['g2-zero-div'] = propRule(hasRow(/(^| )0 : /), [
@@ -1042,4 +1042,48 @@ SKILLS['g2-est-mult'] = (b, q, v, bad) => {
   const r = near10(big)
   if (/:|מחלקים|מסדרים/.test(t)) return expect(b, divide(r, small, bad), bad)
   expect(b, times(r, small, bad), bad)
+}
+
+/* ---- מצולעים: מספר הצלעות לפי סוג הצורה, וחלקים אחרי חיתוך ---- */
+const isFig = c => !!c && typeof c === 'object'
+const SIDES = { square: 4, rect: 4, parallelogram: 4, rhombus: 4, trapezoid: 4, kite: 4, quad: 4, arrow: 4, pentagon: 5, hexagon: 6, octagon: 8 }
+const sidesOf = f => f?.kind?.startsWith('tri-') ? 3 : SIDES[f?.kind] ?? 0   // 0: עיגול, קו עקום, צורה פתוחה
+/* חיתוך מקודקוד a לקודקוד b (1.5 הוא אמצע הצלע הראשונה): בכל חלק שתי הנקודות של החיתוך והקודקודים שביניהן */
+const pieces = f => { const n = sidesOf(f), [a, b] = f.cut, e1 = b > a ? b : b + n, e2 = a > b ? a : a + n; return [1 + Math.ceil(e1) - Math.floor(a), 1 + Math.ceil(e2) - Math.floor(b)] }
+const NAMES = { 3: 'משולש', 4: 'מרובע', 5: 'מחומש', 6: 'משושה', 8: 'מתומן' }
+const PLURAL = { 3: 'משולשים', 4: 'מרובעים' }
+const sameSet = (x, y) => up(x).join() === up(y).join()
+SKILLS['g2-polygon'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text
+  if (b.choices.every(isFig)) {
+    const m = numbers(t)[0]
+    if (/לא מצולע/.test(t)) return only(b, c => !sidesOf(c), bad)
+    if (/הכי הרבה/.test(t)) return only(b, c => b.choices.every(o => sidesOf(o) <= sidesOf(c)), bad)
+    if (m) return only(b, c => sidesOf(c) === m, bad)
+    return only(b, c => sidesOf(c) > 0, bad)
+  }
+  if (f?.type === 'row') { const [x, y] = f.of.map(sidesOf); return expect(b, /יותר/.test(t) ? x - y : x + y, bad) }
+  if (f?.type !== 'shape') return bad('צריך צורה')
+  if (/למה/.test(t)) { need(!sidesOf(f), bad, 'הצורה היא מצולע'); return expect(b, b.choices.find(c => f.kind === 'open' ? /לא סגור/.test(c) : /עקום/.test(c)), bad) }
+  need(sidesOf(f) > 0, bad, 'הצורה לא מצולע'); expect(b, sidesOf(f), bad)
+}
+SKILLS['g2-poly-split'] = (b, q, v, bad) => {
+  const f = b.figure, t = b.text
+  if (b.choices.every(isFig)) { const want = /משולשים/.test(t) ? [3, 3] : [4, 4]; return only(b, c => sameSet(pieces(c), want), bad) }
+  if (f?.type !== 'shape' || !f.cut) return bad('צריך צורה עם קו חיתוך')
+  const [x, y] = pieces(f)
+  if (/אילו צורות|מה מתקבל/.test(t)) {
+    const say = x === y ? (x === 4 && f.kind === 'square' && f.cut[0] % 1 ? 'שני מלבנים' : `שני ${PLURAL[x]}`) : `${NAMES[Math.min(x, y)]} ו${NAMES[Math.max(x, y)]}`
+    return expect(b, say, bad)
+  }
+  if (/יחד/.test(t)) return expect(b, x + y, bad)
+  if (/יותר צלעות/.test(t)) return expect(b, Math.max(x, y), bad)
+  need(x === y, bad, 'לחלקים מספר שונה של צלעות'); expect(b, x, bad)
+}
+SKILLS['g2-poly-join'] = (b, q, v, bad) => {
+  const f = b.figure
+  if (f?.type !== 'row' || !b.choices.every(isFig)) return bad('צריך שני חלקים, והצורות בתשובות')
+  const have = f.of.map(sidesOf)
+  need(have.every(Boolean), bad, 'חלק שאינו מצולע')
+  only(b, c => c.cut && sameSet(pieces(c), have), bad)
 }

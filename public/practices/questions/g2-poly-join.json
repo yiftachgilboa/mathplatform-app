@@ -1,0 +1,125 @@
+{
+  "topic": "g2-poly-join",
+  "questions": [
+    {
+      "id": "g2-poly-join-01",
+      "level": 1,
+      "text": "מצמידים את שני המשולשים. איזו צורה מתקבלת?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "square", "cut": [1, 3], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "square", "cut": [1.5, 3.5], "turn": "t" }, { "type": "shape", "kind": "pentagon", "cut": [1, 3], "turn": "t" }],
+      "then": "piece1*piece2==9 && piece1+piece2==6",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-right-iso" }, { "type": "shape", "kind": "tri-right-iso", "turn": 180 }] }
+    },
+    {
+      "id": "g2-poly-join-02",
+      "level": 1,
+      "text": "מצמידים את שני הריבועים. איזו צורה מתקבלת?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "rect", "cut": [1.5, 3.5], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "rect", "cut": [1, 3], "turn": "t" }, { "type": "shape", "kind": "hexagon", "cut": [1, 3], "turn": "t" }],
+      "then": "piece1*piece2==16 && piece1+piece2==8",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "square" }, { "type": "shape", "kind": "square" }] }
+    },
+    {
+      "id": "g2-poly-join-03",
+      "level": 1,
+      "text": "מחברים את שני המשולשים לצורה אחת. מה יוצא?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "rect", "cut": [1, 3], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "rect", "cut": [1.5, 3.5], "turn": "t" }, { "type": "shape", "kind": "rect", "cut": [1, 2.5], "turn": "t" }],
+      "then": "piece1*piece2==9 && piece1+piece2==6",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-right" }, { "type": "shape", "kind": "tri-right", "turn": 180 }] }
+    },
+    {
+      "id": "g2-poly-join-04",
+      "level": 1,
+      "text": "מצמידים את שני החלקים. איזה מצולע מתקבל?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "hexagon", "cut": [1, 4], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "hexagon", "cut": [1, 3], "turn": "t" }, { "type": "shape", "kind": "pentagon", "cut": [1, 3], "turn": "t" }],
+      "then": "piece1*piece2==16 && piece1+piece2==8",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "trapezoid" }, { "type": "shape", "kind": "trapezoid", "turn": 180 }] }
+    },
+    {
+      "id": "g2-poly-join-05",
+      "level": 2,
+      "text": "מחברים משולש ומרובע. איזו צורה יכולה להתקבל?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "pentagon", "cut": [1, 3], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "hexagon", "cut": [1, 4], "turn": "t" }, { "type": "shape", "kind": "square", "cut": [1, 3], "turn": "t" }],
+      "then": "piece1*piece2==12 && piece1+piece2==7",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-iso" }, { "type": "shape", "kind": "trapezoid" }] }
+    },
+    {
+      "id": "g2-poly-join-06",
+      "level": 2,
+      "text": "מצמידים את שני המשולשים הישרים. איזה משולש מתקבל?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "tri-iso", "cut": [2, 3.5], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "square", "cut": [1.5, 3.5], "turn": "t" }, { "type": "shape", "kind": "rect", "cut": [1, 2.5], "turn": "t" }],
+      "then": "piece1*piece2==9 && piece1+piece2==6",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-right" }, { "type": "shape", "kind": "tri-right", "turn": 90 }] }
+    },
+    {
+      "id": "g2-poly-join-07",
+      "level": 2,
+      "text": "מצמידים משולש ומחומש. איזה מצולע מתקבל?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "hexagon", "cut": [1, 3], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "hexagon", "cut": [1, 4], "turn": "t" }, { "type": "shape", "kind": "octagon", "cut": [1, 5], "turn": "t" }],
+      "then": "piece1*piece2==15 && piece1+piece2==8",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-iso" }, { "type": "shape", "kind": "pentagon" }] }
+    },
+    {
+      "id": "g2-poly-join-08",
+      "level": 2,
+      "text": "מצמידים את שני המחומשים. איזה מצולע מתקבל?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "octagon", "cut": [1, 5], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "octagon", "cut": [1, 4], "turn": "t" }, { "type": "shape", "kind": "hexagon", "cut": [1, 4], "turn": "t" }],
+      "then": "piece1*piece2==25 && piece1+piece2==10",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "pentagon" }, { "type": "shape", "kind": "pentagon", "turn": 180 }] }
+    },
+    {
+      "id": "g2-poly-join-09",
+      "level": 3,
+      "text": "מצמידים את שני המלבנים. איזו צורה מתקבלת?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "square", "cut": [1.5, 3.5], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "square", "cut": [1, 3], "turn": "t" }, { "type": "shape", "kind": "square", "cut": [1, 2.5], "turn": "t" }],
+      "then": "piece1*piece2==16 && piece1+piece2==8",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "rect" }, { "type": "shape", "kind": "rect" }] }
+    },
+    {
+      "id": "g2-poly-join-10",
+      "level": 3,
+      "text": "מחברים משולש וטרפז. איזו צורה מתקבלת?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "square", "cut": [1, 2.5], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "square", "cut": [1, 3], "turn": "t" }, { "type": "shape", "kind": "square", "cut": [1.5, 3.5], "turn": "t" }],
+      "then": "piece1*piece2==12 && piece1+piece2==7",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-right-iso" }, { "type": "shape", "kind": "trapezoid" }] }
+    },
+    {
+      "id": "g2-poly-join-11",
+      "level": 3,
+      "text": "מצמידים את שני המשולשים לצורה עם ארבע צלעות. איזו?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "parallelogram", "cut": [1, 3], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "parallelogram", "cut": [1.5, 3.5], "turn": "t" }, { "type": "shape", "kind": "pentagon", "cut": [1, 3], "turn": "t" }],
+      "then": "piece1*piece2==9 && piece1+piece2==6",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-iso" }, { "type": "shape", "kind": "tri-iso", "turn": 180 }] }
+    },
+    {
+      "id": "g2-poly-join-12",
+      "level": 3,
+      "text": "שני משולשים שווים מצמידים זה לזה. איזו צורה מתקבלת?",
+      "vars": { "t": { "in": [0, 20, 40, 60, 90] } },
+      "answer": { "type": "shape", "kind": "rhombus", "cut": [1, 3], "turn": "t" },
+      "wrong": [{ "type": "shape", "kind": "rhombus", "cut": [1.5, 3.5], "turn": "t" }, { "type": "shape", "kind": "hexagon", "cut": [1, 3], "turn": "t" }],
+      "then": "piece1*piece2==9 && piece1+piece2==6",
+      "figure": { "type": "row", "of": [{ "type": "shape", "kind": "tri-iso", "turn": 90 }, { "type": "shape", "kind": "tri-iso", "turn": 270 }] }
+    }
+  ]
+}

@@ -456,6 +456,9 @@ if (process.argv.includes('--self-test')) {
     ['מספר מחולק שלא מתאים לתוצאה', 'g2-eq-div', 1, q => { q.answer = 'p+t'; q.wrong = ['p', 'n+t'] }, /מתאימות/],
     ['אי־שוויון עם שתי תשובות', 'g2-ineq-mult', 1, q => { q.wrong = ['m+1', 'm-1'] }, /מתאימות/],
     ['אומדן בלי עיגול', 'g2-est-mult', 1, q => { q.answer = 'x*t'; q.wrong = ['10*r*t', '10*r*t+10*t'] }, /לפי מה שרואים/],
+    ['עיגול כמצולע', 'g2-polygon', 3, q => { q.answer = { type: 'shape', kind: 'circle' }; q.wrong = [{ type: 'shape', kind: 'pentagon' }, { type: 'shape', kind: 'curvy' }]; q.then = 'polygon==0' }, /מתאימות|לא מתאים/],
+    ['חיתוך שלא נותן משולשים', 'g2-poly-split', 1, q => { q.figure.cut = [1.5, 3.5]; q.then = 'piece1==4 && piece2==4'; q.answer = 'שני ריבועים'; q.choices = ['שני משולשים', 'שני ריבועים', 'משולש ומרובע'] }, /לפי מה שרואים/],
+    ['חלקים שלא מרכיבים את הצורה', 'g2-poly-join', 1, q => { q.figure.of[1] = { type: 'shape', kind: 'square' } }, /מתאימות|לא מתאים/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {
