@@ -366,7 +366,7 @@
 - אורכים, תיבות, קוביות ובדידים מצוירים כולם באותו קנה מידה, ולכן אפשר להשוות.
 - שמות: של כל שרטוט, עם `a_`, `b_`, `c_`, `d_` לפניהם: `b_hour-a_hour`.
 
-## איזה שרטוט לכל תחנה
+## איזה שרטוט לכל תחנה, כיתה ב׳
 
 ״—״ פירושו שאין צורך בשרטוט. כשכתוב ״או״, לגוון בין השאלות. לא כל 12 השאלות בתחנה צריכות שרטוט, חוץ מתחנות שהמיומנות שלהן היא לקרוא אותו (מסומנות ב-✱).
 
@@ -556,6 +556,363 @@
 | `g2-picto-read` ✱ | `picto` |  |
 | `g2-picto-build` ✱ | `picto` | `each` גדול מ-1: כמה ציורים צריך (`icons1`) |
 | `g2-data-convert` ✱ | `row` | טבלה ליד דיאגרמה או פיקטוגרם, ומה לא מתאים |
+
+## איזה שרטוט לכל תחנה, כיתה ג׳
+
+מה שמצויר בפועל, מתוך המאגרים. המספר: בכמה מ-12 השאלות הסוג מופיע, גם כשהוא בתוך `row`. ״—״: בלי שרטוט.
+
+### 1. קריאה וכתיבה של המספרים עד 10,000
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-read-words` | — |
+| `g3-read-digits` | — |
+| `g3-zero-digit` | `digits` 1 |
+
+### 2. המבנה העשרוני
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-place-value` | `digits` 2 |
+| `g3-decompose` | `math` 5 |
+| `g3-compose` | `math` 5 |
+| `g3-two-forms` | — |
+| `g3-digit-change` | `digits` 1 |
+| `g3-digit-move` | — |
+| `g3-clues` | — |
+
+### 3. חיבור במאוזן
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-add-round` | `math` 4 |
+| `g3-add-num-round` | `math` 4 |
+| `g3-add-three` | `math` 3 |
+| `g3-add-three-break` | `math` 3 |
+| `g3-add-near` | `math` 6 |
+
+### 4. השוואה וסדר, בלי ישר המספרים
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-sequence` | `numbers` 1, `line` 1 |
+| `g3-compare` | `math` 3 |
+| `g3-order` | — |
+| `g3-between` | `line` 1, `math` 1 |
+| `g3-missing-digit` | `math` 8, `digits` 4 |
+
+### 5. זוויות
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-angle` | `angle` 9, `shape` 1 |
+| `g3-angle-compare` | `angle` 10, `clock` 1 |
+| `g3-angle-right` | `angle` 5, `shape` 4, `clock` 1 |
+| `g3-angle-acute` | `angle` 5, `shape` 3, `clock` 1 |
+| `g3-angle-obtuse` | `angle` 5, `shape` 3, `clock` 2 |
+| `g3-angle-sort` | `angle` 7, `clock` 1 |
+| `g3-angle-poly` | `shape` 12 |
+
+### 6. חיסור במאוזן
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-sub-round` | `math` 4 |
+| `g3-sub-num-round` | `math` 4 |
+| `g3-sub-from-round` | `math` 4 |
+| `g3-sub-three` | `math` 3 |
+| `g3-sub-three-break` | `math` 3 |
+| `g3-sub-near` | `math` 6 |
+
+### 7. ישר המספרים
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-line-fill` | `line` 12 |
+| `g3-line-exact` | `line` 12 |
+| `g3-line-approx` | `line` 12 |
+| `g3-line-between` | `line` 1 |
+
+### 8. חיבור וחיסור במאונך
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-vadd` | `column` 11 |
+| `g3-vadd3-break` | `column` 11 |
+| `g3-vadd4-break` | `column` 11 |
+| `g3-vsub` | `column` 11 |
+| `g3-vsub3-break` | `column` 11 |
+| `g3-vsub4-break` | `column` 11 |
+| `g3-vsub-zero` | `column` 10 |
+
+### 9. ספירה קדימה ואחורה בתחום הרבבה
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-count-up` | `numbers` 2, `line` 1 |
+| `g3-count-down` | `line` 1 |
+| `g3-skip-place` | `line` 2, `numbers` 2 |
+| `g3-skip20` | `line` 2, `numbers` 2 |
+| `g3-skip25` | `line` 2, `numbers` 2 |
+| `g3-skip50` | `line` 2, `numbers` 2 |
+| `g3-skip200` | `line` 2, `numbers` 2 |
+| `g3-skip-many` | `line` 1, `numbers` 1 |
+
+### 10. עיגול מספרים
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-round-tens` | `line` 1, `digits` 1 |
+| `g3-round-hundreds` | `line` 1, `digits` 1 |
+| `g3-round-thousands` | `line` 1, `digits` 1 |
+| `g3-round-back` | `line` 1, `digits` 1 |
+
+### 11. שאלות מילוליות בחיבור ובחיסור
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-q-add` | — |
+| `g3-q-take` | — |
+| `g3-q-compare` | — |
+| `g3-q-shop` | — |
+| `g3-q-two` | — |
+| `g3-q-match` | — |
+
+### 12. משולשים
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-tri-right` | `shape` 8 |
+| `g3-tri-angles` | `shape` 10 |
+| `g3-tri-sides` | `poly` 4, `shape` 1 |
+| `g3-tri-double` | `shape` 10 |
+| `g3-tri-per` | `poly` 7 |
+
+### 13. משוואות, אי־שוויונות ואומדן
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-eq-add` | `math` 9 |
+| `g3-eq-sub` | `math` 10 |
+| `g3-eq-both` | `math` 10 |
+| `g3-eq-many` | `math` 8 |
+| `g3-ineq` | `math` 11 |
+| `g3-est-add` | — |
+| `g3-est-error` | — |
+
+### 14. תכונות של חיבור וחיסור
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-inverse-add` | `math` 3 |
+| `g3-zero-addsub` | `math` 9 |
+| `g3-laws-add` | `math` 8 |
+| `g3-change-sum` | `math` 3 |
+| `g3-change-diff` | `math` 5 |
+| `g3-same-sum` | `math` 5 |
+| `g3-parity-sum` | — |
+
+### 15. הכפולות בלוח הכפל
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-table-old` | `math` 3, `groups` 1 |
+| `g3-table3` | `math` 3, `groups` 1 |
+| `g3-table6` | `math` 3, `groups` 1 |
+| `g3-table9` | `math` 3, `groups` 1 |
+| `g3-table8` | `math` 3, `groups` 1 |
+| `g3-table7` | `math` 3, `groups` 1 |
+| `g3-table-all` | `math` 3 |
+| `g3-table-models` | `array` 6, `line` 4, `groups` 1 |
+
+### 16. השוואה ומדידה של שטחים
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-surface-direct` | `overlay` 7 |
+| `g3-surface-parts` | `tiles` 5 |
+| `g3-surface-units` | `tiles` 4 |
+| `g3-surface-grid` | `tiles` 10 |
+| `g3-surface-order` | `tiles` 7 |
+| `g3-surface-unit-pick` | — |
+| `g3-surface-vs-per` | `tiles` 6, `rect` 2 |
+
+### 17. חילוק בתחום לוח הכפל
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-div-mean` | `groups` 3, `array` 1, `line` 1 |
+| `g3-div-old` | `math` 2 |
+| `g3-div3` | `math` 2 |
+| `g3-div6` | `math` 2 |
+| `g3-div9` | `math` 2 |
+| `g3-div8` | `math` 2 |
+| `g3-div7` | `math` 2 |
+| `g3-div-all` | `math` 4 |
+| `g3-inverse-mult` | `math` 3 |
+
+### 18. סדרות
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-ser-shapes` | `items` 3, `tiles` 3 |
+| `g3-ser-steps` | `numbers` 2 |
+| `g3-ser-round` | `numbers` 1 |
+| `g3-ser-mult` | `numbers` 1 |
+| `g3-ser-uneven` | — |
+| `g3-ser-error` | — |
+| `g3-ser-rule` | — |
+| `g3-num-table` | `numbers` 12 |
+
+### 19. תכונות הכפל והחילוק
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-zero-one-mult` | `math` 4 |
+| `g3-zero-one-div` | `math` 4 |
+| `g3-commut-mult` | `math` 3, `array` 1 |
+| `g3-assoc-mult` | `math` 4 |
+| `g3-change-factor` | `math` 3 |
+
+### 20. תיבות וקוביות
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-box-parts` | `solid` 6 |
+| `g3-box-cube` | `solid` 3 |
+| `g3-box-net` | `net` 9, `solid` 1 |
+| `g3-box-layers` | `cubes` 6 |
+
+### 21. משוואות ואי־שוויונות של כפל וחילוק
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-eq-mult` | `math` 6 |
+| `g3-eq-div` | `math` 7 |
+| `g3-eq-mult-many` | `math` 5 |
+| `g3-ineq-mult` | `math` 5 |
+| `g3-est-mult` | — |
+
+### 22. סימני התחלקות
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-sign2` | `digits` 1 |
+| `g3-sign5` | `digits` 1 |
+| `g3-sign-sort` | — |
+
+### 23. שטח מלבן
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-rect-count` | `rect` 7 |
+| `g3-rect-calc` | `rect` 5 |
+| `g3-rect-hidden` | `rect` 9 |
+| `g3-rect-same` | `rect` 3 |
+| `g3-rect-side` | `rect` 2 |
+| `g3-rect-life` | — |
+
+### 24. שאלות מילוליות בכפל ובחילוק
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-mq-basic` | — |
+| `g3-mq-times` | — |
+| `g3-mq-times-how` | `bars` 1 |
+| `g3-mq-times-or-by` | — |
+| `g3-mq-two` | — |
+| `g3-mq-match` | — |
+
+### 25. חילוק עם שארית
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-rem-meaning` | `groups` 3 |
+| `g3-rem-calc` | `math` 2 |
+| `g3-rem-check` | `math` 4 |
+| `g3-rem-word` | — |
+| `g3-rem-more` | — |
+
+### 26. מדידת זמן
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-clock-five` | `clock` 6 |
+| `g3-clock-min` | `clock` 8 |
+| `g3-digital` | `clock` 6 |
+| `g3-clock-24` | `clock` 2 |
+| `g3-time-min` | `clock` 1, `line` 1 |
+| `g3-time-hour-min` | `clock` 1 |
+| `g3-time-end` | `clock` 2, `line` 1 |
+
+### 27. הגדלה והקטנה פי 10 ופי 100
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-grow` | `digits` 1 |
+| `g3-shrink` | `digits` 1 |
+| `g3-meter-cm` | — |
+| `g3-shekel-agorot` | — |
+
+### 28. כפל בעשרות, במאות ובאלפים
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-mult10` | `math` 3 |
+| `g3-mult-tens` | `math` 2 |
+| `g3-mult-hundreds` | `math` 2 |
+| `g3-mult-round` | `math` 3 |
+| `g3-big-missing` | `math` 7 |
+
+### 29. סדר פעולות החשבון
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-ord-addsub` | `math` 7 |
+| `g3-ord-mult` | `math` 8 |
+| `g3-paren` | `math` 9 |
+| `g3-paren-place` | — |
+| `g3-ord-word` | — |
+
+### 30. חוק הפילוג
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-dist-model` | `rect` 7 |
+| `g3-dist-table` | `math` 4 |
+| `g3-dist-add` | `math` 3 |
+| `g3-dist-sub` | `math` 3 |
+
+### 31. חילוק בתחום הרבבה
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-bdiv10` | `math` 3 |
+| `g3-bdiv-tens` | `math` 4 |
+| `g3-bdiv-hundreds` | `math` 4 |
+| `g3-bdiv-split` | `math` 3 |
+
+### 32. גימטרייה
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-gem-letters` | `table` 1 |
+| `g3-gem-word` | — |
+| `g3-gem-number` | — |
+
+### 33. חקר נתונים
+
+| תחנה | שרטוט |
+|---|---|
+| `g3-table-read` | `table` 12 |
+| `g3-table-build` | `table` 6, `items` 2 |
+| `g3-bar-read` | `bars` 12 |
+| `g3-bar-scale` | `bars` 12 |
+| `g3-bar-build` | `bars` 8 |
+| `g3-dbar` | `bars` 12 |
+| `g3-picto` | `picto` 10 |
+| `g3-data-convert` | `bars` 8, `table` 7, `picto` 4 |
+| `g3-data-story` | `bars` 12 |
 
 ## מה חלקי
 
