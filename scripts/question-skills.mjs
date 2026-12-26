@@ -581,7 +581,8 @@ const arith = ({ add, carry = null, shape = () => null }, table = []) => (b, q, 
 const two = n => n >= 10 && n <= 99, one = n => n >= 1 && n <= 9
 /* כמה עשרות יש בתוצאה, וכמה קפיצות של 10 מ-x עד y */
 const tensIn = (_b, n) => ({ steps: n, answer: s => Math.floor(s / 10) })
-const tensJumps = (_b, n) => { const x = n[0], y = n.at(-1); return { steps: [x, y - x], answer: () => (y - x) / 10 } }
+const tensInSub = (_b, n) => ({ steps: [n[0], ...n.slice(1).map(x => -x)], answer: s => Math.floor(s / 10) })
+const tensJumps = (_b, n) => { const x = n[0], y = n.at(-1); return { steps: [x, y - x], answer: () => Math.abs(y - x) / 10 } }
 
 /* חיבור במאוזן */
 const tensOnly = n => n.every(round) ? null : 'בתחנה הזו רק עשרות שלמות'
@@ -599,3 +600,21 @@ SKILLS['g2-add-one-break'] = arith({ add: true, carry: true, shape: twoAndOnes }
 SKILLS['g2-add-two'] = arith({ add: true, carry: false, shape: twoTwos }, [[/פרות/, pick([0, ADD], [1, ADD])], [/כמה עשרות/, tensIn]])
 SKILLS['g2-add-two-break'] = arith({ add: true, carry: true, shape: twoTwos }, [[/בן \d+/, pick([0, ADD], [1, ADD])]])
 SKILLS['g2-add-many'] = arith({ add: true, shape: n => n.length >= 3 ? null : 'יותר משני מחוברים' }, [[/מסטיקים/, pick([0, ADD], [1, ADD], [2, ADD])]])
+
+/* חיסור במאוזן. בבדידים: מה שמצויר, פחות מה שמוציאים (קוביות, או מוטות של 10) */
+const takeCubes = (b, n) => [value(b.figure), -n.at(-1)]
+const takeRods = (b, n) => [value(b.figure), -10 * n.find(x => x !== 10 && x !== value(b.figure))]
+const firstThen = (first, rest) => n => first(n[0]) && n.slice(1, 2).every(rest) ? null : 'המספרים לא של התחנה'
+SKILLS['g2-sub-tens'] = arith({ add: false, shape: tensOnly }, [
+  [/מוטות/, takeRods], [/כמה עשרות/, tensInSub], [/כמה קפיצות/, tensJumps], [/כיסאות/, pick([0, ADD], [2, SUB])],
+])
+SKILLS['g2-sub-num-tens'] = arith({ add: false, shape: n => two(n[0]) && !round(n[0]) && n.slice(1).every(round) ? null : 'מספר דו־ספרתי פחות עשרות שלמות' }, [
+  [/מוטות/, takeRods], [/כמה קפיצות/, tensJumps], [/מספריים/, pick([0, ADD], [2, SUB])],
+])
+SKILLS['g2-sub-tens-num'] = arith({ add: false, shape: firstThen(round, x => two(x) && !round(x)) }, [
+  [/בכל מוט/, takeCubes], [/ולאחותו/, pick([0, ADD], [2, SUB])],
+])
+SKILLS['g2-sub-one'] = arith({ add: false, carry: false, shape: twoAndOnes }, [[/קוביות/, takeCubes], [/סוכריות/, pick([0, ADD], [2, SUB])]])
+SKILLS['g2-sub-one-break'] = arith({ add: false, carry: true, shape: twoAndOnes }, [[/קוביות/, takeCubes], [/שחורים/, pick([0, ADD], [2, SUB])]])
+SKILLS['g2-sub-two'] = arith({ add: false, carry: false, shape: twoTwos }, [[/קוביות/, takeCubes], [/פרות/, pick([0, ADD], [2, SUB])]])
+SKILLS['g2-sub-two-break'] = arith({ add: false, carry: true, shape: twoTwos }, [[/קוביות/, takeCubes], [/ולאחיה/, pick([0, ADD], [2, SUB])]])
