@@ -422,6 +422,13 @@ if (process.argv.includes('--self-test')) {
     ['סימן הפוך בין תרגילי חיסור', 'g2-ineq-sub', 10, q => { q.pick = '1+(b>d)' }, /מתאימות/],
     ['אומדן שאינו העשרת הקרובה', 'g2-est-sum', 1, q => { q.answer = 'e+10'; q.wrong[1] = 'e' }, /לפי מה שרואים/],
     ['אומדן לא חד בהפרש', 'g2-est-diff', 1, q => { q.where = [] }, /לא חד|שלוש תשובות/],
+    ['בדיקה בלי חיסור', 'g2-inverse-add', 1, q => { q.figure.lines[1] = '{a} + {b} = ?'; q.answer = 's'; q.wrong = ['s+1', 's-1'] }, /אחד מהם חיסור/],
+    ['חיבור בלי 0 בתחנת האפס', 'g2-zero-add', 1, q => { q.figure.text = '{a} + 1 = ?'; q.answer = 'a+1'; q.wrong = ['a', 'a+10'] }, /אין חיבור עם 0/],
+    ['חיסור רגיל בתחנת האפס', 'g2-zero-sub', 1, q => { q.figure.text = '{a} − 1 = ?'; q.answer = 'a-1'; q.wrong = ['a', 'a+1'] }, /אין חיסור של 0/],
+    ['המחובר הלא נכון בצד השני', 'g2-commut-add', 1, q => { q.answer = 'b'; q.wrong = ['a+b', 'a'] }, /לא פותרת|מתאימות/],
+    ['שלושה מחוברים בלי עשרת שלמה', 'g2-assoc-add', 1, q => { q.let.c = '11-b'; q.let.s = 'a+11'; q.wrong = ['s-10', 's+10'] }, /משלימים לעשרת/],
+    ['כיוון הפוך של שינוי הסכום', 'g2-change-sum', 4, q => { q.text = 'בכמה קטן הסכום בתרגיל השני?' }, /הכיוון/],
+    ['מחסרים יותר והתוצאה גדלה', 'g2-change-diff', 1, q => { q.answer = 'd+k'; q.wrong[0] = 'd-k' }, /פותר|לא פותרת|מתאימות/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

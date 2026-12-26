@@ -1,0 +1,114 @@
+{
+  "topic": "g2-zero-add",
+  "questions": [
+    {
+      "id": "g2-zero-add-01",
+      "level": 1,
+      "text": "מוסיפים 0. מה יוצא?",
+      "vars": { "a": [11, 90] },
+      "answer": "a",
+      "wrong": ["a+1", "a+10"],
+      "figure": { "type": "math", "text": "{a} + 0 = ?" }
+    },
+    {
+      "id": "g2-zero-add-02",
+      "level": 1,
+      "text": "כמה זה 0 ועוד מספר?",
+      "vars": { "a": [11, 90] },
+      "answer": "a",
+      "wrong": ["a-1", "a+1"],
+      "figure": { "type": "math", "text": "0 + {a} = ?" }
+    },
+    {
+      "id": "g2-zero-add-03",
+      "level": 1,
+      "text": "איזה מספר מסתתר לפני האפס?",
+      "vars": { "a": [11, 90] },
+      "answer": "a",
+      "wrong": ["a+1", "a-1"],
+      "figure": { "type": "math", "text": "? + 0 = {a}" }
+    },
+    {
+      "id": "g2-zero-add-04",
+      "level": 1,
+      "text": "איזה מהתרגילים עם 0 כתוב נכון?",
+      "vars": { "a": [11, 90] },
+      "answer": "{a} + 0 = {a}",
+      "wrong": ["{a} + 0 = {a+1}", "{a} + 0 = {a-1}"]
+    },
+    {
+      "id": "g2-zero-add-05",
+      "level": 2,
+      "text": "בתרגיל יש גם 0. מה התוצאה?",
+      "vars": { "a": [11, 40], "b": [11, 40] },
+      "where": ["a!=b"],
+      "answer": "a+b",
+      "wrong": ["a", "b"],
+      "figure": { "type": "math", "text": "{a} + {b} + 0 = ?" }
+    },
+    {
+      "id": "g2-zero-add-06",
+      "level": 2,
+      "text": "כמה יוצא כשה־0 באמצע?",
+      "vars": { "a": [11, 40], "b": [3, 9] },
+      "answer": "a+b",
+      "wrong": ["a+b+1", "a+b+10"],
+      "figure": { "type": "math", "text": "{a} + 0 + {b} = ?" }
+    },
+    {
+      "id": "g2-zero-add-07",
+      "level": 2,
+      "text": "התרגיל מתחיל ב־0. כמה זה?",
+      "vars": { "a": [11, 40], "b": [11, 40] },
+      "where": ["a!=b"],
+      "answer": "a+b",
+      "wrong": ["a", "a+b-1"],
+      "figure": { "type": "math", "text": "0 + {a} + {b} = ?" }
+    },
+    {
+      "id": "g2-zero-add-08",
+      "level": 2,
+      "text": "לדנה היו {a} מדבקות. היום היא קיבלה 0 מדבקות. כמה מדבקות יש לה?",
+      "vars": { "a": [11, 60] },
+      "answer": "a",
+      "wrong": ["a-1", "a+1"]
+    },
+    {
+      "id": "g2-zero-add-09",
+      "level": 3,
+      "text": "מה חסר כדי ששני הצדדים יהיו שווים? יש בתרגיל 0.",
+      "vars": { "a": [21, 60], "b": [3, 9] },
+      "answer": "a-b",
+      "wrong": ["a", "a-b+1"],
+      "figure": { "type": "math", "text": "{a} + 0 = {b} + ?" }
+    },
+    {
+      "id": "g2-zero-add-10",
+      "level": 3,
+      "text": "איזה מספר חסר? בצד אחד יש 0.",
+      "vars": { "a": [11, 40], "b": [11, 40] },
+      "where": ["a!=b"],
+      "answer": "a+b",
+      "wrong": ["a", "b"],
+      "figure": { "type": "math", "text": "? + 0 = {a} + {b}" }
+    },
+    {
+      "id": "g2-zero-add-11",
+      "level": 3,
+      "text": "באיזה תרגיל התוצאה שווה ל־{a}?",
+      "vars": { "a": [11, 80] },
+      "answer": "{a} + 0",
+      "wrong": ["{a} + 1", "{a} + 10"]
+    },
+    {
+      "id": "g2-zero-add-12",
+      "level": 3,
+      "text": "בתרגיל שני אפסים. מה התוצאה?",
+      "vars": { "a": [11, 40], "b": [11, 40] },
+      "where": ["a!=b"],
+      "answer": "a+b",
+      "wrong": ["a+b-1", "a+b+1"],
+      "figure": { "type": "math", "text": "{a} + 0 + 0 + {b} = ?" }
+    }
+  ]
+}

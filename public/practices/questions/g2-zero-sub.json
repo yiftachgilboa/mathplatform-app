@@ -1,0 +1,112 @@
+{
+  "topic": "g2-zero-sub",
+  "questions": [
+    {
+      "id": "g2-zero-sub-01",
+      "level": 1,
+      "text": "מחסרים 0. מה יוצא?",
+      "vars": { "a": [11, 90] },
+      "answer": "a",
+      "wrong": ["a-1", "a+1"],
+      "figure": { "type": "math", "text": "{a} − 0 = ?" }
+    },
+    {
+      "id": "g2-zero-sub-02",
+      "level": 1,
+      "text": "כמה צריך לחסר כדי שיישאר 0?",
+      "vars": { "a": [11, 90] },
+      "answer": "a",
+      "wrong": ["a-1", "a+1"],
+      "figure": { "type": "math", "text": "{a} − ? = 0" }
+    },
+    {
+      "id": "g2-zero-sub-03",
+      "level": 1,
+      "text": "איזה מתרגילי החיסור כתוב נכון?",
+      "vars": { "a": [11, 90] },
+      "answer": "{a} − {a} = 0",
+      "wrong": ["{a} − {a} = {a}", "{a} − 0 = 0"]
+    },
+    {
+      "id": "g2-zero-sub-04",
+      "level": 1,
+      "text": "בתרגיל מחסרים 0. מה התוצאה?",
+      "vars": { "a": [11, 40], "b": [11, 40] },
+      "where": ["a!=b"],
+      "answer": "a+b",
+      "wrong": ["b", "a+b-1"],
+      "figure": { "type": "math", "text": "{a} − 0 + {b} = ?" }
+    },
+    {
+      "id": "g2-zero-sub-05",
+      "level": 2,
+      "text": "מחסרים מספר מעצמו ואז מוסיפים. כמה יוצא?",
+      "vars": { "a": [21, 60], "b": [3, 19] },
+      "answer": "b",
+      "wrong": ["a+b", "a"],
+      "figure": { "type": "math", "text": "{a} − {a} + {b} = ?" }
+    },
+    {
+      "id": "g2-zero-sub-06",
+      "level": 2,
+      "text": "מוסיפים ומחסרים אותו מספר. מה התוצאה?",
+      "vars": { "a": [21, 60], "b": [3, 19] },
+      "answer": "b",
+      "wrong": ["a+b", "b+1"],
+      "figure": { "type": "math", "text": "{b} + {a} − {a} = ?" }
+    },
+    {
+      "id": "g2-zero-sub-07",
+      "level": 2,
+      "text": "כמה יוצא כשה־0 בסוף?",
+      "vars": { "a": [11, 40], "b": [11, 40] },
+      "where": ["a!=b"],
+      "answer": "a+b",
+      "wrong": ["a+b-1", "a"],
+      "figure": { "type": "math", "text": "{a} + {b} − 0 = ?" }
+    },
+    {
+      "id": "g2-zero-sub-08",
+      "level": 2,
+      "text": "בכיתה {a} ילדים. אף ילד לא יצא להפסקה. כמה ילדים נשארו בכיתה?",
+      "vars": { "a": [21, 35] },
+      "answer": "a",
+      "wrong": ["a-1", "a+1"]
+    },
+    {
+      "id": "g2-zero-sub-09",
+      "level": 3,
+      "text": "בקופסה היו {a} עוגיות. אכלו את כולן, ואחר כך הוסיפו {b}. כמה עוגיות יש בקופסה?",
+      "vars": { "a": [21, 40], "b": [3, 19] },
+      "answer": "b",
+      "wrong": ["a+b", "a"]
+    },
+    {
+      "id": "g2-zero-sub-10",
+      "level": 3,
+      "text": "מחסרים 0 ואחר כך עוד מספר. מה יוצא?",
+      "vars": { "a": [31, 90], "b": [3, 15] },
+      "where": ["b<a-b-1"],
+      "answer": "a-b",
+      "wrong": ["a-b-1", "b"],
+      "figure": { "type": "math", "text": "{a} − 0 − {b} = ?" }
+    },
+    {
+      "id": "g2-zero-sub-11",
+      "level": 3,
+      "text": "באיזה תרגיל התוצאה היא 0?",
+      "vars": { "a": [11, 90] },
+      "answer": "{a} − {a}",
+      "wrong": ["{a} − 0", "{a} + 0"]
+    },
+    {
+      "id": "g2-zero-sub-12",
+      "level": 3,
+      "text": "מאיזה מספר חיסרו 0?",
+      "vars": { "a": [11, 90] },
+      "answer": "a",
+      "wrong": ["a-1", "a+1"],
+      "figure": { "type": "math", "text": "? − 0 = {a}" }
+    }
+  ]
+}

@@ -722,3 +722,37 @@ const estimate = add => (b, q, v, bad) => {
 }
 SKILLS['g2-est-sum'] = estimate(true)
 SKILLS['g2-est-diff'] = estimate(false)
+
+/* ---- תכונות של חיבור וחיסור ---- */
+const sides = r => r.split(' = ')
+const zero = r => /(^|\s)0(\s|$)/.test(r)
+const change = (b, _n, bad) => {
+  if (/מחליפים את/.test(b.text)) { const [, x, , y] = numbers(b.text), d = (b.text.includes('−') ? -1 : 1) * (y - x); return expect(b, d > 0 ? `גדלה ב־${d}` : d < 0 ? `קטנה ב־${-d}` : 'לא השתנתה', bad) }
+  const [x, y] = mathRows(b).map(side), d = y - x
+  if (/מה קרה/.test(b.text)) return expect(b, d > 0 ? `גדלה ב־${d}` : d < 0 ? `קטנה ב־${-d}` : 'לא השתנתה', bad)
+  need(/גדל/.test(b.text) === d > 0, bad, 'הכיוון בשאלה לא מתאים לתרגילים')
+  expect(b, Math.abs(d), bad)
+}
+SKILLS['g2-inverse-add'] = rowsRule(rows => rows.length === 2 && rows.some(r => r.includes('−')) ? null : 'צריך שני תרגילים, ואחד מהם חיסור', [
+  [/^איזה תרגיל בודק|באיזה חיסור/, (b, _n, bad) => only(b, c => truth(c) && c.includes('−'), bad)],
+  [/^איזה חיבור נבדק/, (b, _n, bad) => only(b, c => truth(c) && c.includes('+'), bad)],
+  [/^לפי התרגיל/, (b, [s, x, a], bad) => { need(s - x === a, bad, 'התרגיל שבטקסט לא נכון'); expect(b, a + x, bad) }],
+])
+SKILLS['g2-zero-add'] = rowsRule(rows => rows.every(r => zero(r) && r.includes('+')) ? null : 'אין חיבור עם 0', [
+  [/^איזה מהתרגילים/, trueRow], [/התוצאה שווה ל־/, (b, [a], bad) => only(b, c => side(c) === a, bad)],
+  [/קיבלה 0/, (b, [a], bad) => expect(b, a, bad)],
+])
+SKILLS['g2-zero-sub'] = rowsRule(rows => rows.every(r => r.includes('−') && (zero(r) || /(\d+) − \1(?!\d)/.test(r))) ? null : 'אין חיסור של 0 או של מספר מעצמו', [
+  [/^איזה מתרגילי החיסור/, trueRow], [/התוצאה היא 0/, (b, _n, bad) => only(b, c => side(c) === 0, bad)],
+  [/אף ילד/, (b, [a], bad) => expect(b, a, bad)], [/את כולן/, (b, [, x], bad) => expect(b, x, bad)],
+])
+SKILLS['g2-commut-add'] = rowsRule(rows => rows.every(r => { const [l, rr] = sides(r); return l.includes('+') && (rr === '?' || rr.includes('+')) }) ? null : 'צריך את אותם מחוברים בשני הצדדים', [
+  [/^איזה תרגיל שווה ל־|^באיזה תרגיל התוצאה שווה ל־/, (b, [x, y], bad) => only(b, c => side(c) === x + y && up(numbers(c)).join() === up([x, y]).join(), bad)],
+  [/^באיזה תרגיל שני הצדדים/, trueRow],
+])
+SKILLS['g2-assoc-add'] = rowsRule(rows => rows.every(r => { const n = numbers(sides(r)[0]); return n.length >= 3 && n.some((x, i) => n.some((y, j) => i < j && (x + y) % 10 === 0)) }) ? null : 'צריך שלושה מחוברים, ושניים מהם משלימים לעשרת', [
+  [/שני מספרים כדאי|איזה זוג/, (b, _n, bad) => only(b, c => sum(numbers(c)) % 10 === 0, bad)],
+  [/פירות/, (b, n, bad) => { need(n.length === 3 && (n[1] + n[2]) % 10 === 0, bad, 'אין שני מספרים שמשלימים לעשרת'); expect(b, sum(n), bad) }],
+])
+SKILLS['g2-change-sum'] = rowsRule(rows => rows.length === 2 && rows.every(r => sides(r)[0].includes('+') && !r.includes('−')) ? null : 'צריך שני תרגילי חיבור', [[/בכמה|מה קרה|מחליפים את/, change]])
+SKILLS['g2-change-diff'] = rowsRule(rows => rows.length === 2 && rows.every(r => sides(r)[0].includes('−') && !r.includes('+')) ? null : 'צריך שני תרגילי חיסור', [[/בכמה|מה קרה|מחליפים את/, change]])
