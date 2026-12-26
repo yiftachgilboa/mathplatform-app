@@ -1087,3 +1087,100 @@ SKILLS['g2-poly-join'] = (b, q, v, bad) => {
   need(have.every(Boolean), bad, 'חלק שאינו מצולע')
   only(b, c => c.cut && sameSet(pieces(c), have), bad)
 }
+
+/* ---- מדידות אורך: סרגל עם קטעים (התחלה וסוף), וקווים שבורים ---- */
+const segsOf = f => { const s = []; for (let i = 0; i < f.segs.length; i += 2) s.push({ start: f.segs[i], end: f.segs[i + 1], len: Math.round((f.segs[i + 1] - f.segs[i]) * 100) / 100 }); return s }
+const middle = xs => up(xs)[1]
+/* שאלה שהתשובות בה אותיות: התנאי על הקטע הנכון */
+const segLetter = (b, S, bad) => {
+  const t = b.text, n = numbers(t), lens = S.map(s => s.len), fit = test => only(b, c => test(S[LETTERS.indexOf(c)]), bad)
+  if (/הכי ארוך|יהיה אחרון/.test(t)) return fit(s => s.len === Math.max(...lens))
+  if (/הכי קצר/.test(t)) return fit(s => s.len === Math.min(...lens))
+  if (/האמצעי/.test(t)) return fit(s => s.len === middle(lens))
+  if (/קצר ב־/.test(t)) return fit(s => s.len === n[1] - n[0])
+  if (/ארוך ב־/.test(t)) return fit(s => s.len === n[1] + n[0])
+  if (/בין \d+ ל־/.test(t)) return fit(s => s.len > n[0] && s.len < n[1])
+  if (/קצת יותר מ־/.test(t)) return fit(s => s.len > n[0] && s.len < n[0] + 0.5)
+  if (/ארוך יותר מ־/.test(t)) return fit(s => s.len > n[0])
+  if (/מתחיל ב־/.test(t)) return fit(s => s.len === n[0] && s.start === n[1])
+  fit(s => s.len === n[0])
+}
+const rulerRule = table => (b, q, v, bad) => {
+  const f = b.figure, t = b.text, n = numbers(t)
+  if (f?.type !== 'ruler') { const hit = table.find(([re]) => re.test(t)); return hit ? hit[1](b, null, n, bad) : bad('צריך סרגל') }
+  const S = segsOf(f)
+  if (b.choices.every(c => LETTERS.includes(c))) return segLetter(b, S, bad)
+  if (/^סדרו/.test(t)) { const order = S.map((s, i) => [s.len, LETTERS[i]]).sort((x, y) => x[0] - y[0]).map(x => x[1]); if (/מהארוך/.test(t)) order.reverse(); return expect(b, order.join(', '), bad) }
+  const hit = table.find(([re]) => re.test(t))
+  if (hit) return hit[1](b, S, n, bad)
+  need(S.length === 1, bad, 'יש כמה קטעים, ולא ברור על איזה שואלים'); expect(b, S[0].len, bad)
+}
+const whole = l => l - l % 1
+SKILLS['g2-len-cm'] = rulerRule([
+  [/נגמר הקטע/, (b, S, _n, bad) => expect(b, S[0].end, bad)],
+  [/הארוך מבין השניים/, (b, S, _n, bad) => expect(b, Math.max(...S.map(s => s.len)), bad)],
+  [/ארוך מקטע ב|ארוך הקטע הארוך מהקצר/, (b, S, _n, bad) => expect(b, Math.max(...S.map(s => s.len)) - Math.min(...S.map(s => s.len)), bad)],
+  [/יחד/, (b, S, _n, bad) => expect(b, S[0].len + S[1].len, bad)],
+  [/חסרים לקטע/, (b, S, [m], bad) => expect(b, m - S[0].len, bad)],
+])
+SKILLS['g2-len-draw'] = rulerRule([
+  [/ארוך ב־\d+ ס״מ\. באיזה|שיהיה ארוך ב־/, (b, S, [d], bad) => expect(b, S[0].end + d, bad)],
+  [/באיזה מספר יעצור/, (b, S, [x], bad) => expect(b, x, bad)],
+  [/איפה עוצרים|עד איזה מספר/, (b, S, n, bad) => { const [s, x] = /איפה עוצרים/.test(b.text) ? n : [n[1], n[0]]; need(S[0].start === s, bad, 'הקו לא מתחיל במקום שבטקסט'); expect(b, s + x, bad) }],
+  [/כמה ס״מ שרטטה/, (b, S, [s, e], bad) => { need(S[0].start === s && S[0].end === e, bad, 'הטקסט והקטע לא מתאימים'); expect(b, e - s, bad) }],
+  [/כמה ס״מ חסרים/, (b, S, n, bad) => expect(b, n.at(-1) - S[0].len, bad)],
+  [/ומיד אחריו/, (b, S, [x, y], bad) => expect(b, x + y, bad)],
+])
+SKILLS['g2-len-about'] = rulerRule([
+  [/יחד/, (b, S, _n, bad) => expect(b, Math.round(S[0].len) + Math.round(S[1].len), bad)],
+  [/בין אילו|בין כמה/, (b, S, _n, bad) => { const l = whole(S[0].len); need(S[0].len % 1 !== 0, bad, 'הקטע נגמר על שנתה'); expect(b, `בין ${l} ל־${l + 1}`, bad) }],
+  [/האם הקטע ארוך מ־/, (b, S, [x], bad) => expect(b, S[0].len > x ? 'כן, קצת יותר' : S[0].len < x ? 'לא, קצת פחות' : `בדיוק ${x} ס״מ`, bad)],
+  [/האם הקטע קצר מ־/, (b, S, [x], bad) => expect(b, S[0].len < x ? 'כן, קצת פחות' : S[0].len > x ? 'לא, קצת יותר' : `בדיוק ${x} ס״מ`, bad)],
+  [/בערך|קצת|הכי קרוב/, (b, S, _n, bad) => { need(S[0].len % 1 !== 0, bad, 'הקטע נגמר על שנתה'); expect(b, Math.round(S[0].len), bad) }],
+])
+const LONG = /חדר|מגרש|בניין|אוטובוס|בריכה|דלת/
+SKILLS['g2-len-meter'] = (b, q, v, bad) => {
+  const t = b.text, n = numbers(t)
+  if (/מה מודדים במטרים|למדידה במטרים/.test(t)) return only(b, c => LONG.test(c), bad)
+  if (/מה מודדים בסנטימטרים/.test(t)) return only(b, c => !LONG.test(c), bad)
+  if (/איזו יחידה/.test(t)) return expect(b, LONG.test(t) ? 'מטרים' : 'סנטימטרים', bad)
+  if (/גובה של דלת/.test(t)) return expect(b, '2 מטרים', bad)
+  if (/שולחן/.test(t)) return expect(b, 'קצת יותר ממטר', bad)
+  if (/סנטימטרים יש במטר/.test(t)) return expect(b, 100, bad)
+  if (/שתי קפיצות/.test(t)) return expect(b, 2 * n[0], bad)
+  if (/יחד/.test(t)) return expect(b, n[0] + n[1], bad)
+  if (/נשארו|גדול מ/.test(t)) return expect(b, n[0] - n[1], bad)
+  bad(`הכלל לא יודע לפתור את השאלה: ${t}`)
+}
+SKILLS['g2-len-order'] = rulerRule([
+  [/הכי ארוך\?$/, (b, S, _n, bad) => expect(b, Math.max(...S.map(s => s.len)), bad)],
+  [/הכי קצר\?$/, (b, S, _n, bad) => expect(b, Math.min(...S.map(s => s.len)), bad)],
+  [/הארוך ארוך מהקצר/, (b, S, _n, bad) => expect(b, Math.max(...S.map(s => s.len)) - Math.min(...S.map(s => s.len)), bad)],
+  [/הקצר מבין/, (b, S, [s], bad) => expect(b, Math.min(...S.filter(x => x.start === s).map(x => x.len)), bad)],
+])
+/* קו שבור: צלעות כתובות (או משבצות), ו־hide הן צלעות עם ? שמשלימים מהאורך שבטקסט */
+const brokenRule = table => (b, q, v, bad) => {
+  const f = b.figure, t = b.text, n = numbers(t), hit = table.find(([re]) => re.test(t))
+  if (f?.type === 'row') { const all = f.of.map(p => sum(p.sides)); return expect(b, all[LETTERS.indexOf(t.match(/קו ([אב])\?/)?.[1])], bad) }
+  if (f?.type !== 'path') return bad('צריך קו שבור')
+  const s = f.sides, total = sum(s)
+  if (f.hide) { const known = sum(s.filter((_, i) => !f.hide.includes(i + 1))), [all] = n; need((all - known) % f.hide.length === 0, bad, 'החלקים החסרים לא שווים'); return expect(b, (all - known) / f.hide.length, bad) }
+  if (hit) return hit[1](b, s, n, bad)
+  expect(b, total, bad)
+}
+SKILLS['g2-broken-measure'] = brokenRule([
+  [/כמה קטעים/, (b, s, _n, bad) => expect(b, s.length, bad)],
+  [/הראשון בקו/, (b, s, _n, bad) => expect(b, s[0], bad)],
+  [/הארוך מהקצר/, (b, s, _n, bad) => expect(b, Math.max(...s) - Math.min(...s), bad)],
+  [/חסרים לקו/, (b, s, [m], bad) => expect(b, m - sum(s), bad)],
+  [/האחרון/, (b, s, _n, bad) => expect(b, s.at(-1), bad)],
+  [/עוד קטע של/, (b, s, [e], bad) => expect(b, sum(s) + e, bad)],
+  [/הראשונים/, (b, s, _n, bad) => expect(b, s[0] + s[1], bad)],
+  [/טעתה/, (b, s, [e], bad) => expect(b, e - sum(s), bad)],
+])
+SKILLS['g2-broken-total'] = brokenRule([
+  [/הארוך מהקטע הקצר/, (b, s, _n, bad) => expect(b, Math.max(...s) - Math.min(...s), bad)],
+  [/מהקו הישר/, (b, s, [x], bad) => expect(b, sum(s) - x, bad)],
+  [/עוד קטע של/, (b, s, [e], bad) => expect(b, sum(s) + e, bad)],
+  [/וחזרה לאורך הקטע האחרון/, (b, s, _n, bad) => expect(b, sum(s) + s.at(-1), bad)],
+])

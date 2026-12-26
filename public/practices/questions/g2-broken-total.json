@@ -1,0 +1,148 @@
+{
+  "topic": "g2-broken-total",
+  "questions": [
+    {
+      "id": "g2-broken-total-01",
+      "level": 1,
+      "text": "מה האורך של כל הקו השבור?",
+      "vars": { "a": [3, 9], "b": [2, 8], "c": [3, 9] },
+      "answer": "a+b+c",
+      "wrong": ["a+c", "a+b+c+1"],
+      "unit": "ס״מ",
+      "then": "total",
+      "figure": { "type": "path", "sides": ["a", "b", "c"] }
+    },
+    {
+      "id": "g2-broken-total-02",
+      "level": 1,
+      "text": "כמה ס״מ אורך הקו עם שני הקטעים?",
+      "vars": { "a": [5, 20], "b": [5, 20] },
+      "where": ["a!=b"],
+      "answer": "a+b",
+      "wrong": ["a+b-1", "a+b+10"],
+      "unit": "ס״מ",
+      "then": "total",
+      "figure": { "type": "path", "sides": ["a", "b"] }
+    },
+    {
+      "id": "g2-broken-total-03",
+      "level": 1,
+      "text": "כמה ס״מ ארוך הקטע הארוך מהקטע הקצר?",
+      "vars": { "a": [10, 20], "b": [3, 8] },
+      "answer": "a-b",
+      "wrong": ["a+b", "a-b+1"],
+      "unit": "ס״מ",
+      "then": "side1-side2",
+      "figure": { "type": "path", "sides": ["a", "b"] }
+    },
+    {
+      "id": "g2-broken-total-04",
+      "level": 1,
+      "text": "אורך הקו כולו {t} ס״מ. מה האורך של הקטע עם סימן השאלה?",
+      "vars": { "a": [3, 9], "b": [3, 9], "c": [3, 9] },
+      "let": { "t": "a+b+c" },
+      "where": ["b!=a", "b!=c", "a+c!=b", "a+c!=b+1"],
+      "answer": "b",
+      "wrong": ["a+c", "b+1"],
+      "unit": "ס״מ",
+      "then": "ask1",
+      "figure": { "type": "path", "sides": ["a", "b", "c"], "hide": [2] }
+    },
+    {
+      "id": "g2-broken-total-05",
+      "level": 2,
+      "text": "כמה ס״מ אורך הקו עם ארבעה קטעים?",
+      "vars": { "a": [4, 9], "b": [4, 9], "c": [4, 9], "d": [4, 9] },
+      "answer": "a+b+c+d",
+      "wrong": ["a+b+c", "a+b+c+d+2"],
+      "unit": "ס״מ",
+      "then": "total",
+      "figure": { "type": "path", "sides": ["a", "b", "c", "d"] }
+    },
+    {
+      "id": "g2-broken-total-06",
+      "level": 2,
+      "text": "לכל הקטעים בקו אותו אורך. כמה ס״מ אורך הקו כולו?",
+      "vars": { "a": { "in": [3, 4, 5, 6, 10] } },
+      "let": { "t": "4*a" },
+      "answer": "t",
+      "wrong": ["a+4", "t-a"],
+      "unit": "ס״מ",
+      "then": "total",
+      "figure": { "type": "path", "sides": ["a", "a", "a", "a"] }
+    },
+    {
+      "id": "g2-broken-total-07",
+      "level": 2,
+      "text": "אורך הקו {t} ס״מ. מה האורך של הקטע הראשון?",
+      "vars": { "a": [3, 12], "b": [3, 12] },
+      "let": { "t": "a+b" },
+      "where": ["a!=b"],
+      "answer": "a",
+      "wrong": ["t", "b"],
+      "unit": "ס״מ",
+      "then": "ask1",
+      "figure": { "type": "path", "sides": ["a", "b"], "hide": [1] }
+    },
+    {
+      "id": "g2-broken-total-08",
+      "level": 2,
+      "text": "כמה ס״מ ארוך הקו השבור מהקו הישר של {s} ס״מ?",
+      "vars": { "a": [4, 9], "b": [4, 9], "d": [2, 5] },
+      "let": { "s": "a+b-d" },
+      "answer": "d",
+      "wrong": ["a+b", "d+1"],
+      "unit": "ס״מ",
+      "then": "total-s",
+      "figure": { "type": "path", "sides": ["a", "b"] }
+    },
+    {
+      "id": "g2-broken-total-09",
+      "level": 3,
+      "text": "מוסיפים לקו עוד קטע של {e} ס״מ. מה האורך החדש?",
+      "vars": { "a": [3, 9], "b": [3, 9], "e": [2, 6] },
+      "where": ["b!=e"],
+      "answer": "a+b+e",
+      "wrong": ["a+b", "a+e"],
+      "unit": "ס״מ",
+      "then": "total+e",
+      "figure": { "type": "path", "sides": ["a", "b"] }
+    },
+    {
+      "id": "g2-broken-total-10",
+      "level": 3,
+      "text": "שני קווים שבורים: א ו־ב. כמה ס״מ אורך קו א?",
+      "vars": { "a": [3, 9], "b": [3, 9] },
+      "answer": "a+b",
+      "wrong": ["a", "a+b+a"],
+      "unit": "ס״מ",
+      "then": "a_total",
+      "figure": { "type": "row", "letters": 1, "of": [{ "type": "path", "sides": ["a", "b"] }, { "type": "path", "sides": ["b", "b"] }] }
+    },
+    {
+      "id": "g2-broken-total-11",
+      "level": 3,
+      "text": "הנמלה הלכה לאורך כל הקו, וחזרה לאורך הקטע האחרון. כמה ס״מ הלכה?",
+      "vars": { "a": [3, 8], "b": [3, 8] },
+      "where": ["a!=b"],
+      "answer": "a+2*b",
+      "wrong": ["a+b", "2*a+b"],
+      "unit": "ס״מ",
+      "then": "total+side2",
+      "figure": { "type": "path", "sides": ["a", "b"] }
+    },
+    {
+      "id": "g2-broken-total-12",
+      "level": 3,
+      "text": "אורך הקו {t} ס״מ. חסרים שני קטעים שווים. מה האורך של כל אחד?",
+      "vars": { "a": [4, 12], "m": [2, 6] },
+      "let": { "t": "a+2*m" },
+      "where": ["a!=m"],
+      "answer": "m",
+      "wrong": ["2*m", "m+1"],
+      "unit": "ס״מ",
+      "then": "ask1",
+      "figure": { "type": "path", "sides": ["a", "m", "m"], "hide": [2, 3] }
+    }
+  ]
+}

@@ -459,6 +459,13 @@ if (process.argv.includes('--self-test')) {
     ['עיגול כמצולע', 'g2-polygon', 3, q => { q.answer = { type: 'shape', kind: 'circle' }; q.wrong = [{ type: 'shape', kind: 'pentagon' }, { type: 'shape', kind: 'curvy' }]; q.then = 'polygon==0' }, /מתאימות|לא מתאים/],
     ['חיתוך שלא נותן משולשים', 'g2-poly-split', 1, q => { q.figure.cut = [1.5, 3.5]; q.then = 'piece1==4 && piece2==4'; q.answer = 'שני ריבועים'; q.choices = ['שני משולשים', 'שני ריבועים', 'משולש ומרובע'] }, /לפי מה שרואים/],
     ['חלקים שלא מרכיבים את הצורה', 'g2-poly-join', 1, q => { q.figure.of[1] = { type: 'shape', kind: 'square' } }, /מתאימות|לא מתאים/],
+    ['קריאת הסוף במקום האורך', 'g2-len-cm', 2, q => { q.answer = 's+n'; q.wrong = ['n', 'n+1']; q.then = 'end1' }, /לפי מה שרואים/],
+    ['קטע באורך הלא נכון', 'g2-len-draw', 1, q => { q.figure.segs[1] = 'n+3' ; q.figure.segs[3] = 'n+3'; q.figure.segs[5] = 'n+3' }, /מתאימות|לפי השרטוט/],
+    ['קטע שנגמר על שנתה', 'g2-len-about', 1, q => { q.figure.segs[1] = 'n' }, /על שנתה|לפי השרטוט|מתאים/],
+    ['חבל בסנטימטרים', 'g2-len-meter', 1, q => { q.answer = 'אורך של עיפרון'; q.choices = ['אורך של חדר', 'אורך של עיפרון', 'אורך של מחק'] }, /לפי מה שרואים/],
+    ['סדר הפוך', 'g2-len-order', 3, q => { q.answer = 'א, ג, ב'; q.choices = ['ב, ג, א', 'א, ג, ב', 'ג, ב, א']; q.then = 'len1>len3 && len3>len2' }, /לפי מה שרואים/],
+    ['קו שבור בלי קטע אחד', 'g2-broken-measure', 1, q => { q.answer = 'a+c'; q.wrong = ['a+b+c', 'a+b']; q.then = 'total-b' }, /לפי מה שרואים/],
+    ['קטע חסר שלא משלים לאורך', 'g2-broken-total', 4, q => { q.let.t = 'a+b+c+1' }, /לפי מה שרואים/],
   ]
   let missed = 0
   for (const [name, topic, n, edit, expect] of CASES) {

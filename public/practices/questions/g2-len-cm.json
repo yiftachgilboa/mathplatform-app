@@ -1,0 +1,145 @@
+{
+  "topic": "g2-len-cm",
+  "questions": [
+    {
+      "id": "g2-len-cm-01",
+      "level": 1,
+      "text": "כמה ס״מ אורך הקטע שמעל הסרגל?",
+      "vars": { "n": [3, 11] },
+      "answer": "n",
+      "wrong": ["n-1", "n+1"],
+      "unit": "ס״מ",
+      "then": "len1",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": [0, "n"] }
+    },
+    {
+      "id": "g2-len-cm-02",
+      "level": 1,
+      "text": "הקטע לא מתחיל ב־0. מה האורך שלו?",
+      "vars": { "s": [1, 4], "n": [3, 7] },
+      "where": ["s+n!=n+1"],
+      "answer": "n",
+      "wrong": ["s+n", "n+1"],
+      "unit": "ס״מ",
+      "then": "len1",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": ["s", "s+n"] }
+    },
+    {
+      "id": "g2-len-cm-03",
+      "level": 1,
+      "text": "באיזה מספר על הסרגל נגמר הקטע?",
+      "vars": { "s": [2, 5], "n": [3, 6] },
+      "where": ["s!=n"],
+      "answer": "s+n",
+      "wrong": ["n", "s"],
+      "then": "end1",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": ["s", "s+n"] }
+    },
+    {
+      "id": "g2-len-cm-04",
+      "level": 1,
+      "text": "מודדים את הקטע. כמה ס״מ הוא?",
+      "vars": { "s": [2, 5], "n": [2, 7] },
+      "where": ["s!=n"],
+      "answer": "n",
+      "wrong": ["s+n", "s"],
+      "unit": "ס״מ",
+      "then": "len1",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": ["s", "s+n"] }
+    },
+    {
+      "id": "g2-len-cm-05",
+      "level": 2,
+      "text": "מה האורך של הקטע הארוך מבין השניים?",
+      "vars": { "a": [3, 8], "b": [2, 5], "c": [3, 9] },
+      "where": ["c!=a", "a+b<=12", "c<=12"],
+      "answer": "a*(a>c)+c*(c>a)",
+      "wrong": ["a*(a<c)+c*(c<a)", "a+c"],
+      "unit": "ס״מ",
+      "then": "len1*(len1>len2)+len2*(len2>len1)",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": [0, "a", "12-c", "12"] }
+    },
+    {
+      "id": "g2-len-cm-06",
+      "level": 2,
+      "text": "בכמה ס״מ קטע א ארוך מקטע ב?",
+      "vars": { "a": [6, 11], "c": [2, 5], "s": [1, 5] },
+      "where": ["s+c<=12", "a-c>=2"],
+      "answer": "a-c",
+      "wrong": ["a+c", "a-c+1"],
+      "unit": "ס״מ",
+      "then": "len1-len2",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": [0, "a", "s", "s+c"] }
+    },
+    {
+      "id": "g2-len-cm-07",
+      "level": 2,
+      "text": "כמה ס״מ אורך שני הקטעים יחד?",
+      "vars": { "a": [3, 9], "c": [2, 6], "s": [1, 4] },
+      "where": ["s+c<=12", "a!=c"],
+      "answer": "a+c",
+      "wrong": ["a", "c"],
+      "unit": "ס״מ",
+      "then": "len1+len2",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": [0, "a", "s", "s+c"] }
+    },
+    {
+      "id": "g2-len-cm-08",
+      "level": 2,
+      "text": "הקטע מתחיל ב־{s}. כמה ס״מ האורך שלו?",
+      "vars": { "s": [3, 6], "n": [3, 6] },
+      "where": ["s!=n"],
+      "answer": "n",
+      "wrong": ["n+1", "n-1"],
+      "unit": "ס״מ",
+      "then": "len1",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": ["s", "s+n"] }
+    },
+    {
+      "id": "g2-len-cm-09",
+      "level": 3,
+      "text": "כמה ס״מ חסרים לקטע כדי שיהיה באורך {m} ס״מ?",
+      "vars": { "n": [3, 8], "d": [2, 4] },
+      "let": { "m": "n+d" },
+      "answer": "d",
+      "wrong": ["m", "d+1"],
+      "unit": "ס״מ",
+      "then": "m-len1",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": [0, "n"] }
+    },
+    {
+      "id": "g2-len-cm-10",
+      "level": 3,
+      "text": "איזה קטע באורך {n} ס״מ?",
+      "vars": { "n": [3, 6], "p": [1, 3] },
+      "answer": "{#p}",
+      "wrong": ["{#p%3+1}", "{#(p+1)%3+1}"],
+      "then": "{#1*(len1==n)+2*(len2==n)+3*(len3==n)}",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": [0, "n+(((0+4-p)%3)==1)-(((0+4-p)%3)==2)", 1, "1+n+(((1+4-p)%3)==1)-(((1+4-p)%3)==2)", 2, "2+n+(((2+4-p)%3)==1)-(((2+4-p)%3)==2)"] }
+    },
+    {
+      "id": "g2-len-cm-11",
+      "level": 3,
+      "text": "גל מדדה ואמרה שהקטע באורך {e} ס״מ. כמה ס״מ הוא באמת?",
+      "vars": { "s": [2, 5], "n": [3, 6] },
+      "let": { "e": "s+n" },
+      "answer": "n",
+      "wrong": ["e", "n-1"],
+      "unit": "ס״מ",
+      "then": "len1",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": ["s", "s+n"] }
+    },
+    {
+      "id": "g2-len-cm-12",
+      "level": 3,
+      "text": "כמה ס״מ ארוך הקטע הארוך מהקצר?",
+      "vars": { "a": [2, 4], "c": [7, 10], "s": [1, 3] },
+      "where": ["s+c<=12", "a<c-a-1"],
+      "answer": "c-a",
+      "wrong": ["c-a-1", "a"],
+      "unit": "ס״מ",
+      "then": "len2-len1",
+      "figure": { "type": "ruler", "from": 0, "to": 12, "segs": [5, "5+a", "s", "s+c"] }
+    }
+  ]
+}
