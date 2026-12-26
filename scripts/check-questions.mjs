@@ -175,6 +175,7 @@ function checkQuestion(q, topic, max, min) {
   const pics = [q.answer, ...(q.wrong ?? [])].filter(isFigure).length
   if (pics && pics !== 3) return [...found, 'או ששלוש התשובות מצוירות או שאף אחת']
   checkStory(q, bad)
+  if (q.figure && !q.figure.grid && /״ר$/.test(q.figure.unit ?? q.unit ?? '')) bad('יחידת שטח ליד צלע: לשרטוט צריך unit של אורך')
   if (pics && q.unit) bad('unit לא נכתב ליד תשובה מצוירת. לשרטוט יש unit משלו')
   const body = JSON.stringify({ ...q, vars: undefined })
   for (const k of Object.keys(q.vars ?? {})) if (!new RegExp(`\\b${k}\\b`).test(body.replace(/"\w+":/g, ''))) bad(`המשתנה ${k} לא בשימוש`)

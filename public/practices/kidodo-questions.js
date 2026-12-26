@@ -115,7 +115,7 @@
       choices: fixed ? choices : [answer].concat(q.wrong.map(function (w) { return value(w, vars) })),
     }
     if (q.say) out.say = fill(q.say, vars)
-    function drawing(f) { var o = figure(f, vars); if (q.unit) o.unit = q.unit; return o }
+    function drawing(f) { var o = figure(f, vars); if (q.unit && !o.unit) o.unit = q.unit; return o }
     if (q.figure) out.figure = drawing(q.figure)
     if (q.explain) out.explain = q.explain.map(function (s) { return s.figure ? { text: fill(s.text, vars), figure: drawing(s.figure) } : { text: fill(s.text, vars) } })
     return out

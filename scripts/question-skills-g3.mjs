@@ -1150,3 +1150,56 @@ spoil('g3-eq-div', 'חיסור במקום חילוק', 6, q => { q.answer = '? �
 spoil('g3-eq-mult-many', 'הזוג לא נותן את המכפלה', 1, q => { q.answer = '{a+1} ו־{b}'; q.wrong[1] = '{a} ו־{b}' })
 spoil('g3-ineq-mult', 'המספר הבא כבר גדול מדי', 1, q => { q.answer = 'b+1'; q.wrong[1] = 'b' })
 spoil('g3-est-mult', 'אומדן רחוק', 1, q => { q.answer = '10*a*k+10*a'; q.wrong[1] = '10*a*k' })
+
+/* 22. סימני התחלקות */
+const div = k => c => +c % k === 0
+const firstAfter = (n, ok) => { let x = n + 1; while (!ok(x)) x++; return x }
+rule('g3-sign2', [
+  [/איזה מספר מתחלק ב־2\?$/, () => div(2)], [/לפי איזו ספרה/, () => 'ספרת היחידות'], [/במקום סימן השאלה/, (_n, b, need) => { need(b.figure.hide[0] === 1, 'צריך להסתיר את היחידות'); return div(2) }], [/בזוגות/, n => n[0] % 2 ? 'לא, אחד יישאר' : 'כן, לכולם'], [/איזה מספר לא/, () => c => c % 2 === 1], [/הראשון אחרי/, n => firstAfter(n[0], div(2))],
+  [/מהספרות/, n => c => n.slice(0, 3).includes(c) && c % 2 === 0], [/מחברים/, () => 'כן, תמיד'], [/^כמה מהמספרים/, n => n.slice(0, 3).filter(div(2)).length], [/וגם גדול/, n => c => c % 2 === 0 && c > n[1]], [/הוסיפו/, n => n[1] % 2 ? 'היא לא מתחלקת ב־2' : 'היא מתחלקת ב־2'], [/הגדול ביותר/, n => { let x = n[0] - 1; while (x % 2) x--; return x }],
+])
+rule('g3-sign5', [
+  [/^בלי לחלק/, n => div(n[0])], [/מה יכולה להיות/, () => '0 או 5'], [/במקום סימן השאלה/, (n, b, need) => { need(b.figure.hide[0] === 1, 'צריך להסתיר את היחידות'); return c => (b.figure.n - b.figure.n % 10 + +c) % n[0] === 0 }], [/איזה מספר לא/, () => c => c % 5 !== 0], [/ב־5 אבל לא ב־10/, () => c => c % 5 === 0 && c % 10 !== 0], [/הכפולה הראשונה/, n => firstAfter(n[1], div(5))],
+  [/במה עוד/, () => 'ב־5'], [/האם כל/, () => c => /למשל/.test(c) && numbers(c)[0] % 5 === 0 && numbers(c)[0] % 10 !== 0], [/אפשר לשלם\?$/, (n, b) => /אי אפשר/.test(b.text) ? c => c % n[0] !== 0 : div(n[0])], [/^כמה כפולות/, ([k, x, y]) => { let c = 0; for (let i = x; i <= y; i++) if (i % k === 0) c++; return c }],
+])
+rule('g3-sign-sort', [
+  [/^איזה מספר מתחלק (גם )?ב־(\d+) (וגם|אבל לא) ב־(\d+)/, (n, b) => c => c % n[0] === 0 && (c % n[1] === 0) === /וגם/.test(b.text)], [/^במה מתחלק/, n => [2, 5, 10].every(k => n[0] % k === 0) ? 'בשלושתם' : n[0] % 2 === 0 ? 'רק ב־2' : n[0] % 5 === 0 ? 'רק ב־5' : ''], [/לא ב־5 ולא/, () => c => c % 2 !== 0 && c % 5 !== 0], [/^כמה מהמספרים/, n => n.slice(0, 3).filter(div(5)).length],
+  [/קרטון/, n => c => n[0] % numbers(c)[0] === 0], [/בטוח נכון/, () => 'ספרת היחידות שלו 0'], [/הראשון אחרי/, n => firstAfter(n[0], div(10))], [/מהספרות/, n => c => same(up(digits(c)), up(n.slice(0, 3))) && c % 10 === 0], [/שניים מהמספרים/, () => c => c % 10 !== 0 && c % 5 === 0], [/כמה מוסיפים/, n => firstAfter(n[0], div(10)) - n[0]],
+])
+/* 23. שטח מלבן */
+const wh = f => [f.h, f.w]
+rule('g3-rect-count', [
+  [/^כמה משבצות יש במלבן/, (_n, b) => areaOf(b.figure)], [/^במלבן .*כמה משבצות יש בו/, mult], [/^כמה שורות/, (_n, b) => `${b.figure.h} שורות של ${b.figure.w}`], [/איזה תרגיל/, (_n, b) => c => /×/.test(c) && value(c) === areaOf(b.figure)], [/מוסיפים למלבן/, (_n, b) => areaOf(b.figure) + b.figure.w], [/הצהוב/, (_n, b) => (b.figure.w - b.figure.split) * b.figure.h], [/^בכמה/, (_n, b) => areas(b)[0] - areas(b)[1]],
+  [/לא נצבעו/, n => (n[0] - n[2]) * n[1]], [/סופרים/, n => (n[0] + n[2]) * n[1]], [/לאיזה מלבן/, n => c => areaOf(c) === n[0]], [/מסובבים/, mult], [/מדף/, n => n[0] - n[1] * n[2]],
+])
+rule('g3-rect-calc', [
+  [/שבציור/, (_n, b) => areaOf(b.figure)], [/^האורך|^רצפה/, mult], [/איזה תרגיל/, (_n, b) => c => /×/.test(c) && value(c) === areaOf(b.figure)], [/ריבוע היא/, n => n[0] ** 2], [/זהים/, n => 2 * mult(n)], [/מאריכים/, (n, b, need) => { need(b.figure.w === n[0], 'הצלע לא בציור'); return b.figure.h }], [/לאיזה מהם/, n => { const x = n[0] * n[1], y = n[2] * n[3]; return x > y ? 'למלבן א' : x < y ? 'למלבן ב' : 'הם שווים' }],
+  [/איפה השטח/, n => `${mult(n)} מ״ר`], [/מחולק/, (_n, b) => areaOf(b.figure)], [/ההיקף של ריבוע/, n => (n[0] / 4) ** 2],
+])
+const openArea = f => areaOf(f) - f.cover[2] * f.cover[3]
+rule('g3-rect-hidden', [
+  [/רואים רק/, n => mult(n) - n[2]], [/ועוד \d+ רואים/, sum], [/^כתם כיסה/, mult], [/מסתתרות/, (_n, b) => b.figure.cover[2] * b.figure.cover[3]], [/במלבן כולו/, (_n, b) => areaOf(b.figure)], [/עוד רואים/, (_n, b) => openArea(b.figure)], [/איזה תרגיל/, (_n, b) => c => /×/.test(c) && value(c) === areaOf(b.figure)], [/הטור הימני/, (_n, b, need) => { need(b.figure.cover[0] + b.figure.cover[2] < b.figure.w, 'הטור הימני מוסתר'); return b.figure.h }],
+  [/^בכמה/, (_n, b) => 2 * openArea(b.figure) - areaOf(b.figure)], [/מה יש יותר/, (_n, b) => { const d = 2 * openArea(b.figure) - areaOf(b.figure); return d > 0 ? 'גלויות' : d < 0 ? 'מוסתרות' : 'אותו מספר' }], [/גם הכתם/, (_n, b) => `${b.figure.cover[3]} שורות, ${b.figure.cover[2]} טורים`], [/מוסיפים מתחת/, (_n, b) => areaOf(b.figure) + b.figure.w],
+])
+rule('g3-rect-same', [
+  [/אילו צלעות/, n => c => mult(numbers(c)) === n[0]], [/כמו למלבן של/, n => c => mult(numbers(c)) === mult(n)], [/כמו למלבן שבציור/, (_n, b) => c => areaOf(c) === areaOf(b.figure)], [/לא מתאים/, n => c => mult(numbers(c)) !== n[0]], [/על ההיקפים/, (_n, b, need) => { need(areas(b)[0] === areas(b)[1], 'השטח לא שווה'); const [x, y] = b.figure.of.map(perOf); return x === y ? 'הם שווים' : 'הם שונים' }],
+  [/כמה מלבנים שונים/, n => { let k = 0; for (let i = 1; i * i <= n[0]; i++) if (n[0] % i === 0) k++; return k }], [/מאריכים/, () => 'מקטינים פי 2'], [/גינות/, n => mult(n) / n[2]], [/הוא גם ריבוע/, n => Math.sqrt(n[0])], [/הקטן ביותר/, (n, b, need) => { need(b.choices.every(c => mult(numbers(c)) === n[0]), 'השטח לא שווה'); return c => sum(numbers(c)) === Math.min(...b.choices.map(x => sum(numbers(x)))) }], [/לא אפשרית/, n => c => n[0] % c !== 0],
+  [/שני מלבנים/, (_n, b, need) => { const [x, y, z] = areas(b), k = [[x === y, 'א ו־ב'], [y === z, 'ב ו־ג'], [x === z, 'א ו־ג']].filter(t => t[0]); need(k.length === 1, 'לא בדיוק זוג אחד'); return k[0]?.[1] }],
+])
+const sideHid = (n, b) => n[0] / (b.figure.hide[0] % 2 ? b.figure.h : b.figure.w)
+rule('g3-rect-side', [
+  [/הצלע החסרה|שבציור/, sideHid], [/^השטח של מלבן .*השנייה/, quot], [/^השטח של ריבוע/, n => Math.sqrt(n[0])], [/^במלבן/, quot], [/איזו משוואה/, n => `? × ${n[1]} = ${n[0]}`], [/ההיקף/, n => 2 * (n[1] + n[0] / n[1])], [/חדר/, quot], [/בכמה גדל/, n => (n[2] - n[1]) / n[0]], [/דני/, (n, _b, need) => { need(quot(n) !== n[2], 'צריך טעות'); return quot(n) }], [/זהים/, n => n[0] / 2 / n[1]], [/חצר/, n => (n[0] - n[1]) / n[2]],
+])
+rule('g3-rect-life', [
+  [/אריח הוא/, mult], [/עולה 5/, n => n[0] * n[1] * n[2]], [/לא מכוסה/, n => mult(n) - n[2]], [/מסגרת/, () => 'את ההיקף'], [/פח צבע/, n => n[1] * n[2] / n[0]], [/דלת/, n => n[0] * n[1] * n[2]], [/והשנייה/, n => n[0] * n[1] + n[2] * n[3]], [/חלון/, n => mult(n) - n[2]], [/./, mult],
+])
+spoil('g3-sign2', 'גם השגויה מתחלקת', 1, q => { q.wrong[0] = '10*x+u+2' })
+spoil('g3-sign5', 'גם השגויה מתחלקת ב־10', 1, q => { q.wrong[0] = '10*x+10' })
+spoil('g3-sign-sort', 'מתחלק גם ב־5', 2, q => { q.answer = '10*x'; q.wrong[0] = '10*x+u' })
+spoil('g3-rect-count', 'היקף במקום שטח', 2, q => { q.answer = '2*a+2*b'; q.wrong[0] = 'a*b' })
+spoil('g3-rect-calc', 'היקף במקום שטח', 2, q => { q.answer = '2*a+2*b'; q.wrong[0] = 'a*b'; q.where = ['a*b!=2*a+2*b', 'a>b', 'a*b+b!=2*a+2*b'] })
+spoil('g3-rect-calc', 'סמ״ר ליד צלע', 1, q => { delete q.figure.unit }, /יחידת שטח/)
+spoil('g3-rect-hidden', 'שורה אחת יותר מדי', 8, q => { q.answer = 'a*k+a'; q.wrong[0] = 'a*k' })
+spoil('g3-rect-same', 'השטח שונה', 2, q => { q.answer = '{2*a} על {2*b}'; q.wrong[0] = '{2*a} על {b}' })
+spoil('g3-rect-side', 'חיסור במקום חילוק', 2, q => { q.answer = 'a*b-a'; q.wrong[0] = 'b' }, /./)
+spoil('g3-rect-life', 'שכחו להוריד את השטיח', 6, q => { q.answer = 'a*b'; q.wrong[0] = 'a*b-k' })
